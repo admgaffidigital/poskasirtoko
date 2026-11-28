@@ -242,7 +242,7 @@ export async function bukaModalAsistenRestock() {
               <div class="fw-semibold text-sm" style="color: var(--text);">${escapeHtml(it.nama)}</div>
               <div class="text-xs text-muted mono">
                 Sisa: <strong style="color: ${it.status === 'habis' ? 'var(--danger)' : 'var(--warning)'};">${formatQty(it.stok)}</strong> / Min ${formatQty(it.stok_min)} ${escapeHtml(it.satuan)}
-                ${it.hpp > 0 ? ` • Est: ${formatRupiah(est)}` : ''}
+                ${it.hpp > 0 ? ` • <span class="rst-row-est">Est: ${formatRupiah(est)}</span>` : ''}
               </div>
             </div>
           </label>
@@ -272,6 +272,13 @@ export async function bukaModalAsistenRestock() {
         if (target && isFinite(val) && val > 0) {
           target.qty_order = Math.round(val * 1000) / 1000;
           target.selected = true;
+          const rowEl = inp.closest('.row')?.parentElement;
+          const rowChk = rowEl?.querySelector('.rst-chk');
+          if (rowChk) rowChk.checked = true;
+          const rowEst = rowEl?.querySelector('.rst-row-est');
+          if (rowEst && target.hpp > 0) {
+            rowEst.textContent = `Est: ${formatRupiah(Math.round(target.qty_order * target.hpp))}`;
+          }
           syncSummary();
         }
       });

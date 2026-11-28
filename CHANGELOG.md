@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.171] - 2026-11-29
+### Diperbaiki — Audit Debugging Finalisasi Asisten Restock & Konsistensi Modal
+- **[PRODUK] [DASHBOARD] Sinkronisasi Checkbox/Estimasi Baris Live & Eliminasi Double-Escape Terakhir (`restock-assistant.js`, `laporan.js`)**:
+  - Memastikan saat pengguna mengubah jumlah order pada satu baris di **Asisten Restock**, checkbox baris tersebut otomatis tercentang di tampilan dan nominal `Est:` per baris langsung ikut ter-update secara realtime.
+  - Membersihkan satu-satunya *double-escape* tersisa pada judul modal `Batalkan Nota` di `laporan.js` (0/39 file JS tersisa).
+
 ## [1.0.170] - 2026-11-29
 ### Ditambahkan — Asisten Restock PO WhatsApp Supplier, Kirim Rekap Shift 1-Klik ke WA Owner, & Tindakan Cepat Dashboard
 - **[PRODUK] [DASHBOARD] Asisten Restock & Daftar Belanja PO ke Supplier (`restock-assistant.js`, `produk.js`, `laporan.js`, `sw.js`)**:

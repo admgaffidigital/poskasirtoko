@@ -1341,7 +1341,7 @@ function konfirmasiVoidNota(penjualanId, noNota, totalFormatted, onSelesai) {
   `;
 
   const modal = showModal({
-    title: `Batalkan Nota: ${escapeHtml(noNota)}`,
+    title: `Batalkan Nota: ${noNota}`,
     body: modalBody,
     footer: footerHtml,
     size: 'md'
