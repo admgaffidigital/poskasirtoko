@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.169] - 2026-11-29
+### Diperbaiki — Audit Debugging Finalisasi Etalase Katalog Publik & Form Produk
+- **[PRODUK] [UI] Perbaikan Double-Escape Judul Modal & Stabilitas Pencarian Katalog (`katalog-publik.js`, `produk.js`)**:
+  - Memperbaiki *double-escaping* pada judul modal produk di Etalase Katalog Publik dan modal Duplikat Produk (karena `showModal` sudah memanggil `escapeHtml(title)` secara otomatis, produk dengan tanda kutip seperti `SEMEN 40KG " MERDEKA` kini tampil bersih tanpa `&quot;`).
+  - Mempertahankan fokus & teks pencarian di kolom cari Etalase Katalog Publik (`/katalog`) saat data segar selesai disinkronkan di latar belakang (SWR), serta menambahkan dukungan tombol keyboard `Enter`/`Spasi` pada bar keranjang mengambang.
+
 ## [1.0.168] - 2026-11-29
 ### Ditambahkan — Quick-Add Pelanggan & Supplier di Transaksi + Etalase Katalog Online Publik & Keranjang Order WhatsApp
 - **[POS-JUAL] [POS-BELI] Tambah Pelanggan & Supplier Instan Langsung di Transaksi (`pos.js`, `pembelian.js`)**:

@@ -2512,7 +2512,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
 
   let modalTitle = 'Tambah Produk Baru';
   if (isDuplikat) {
-    modalTitle = `Duplikat Produk: ${escapeHtml(produk?.nama || '')}`;
+    modalTitle = `Duplikat Produk: ${produk?.nama || ''}`;
   } else if (isEdit) {
     modalTitle = 'Ubah Data Produk';
   }

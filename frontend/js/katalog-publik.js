@@ -249,7 +249,7 @@ function bukaModalPilihOpsiProduk(produk) {
   const fotoUrl = produk.foto_url ? optimalkanUrlFoto(produk.foto_url, 600) : '';
 
   const modal = showModal({
-    title: escapeHtml(produk.nama),
+    title: produk.nama || 'Detail Produk',
     size: 'md',
     body: `
       <div class="stack" style="gap: var(--sp-3);">
@@ -945,7 +945,14 @@ function renderShellUtama() {
 
   document.getElementById('kp-btn-theme')?.addEventListener('click', toggleTemaPublik);
   document.getElementById('kp-btn-cart-top')?.addEventListener('click', bukaModalKeranjang);
-  document.getElementById('kp-floating-bar')?.addEventListener('click', bukaModalKeranjang);
+  const elFloatBar = document.getElementById('kp-floating-bar');
+  elFloatBar?.addEventListener('click', bukaModalKeranjang);
+  elFloatBar?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      bukaModalKeranjang();
+    }
+  });
 
   renderKategoriChips();
   renderGridProduk();
@@ -964,7 +971,17 @@ async function initKatalogPublik() {
     const fresh = await fetchKatalogPublik();
     simpanDataKatalogCache(fresh);
     terapkanDataKatalog(fresh);
-    renderShellUtama();
+    if (document.getElementById('kp-grid')) {
+      const elNama = document.querySelector('.kp-store-name');
+      const elAddr = document.querySelector('.kp-store-addr');
+      if (elNama) elNama.textContent = state.toko.nama || 'Toko Bangunan';
+      if (elAddr) elAddr.textContent = state.toko.alamat || 'Katalog Produk & Pemesanan Online';
+      renderKategoriChips();
+      renderGridProduk();
+      perbaruiRingkasanCartUI();
+    } else {
+      renderShellUtama();
+    }
   } catch (err) {
     if (!cached) {
       const root = document.getElementById('katalog-app');
