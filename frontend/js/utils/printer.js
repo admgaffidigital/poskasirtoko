@@ -2707,21 +2707,49 @@ export function cetakBrowserShift(dataReport, ukuran = '58') {
 
 /**
  * Buat tautan WhatsApp rekap shift kasir (X-Report / Z-Report) untuk dikirim ke Owner/Supervisor
+ * @param {Object} dataReport
+ * @param {string} [nomorTujuan=''] Nomor HP/WA Owner (opsional; otomatis dinormalisasi ke 62...)
  */
-export function buatTautanWhatsAppShift(dataReport) {
+export function buatTautanWhatsAppShift(dataReport, nomorTujuan = '') {
+  const cfg = store.get('pengaturan') || {};
+  const toko = store.get('toko') || {};
+  const namaToko = cfg.toko_nama || toko.nama || 'Toko Bangunan';
   const teks = susunTeksXReport(dataReport, '58');
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
-  const judul = isZReport ? '*LAPORAN TUTUP SHIFT (Z-REPORT)*' : '*REKAP SHIFT KASIR (X-REPORT)*';
-  const pesan = `${judul}\n\`\`\`\n${teks}\n\`\`\``;
-  return `https://wa.me/?text=${encodeURIComponent(pesan)}`;
+  const judul = isZReport ? `*LAPORAN TUTUP SHIFT (Z-REPORT) — ${namaToko}*` : `*REKAP SHIFT KASIR (X-REPORT) — ${namaToko}*`;
+  const kasirNama = dataReport?.kasir_nama || dataReport?.kasir || '-';
+  const omset = formatRupiah(dataReport?.total_penjualan || dataReport?.omset_bersih || 0);
+  const tunai = formatRupiah(dataReport?.total_tunai || 0);
+  const transfer = formatRupiah(dataReport?.total_transfer || 0);
+  const tempo = formatRupiah(dataReport?.total_tempo || 0);
+  const kasSistem = formatRupiah(dataReport?.kas_sistem || 0);
+  const barisRingkas = [
+    judul,
+    `Kasir: *${kasirNama}* | Nota: *${dataReport?.total_transaksi || 0}*`,
+    `Omset: *${omset}* (Tunai: ${tunai} | Non-Tunai: ${transfer} | Tempo: ${tempo})`,
+    `Kas Laci Sistem: *${kasSistem}*`
+  ];
+  if (isZReport && dataReport?.kas_fisik !== undefined) {
+    const sel = Number(dataReport?.selisih || 0);
+    const labelSel = sel === 0 ? 'PAS (Rp 0)' : (sel > 0 ? `+${formatRupiah(sel)} (Lebih)` : `${formatRupiah(sel)} (Kurang)`);
+    barisRingkas.push(`Kas Fisik: *${formatRupiah(dataReport.kas_fisik)}* | Selisih: *${labelSel}*`);
+  }
+  const pesan = `${barisRingkas.join('\n')}\n\n\`\`\`\n${teks}\n\`\`\``;
+  const digits = String(nomorTujuan || '').replace(/\D/g, '');
+  const waNum = digits ? (digits.startsWith('62') ? digits : (digits.startsWith('0') ? '62' + digits.slice(1) : (digits.startsWith('8') ? '62' + digits : digits))) : '';
+  return waNum
+    ? `https://wa.me/${waNum}?text=${encodeURIComponent(pesan)}`
+    : `https://wa.me/?text=${encodeURIComponent(pesan)}`;
 }
 
 /**
- * Dialog pilihan cetak struk rekap shift (RawBT / Bluetooth / Browser / WhatsApp)
+ * Dialog pilihan cetak struk rekap shift (RawBT / Bluetooth / Browser / WhatsApp Owner 1-Klik)
  * @param {Object} dataReport
  */
 export function bukaModalPilihanCetakShift(dataReport) {
   const cfg = store.get('pengaturan') || {};
+  const toko = store.get('toko') || {};
+  const hpOwner = String(cfg.toko_hp || toko.hp || '').trim();
   const ukuran = (cfg.printer_ukuran === '80' || cfg.printer_lebar === '80') ? '80' : '58';
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
   const teksStruk = susunTeksXReport(dataReport, ukuran);
@@ -2760,6 +2788,12 @@ export function bukaModalPilihanCetakShift(dataReport) {
               <span>Cetak via RawBT Printer (Android)</span>
             </button>
           `}
+          ${hpOwner ? `
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-share-shift-wa-owner" style="width: 100%; justify-content: center; gap: 8px; border-color: var(--success); color: var(--success);">
+              ${ICONS.messageCircle}
+              <span>Kirim Rekap Shift ke WA Owner (${escapeHtml(hpOwner)})</span>
+            </button>
+          ` : ''}
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-sm grow" id="btn-print-shift-bt" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
               ${ICONS.bluetooth || ICONS.printer}
@@ -2771,7 +2805,7 @@ export function bukaModalPilihanCetakShift(dataReport) {
             </button>
             <button type="button" class="btn btn-secondary btn-sm grow" id="btn-share-shift-wa" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
               ${ICONS.messageCircle}
-              <span>Kirim WA</span>
+              <span>Pilih Kontak WA</span>
             </button>
           </div>
         </div>
@@ -2798,6 +2832,10 @@ export function bukaModalPilihanCetakShift(dataReport) {
 
   modal.el.querySelector('#btn-print-shift-browser')?.addEventListener('click', () => {
     cetakBrowserShift(dataReport, ukuran);
+  });
+
+  modal.el.querySelector('#btn-share-shift-wa-owner')?.addEventListener('click', () => {
+    bukaTautanEksternal(buatTautanWhatsAppShift(dataReport, hpOwner));
   });
 
   modal.el.querySelector('#btn-share-shift-wa')?.addEventListener('click', () => {

@@ -11,6 +11,7 @@ import { formatRupiah, formatQty, formatTanggal, formatAngka } from '../utils/fo
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { haptic, unduhFilePintar } from '../utils/native.js';
 import { bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakPembelian, bukaModalPilihanCetakShift, cetakFakturA5, bukaModalCetakSuratJalan } from '../utils/printer.js';
+import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
 import { cetakLaporanEvaluasiBulananPdf, eksporEvaluasiBulananExcel, formatLabelBulan } from '../utils/evaluasi-pdf.js';
 import {
   CHART_PALETTE,
@@ -538,12 +539,44 @@ function renderTabDashboard(container, data) {
     dashBadge = `${stokKritis.length} Stok Kritis`;
   }
 
+  const adaAksiPrioritas = stokKritis.length > 0 || Number(r.total_piutang_aktif || 0) > 0 || Number(r.total_hutang_aktif || 0) > 0;
+  const aksiPrioritasHtml = adaAksiPrioritas ? `
+    <div class="card card-body no-print" style="padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border);">
+      <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
+        <div class="fw-semibold text-xs" style="display: inline-flex; align-items: center; gap: 6px; color: var(--text);">
+          <span style="color: var(--primary);">${ICONS.zap}</span>
+          <span>Tindakan Cepat Hari Ini</span>
+        </div>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          ${Number(r.total_piutang_aktif || 0) > 0 ? `
+            <a href="#/hutang-piutang" class="btn btn-xs btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.messageCircle}
+              <span>Tagih Piutang WA (${formatAngka(r.count_piutang_aktif || 0)} nota)</span>
+            </a>
+          ` : ''}
+          ${Number(r.total_hutang_aktif || 0) > 0 ? `
+            <a href="#/hutang-piutang" class="btn btn-xs btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.wallet}
+              <span>Hutang Supplier (${formatRupiah(r.total_hutang_aktif)})</span>
+            </a>
+          ` : ''}
+          ${stokKritis.length > 0 ? `
+            <button type="button" class="btn btn-xs btn-primary btn-open-asisten-restock" style="display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.truck}
+              <span>Asisten Restock (${stokKritis.length} item)</span>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  ` : '';
+
   const insightDashboardHtml = renderInsightBox({
     title: 'Analisa Cepat Performa Toko',
     badge: dashBadge,
     badgeTone: dashTone,
     bullets: dashBullets
-  });
+  }) + aksiPrioritasHtml;
 
   container.innerHTML = `
     <div class="stack" style="gap: var(--sp-3);">
@@ -739,7 +772,7 @@ function renderTabDashboard(container, data) {
         <div class="card" id="card-dash-stok-kritis">
           <div class="card-header" style="justify-content: space-between; align-items: center; gap: var(--sp-2);">
             <h3 class="card-title">${ICONS.alertTriangle} Stok Menipis / Habis <span class="badge ${stokKritis.length > 0 ? 'badge-danger' : 'badge-success'} badge-sm">${stokKritis.length}</span></h3>
-            <a href="#/pembelian" class="btn btn-xs btn-secondary no-print" style="text-decoration: none; flex-shrink: 0;">${ICONS.plus}<span>Order</span></a>
+            <button type="button" class="btn btn-xs btn-primary no-print btn-open-asisten-restock" style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">${ICONS.truck}<span>PO Restock</span></button>
           </div>
           <div class="dash-list">
             ${stokKritis.length === 0 ? `
@@ -774,6 +807,11 @@ function renderTabDashboard(container, data) {
       </div>
     </div>
   `;
+
+  // Tombol Asisten Restock & PO WhatsApp Supplier
+  container.querySelectorAll('.btn-open-asisten-restock').forEach((btn) => {
+    btn.addEventListener('click', () => bukaModalAsistenRestock());
+  });
 
   // Toggle "Lihat Semua / Ringkas" pada daftar dashboard
   container.querySelectorAll('.btn-toggle-dash-list').forEach((btn) => {

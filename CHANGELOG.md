@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.170] - 2026-11-29
+### Ditambahkan — Asisten Restock PO WhatsApp Supplier, Kirim Rekap Shift 1-Klik ke WA Owner, & Tindakan Cepat Dashboard
+- **[PRODUK] [DASHBOARD] Asisten Restock & Daftar Belanja PO ke Supplier (`restock-assistant.js`, `produk.js`, `laporan.js`, `sw.js`)**:
+  - Membangun utilitas `frontend/js/utils/restock-assistant.js` yang otomatis memindai seluruh produk & varian dengan `stok <= stok_min` (Stok Habis & Stok Menipis), menghitung saran jumlah order & estimasi modal kulakan (HPP), mendukung filter *Habis Saja*, centang pilih/edit qty per item, serta **1-klik Kirim Daftar Pesanan (PO) ke WhatsApp Supplier** atau Salin PO.
+  - Terintegrasi langsung lewat tombol **`Daftar Restock`** di halaman Manajemen Produk dan tombol **`PO Restock`** di kartu Stok Kritis Dashboard.
+- **[POS-JUAL] [CETAK] Laporan Tutup Shift 1-Klik Langsung ke WA Owner (`printer.js`)**:
+  - Meningkatkan `buatTautanWhatsAppShift` & `bukaModalPilihanCetakShift` dengan ringkasan eksekutif (Kasir, Omset, Tunai/Non-Tunai/Tempo, Kas Laci Sistem, Kas Fisik, & Selisih) serta tombol **`Kirim Rekap Shift ke WA Owner`** yang langsung menargetkan nomor WhatsApp Owner dari Pengaturan Toko.
+- **[DASHBOARD] Strip Tindakan Cepat Hari Ini (`laporan.js`)**:
+  - Menambahkan bilah akses cepat 1-klik di Dashboard Laporan untuk **Tagih Piutang WA**, **Hutang Supplier**, dan **Asisten Restock (PO WA)** bila ada item yang perlu ditindaklanjuti.
+
 ## [1.0.169] - 2026-11-29
 ### Diperbaiki — Audit Debugging Finalisasi Etalase Katalog Publik & Form Produk
 - **[PRODUK] [UI] Perbaikan Double-Escape Judul Modal & Stabilitas Pencarian Katalog (`katalog-publik.js`, `produk.js`)**:

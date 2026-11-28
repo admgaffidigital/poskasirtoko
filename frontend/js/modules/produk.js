@@ -11,6 +11,7 @@ import { formatRupiah, formatQty, parseRupiah, parseQty, escapeHtml, optimalkanU
 import { renderKalkulatorHppToggle, renderKalkulatorHppPanel, ikatKalkulatorHpp } from '../utils/hpp-calculator.js';
 import { bukaModalKatalogPdf } from '../utils/katalog-pdf.js';
 import { bukaModalImportExportProduk } from '../utils/produk-import.js';
+import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 
 /**
@@ -123,6 +124,10 @@ export async function renderProdukModule(container) {
             <span>Katalog PDF</span>
           </button>
           ${canEdit ? `
+            <button type="button" class="btn btn-secondary" id="btn-asisten-restock-prd" title="Buat Daftar Belanja Restock (PO WhatsApp Supplier) dari Barang Stok Habis & Menipis">
+              ${ICONS.truck}
+              <span>Daftar Restock</span>
+            </button>
             <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Import / Update Massal Produk & Harga via Excel / CSV">
               ${ICONS.fileSpreadsheet}
               <span>Import / Export</span>
@@ -459,6 +464,11 @@ export async function renderProdukModule(container) {
         showToast('Silakan salin link dari kotak teks.', 'info');
       }
     });
+  });
+
+  // 0a2. Asisten Restock & Daftar Belanja PO ke WhatsApp Supplier (Owner & Admin)
+  $('#btn-asisten-restock-prd', container)?.addEventListener('click', () => {
+    bukaModalAsistenRestock();
   });
 
   // 0. Buat Katalog Produk PDF (Header & Bulk Action Bar)
