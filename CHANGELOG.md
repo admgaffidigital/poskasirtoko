@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.175] - 2026-11-29
+### Diperbaiki — Penyelarasan Total Ikon, Empty State, Tombol, Tab, & Toast (100% Center Presisi)
+- **[UI] Penyelarasan Global Komponen (`base.css`, `components.css`, `pricetag.js`)**:
+  - Mendefinisikan styling global `.empty-state` (`display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center`) yang sebelumnya belum terdefinisi, sehingga seluruh tampilan kosong di **Riwayat Shift POS**, **Tab Shift Kasir**, **Tab Pengiriman**, **Draft/RAB POS**, dan **Pratinjau Price Tag** kini 100% simetris rata tengah dengan ikon proporsional (36px).
+  - Memperbaiki utilitas `.stack.text-center` / `.stack-sm.text-center` agar ikon dan elemen anak flex ikut terpusat sempurna.
+  - Menerapkan `display: block` pada ikon SVG di dalam `.btn`, `.badge`, dan `.segmented button` untuk menghilangkan selisih baseline 1–2px antara ikon dan teks, serta mengubah `.toast` menjadi `align-items: center` agar ikon, pesan, dan tombol tutup sejajar presisi.
+
 ## [1.0.174] - 2026-11-29
 ### Diubah — Desain Ulang Total Pratinjau & Cetak Price Tag / Label Rak (Presisi Lembar A4 WYSIWYG)
 - **[PRICETAG] [UI] [CETAK] Tata Letak Grid Lembar A4 & Desain Kartu Retail Modern (`pricetag.js`, `components.css`)**:

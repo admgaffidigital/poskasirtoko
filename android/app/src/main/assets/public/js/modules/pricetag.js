@@ -110,9 +110,9 @@ export async function renderPriceTagModule(container) {
           </div>
 
           <div id="area-preview-ptag" class="ptag-preview-box">
-            <div class="text-muted text-xs text-center" style="margin-top: 80px;">
+            <div class="empty-state" style="margin: auto 0;">
               ${ICONS.printer}
-              <div style="margin-top: var(--sp-1);">Centang produk untuk melihat pratinjau label harga rak</div>
+              <p class="text-xs text-muted">Centang produk untuk melihat pratinjau label harga rak</p>
             </div>
           </div>
         </div>
@@ -215,9 +215,9 @@ export async function renderPriceTagModule(container) {
     if (terpilihIds.size === 0) {
       if (lblSummary) lblSummary.textContent = 'Pilih produk di sebelah kiri untuk melihat tata letak';
       areaPreview.innerHTML = `
-        <div class="text-muted text-xs text-center" style="margin-top: 80px;">
+        <div class="empty-state" style="margin: auto 0;">
           ${ICONS.printer}
-          <div style="margin-top: var(--sp-1);">Centang produk untuk melihat pratinjau label harga rak</div>
+          <p class="text-xs text-muted">Centang produk untuk melihat pratinjau label harga rak</p>
         </div>
       `;
       printArea.innerHTML = '';
