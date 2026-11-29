@@ -175,7 +175,7 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
  * @param {string|HTMLElement} [options.footer]
  * @param {boolean} [options.isSheet=false]
  * @param {string} [options.size='md'] 'sm' | 'md' | 'lg' | 'xl'
- * @param {boolean} [options.closeOnOverlay=true]
+ * @param {boolean} [options.closeOnOverlay=false]
  * @returns {{ close: Function, el: HTMLElement }}
  */
 export function showModal({
@@ -185,7 +185,7 @@ export function showModal({
   isSheet = false,
   size = 'md',
   width = null,
-  closeOnOverlay = true,
+  closeOnOverlay = false,
   closable = true,
   modalId = '',
   onClose = null
@@ -268,13 +268,22 @@ export function showModal({
     btn.addEventListener('click', triggerClose);
   });
 
-  if (closeOnOverlay) {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) triggerClose();
-    });
-  }
+  let bounceTimer = null;
+  overlay.addEventListener('click', (e) => {
+    if (e.target !== overlay) return;
+    if (closeOnOverlay) {
+      triggerClose();
+      return;
+    }
+    // Static backdrop feedback: pantulan halus agar pengguna tahu modal terkunci aman (tutup lewat X / Batal)
+    dialog.classList.remove('is-static-bounce');
+    void dialog.offsetWidth;
+    dialog.classList.add('is-static-bounce');
+    if (bounceTimer) clearTimeout(bounceTimer);
+    bounceTimer = setTimeout(() => dialog.classList.remove('is-static-bounce'), 220);
+  });
 
-  // Native Swipe-Down Gesture pada handle & header bottom sheet (mobile / sheet)
+  // Native Swipe-Down Gesture khusus pure info bottom sheet (nonaktif untuk semua modal form/input agar anti tutup tak sengaja)
   const dragTargets = [dialog.querySelector('.dialog-handle'), dialog.querySelector('.dialog-header')].filter(Boolean);
   let startY = 0;
   let startTime = 0;
@@ -282,8 +291,9 @@ export function showModal({
   let isDraggingSheet = false;
 
   const onTouchStart = (e) => {
-    if (isClosing || !closable) return;
-    if (!isSheet && window.innerWidth >= 768) return;
+    if (isClosing || !closable || !isSheet) return;
+    if (dialog.querySelector('form, input:not([type="hidden"]), textarea, select')) return;
+    if (window.innerWidth >= 768) return;
     if (e.target.closest('button, a, input, select, textarea')) return;
     if (!e.touches || e.touches.length !== 1) return;
 
@@ -536,12 +546,6 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
     modal.el.querySelector('.btn-confirm')?.addEventListener('click', () => {
       safeResolve(true);
       modal.close();
-    });
-
-    modal.el.addEventListener('click', (e) => {
-      if (e.target === modal.el) {
-        safeResolve(false);
-      }
     });
 
     setTimeout(() => {

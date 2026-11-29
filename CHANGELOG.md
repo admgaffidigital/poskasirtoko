@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.172] - 2026-11-29
+### Diubah — Proteksi Static Backdrop Global pada Seluruh Modal (Anti Tertutup Tidak Sengaja)
+- **[UI] [AUTH] Penguncian Backdrop Modal Global (`ui.js`, `auth.js`, `components.css`)**:
+  - Mengubah default `closeOnOverlay` pada `showModal` menjadi `false` (serta menyelaraskan `showConfirm` dan dialog Ganti PIN) sehingga **100% seluruh modal di Desktop & HP** tidak akan tertutup sendiri saat area gelap transparan di luar kartu tersentuh atau terklik tidak sengaja.
+  - Menambahkan umpan balik visual pantulan halus (`.dialog.is-static-bounce`) saat area luar kartu tersentuh agar pengguna langsung mengetahui modal tetap terkunci aman dan hanya bisa ditutup secara sengaja via tombol **`X`**, **`Batal`/`Tutup`**, **`Esc`**, atau tombol Back Android.
+  - Menonaktifkan gesture *swipe-down* pada seluruh modal yang memuat form/input di layar HP agar aktivitas input & scroll tidak pernah menutup dialog secara tidak sengaja.
+
 ## [1.0.171] - 2026-11-29
 ### Diperbaiki — Audit Debugging Finalisasi Asisten Restock & Konsistensi Modal
 - **[PRODUK] [DASHBOARD] Sinkronisasi Checkbox/Estimasi Baris Live & Eliminasi Double-Escape Terakhir (`restock-assistant.js`, `laporan.js`)**:

@@ -181,7 +181,7 @@ export function tampilkanDialogWajibGantiPin(tokenLangsung = null, onSuccess = n
 
   const modal = showModal({
     title: isWajib ? 'Wajib Ganti PIN' : 'Ganti PIN Keamanan',
-    closeOnOverlay: !isWajib,
+    closeOnOverlay: false,
     closable: !isWajib,
     onClose: () => {
       modalGantiPinRef = null;
