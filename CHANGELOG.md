@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.176] - 2026-11-30
+### Ditambahkan — Halaman "Tentang POS Kasir", Panduan Lengkap Fitur Toko Bangunan, & Sambutan Pengembang
+- **[UI] [DOCS] Modul Halaman Tentang (`tentang.js`, `routes.js`, `app.js`, `components.css`, `sw.js`)**:
+  - Menambahkan halaman **`#/tentang`** (**Tentang POS Kasir**) yang juga dapat diakses langsung tanpa login untuk dibagikan ke sesama pemilik toko bangunan.
+  - Menyajikan copywriting menarik tentang **4 alasan mengapa owner toko bangunan wajib memakai POS Kasir ini**, rincian detail **6 pilar fitur lengkap toko bangunan** (POS & proyek, multi-lokasi toko/gudang, pembelian & asisten restock PO WA, piutang/deposit/loyalitas, shift & 9 tab laporan grafik, serta etalase katalog online `/katalog`).
+  - Menampilkan profil & **kata sambutan hangat resmi dari Pengembang: Novan Restu Utomo (Owner TB. PUTRI UTAMA TEKNIK)** lengkap dengan tombol bagikan info aplikasi & sapa pengembang via WhatsApp.
+
 ## [1.0.175] - 2026-11-29
 ### Diperbaiki — Penyelarasan Total Ikon, Empty State, Tombol, Tab, & Toast (100% Center Presisi)
 - **[UI] Penyelarasan Global Komponen (`base.css`, `components.css`, `pricetag.js`)**:
