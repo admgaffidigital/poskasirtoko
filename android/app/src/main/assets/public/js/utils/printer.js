@@ -1666,7 +1666,7 @@ export function tampilkanModalKoneksiPrinter() {
     <div class="card card-body stack-sm" style="background: var(--primary-soft); border: 1.5px solid var(--border-strong);">
       <div class="row-between" style="align-items: flex-start; gap: var(--sp-2); flex-wrap: wrap;">
         <div class="row" style="align-items: flex-start; gap: var(--sp-2); flex: 1; min-width: 220px;">
-          <div style="background: var(--primary); color: var(--text-inverse); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <div style="background: var(--primary); color: var(--text-on-primary); width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
             ${ICONS.zap}
           </div>
           <div style="flex: 1; min-width: 0;">
@@ -1744,7 +1744,7 @@ export function tampilkanModalKoneksiPrinter() {
 
         <div class="card card-body" style="background: ${isAndroid ? 'var(--primary-soft)' : 'var(--surface-2)'}; border: 1.5px solid var(--border);">
           <div class="row" style="align-items: flex-start; gap: var(--sp-3);">
-            <div style="background: var(--primary); color: var(--text-inverse); width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <div style="background: var(--primary); color: var(--text-on-primary); width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
               ${ICONS.printer}
             </div>
             <div class="stack-sm" style="flex: 1; min-width: 0;">

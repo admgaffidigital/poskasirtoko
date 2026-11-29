@@ -6,7 +6,7 @@
 import { apiCall } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
-import { $, $$, renderSkeleton, renderEmpty } from '../utils/dom.js';
+import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { formatRupiah, formatQty, parseRupiah, parseQty, escapeHtml, optimalkanUrlFoto } from '../utils/format.js';
 import { renderKalkulatorHppToggle, renderKalkulatorHppPanel, ikatKalkulatorHpp } from '../utils/hpp-calculator.js';
 import { bukaModalKatalogPdf } from '../utils/katalog-pdf.js';
@@ -416,9 +416,9 @@ export async function renderProdukModule(container) {
 
   // 0a. Bagikan Link Etalase Katalog Online Publik + Keranjang WhatsApp
   $('#btn-link-katalog-online', container)?.addEventListener('click', () => {
-    const origin = (typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('file'))
-      ? window.location.origin
-      : 'https://admgaffidigital-poskasirtoko.vercel.app';
+    const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+    const isOriginPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
+    const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
     const katalogUrl = `${origin}/katalog`;
     const namaToko = (store.getNamaToko ? store.getNamaToko() : 'Toko Bangunan');
     const pesanShare = `Cek katalog produk & harga terbaru *${namaToko}* di sini:\n${katalogUrl}\n\nBisa langsung pilih barang dan kirim pesanan lewat WhatsApp!`;
@@ -439,14 +439,14 @@ export async function renderProdukModule(container) {
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-            <a href="${escapeHtml(katalogUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm grow" style="justify-content: center; gap: 6px;">
+            <button type="button" class="btn btn-secondary btn-sm grow" id="btn-buka-preview-katalog" style="justify-content: center; gap: 6px;">
               ${ICONS.store}
               <span>Buka Pratinjau</span>
-            </a>
-            <a href="https://wa.me/?text=${encodeURIComponent(pesanShare)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm grow" style="justify-content: center; gap: 6px;">
+            </button>
+            <button type="button" class="btn btn-primary btn-sm grow" id="btn-share-wa-katalog" style="justify-content: center; gap: 6px;">
               ${ICONS.messageCircle}
               <span>Bagikan ke WA</span>
-            </a>
+            </button>
           </div>
         </div>
       `,
@@ -454,6 +454,12 @@ export async function renderProdukModule(container) {
     });
 
     mLink.el.querySelector('#btn-tutup-link-katalog')?.addEventListener('click', () => mLink.close());
+    mLink.el.querySelector('#btn-buka-preview-katalog')?.addEventListener('click', () => {
+      bukaTautanEksternal(katalogUrl);
+    });
+    mLink.el.querySelector('#btn-share-wa-katalog')?.addEventListener('click', () => {
+      bukaTautanEksternal(`https://wa.me/?text=${encodeURIComponent(pesanShare)}`);
+    });
     mLink.el.querySelector('#btn-salin-link-katalog')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(katalogUrl);

@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.177] - 2026-11-30
+### Diperbaiki — Audit Debugging Total (URL Publik APK Android, Token Ikon Printer, & Import Bersih)
+- **[APK] [PRODUK] [UI] Perbaikan URL Bagikan Publik pada Capacitor Android APK (`tentang.js`, `produk.js`)**:
+  - Memperbaiki deteksi origin tautan publik (`#/tentang` & `/katalog`) yang sebelumnya hanya mengecualikan `file:` sehingga di Android APK (`https://localhost`) tautan yang dibagikan ikut memakai `localhost`; kini otomatis menolak `localhost`/`127.0.0.1`/`capacitor:` dan selalu mengarah ke domain produksi Vercel, serta membuka pratinjau/WA melalui `bukaTautanEksternal()` native.
+  - Menambahkan fallback logo lokal (`./assets/icon-192.png`) pada kartu sambutan pengembang di `#/tentang` agar logo TB. PUTRI UTAMA TEKNIK tetap tampil saat diakses pengunjung tanpa login.
+- **[CETAK] [UI] Perbaikan Token Warna Ikon Modal Printer (`printer.js`)**:
+  - Mengganti 2 variabel CSS tak terdefinisi `var(--text-inverse)` menjadi `var(--text-on-primary)` pada kartu koneksi printer **Direct POS USB PC** dan **RawBT Android** agar ikon tampil putih kontras di atas latar aksen utama.
+- **[UI] Pembersihan Import Tidak Terpakai (`produk.js`, `pembelian.js`)**:
+  - Menghapus import `$$` yang tidak terpakai pada `produk.js` dan `pembelian.js`.
+
 ## [1.0.176] - 2026-11-30
 ### Ditambahkan — Halaman "Tentang POS Kasir", Panduan Lengkap Fitur Toko Bangunan, & Sambutan Pengembang
 - **[UI] [DOCS] Modul Halaman Tentang (`tentang.js`, `routes.js`, `app.js`, `components.css`, `sw.js`)**:

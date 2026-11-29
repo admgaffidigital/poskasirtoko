@@ -127,11 +127,11 @@ const PILAR_FITUR = [
 export function renderTentangModule(container) {
   const cfg = store.get('pengaturan') || {};
   const tokoStore = store.get('toko') || {};
-  const logoToko = String(tokoStore.logo || cfg.toko_logo_url || '').trim();
+  const logoToko = String(tokoStore.logo || cfg.toko_logo_url || './assets/icon-192.png').trim();
   const waDev = normalisasiWa(cfg.toko_hp || tokoStore.hp || DEV_INFO.waFallback);
-  const origin = (typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('file'))
-    ? window.location.origin
-    : 'https://admgaffidigital-poskasirtoko.vercel.app';
+  const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+  const isOriginPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
+  const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
   const urlTentang = `${origin}/#/tentang`;
   const urlKatalog = `${origin}/katalog`;
 
@@ -169,10 +169,10 @@ export function renderTentangModule(container) {
             ${ICONS.messageCircle}
             <span>Bagikan Info Aplikasi ke WA</span>
           </button>
-          <a href="${escapeHtml(urlKatalog)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-about-open-katalog" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.store}
             <span>Lihat Etalase Katalog Online</span>
-          </a>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-about-copy-link" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.copy}
             <span>Salin Link Halaman Ini</span>
@@ -236,8 +236,8 @@ export function renderTentangModule(container) {
         <div class="about-founder-head">
           <div class="about-founder-avatar ${logoToko ? 'has-img' : ''}">
             ${logoToko
-              ? `<img src="${escapeHtml(logoToko)}" alt="${escapeHtml(DEV_INFO.toko)}">`
-              : ICONS.store}
+      ? `<img src="${escapeHtml(logoToko)}" alt="${escapeHtml(DEV_INFO.toko)}">`
+      : ICONS.store}
           </div>
           <div class="grow" style="min-width: 0;">
             <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Sambutan &amp; Salam Hangat Pengembang</span>
@@ -288,6 +288,10 @@ export function renderTentangModule(container) {
 
   container.querySelector('#btn-about-share-wa')?.addEventListener('click', () => {
     bukaTautanEksternal(`https://wa.me/?text=${encodeURIComponent(teksShareApp)}`);
+  });
+
+  container.querySelector('#btn-about-open-katalog')?.addEventListener('click', () => {
+    bukaTautanEksternal(urlKatalog);
   });
 
   container.querySelector('#btn-about-contact-dev')?.addEventListener('click', () => {
