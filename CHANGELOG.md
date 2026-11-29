@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.174] - 2026-11-29
+### Diubah — Desain Ulang Total Pratinjau & Cetak Price Tag / Label Rak (Presisi Lembar A4 WYSIWYG)
+- **[PRICETAG] [UI] [CETAK] Tata Letak Grid Lembar A4 & Desain Kartu Retail Modern (`pricetag.js`, `components.css`)**:
+  - Memperbaiki pratinjau Price Tag yang sebelumnya menumpuk 1 kolom sempit menjadi **pratinjau lembar kertas A4 multi-kolom presisi** (A4 Grid 3×8 = 24 label/lembar, Standar 60×40mm = 18/lembar, Kompak 70×30mm = 18/lembar, Display 100×60mm = 8/lembar) lengkap dengan pemisah halaman & info total lembar cetak.
+  - Mendesain ulang kartu label rak bergaya toko bangunan modern: header bar nama toko + tanggal yang tegas, judul produk 2 baris rapi, kotak **Price Band** proporsional (`Rp` + angka tebal + `/ SATUAN` + pil `Grosir` tanpa celah kosong saat barcode dimatikan), dan garis footer SKU presisi.
+  - Menambahkan pilihan **3 Gaya Warna Label** (*Klasik Retail*, *Warna Aksen Toko*, dan *Hitam Putih Hemat Tinta*) yang 100% WYSIWYG saat dicetak lewat Browser PC maupun Android Print.
+
 ## [1.0.173] - 2026-11-29
 ### Diperbaiki — Hapus Efek Pantulan Backdrop Modal (0 Flicker / 100% Stabil)
 - **[UI] Eliminasi Flicker Re-Trigger Animasi Modal (`ui.js`, `components.css`)**:

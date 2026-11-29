@@ -5141,16 +5141,274 @@ a.list-item:hover {
   background: var(--surface-2);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: var(--sp-4);
-  min-height: 420px;
-  max-height: 700px;
+  padding: var(--sp-3);
+  min-height: 440px;
+  max-height: 760px;
   flex: 1 1 auto;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  align-items: center;
+  gap: var(--sp-4);
+  align-items: stretch;
   width: 100%;
+}
+
+.ptag-sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.ptag-sheet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.ptag-paper {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+  width: 100%;
+}
+
+.ptag-grid {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.ptag-grid.is-a4 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ptag-grid.is-standar {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ptag-grid.is-kompak {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ptag-grid.is-display {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .ptag-grid.is-a4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ptag-grid.is-standar,
+  .ptag-grid.is-kompak {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+/* Desain Kartu Label Rak Modern (Solid Flat, Presisi, Zero Gap) */
+.ptag-label {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--text);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.ptag-label-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 7px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 8.5px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.ptag-label.tone-brand .ptag-label-head {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+
+.ptag-label.tone-brand {
+  border-color: var(--primary);
+}
+
+.ptag-label-head-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptag-label-head-date {
+  font-weight: var(--fw-normal);
+  opacity: 0.85;
+  flex-shrink: 0;
+  font-size: 7.5px;
+}
+
+.ptag-label-body {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.ptag-label-title {
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+
+.ptag-label.size-display .ptag-label-title {
+  font-size: 15px;
+  min-height: 2.4em;
+}
+
+.ptag-label.size-kompak .ptag-label-title {
+  font-size: 10.5px;
+  min-height: 1.3em;
+  -webkit-line-clamp: 1;
+}
+
+.ptag-label-price-band {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.ptag-label-price-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  line-height: 1;
+  color: var(--danger);
+  font-family: var(--font-mono);
+}
+
+.ptag-label.tone-brand .ptag-label-price-main {
+  color: var(--primary);
+}
+
+.ptag-label.tone-mono .ptag-label-price-main {
+  color: var(--text);
+}
+
+.ptag-label-rp {
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+}
+
+.ptag-label-num {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+}
+
+.ptag-label.size-a4 .ptag-label-num {
+  font-size: 17px;
+}
+
+.ptag-label.size-display .ptag-label-num {
+  font-size: 28px;
+}
+
+.ptag-label.size-kompak .ptag-label-num {
+  font-size: 16px;
+}
+
+.ptag-label-unit {
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+}
+
+.ptag-label-grosir {
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  color: var(--info);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.ptag-label.tone-mono .ptag-label-grosir {
+  color: var(--text);
+}
+
+.ptag-label-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 8.5px;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 3px;
+}
+
+.ptag-label-sku {
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ptag-label-sat-pill {
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+.ptag-label-barcode {
+  padding-top: 2px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ptag-label-barcode svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
 @media (min-width: 768px) {
