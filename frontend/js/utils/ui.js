@@ -268,20 +268,11 @@ export function showModal({
     btn.addEventListener('click', triggerClose);
   });
 
-  let bounceTimer = null;
-  overlay.addEventListener('click', (e) => {
-    if (e.target !== overlay) return;
-    if (closeOnOverlay) {
-      triggerClose();
-      return;
-    }
-    // Static backdrop feedback: pantulan halus agar pengguna tahu modal terkunci aman (tutup lewat X / Batal)
-    dialog.classList.remove('is-static-bounce');
-    void dialog.offsetWidth;
-    dialog.classList.add('is-static-bounce');
-    if (bounceTimer) clearTimeout(bounceTimer);
-    bounceTimer = setTimeout(() => dialog.classList.remove('is-static-bounce'), 220);
-  });
+  if (closeOnOverlay) {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) triggerClose();
+    });
+  }
 
   // Native Swipe-Down Gesture khusus pure info bottom sheet (nonaktif untuk semua modal form/input agar anti tutup tak sengaja)
   const dragTargets = [dialog.querySelector('.dialog-handle'), dialog.querySelector('.dialog-header')].filter(Boolean);

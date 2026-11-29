@@ -2686,22 +2686,6 @@ a.list-item:hover {
   user-select: none;
 }
 
-@keyframes dialog-static-bounce {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.014);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.dialog.is-static-bounce {
-  animation: dialog-static-bounce 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
 .dialog-handle {
   width: 40px;
   height: 4px;

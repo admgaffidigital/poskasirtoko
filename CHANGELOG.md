@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.173] - 2026-11-29
+### Diperbaiki — Hapus Efek Pantulan Backdrop Modal (0 Flicker / 100% Stabil)
+- **[UI] Eliminasi Flicker Re-Trigger Animasi Modal (`ui.js`, `components.css`)**:
+  - Menghapus class `.is-static-bounce` pada klik backdrop luar modal yang sebelumnya memicu ulang animasi masuk `.dialog` (`muncul`/`geser-naik`) sehingga terlihat berkedip/flicker.
+  - Kini klik atau sentuhan di luar kartu modal 100% diabaikan dengan tenang tanpa kedipan maupun gerakan apa pun; modal tetap terkunci aman hingga ditutup lewat **`X`**, **`Batal`**, **`Esc`**, atau tombol Back Android.
+
 ## [1.0.172] - 2026-11-29
 ### Diubah — Proteksi Static Backdrop Global pada Seluruh Modal (Anti Tertutup Tidak Sengaja)
 - **[UI] [AUTH] Penguncian Backdrop Modal Global (`ui.js`, `auth.js`, `components.css`)**:
