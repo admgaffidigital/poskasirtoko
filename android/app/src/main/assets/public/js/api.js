@@ -62,6 +62,7 @@ const CACHE_CONFIG = {
   'biaya.list': 60000,             // 1 menit
   'deposit.riwayat': 60000,        // 1 menit
   'member.riwayatPoin': 60000,     // 1 menit
+  'member.riwayatTukar': 60000,    // 1 menit
   'laporan.dashboard': 60000,      // 1 menit
   'laporan.penjualan': 60000,      // 1 menit
   'laporan.pembelian': 60000,      // 1 menit

@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.192] - 2026-11-30
+### Ditambahkan — Penyempurnaan 100% Sistem Poin Loyalitas Member (Bukti Cetak/WA, Riwayat Hadiah, Batal Tukar, Bonus Poin & Editor Level)
+- **[BACKEND] [MEMBER] 3 Endpoint Baru & Validasi Level Member (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `07_pelanggan_loyalti_deposit.gs`)**:
+  - Menambahkan `member.riwayatTukar` (mengembalikan riwayat penukaran lengkap dengan nama hadiah, qty, poin ditukar, sisa poin, info member, catatan, & petugas), `member.batalTukar` (Owner/Admin — membatalkan penukaran secara atomik + mengembalikan poin member & stok hadiah + catat `Poin_Log`), dan `member.koreksiPoin` (khusus Owner — bonus/koreksi poin manual ber-alasan wajib & anti saldo negatif).
+  - Memperkaya respons `member.tukarPoin` dengan metadata lengkap untuk cetak bukti thermal/WA seketika, serta menambahkan validasi ketat `level_member` pada `pengaturan.set`.
+- **[UI] [CETAK] [MEMBER] [SETTING] Cetak/WA Bukti Tukar Poin, Pencarian Live Member, Validasi Real-Time, & Editor Level Member (`loyalti.js`, `printer.js`, `pengaturan.js`, `api.js`)**:
+  - Menambahkan `bukaModalCetakBuktiTukarPoin` (`58mm/80mm`, Browser, Direct USB PC, RawBT Android, & Kirim WA Member) yang terbuka otomatis pasca penukaran poin dan bisa dicetak ulang dari tab *Riwayat Penukaran*.
+  - Meningkatkan tab *Formulir Tukar Poin* dengan pencarian live hingga 500 member (nama/kode/HP) dan peringatan validasi real-time saat saldo poin atau stok hadiah tidak mencukupi sebelum klik submit.
+  - Meningkatkan tab *Riwayat Penukaran* dengan nama hadiah, qty, pencarian, tombol `Bukti`, dan tombol `Batal` (Owner/Admin), serta modal **Bonus / Koreksi Poin** (khusus Owner) dan penyelarasan ikon (`ICONS.edit`/`ICONS.trash`).
+  - Menambahkan tabel editor **Tingkatan Level Member & Pengali Poin** (*Reguler, Silver, Gold, Platinum*) langsung di halaman **Pengaturan Umum** (`#/pengaturan`).
+- **[DOCS] Pengujian Otomatis (`test_debug_final.js`)**:
+  - Menambahkan **Test 32** yang memverifikasi penuh pengaturan level custom, koreksi/bonus poin Owner + RBAC, riwayat tukar detail, dan pembatalan penukaran atomik (32/32 PASS).
+
 ## [1.0.191] - 2026-11-30
 ### Diperbaiki — Sinkronisasi Dinamis Label Jumlah 38 Sheet di Status & Diagnostik Sistem (`#/sistem`)
 - **[UI] [SETTING] Sinkronisasi Label `38 Sheet` Dinamis dari Server (`app.js`, `pengaturan.js`, `09_setup_trigger_beautifier.gs`)**:

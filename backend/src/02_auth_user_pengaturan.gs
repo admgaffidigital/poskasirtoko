@@ -206,6 +206,24 @@ function aksiPengaturanSet_(ctx) {
       if (k === 'diskon_maks_kasir_persen') val = V_.angka(val, 'Maks Diskon Kasir', { min: 0, max: 100 });
       if (k === 'pajak_persen') val = V_.angka(val, 'Pajak Persen', { min: 0, max: 100 });
       if (k === 'poin_per_rupiah') val = V_.angka(val, 'Aturan Poin (Rp per 1 Poin)', { min: 100 });
+      if (k === 'level_member') {
+        if (!Array.isArray(val) || val.length === 0) {
+          gagal_(KODE.VALIDATION, 'Konfigurasi tingkatan level member harus berupa daftar yang valid.');
+        }
+        val = val.map(function (lv, idx) {
+          const namaLv = V_.teks(lv && lv.nama, 'Nama Level #' + (idx + 1), { wajib: true, min: 2, maks: 30 });
+          const minBelanja = Math.max(0, Math.round(Number(lv && lv.min_belanja) || 0));
+          const pengaliRaw = Number(lv && lv.pengali);
+          if (!isFinite(pengaliRaw) || pengaliRaw < 0.1 || pengaliRaw > 10) {
+            gagal_(KODE.VALIDATION, 'Pengali poin level "' + namaLv + '" harus antara 0.1 sampai 10.');
+          }
+          return {
+            nama: namaLv,
+            min_belanja: minBelanja,
+            pengali: Math.round(pengaliRaw * 100) / 100
+          };
+        }).sort(function (a, b) { return a.min_belanja - b.min_belanja; });
+      }
       if (k === 'printer_ukuran') val = val === '80' ? '80' : '58';
       if (k === 'printer_jalur') val = ['otomatis', 'usb_direct', 'rawbt', 'webbluetooth', 'browser'].indexOf(val) !== -1 ? val : 'otomatis';
       if (k === 'toko_logo_url') {

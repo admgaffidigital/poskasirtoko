@@ -4525,3 +4525,146 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   });
 }
 
+/* ========================================================================== */
+/* BUKTI PENUKARAN HADIAH / POIN LOYALITAS MEMBER (THERMAL 58/80mm & WA)      */
+/* ========================================================================== */
+
+export function susunTeksBuktiTukarPoin(data, ukuran = '58') {
+  const lebar = String(ukuran) === '80' ? 48 : 32;
+  const toko = ambilInfoTokoDokumen({});
+
+  const baris = [];
+  baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatTengah('BUKTI PENUKARAN POIN', lebar));
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('No Bukti: ' + (data?.no_tukar || '-'));
+  baris.push('Tanggal : ' + formatTanggal(data?.tanggal || new Date(), true));
+  baris.push('Member  : ' + (data?.pelanggan_nama || '-'));
+  if (data?.pelanggan_kode) baris.push('Kode    : ' + data.pelanggan_kode + (data?.pelanggan_level ? ' (' + data.pelanggan_level + ')' : ''));
+  if (data?.petugas_nama) baris.push('Petugas : ' + data.petugas_nama);
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('HADIAH DITUKARKAN:');
+  baris.push(String(data?.hadiah_nama || 'Hadiah').slice(0, lebar));
+  baris.push(formatDuaKolom(`Qty: ${data?.qty || 1} unit`, `-${Number(data?.poin_ditukar || 0).toLocaleString('id-ID')} Poin`, lebar));
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatDuaKolom('SISA POIN MEMBER', `${Number(data?.sisa_poin || 0).toLocaleString('id-ID')} Poin`, lebar));
+  baris.push(buatGaris(lebar, '='));
+  if (data?.catatan) baris.push('Catatan : ' + data.catatan);
+  baris.push('');
+  baris.push(formatTengah('Terima kasih atas loyalitas', lebar));
+  baris.push(formatTengah('Anda sebagai Member setia!', lebar));
+  baris.push('');
+  return baris.join('\n');
+}
+
+export function buatTautanWhatsAppTukarPoin(data, nomorHp = '') {
+  const toko = ambilInfoTokoDokumen({});
+  const lines = [
+    `*BUKTI PENUKARAN POIN MEMBER — ${toko.nama || 'TOKO BANGUNAN'}*`,
+    `No. Bukti: ${data?.no_tukar || '-'}`,
+    `Tanggal: ${formatTanggal(data?.tanggal || new Date(), true)}`,
+    `Member: *${data?.pelanggan_nama || '-'}*${data?.pelanggan_level ? ` (${data.pelanggan_level})` : ''}`,
+    '',
+    `Hadiah: *${data?.qty || 1}x ${data?.hadiah_nama || 'Hadiah'}*`,
+    `Poin Ditukar: -${Number(data?.poin_ditukar || 0).toLocaleString('id-ID')} Poin`,
+    `*Sisa Poin Member: ${Number(data?.sisa_poin || 0).toLocaleString('id-ID')} Poin*`
+  ];
+  if (data?.catatan) lines.push(`Catatan: ${data.catatan}`);
+  lines.push('', 'Terima kasih telah menjadi pelanggan setia kami!');
+
+  let hpClean = String(nomorHp || data?.pelanggan_hp || '').replace(/\D/g, '');
+  if (hpClean.startsWith('0')) hpClean = '62' + hpClean.slice(1);
+  else if (hpClean.startsWith('8')) hpClean = '62' + hpClean;
+  const base = hpClean ? `https://wa.me/${hpClean}` : 'https://wa.me/';
+  return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export function bukaModalCetakBuktiTukarPoin(data) {
+  const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
+  let ukuranAktif = ukuranDefault;
+
+  const buatHtmlThermalTukar = (uk) => {
+    const teks = susunTeksBuktiTukarPoin(data, uk);
+    const css = buatCssThermal203Dpi(uk);
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+  };
+
+  const modal = showModal({
+    title: `Bukti Tukar Poin — ${data?.pelanggan_nama || ''}`,
+    size: 'md',
+    body: `
+      <div class="stack" style="gap: var(--sp-3);">
+        <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <div class="text-xs text-muted">
+            No. <strong class="mono">${escapeHtml(data?.no_tukar || '-')}</strong> • Sisa Poin: <strong class="mono" style="color: var(--primary);">${Number(data?.sisa_poin || 0).toLocaleString('id-ID')} Poin</strong>
+          </div>
+          <div class="row" style="gap: 4px;">
+            <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar" data-uk="58">58mm</button>
+            <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar" data-uk="80">80mm</button>
+          </div>
+        </div>
+        <pre id="pre-bukti-tukar" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksBuktiTukarPoin(data, ukuranAktif))}</pre>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary btn-sm grow" id="btn-tk-wa" style="justify-content: center; gap: 6px;">
+            ${ICONS.messageCircle}
+            <span>Kirim WA Member</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-tk-thermal-web" style="justify-content: center; gap: 6px;">
+            ${ICONS.printer}
+            <span>Cetak Browser</span>
+          </button>
+        </div>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-tk-thermal-usb" style="justify-content: center; gap: 6px;">
+            ${ICONS.zap}
+            <span>Direct USB PC</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-tk-thermal-rawbt" style="justify-content: center; gap: 6px;">
+            ${ICONS.smartphone}
+            <span>RawBT Android</span>
+          </button>
+        </div>
+      </div>
+    `,
+    footer: `
+      <div class="row" style="width: 100%; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tk-tutup">Tutup</button>
+      </div>
+    `
+  });
+
+  const preEl = modal.el.querySelector('#pre-bukti-tukar');
+  modal.el.querySelectorAll('.btn-uk-tukar').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ukuranAktif = btn.getAttribute('data-uk') || '58';
+      modal.el.querySelectorAll('.btn-uk-tukar').forEach((b) => {
+        b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar`;
+      });
+      if (preEl) preEl.textContent = susunTeksBuktiTukarPoin(data, ukuranAktif);
+    });
+  });
+
+  modal.el.querySelector('#btn-tk-tutup')?.addEventListener('click', () => modal.close());
+  modal.el.querySelector('#btn-tk-wa')?.addEventListener('click', () => {
+    bukaTautanEksternal(buatTautanWhatsAppTukarPoin(data, data?.pelanggan_hp || ''));
+  });
+  modal.el.querySelector('#btn-tk-thermal-web')?.addEventListener('click', () => {
+    cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
+  });
+  modal.el.querySelector('#btn-tk-thermal-usb')?.addEventListener('click', async () => {
+    const bytes = teksKeEscPos(susunTeksBuktiTukarPoin(data, ukuranAktif));
+    await cetakDirectUsbDesktop(bytes, data?.no_tukar || 'Bukti Tukar Poin');
+  });
+  modal.el.querySelector('#btn-tk-thermal-rawbt')?.addEventListener('click', async () => {
+    if (!adalahPerangkatAndroid()) {
+      showToast('RawBT khusus Android. Dialihkan ke Cetak Browser...', 'info', 2600);
+      cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
+      return;
+    }
+    const bytes = teksKeEscPos(susunTeksBuktiTukarPoin(data, ukuranAktif));
+    await kirimEscPosKeRawBT(bytes, 'bukti tukar poin');
+  });
+}
+

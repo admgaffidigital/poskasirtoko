@@ -372,7 +372,7 @@ async function muatPengaturan(container) {
 
         <!-- 4. Loyalitas & Poin Member -->
         <div>
-          <div class="section-title">Aturan Poin Loyalitas Member</div>
+          <div class="section-title">Aturan Poin &amp; Tingkatan Level Member</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="field">
               <label class="field-label" for="cfg-poin-rupiah">Belanja untuk Mendapat 1 Poin (Rp)</label>
@@ -380,7 +380,41 @@ async function muatPengaturan(container) {
                 <span>Rp</span>
                 <input type="number" class="input input-num" id="cfg-poin-rupiah" value="${cfg.poin_per_rupiah || 10000}" min="100" step="100">
               </div>
-              <span class="field-hint">Standar: 1 poin tiap kelipatan Rp 10.000 belanja lunas (khusus pelanggan Member). Untuk transaksi Piutang/Tempo, poin otomatis ditambahkan saat piutang berstatus <strong>Lunas</strong>.</span>
+              <span class="field-hint">Standar: 1 poin tiap kelipatan Rp 10.000 belanja barang lunas (ongkir tidak dihitung poin). Transaksi Piutang/Tempo mendapat poin otomatis saat berstatus <strong>Lunas</strong>.</span>
+            </div>
+          </div>
+
+          <div class="card card-body stack-sm" style="margin-top: var(--sp-2); background: var(--surface-2);">
+            <div class="text-xs fw-bold uppercase text-muted">Tingkatan Level Member &amp; Pengali Poin</div>
+            <div class="text-2xs text-muted">Member naik level otomatis sesuai akumulasi total belanja bersih. Pengali poin mempercepat perolehan poin member setia (mis. 1.5x = dapat 50% lebih banyak poin).</div>
+            <div class="table-wrap keep-table" style="margin-top: var(--sp-1);">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Level</th>
+                    <th>Min. Total Belanja (Rp)</th>
+                    <th style="width: 130px;">Pengali Poin (×)</th>
+                  </tr>
+                </thead>
+                <tbody id="cfg-level-member-rows">
+                  ${(Array.isArray(cfg.level_member) && cfg.level_member.length ? cfg.level_member : [
+                    { nama: 'Reguler', min_belanja: 0, pengali: 1 },
+                    { nama: 'Silver', min_belanja: 10000000, pengali: 1.2 },
+                    { nama: 'Gold', min_belanja: 50000000, pengali: 1.5 },
+                    { nama: 'Platinum', min_belanja: 100000000, pengali: 2 }
+                  ]).map((lv, idx) => `
+                    <tr class="cfg-lvl-row" data-nama="${escapeHtml(lv.nama || `Level ${idx + 1}`)}">
+                      <td class="fw-bold"><span class="badge ${idx === 0 ? 'badge-neutral' : (idx === 1 ? 'badge-info' : (idx === 2 ? 'badge-warning' : 'badge-primary'))} text-xs">${escapeHtml(lv.nama || `Level ${idx + 1}`)}</span></td>
+                      <td>
+                        <input type="number" class="input input-sm mono cfg-lvl-min" value="${Number(lv.min_belanja) || 0}" min="0" step="100000" ${idx === 0 ? 'readonly' : ''}>
+                      </td>
+                      <td>
+                        <input type="number" class="input input-sm mono cfg-lvl-pengali" value="${Number(lv.pengali) || 1}" min="0.1" max="10" step="0.1">
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -514,6 +548,12 @@ async function muatPengaturan(container) {
 
       const parsedDiskonKasir = parseFloat($('#cfg-diskon-kasir', form).value);
       const parsedPajakPersen = parseFloat($('#cfg-pajak-persen', form).value);
+      const levelMemberList = Array.from(form.querySelectorAll('.cfg-lvl-row')).map((tr) => ({
+        nama: tr.getAttribute('data-nama') || 'Reguler',
+        min_belanja: Math.max(0, Math.round(Number(tr.querySelector('.cfg-lvl-min')?.value) || 0)),
+        pengali: Math.max(0.1, Math.min(10, Math.round((Number(tr.querySelector('.cfg-lvl-pengali')?.value) || 1) * 100) / 100))
+      }));
+
       const payload = {
         toko_nama: $('#cfg-toko-nama', form).value.trim(),
         toko_hp: $('#cfg-toko-hp', form).value.trim(),
@@ -528,7 +568,8 @@ async function muatPengaturan(container) {
         pembulatan_aktif: $('#cfg-pembulatan-aktif', form).checked,
         stok_minus: $('#cfg-stok-minus', form).checked,
         wajib_buka_shift: $('#cfg-wajib-buka-shift', form).checked,
-        poin_per_rupiah: parseInt($('#cfg-poin-rupiah', form).value, 10) || 10000
+        poin_per_rupiah: parseInt($('#cfg-poin-rupiah', form).value, 10) || 10000,
+        level_member: levelMemberList.length ? levelMemberList : undefined
       };
 
       try {

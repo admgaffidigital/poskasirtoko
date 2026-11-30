@@ -3035,6 +3035,82 @@ async function runAudit() {
     assert(jmlBiayaSesudah === jmlBiayaSebelum, 'Gagal bayar draft slip TIDAK BOLEH meninggalkan baris Biaya yatim');
   });
 
+  // =========================================================================
+  // TEST 32: PENYEMPURNAAN LOYALITAS MEMBER (LEVEL CUSTOM, KOREKSI POIN, RIWAYAT TUKAR & BATAL TUKAR)
+  // =========================================================================
+  test('32. Loyalitas Member Lengkap: Pengaturan Level Custom, Bonus/Koreksi Poin Owner, Riwayat Tukar Detail, & Batal Tukar Atomik', () => {
+    const envLoy = setupMockEnv();
+    envLoy.setupDatabase();
+
+    const ownerRow = envLoy.bacaSemua_('Users').find((u) => u.role === 'owner');
+    const ownerSalt = 'salt_loy_own';
+    const kasirSalt = 'salt_loy_ksr';
+    envLoy.ubahBaris_('Users', [{ id: ownerRow.id, data: { salt: ownerSalt, pin_hash: envLoy.hashPin_('123456', ownerSalt), wajib_ganti_pin: false } }], ownerRow.id);
+    envLoy.tambahBaris_('Users', [{
+      username: 'kasir_loy', nama: 'Kasir Loyalti', role: 'kasir', pin_hash: envLoy.hashPin_('654321', kasirSalt), salt: kasirSalt, aktif: true, wajib_ganti_pin: false
+    }], ownerRow.id);
+
+    const callApi = (action, token, payload) => {
+      const res = envLoy.doPost({ postData: { contents: JSON.stringify({ action, token, payload }) } });
+      return JSON.parse(res.content);
+    };
+
+    const tokOwner = callApi('auth.login', '', { username: ownerRow.username, pin: '123456' }).data.token;
+    const tokKasir = callApi('auth.login', '', { username: 'kasir_loy', pin: '654321' }).data.token;
+
+    // 32a. Pengaturan Level Member custom: validasi pengali tak valid ditolak, konfigurasi valid tersimpan
+    const rBadLvl = callApi('pengaturan.set', tokOwner, {
+      level_member: [{ nama: 'Reguler', min_belanja: 0, pengali: 99 }]
+    });
+    assert(rBadLvl.ok === false && rBadLvl.code === 'VALIDATION', 'Pengali level member > 10 wajib ditolak');
+
+    const rSetLvl = callApi('pengaturan.set', tokOwner, {
+      poin_per_rupiah: 10000,
+      level_member: [
+        { nama: 'Reguler', min_belanja: 0, pengali: 1 },
+        { nama: 'Silver', min_belanja: 5000000, pengali: 1.5 },
+        { nama: 'Gold', min_belanja: 25000000, pengali: 2 },
+        { nama: 'Platinum', min_belanja: 75000000, pengali: 3 }
+      ]
+    });
+    assert(rSetLvl.ok === true && rSetLvl.data.pengaturan.level_member[1].min_belanja === 5000000 && rSetLvl.data.pengaturan.level_member[3].pengali === 3,
+      `Pengaturan level_member custom wajib tersimpan, aktual: ${JSON.stringify(rSetLvl)}`);
+
+    // 32b. Buat Member & Hadiah
+    const rMem = callApi('pelanggan.create', tokOwner, { nama: 'Mandor Jaya', hp: '081234561111', tipe: 'member' });
+    const memId = rMem.data.pelanggan.id;
+    const rHad = callApi('hadiah.create', tokOwner, { nama: 'Kaos Eksklusif TB', poin_dibutuhkan: 40, stok: 5 });
+    const hadId = rHad.data.hadiah.id;
+
+    // 32c. Bonus / Koreksi Poin Manual: Kasir ditolak (FORBIDDEN), Owner +100 sukses, kurangi melebihi saldo ditolak, kurangi -10 sukses -> saldo 90
+    assert(callApi('member.koreksiPoin', tokKasir, { pelanggan_id: memId, jumlah: 50, alasan: 'Test ilegal' }).code === 'FORBIDDEN',
+      'Kasir wajib ditolak melakukan koreksi poin manual');
+    const rBonus = callApi('member.koreksiPoin', tokOwner, { pelanggan_id: memId, jumlah: 100, alasan: 'Bonus promo mandor' });
+    assert(rBonus.ok === true && rBonus.data.sisa_poin === 100, `Bonus +100 poin wajib sukses, aktual: ${JSON.stringify(rBonus)}`);
+    assert(callApi('member.koreksiPoin', tokOwner, { pelanggan_id: memId, jumlah: -200, alasan: 'Terlalu besar' }).code === 'VALIDATION',
+      'Koreksi pengurangan poin melebihi saldo wajib ditolak');
+    const rKurang = callApi('member.koreksiPoin', tokOwner, { pelanggan_id: memId, jumlah: -10, alasan: 'Koreksi selisih input' });
+    assert(rKurang.ok === true && rKurang.data.sisa_poin === 90, `Koreksi -10 poin wajib menyisakan 90 poin, aktual: ${JSON.stringify(rKurang)}`);
+
+    // 32d. Tukar 2 unit Kaos (80 poin) -> sisa poin 10, stok hadiah 3, riwayatTukar memuat nama hadiah & qty
+    const rTukar = callApi('member.tukarPoin', tokKasir, { pelanggan_id: memId, hadiah_id: hadId, qty: 2, catatan: 'Diambil mandor' });
+    assert(rTukar.ok === true && rTukar.data.id && rTukar.data.sisa_poin === 10 && rTukar.data.sisa_stok === 3 && rTukar.data.pelanggan_nama === 'Mandor Jaya',
+      `Tukar poin wajib mengembalikan metadata bukti lengkap, aktual: ${JSON.stringify(rTukar)}`);
+
+    const rRiw = callApi('member.riwayatTukar', tokKasir, { q: 'Kaos' });
+    assert(rRiw.ok === true && rRiw.data.items.length === 1 && rRiw.data.items[0].hadiah_nama === 'Kaos Eksklusif TB' && rRiw.data.items[0].qty === 2,
+      `member.riwayatTukar wajib memuat nama hadiah & qty lengkap, aktual: ${JSON.stringify(rRiw)}`);
+
+    // 32e. Batal Penukaran: Kasir ditolak (FORBIDDEN), Owner sukses -> poin kembali ke 90, stok hadiah kembali ke 5, riwayat kosong
+    assert(callApi('member.batalTukar', tokKasir, { id: rTukar.data.id }).code === 'FORBIDDEN',
+      'Kasir wajib ditolak membatalkan penukaran hadiah');
+    const rBatal = callApi('member.batalTukar', tokOwner, { id: rTukar.data.id, alasan: 'Salah pilih ukuran' });
+    assert(rBatal.ok === true && rBatal.data.sisa_poin === 90 && rBatal.data.sisa_stok === 5,
+      `Batal penukaran wajib mengembalikan poin ke 90 & stok hadiah ke 5, aktual: ${JSON.stringify(rBatal)}`);
+    const rRiwAfter = callApi('member.riwayatTukar', tokOwner, {});
+    assert(rRiwAfter.ok === true && rRiwAfter.data.items.length === 0, 'Setelah dibatalkan, penukaran tidak boleh tampil di riwayat aktif');
+  });
+
   console.log('\n=============================================');
   console.log(`TOTAL UJI AUDIT: ${passed + failed} | LULUS: ${passed} | GAGAL: ${failed}`);
   console.log('=============================================');

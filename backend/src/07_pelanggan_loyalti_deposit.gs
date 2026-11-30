@@ -579,7 +579,7 @@ function aksiMemberTukarPoin_(ctx) {
       poin: totalPoinButuh,
       catatan: String(p.catatan || '').trim()
     };
-    tambahBaris_('Penukaran_Hadiah', [penukaranRecord], ctx.user.id);
+    const tukarBaru = tambahBaris_('Penukaran_Hadiah', [penukaranRecord], ctx.user.id)[0];
 
     // 4. Catat di Poin_Log
     tambahBaris_('Poin_Log', [{
@@ -601,12 +601,208 @@ function aksiMemberTukarPoin_(ctx) {
 
     return {
       pesan: 'Penukaran poin berhasil diproses. Nomor bukti: ' + noTukar,
+      id: tukarBaru.id,
       no_tukar: noTukar,
+      tanggal: tukarBaru.created_at || sekarang_(),
+      pelanggan_id: pel.id,
+      pelanggan_nama: pel.nama,
+      pelanggan_kode: pel.kode || '',
+      pelanggan_hp: bersihkanHp_(pel.hp || ''),
+      pelanggan_level: pel.level || 'Reguler',
+      hadiah_id: hadiah.id,
       hadiah_nama: hadiah.nama,
       qty: qty,
       poin_ditukar: totalPoinButuh,
       sisa_poin: poinBaru,
+      sisa_stok: stokBaru,
+      catatan: penukaranRecord.catatan,
+      petugas_nama: ctx.user.nama || ctx.user.username || 'Kasir'
+    };
+  });
+}
+
+/** member.riwayatTukar — Riwayat klaim/penukaran hadiah lengkap dengan nama hadiah, qty, & info member. */
+function aksiMemberRiwayatTukar_(ctx) {
+  const p = ctx.payload || {};
+  const pelId = String(p.pelanggan_id || '').trim();
+  const q = String(p.q || p.cari || '').trim().toLowerCase();
+  const limit = Math.min(Math.max(parseInt(p.limit, 10) || 100, 1), 200);
+
+  const pelMap = {};
+  bacaSemua_('Pelanggan').forEach(function (pl) { pelMap[pl.id] = pl; });
+
+  const hadiahMap = {};
+  bacaSemua_('Hadiah').forEach(function (h) { hadiahMap[h.id] = h; });
+
+  const userMap = {};
+  bacaSemua_('Users').forEach(function (u) { userMap[u.id] = u.nama || u.username || 'Petugas'; });
+
+  const saldoLogMap = {};
+  bacaSemua_('Poin_Log').forEach(function (l) {
+    if (!l.deleted && l.jenis === 'tukar' && l.ref_id) {
+      saldoLogMap[l.ref_id] = Number(l.saldo || 0);
+    }
+  });
+
+  let rows = bacaSemua_('Penukaran_Hadiah').filter(function (tk) {
+    if (tk.deleted) return false;
+    if (pelId && tk.pelanggan_id !== pelId) return false;
+    return true;
+  });
+
+  rows.sort(function (a, b) {
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+
+  let items = rows.map(function (tk) {
+    const pel = pelMap[tk.pelanggan_id];
+    const had = hadiahMap[tk.hadiah_id];
+    const noTukar = tk.no_tukar || '';
+    return {
+      id: tk.id,
+      no_tukar: noTukar,
+      tanggal: String(tk.created_at || ''),
+      pelanggan_id: tk.pelanggan_id,
+      pelanggan_nama: pel ? pel.nama : 'Member',
+      pelanggan_kode: pel ? (pel.kode || '') : '',
+      pelanggan_hp: pel ? bersihkanHp_(pel.hp || '') : '',
+      pelanggan_level: pel ? (pel.level || 'Reguler') : 'Reguler',
+      hadiah_id: tk.hadiah_id,
+      hadiah_nama: had ? had.nama : 'Hadiah',
+      qty: Number(tk.qty || 1),
+      poin_ditukar: Number(tk.poin || 0),
+      sisa_poin: saldoLogMap[noTukar] !== undefined ? saldoLogMap[noTukar] : (pel ? Number(pel.poin || 0) : 0),
+      catatan: tk.catatan || '',
+      petugas_nama: userMap[tk.created_by] || 'Petugas'
+    };
+  });
+
+  if (q) {
+    items = items.filter(function (it) {
+      return String(it.no_tukar || '').toLowerCase().indexOf(q) !== -1 ||
+        String(it.pelanggan_nama || '').toLowerCase().indexOf(q) !== -1 ||
+        String(it.hadiah_nama || '').toLowerCase().indexOf(q) !== -1 ||
+        String(it.catatan || '').toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  return {
+    items: items.slice(0, limit),
+    total: items.length
+  };
+}
+
+/** member.batalTukar — Batalkan penukaran hadiah (Owner & Admin): kembalikan poin member & stok hadiah secara atomik. */
+function aksiMemberBatalTukar_(ctx) {
+  const p = ctx.payload || {};
+  const id = V_.teks(p.id, 'ID Penukaran', { wajib: true, maks: 80 });
+  const alasan = V_.teks(p.alasan || 'Pembatalan penukaran hadiah', 'Alasan Pembatalan', { maks: 250 });
+
+  return denganKunci_(function () {
+    const tk = cariById_('Penukaran_Hadiah', id);
+    if (!tk || tk.deleted) {
+      gagal_(KODE.NOT_FOUND, 'Data penukaran hadiah tidak ditemukan atau sudah dibatalkan.');
+    }
+
+    const pel = cariById_('Pelanggan', tk.pelanggan_id);
+    if (!pel || pel.deleted) {
+      gagal_(KODE.NOT_FOUND, 'Data member terkait tidak ditemukan.');
+    }
+
+    const poinKembali = Math.max(0, Math.round(Number(tk.poin) || 0));
+    const qtyKembali = Math.max(1, parseInt(tk.qty, 10) || 1);
+    const poinBaru = Math.max(0, Number(pel.poin || 0)) + poinKembali;
+
+    // 1. Soft-delete catatan Penukaran_Hadiah
+    hapusLunak_('Penukaran_Hadiah', tk.id, ctx.user.id);
+
+    // 2. Kembalikan poin ke member
+    ubahBaris_('Pelanggan', [{ id: pel.id, data: { poin: poinBaru } }], ctx.user.id);
+
+    // 3. Kembalikan stok hadiah bila item hadiah masih ada
+    const hadiah = cariById_('Hadiah', tk.hadiah_id);
+    let stokBaru = null;
+    if (hadiah && !hadiah.deleted) {
+      stokBaru = Math.max(0, Number(hadiah.stok || 0)) + qtyKembali;
+      ubahBaris_('Hadiah', [{ id: hadiah.id, data: { stok: stokBaru } }], ctx.user.id);
+    }
+
+    // 4. Catat Poin_Log pengembalian
+    const refBatal = 'BATAL-' + (tk.no_tukar || tk.id.substring(0, 8));
+    tambahBaris_('Poin_Log', [{
+      pelanggan_id: pel.id,
+      jumlah: poinKembali,
+      jenis: 'koreksi',
+      ref_id: refBatal,
+      saldo: poinBaru
+    }], ctx.user.id);
+
+    catatAudit_(ctx.user.id, 'member_batal_tukar', 'LOYALITAS', tk.no_tukar || tk.id, {
+      member: pel.nama,
+      hadiah: hadiah ? hadiah.nama : tk.hadiah_id,
+      qty_kembali: qtyKembali,
+      poin_kembali: poinKembali,
+      saldo_poin_baru: poinBaru,
+      alasan: alasan
+    });
+
+    return {
+      pesan: 'Penukaran ' + (tk.no_tukar || '') + ' dibatalkan. +' + poinKembali + ' poin dikembalikan ke ' + pel.nama + (stokBaru !== null ? ' & stok hadiah dipulihkan.' : '.'),
+      poin_kembali: poinKembali,
+      sisa_poin: poinBaru,
       sisa_stok: stokBaru
+    };
+  });
+}
+
+/** member.koreksiPoin — Bonus atau koreksi poin manual oleh Owner (wajib alasan, anti saldo negatif). */
+function aksiMemberKoreksiPoin_(ctx) {
+  const p = ctx.payload || {};
+  const pelId = V_.teks(p.pelanggan_id, 'Pelanggan Member', { wajib: true, maks: 80 });
+  const jumlah = Math.round(Number(p.jumlah) || 0);
+  if (jumlah === 0) {
+    gagal_(KODE.VALIDATION, 'Jumlah koreksi/bonus poin tidak boleh 0.');
+  }
+  const alasan = V_.teks(p.alasan, 'Alasan Koreksi / Bonus Poin', { wajib: true, min: 3, maks: 200 });
+
+  return denganKunci_(function () {
+    const pel = cariById_('Pelanggan', pelId);
+    if (!pel || pel.deleted) gagal_(KODE.NOT_FOUND, 'Member tidak ditemukan.');
+    if (pel.tipe !== 'member') gagal_(KODE.VALIDATION, 'Koreksi poin hanya berlaku untuk pelanggan Member.');
+    if (!pel.aktif) gagal_(KODE.VALIDATION, 'Akun member sedang tidak aktif.');
+
+    const poinLama = Math.max(0, Number(pel.poin || 0));
+    const poinBaru = poinLama + jumlah;
+    if (poinBaru < 0) {
+      gagal_(KODE.VALIDATION, 'Pengurangan poin (' + Math.abs(jumlah) + ') melebihi saldo poin member saat ini (' + poinLama + ' poin).');
+    }
+
+    ubahBaris_('Pelanggan', [{ id: pel.id, data: { poin: poinBaru } }], ctx.user.id);
+
+    const refKoreksi = (jumlah > 0 ? 'BONUS: ' : 'KOREKSI: ') + alasan.substring(0, 60);
+    tambahBaris_('Poin_Log', [{
+      pelanggan_id: pel.id,
+      jumlah: jumlah,
+      jenis: 'koreksi',
+      ref_id: refKoreksi,
+      saldo: poinBaru
+    }], ctx.user.id);
+
+    catatAudit_(ctx.user.id, 'member_koreksi_poin', 'LOYALITAS', pel.id, {
+      member: pel.nama,
+      poin_lama: poinLama,
+      jumlah: jumlah,
+      poin_baru: poinBaru,
+      alasan: alasan
+    });
+
+    const aksiTeks = jumlah > 0 ? ('Bonus +' + jumlah + ' poin ditambahkan ke ') : ('Koreksi ' + jumlah + ' poin diterapkan ke ');
+    return {
+      pesan: aksiTeks + pel.nama + ' (Saldo baru: ' + poinBaru.toLocaleString('id-ID') + ' poin).',
+      pelanggan_id: pel.id,
+      poin_lama: poinLama,
+      jumlah: jumlah,
+      sisa_poin: poinBaru
     };
   });
 }

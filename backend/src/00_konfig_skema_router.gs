@@ -383,6 +383,9 @@ const RUTE = {
   'hadiah.delete': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiHadiahDelete_ },
   'member.tukarPoin': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiMemberTukarPoin_ },
   'member.riwayatPoin': { publik: false, roles: SEMUA_ROLE, handler: aksiMemberRiwayatPoin_ },
+  'member.riwayatTukar': { publik: false, roles: SEMUA_ROLE, handler: aksiMemberRiwayatTukar_ },
+  'member.batalTukar': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiMemberBatalTukar_ },
+  'member.koreksiPoin': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiMemberKoreksiPoin_ },
 
   // Laporan & Dashboard (Fase 6)
   'laporan.dashboard': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], handler: aksiLaporanDashboard_ },
