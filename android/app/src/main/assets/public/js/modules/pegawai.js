@@ -161,9 +161,9 @@ export function renderPegawaiModule(container) {
       </div>
 
       ${tabs.length > 1 ? `
-        <div class="segmented" id="pgw-tabs" style="width: 100%; display: flex; overflow-x: auto;">
+        <div class="segmented pgw-tabs-bar" id="pgw-tabs">
           ${tabs.map((t) => `
-            <button type="button" class="pgw-tab-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}" style="flex: 1 1 0%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;">
+            <button type="button" class="pgw-tab-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
               ${t.icon}
               <span>${t.label}</span>
             </button>
@@ -303,7 +303,7 @@ export function renderPegawaiModule(container) {
             </div>
           ` : `
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-card-2col">
                 <thead>
                   <tr>
                     <th>Pegawai</th>
@@ -335,7 +335,7 @@ export function renderPegawaiModule(container) {
                       }
                     }
                     if (isOwnerOrAdmin) {
-                      aksiHtml += `<button type="button" class="btn btn-ghost btn-xs btn-absen-manual" data-id="${escapeHtml(pg.id)}" title="Input / Koreksi Absensi Manual">${ICONS.edit}<span>Koreksi</span></button>`;
+                      aksiHtml += `<button type="button" class="btn btn-secondary btn-xs btn-absen-manual" data-id="${escapeHtml(pg.id)}" title="Input / Koreksi Absensi Manual">${ICONS.edit}<span>Koreksi</span></button>`;
                     }
                     if (!aksiHtml) {
                       aksiHtml = `<span class="text-xs text-muted">Selesai</span>`;
@@ -344,25 +344,31 @@ export function renderPegawaiModule(container) {
                     return `
                       <tr>
                         <td data-label="Pegawai">
-                          <div class="fw-semibold">${escapeHtml(pg.nama)}</div>
-                          <div class="text-xs text-muted">${escapeHtml(pg.jabatan || 'Staf')} ${pg.punya_pin ? '• PIN Aktif' : ''}</div>
+                          <div class="cell-stack" style="gap: 2px;">
+                            <div class="fw-bold">${escapeHtml(pg.nama)}</div>
+                            <div class="text-xs text-muted">${escapeHtml(pg.jabatan || 'Staf')}${pg.punya_pin ? ' • PIN Aktif' : ''}</div>
+                          </div>
                         </td>
                         <td data-label="Jadwal" class="mono text-xs text-muted" style="white-space: nowrap;">${escapeHtml(formatJamTampil_(pg.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(pg.jam_pulang_std, '16:30'))}</td>
                         <td data-label="Jam Masuk" class="mono fw-semibold" style="white-space: nowrap;">${ab && ab.jam_masuk ? escapeHtml(formatJamTampil_(ab.jam_masuk, '-')) : '<span class="text-muted">-</span>'}</td>
                         <td data-label="Jam Pulang" class="mono" style="white-space: nowrap;">
-                          ${ab && ab.jam_pulang
-                            ? `<strong>${escapeHtml(formatJamTampil_(ab.jam_pulang, '-'))}</strong> <span class="text-xs text-muted">(${formatDurasiJam_(ab.durasi_menit)})</span>`
-                            : '<span class="text-muted">-</span>'}
+                          <div class="cell-stack" style="gap: 1px;">
+                            ${ab && ab.jam_pulang
+                              ? `<strong>${escapeHtml(formatJamTampil_(ab.jam_pulang, '-'))}</strong><span class="text-2xs text-muted">${formatDurasiJam_(ab.durasi_menit)}</span>`
+                              : '<span class="text-muted">-</span>'}
+                          </div>
                         </td>
                         <td data-label="Status">
-                          <div class="row" style="gap: 4px; flex-wrap: wrap;">
-                            ${stMeta ? `<span class="badge ${stMeta.cls} text-2xs">${stMeta.label}</span>` : '<span class="badge badge-neutral text-2xs">Belum Absen</span>'}
-                            ${telatBadge}
-                            ${lemburBadge}
+                          <div class="cell-stack" style="gap: 3px;">
+                            <div class="row" style="gap: 4px; flex-wrap: wrap;">
+                              ${stMeta ? `<span class="badge ${stMeta.cls} text-2xs">${stMeta.label}</span>` : '<span class="badge badge-neutral text-2xs">Belum Absen</span>'}
+                              ${telatBadge}
+                              ${lemburBadge}
+                            </div>
+                            ${ab && ab.catatan ? `<div class="text-2xs text-muted">${escapeHtml(ab.catatan)}</div>` : ''}
                           </div>
-                          ${ab && ab.catatan ? `<div class="text-2xs text-muted" style="margin-top: 2px;">${escapeHtml(ab.catatan)}</div>` : ''}
                         </td>
-                        <td data-label="Aksi Kehadiran" class="text-right" style="white-space: nowrap;">
+                        <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
                           <div class="table-actions">
                             ${aksiHtml}
                           </div>
@@ -620,7 +626,7 @@ export function renderPegawaiModule(container) {
             <div class="card-body">${renderEmpty('Belum Ada Rekap Kehadiran', 'Belum ada pegawai atau catatan absensi pada bulan ini.')}</div>
           ` : `
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-card-2col">
                 <thead>
                   <tr>
                     <th>Pegawai</th>
@@ -629,23 +635,25 @@ export function renderPegawaiModule(container) {
                     <th class="text-right">Terlambat</th>
                     <th class="text-right">Izin / Sakit / Alpha</th>
                     <th class="text-right">Lembur</th>
-                    <th class="text-right">Detail Harian</th>
+                    <th class="text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${items.map((it) => `
                     <tr>
                       <td data-label="Pegawai">
-                        <div class="fw-semibold">${escapeHtml(it.pegawai.nama)}</div>
-                        <div class="text-xs text-muted">${escapeHtml(it.pegawai.jabatan || 'Staf')}</div>
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="fw-bold">${escapeHtml(it.pegawai.nama)}</div>
+                          <div class="text-xs text-muted">${escapeHtml(it.pegawai.jabatan || 'Staf')}</div>
+                        </div>
                       </td>
                       <td data-label="Hadir" class="text-right mono fw-bold" style="color: var(--success-text);">${it.hadir} hr</td>
                       <td data-label="1/2 Hari" class="text-right mono">${it.setengah_hari} hr</td>
                       <td data-label="Terlambat" class="text-right mono">${it.terlambat_kali}x <span class="text-xs text-muted">(${it.total_telat_menit}m)</span></td>
                       <td data-label="Izin / Sakit / Alpha" class="text-right mono">${it.izin} / ${it.sakit} / <strong style="color: ${it.alpha > 0 ? 'var(--danger-text)' : 'inherit'};">${it.alpha}</strong></td>
                       <td data-label="Lembur" class="text-right mono">${it.total_lembur_jam} jam</td>
-                      <td data-label="Detail Harian" class="text-right">
-                        <div class="row" style="justify-content: flex-end; gap: 6px;">
+                      <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
+                        <div class="table-actions">
                           <button type="button" class="btn btn-secondary btn-xs btn-rekap-detail" data-id="${escapeHtml(it.pegawai.id)}">
                             ${ICONS.eye}
                             <span>Kalender</span>
@@ -853,7 +861,7 @@ export function renderPegawaiModule(container) {
             </div>
           ` : `
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-card-2col">
                 <thead>
                   <tr>
                     <th>No. Slip &amp; Pegawai</th>
@@ -869,37 +877,47 @@ export function renderPegawaiModule(container) {
                   ${items.map((g) => `
                     <tr>
                       <td data-label="No. Slip & Pegawai">
-                        <div class="fw-semibold">${escapeHtml(g.pegawai_nama)}</div>
-                        <div class="text-xs text-muted mono">${escapeHtml(g.no_slip)} • ${escapeHtml(g.jabatan || 'Staf')}</div>
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="fw-bold">${escapeHtml(g.pegawai_nama)}</div>
+                          <div class="text-xs text-muted mono">${escapeHtml(g.no_slip)} • ${escapeHtml(g.jabatan || 'Staf')}</div>
+                        </div>
                       </td>
                       <td data-label="Periode">
-                        <div class="text-xs fw-semibold">${escapeHtml(g.periode_label)}</div>
-                        <span class="badge badge-neutral text-2xs">${labelSkema_(g.periode_tipe)}</span>
+                        <div class="cell-stack" style="gap: 3px;">
+                          <div class="text-xs fw-semibold">${escapeHtml(g.periode_label)}</div>
+                          <div><span class="badge badge-neutral text-2xs">${labelSkema_(g.periode_tipe)}</span></div>
+                        </div>
                       </td>
                       <td data-label="Kehadiran" class="text-xs mono">
-                        Hadir ${g.hari_hadir || 0}${g.hari_setengah ? `+${g.hari_setengah}½` : ''} hr
-                        ${g.total_lembur_jam ? `<div class="text-2xs text-muted">Lembur ${g.total_lembur_jam} jam</div>` : ''}
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div>Hadir ${g.hari_hadir || 0}${g.hari_setengah ? `+${g.hari_setengah}½` : ''} hr</div>
+                          ${g.total_lembur_jam ? `<div class="text-2xs text-muted">Lembur ${g.total_lembur_jam} jam</div>` : ''}
+                        </div>
                       </td>
                       <td data-label="Gaji & Bonus" class="text-right mono text-xs">
-                        <div>Pokok: ${formatRupiah(g.gaji_pokok || 0)}</div>
-                        ${g.bonus_total > 0 ? `<div style="color: var(--success-text);">Bonus: +${formatRupiah(g.bonus_total)}</div>` : ''}
-                        ${g.potongan_total > 0 ? `<div style="color: var(--danger-text);">Potongan: -${formatRupiah(g.potongan_total)}</div>` : ''}
+                        <div class="cell-stack" style="gap: 2px; align-items: flex-end;">
+                          <div>Pokok: ${formatRupiah(g.gaji_pokok || 0)}</div>
+                          ${g.bonus_total > 0 ? `<div style="color: var(--success-text);">Bonus: +${formatRupiah(g.bonus_total)}</div>` : ''}
+                          ${g.potongan_total > 0 ? `<div style="color: var(--danger-text);">Potongan: -${formatRupiah(g.potongan_total)}</div>` : ''}
+                        </div>
                       </td>
-                      <td data-label="Terima Bersih" class="text-right mono fw-bold" style="color: var(--primary);">
+                      <td data-label="Terima Bersih" class="text-right mono fw-bold" style="color: var(--primary); white-space: nowrap;">
                         ${formatRupiah(g.total_bersih || 0)}
                       </td>
                       <td data-label="Status">
-                        ${g.status_bayar === 'lunas'
-                          ? `<span class="badge badge-success text-2xs">Lunas</span><div class="text-2xs text-muted">${labelSumberKas_(g.sumber_dana)}</div>`
-                          : `<span class="badge badge-warning text-2xs">Draft</span>`}
+                        <div class="cell-stack" style="gap: 2px;">
+                          ${g.status_bayar === 'lunas'
+                            ? `<div><span class="badge badge-success text-2xs">Lunas</span></div><div class="text-2xs text-muted">${labelSumberKas_(g.sumber_dana)}</div>`
+                            : `<div><span class="badge badge-warning text-2xs">Draft</span></div>`}
+                        </div>
                       </td>
-                      <td data-label="Aksi" class="text-right">
-                        <div class="row" style="justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+                      <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
+                        <div class="table-actions">
                           ${g.status_bayar !== 'lunas' ? `
                             <button type="button" class="btn btn-primary btn-xs btn-gaji-bayar" data-id="${escapeHtml(g.id)}">${ICONS.check}<span>Bayar</span></button>
                           ` : ''}
                           <button type="button" class="btn btn-secondary btn-xs btn-gaji-cetak" data-id="${escapeHtml(g.id)}">${ICONS.printer}<span>Slip</span></button>
-                          <button type="button" class="btn btn-ghost btn-xs btn-gaji-hapus" data-id="${escapeHtml(g.id)}" title="Batalkan Slip Gaji">${ICONS.trash}</button>
+                          <button type="button" class="btn btn-outline-danger btn-xs btn-gaji-hapus" data-id="${escapeHtml(g.id)}" title="Batalkan Slip Gaji">${ICONS.trash}<span class="d-none-desktop">Hapus</span></button>
                         </div>
                       </td>
                     </tr>
@@ -1411,7 +1429,7 @@ export function renderPegawaiModule(container) {
             </div>
           ` : `
             <div class="table-wrap">
-              <table class="table">
+              <table class="table table-card-2col">
                 <thead>
                   <tr>
                     <th>Pegawai</th>
@@ -1426,28 +1444,36 @@ export function renderPegawaiModule(container) {
                   ${items.map((p) => `
                     <tr>
                       <td data-label="Pegawai">
-                        <div class="fw-semibold">${escapeHtml(p.nama)}</div>
-                        <div class="text-xs text-muted">${escapeHtml(p.jabatan)} • <span class="mono">${escapeHtml(p.kode)}</span>${p.hp ? ` • <span class="mono">${escapeHtml(formatHpTampil_(p.hp))}</span>` : ''}</div>
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="fw-bold">${escapeHtml(p.nama)}</div>
+                          <div class="text-xs text-muted">${escapeHtml(p.jabatan)} • <span class="mono">${escapeHtml(p.kode)}</span>${p.hp ? ` • <span class="mono">${escapeHtml(formatHpTampil_(p.hp))}</span>` : ''}</div>
+                        </div>
                       </td>
-                      <td data-label="Skema & Gaji" style="white-space: nowrap;">
-                        <span class="badge badge-info text-2xs">${labelSkema_(p.skema_gaji)}</span>
-                        <div class="mono fw-bold text-xs" style="margin-top: 3px; white-space: nowrap;">${formatRupiah(p.gaji_pokok || 0)}<span class="text-muted fw-normal">${p.skema_gaji === 'bulanan' ? '/bln' : '/hr'}</span></div>
+                      <td data-label="Skema & Gaji">
+                        <div class="cell-stack" style="gap: 3px;">
+                          <div><span class="badge badge-info text-2xs">${labelSkema_(p.skema_gaji)}</span></div>
+                          <div class="mono fw-bold text-xs" style="white-space: nowrap;">${formatRupiah(p.gaji_pokok || 0)}<span class="text-muted fw-normal">${p.skema_gaji === 'bulanan' ? '/bln' : '/hr'}</span></div>
+                        </div>
                       </td>
-                      <td data-label="Uang Makan / Lembur" class="mono text-xs" style="white-space: nowrap;">
-                        <div>Makan: ${formatRupiah(p.uang_makan || 0)}/hr</div>
-                        <div class="text-muted">Lembur: ${formatRupiah(p.tarif_lembur || 0)}/jam</div>
+                      <td data-label="Uang Makan / Lembur" class="mono text-xs">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div>Makan: ${formatRupiah(p.uang_makan || 0)}/hr</div>
+                          <div class="text-muted">Lembur: ${formatRupiah(p.tarif_lembur || 0)}/jam</div>
+                        </div>
                       </td>
-                      <td data-label="Jam Kerja" class="mono text-xs" style="white-space: nowrap;">
-                        <div>${escapeHtml(formatJamTampil_(p.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(p.jam_pulang_std, '16:30'))}</div>
-                        <div class="text-muted">Tol. ${p.toleransi_telat || 15}m ${p.punya_pin ? '• PIN' : ''}</div>
+                      <td data-label="Jam Kerja" class="mono text-xs">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div style="white-space: nowrap;">${escapeHtml(formatJamTampil_(p.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(p.jam_pulang_std, '16:30'))}</div>
+                          <div class="text-muted">Tol. ${p.toleransi_telat || 15}m${p.punya_pin ? ' • PIN' : ''}</div>
+                        </div>
                       </td>
-                      <td data-label="Status" style="white-space: nowrap;">
+                      <td data-label="Status">
                         <span class="badge ${p.aktif ? 'badge-success' : 'badge-neutral'} text-2xs">${p.aktif ? 'Aktif' : 'Nonaktif'}</span>
                       </td>
                       <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
                         <div class="table-actions">
                           <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
-                          <button type="button" class="btn btn-ghost btn-xs text-danger btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}</button>
+                          <button type="button" class="btn btn-outline-danger btn-xs btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}<span class="d-none-desktop">Hapus</span></button>
                         </div>
                       </td>
                     </tr>

@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.184] - 2026-11-30
+### Diperbaiki — Perapihan Mobile Native App Card Modul Pegawai & Badge Hero Halaman Tentang
+- **[UI] Mobile Native Card & Tab 2×2 Modul Pegawai (`pegawai.js`, `components.css`)**:
+  - Menerapkan `table-card-2col` dan pembungkus `.cell-stack` pada seluruh 4 tabel di `#/pegawai` (*Absensi Harian*, *Rekap Bulanan*, *Gaji/Bonus/Slip*, dan *Data Pegawai*) agar kartu mobile tampil 2 kolom presisi tanpa teks nominal/uang makan/lembur terpotong di sisi kanan.
+  - Mengubah tab navigasi `.pgw-tabs-bar` menjadi **grid 2×2 utuh** pada layar HP (`≤ 640px`) sehingga seluruh 4 tab terlihat penuh tanpa perlu geser horizontal, serta menyeragamkan tombol `Edit` dan `Hapus` 50/50 di mobile.
+- **[UI] Badge Hero Responsif Halaman Tentang (`components.css`)**:
+  - Mengizinkan `.about-hero-top .badge` turun baris rapi di layar HP sempit agar tidak menyentuh tepi kartu.
+
 ## [1.0.183] - 2026-11-30
 ### Diperbaiki — Perbaikan Format Jam/HP Google Sheets & Layout Grid Kartu KPI Modul Pegawai
 - **[BACKEND] [DB] Proteksi Format Teks Plain `@` & Normalisasi Jam/HP Sheets (`01_database_utilitas.gs`, `10_pegawai_absensi_gaji.gs`)**:
