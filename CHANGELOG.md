@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.180] - 2026-11-30
+### Diperbaiki — Perapihan Visual Modul Absensi & Gaji Pegawai (`#/pegawai`)
+- **[UI] Polish Tampilan Modul Pegawai (`pegawai.js`)**:
+  - Memperbaiki kotak pencarian pada tab **Data Pegawai** agar menggunakan struktur `.input-group > .input-icon` sehingga ikon kaca pembesar sejajar rapi di dalam kotak input (tidak melayang di atas input).
+  - Menjadikan 4 tab navigasi (`Absensi Harian`, `Rekap Bulanan`, `Gaji, Bonus & Slip`, `Data Pegawai`) membagi lebar bar secara simetris penuh (`flex: 1 1 0%`).
+  - Menghilangkan duplikasi tombol `+ Tambah Pegawai` dan `+ Buat Slip Gaji` di toolbar tab (cukup sekali di header halaman + tombol `Segarkan` & badge jumlah pegawai di toolbar).
+
 ## [1.0.179] - 2026-11-30
 ### Diperbaiki — Perapihan Layout Tabel Data Pelanggan & Member (Anti Terpotong di Layar Laptop/Desktop)
 - **[PELANGGAN] [UI] Kompresi Cerdas Tabel Pelanggan (`pelanggan.js`, `components.css`)**:

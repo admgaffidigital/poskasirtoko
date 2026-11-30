@@ -145,9 +145,9 @@ export function renderPegawaiModule(container) {
       </div>
 
       ${tabs.length > 1 ? `
-        <div class="segmented" id="pgw-tabs" style="width: 100%; overflow-x: auto;">
+        <div class="segmented" id="pgw-tabs" style="width: 100%; display: flex; overflow-x: auto;">
           ${tabs.map((t) => `
-            <button type="button" class="pgw-tab-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;">
+            <button type="button" class="pgw-tab-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}" style="flex: 1 1 0%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;">
               ${t.icon}
               <span>${t.label}</span>
             </button>
@@ -804,10 +804,9 @@ export function renderPegawaiModule(container) {
             </select>
           </div>
           <div class="row" style="gap: var(--sp-2);">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-gaji-refresh">${ICONS.refresh}</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-gaji-baru">
-              ${ICONS.plus}
-              <span>Buat Slip Gaji</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-gaji-refresh" title="Segarkan data penggajian">
+              ${ICONS.refresh}
+              <span>Segarkan</span>
             </button>
           </div>
         </div>
@@ -909,7 +908,6 @@ export function renderPegawaiModule(container) {
         renderTabGaji(true);
       });
       $('#btn-gaji-refresh', bodyEl)?.addEventListener('click', () => renderTabGaji(true));
-      $('#btn-gaji-baru', bodyEl)?.addEventListener('click', () => bukaModalBuatSlipGaji());
 
       bodyEl.querySelectorAll('.btn-gaji-cetak').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1363,25 +1361,36 @@ export function renderPegawaiModule(container) {
 
       bodyEl.innerHTML = `
         <div class="card card-body row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
-          <div class="row grow" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
-            <div class="input-icon grow" style="max-width: 300px;">
-              ${ICONS.search}
-              <input type="text" class="input input-sm" id="pgw-master-search" value="${escapeHtml(state.searchPegawai)}" placeholder="Cari nama, jabatan, kode...">
+          <div class="row grow" style="gap: var(--sp-3); flex-wrap: wrap; align-items: center;">
+            <div class="input-group grow" style="max-width: 340px;">
+              <span class="input-icon">${ICONS.search}</span>
+              <input type="search" class="input" id="pgw-master-search" value="${escapeHtml(state.searchPegawai)}" placeholder="Cari nama, jabatan, kode...">
             </div>
-            <label class="row text-xs" style="gap: 6px; cursor: pointer;">
+            <label class="row text-xs" style="gap: 6px; cursor: pointer; align-items: center;">
               <input type="checkbox" id="pgw-master-nonaktif" ${state.tampilNonaktif ? 'checked' : ''}>
               <span>Tampilkan Nonaktif</span>
             </label>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-master-add-pgw">
-            ${ICONS.plus}
-            <span>Tambah Pegawai</span>
-          </button>
+          <div class="row" style="gap: var(--sp-2); align-items: center;">
+            <span class="badge badge-neutral text-xs mono">${items.length} Pegawai</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-master-refresh" title="Segarkan daftar pegawai">
+              ${ICONS.refresh}
+              <span>Segarkan</span>
+            </button>
+          </div>
         </div>
 
         <div class="card">
           ${items.length === 0 ? `
-            <div class="card-body">${renderEmpty('Belum Ada Data Pegawai', 'Tambahkan pegawai toko (Kasir, Admin, Supir, Kenek/Kuli Gudang) beserta aturan gaji & jam kerjanya.')}</div>
+            <div class="card-body">
+              ${renderEmpty('Belum Ada Data Pegawai', 'Tambahkan pegawai toko (Kasir, Admin, Supir, Kenek/Kuli Gudang) beserta aturan gaji & jam kerjanya.')}
+              <div class="row" style="justify-content: center; margin-top: var(--sp-2);">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-master-add-pgw">
+                  ${ICONS.plus}
+                  <span>Tambah Pegawai Pertama</span>
+                </button>
+              </div>
+            </div>
           ` : `
             <div class="table-wrap">
               <table class="table">
@@ -1433,14 +1442,22 @@ export function renderPegawaiModule(container) {
       `;
 
       $('#pgw-master-search', bodyEl)?.addEventListener('input', (e) => {
+        const pos = e.target.selectionStart;
         state.searchPegawai = e.target.value || '';
-        renderTabMaster(false);
+        renderTabMaster(false).then(() => {
+          const inp = $('#pgw-master-search', bodyEl);
+          if (inp) {
+            inp.focus();
+            if (typeof pos === 'number') inp.setSelectionRange(pos, pos);
+          }
+        });
       });
       $('#pgw-master-nonaktif', bodyEl)?.addEventListener('change', (e) => {
         state.tampilNonaktif = Boolean(e.target.checked);
         renderTabMaster(false);
       });
       $('#btn-master-add-pgw', bodyEl)?.addEventListener('click', () => bukaModalPegawai(null));
+      $('#btn-master-refresh', bodyEl)?.addEventListener('click', () => renderTabMaster(true));
 
       bodyEl.querySelectorAll('.btn-pgw-edit').forEach((btn) => {
         btn.addEventListener('click', () => {

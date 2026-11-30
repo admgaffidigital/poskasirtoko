@@ -974,21 +974,21 @@ async function bukaModalDetailPelanggan(pelangganId, container = null) {
               </thead>
               <tbody>
                 ${riwayatJual.map((pj) => {
-                  const metodeMap = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', tempo: 'Tempo', deposit: 'Saldo Titipan', kombinasi: 'Kombinasi', campuran: 'Kombinasi' };
-                  const statusMap = { lunas: 'Lunas', belum_lunas: 'Belum Lunas', bayar_sebagian: 'Cicilan', sebagian: 'Cicilan', void: 'Dibatalkan', pending: 'Ditahan' };
-                  const isVoid = pj.status === 'void';
-                  const isRetPenuh = !isVoid && pj.status_retur === 'penuh';
-                  const isRetSebagian = !isVoid && pj.status_retur === 'sebagian';
-                  const adaRetur = isRetPenuh || isRetSebagian;
-                  const noRetStr = Array.isArray(pj.daftar_no_retur) && pj.daftar_no_retur.length ? pj.daftar_no_retur.join(', ') : '';
-                  const totBersih = pj.total_bersih !== undefined ? pj.total_bersih : pj.total;
-                  const sisaTag = Number(pj.sisa_tagihan || 0);
-                  const mKey = String(pj.metode_bayar || '').toLowerCase();
-                  const sKey = String(pj.status_bayar || '').toLowerCase();
-                  const metodeLabel = metodeMap[mKey] || (pj.metode_bayar || '-');
-                  const statusLabel = isVoid ? 'Dibatalkan' : (isRetPenuh ? 'Diretur Penuh' : (statusMap[sKey] || (pj.status_bayar || '-')));
-                  const statusCls = isVoid || isRetPenuh ? 'badge-danger' : (sKey === 'lunas' ? 'badge-success' : (sKey === 'belum_lunas' ? 'badge-danger' : 'badge-warning'));
-                  return `
+      const metodeMap = { tunai: 'Tunai', qris: 'QRIS', transfer: 'Transfer', tempo: 'Tempo', deposit: 'Saldo Titipan', kombinasi: 'Kombinasi', campuran: 'Kombinasi' };
+      const statusMap = { lunas: 'Lunas', belum_lunas: 'Belum Lunas', bayar_sebagian: 'Cicilan', sebagian: 'Cicilan', void: 'Dibatalkan', pending: 'Ditahan' };
+      const isVoid = pj.status === 'void';
+      const isRetPenuh = !isVoid && pj.status_retur === 'penuh';
+      const isRetSebagian = !isVoid && pj.status_retur === 'sebagian';
+      const adaRetur = isRetPenuh || isRetSebagian;
+      const noRetStr = Array.isArray(pj.daftar_no_retur) && pj.daftar_no_retur.length ? pj.daftar_no_retur.join(', ') : '';
+      const totBersih = pj.total_bersih !== undefined ? pj.total_bersih : pj.total;
+      const sisaTag = Number(pj.sisa_tagihan || 0);
+      const mKey = String(pj.metode_bayar || '').toLowerCase();
+      const sKey = String(pj.status_bayar || '').toLowerCase();
+      const metodeLabel = metodeMap[mKey] || (pj.metode_bayar || '-');
+      const statusLabel = isVoid ? 'Dibatalkan' : (isRetPenuh ? 'Diretur Penuh' : (statusMap[sKey] || (pj.status_bayar || '-')));
+      const statusCls = isVoid || isRetPenuh ? 'badge-danger' : (sKey === 'lunas' ? 'badge-success' : (sKey === 'belum_lunas' ? 'badge-danger' : 'badge-warning'));
+      return `
                   <tr style="${isVoid || isRetPenuh ? 'opacity: 0.7; background: var(--bg-surface-variant);' : ''}">
                     <td data-label="No Nota & Tgl">
                       <div class="cell-stack" style="gap: 2px;">
@@ -1032,7 +1032,7 @@ async function bukaModalDetailPelanggan(pelangganId, container = null) {
                     </td>
                   </tr>
                 `;
-                }).join('')}
+    }).join('')}
               </tbody>
             </table>
           </div>
@@ -1058,9 +1058,9 @@ async function bukaModalDetailPelanggan(pelangganId, container = null) {
               </thead>
               <tbody>
                 ${riwayatDeposit.map((dl) => {
-                  const j = labelJenisDeposit(dl.jenis);
-                  const nom = Number(dl.jumlah) || 0;
-                  return `
+      const j = labelJenisDeposit(dl.jenis);
+      const nom = Number(dl.jumlah) || 0;
+      return `
                     <tr>
                       <td class="text-xs" data-label="Waktu & Bukti">
                         <div class="fw-semibold">${formatTanggal(dl.created_at, true)}</div>
@@ -1077,7 +1077,7 @@ async function bukaModalDetailPelanggan(pelangganId, container = null) {
                       <td class="num font-mono fw-bold" data-label="Saldo Akhir">${formatRupiah(dl.saldo || 0)}</td>
                     </tr>
                   `;
-                }).join('')}
+    }).join('')}
               </tbody>
             </table>
           </div>
