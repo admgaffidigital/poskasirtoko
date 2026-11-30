@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.183] - 2026-11-30
+### Diperbaiki — Perbaikan Format Jam/HP Google Sheets & Layout Grid Kartu KPI Modul Pegawai
+- **[BACKEND] [DB] Proteksi Format Teks Plain `@` & Normalisasi Jam/HP Sheets (`01_database_utilitas.gs`, `10_pegawai_absensi_gaji.gs`)**:
+  - Memperbaiki auto-create sheet (`sheet_()`) agar langsung memformat kolom non-angka sebagai Plain Text (`@`), serta menormalisasi objek `Date` 1899 Google Sheets (mis. `Sat Dec 30 1899 07:30:00 GMT+0707`) menjadi teks rapi **`07:30`** dan memulihkan angka `0` di depan nomor HP (`857...` → `0857...`).
+- **[UI] Perbaikan Grid 4 Kolom & Perataan Tabel Pegawai (`layout.css`, `pegawai.js`)**:
+  - Menambahkan `display: grid; gap: var(--sp-3);` langsung pada `.grid-1`, `.grid-2`, `.grid-3`, `.grid-4` dan menggunakan `.stat-grid` pada kartu KPI modul Pegawai agar tampil sejajar 4 kolom di desktop & 2×2 di HP (tidak menumpuk 1 kolom ke bawah).
+  - Menambahkan `white-space: nowrap` & `.table-actions` pada nominal gaji, jadwal jam kerja, dan tombol aksi (`Masuk`/`Koreksi`, `Edit`/`Hapus`) agar selalu sejajar 1 baris rapi.
+
 ## [1.0.182] - 2026-11-30
 ### Diperbaiki — Audit Finalisasi Bug Total (Zero-Flicker Pencarian Pegawai)
 - **[UI] Eliminasi Kedip Skeleton Pencarian Data Pegawai (`pegawai.js`)**:

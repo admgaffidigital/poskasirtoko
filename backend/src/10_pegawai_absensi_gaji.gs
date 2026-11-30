@@ -2,9 +2,57 @@
 /* 10. KEPEGAWAIAN, ABSENSI HARIAN/BULANAN, PENGGAJIAN, BONUS & SLIP GAJI     */
 /* ========================================================================== */
 
+/** Normalisasi nilai jam (baik "HH:mm", objek Date 1899 dari Google Sheets, maupun string Date) menjadi "HH:mm". */
+function formatJamBaca_(val, fallback) {
+  if (val === undefined || val === null || val === '') return fallback || '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, APP.TZ, 'HH:mm');
+  }
+  const s = String(val).trim();
+  const mDirect = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (mDirect) {
+    const hh = parseInt(mDirect[1], 10);
+    const mm = parseInt(mDirect[2], 10);
+    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+      return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    }
+  }
+  // Tangani string objek Date Google Sheets seperti "Sat Dec 30 1899 07:30:00 GMT+0707 (...)"
+  const mDateStr = s.match(/\b(\d{2}):(\d{2}):\d{2}\b/);
+  if (mDateStr) {
+    return mDateStr[1] + ':' + mDateStr[2];
+  }
+  return fallback || '';
+}
+
+/** Pulihkan awalan "0" pada nomor HP Indonesia bila sempat terhapus oleh format angka default Sheets. */
+function formatHpBaca_(val) {
+  const s = String(val === undefined || val === null ? '' : val).trim();
+  if (!s) return '';
+  if (/^8\d{8,12}$/.test(s)) return '0' + s;
+  return s;
+}
+
+/** Pastikan kolom non-angka pada sheet kepegawaian berformat Plain Text '@' agar Sheets tidak mengubah jam/HP. */
+function pastikanFormatTeksPegawai_(namaSheet) {
+  try {
+    const sh = sheet_(namaSheet);
+    if (!sh || typeof sh.getRangeList !== 'function' || typeof hurufKolom_ !== 'function') return;
+    const header = petaHeader_(sh);
+    const a1 = [];
+    kolomSheet_(namaSheet).forEach(function (k) {
+      if (k[1] !== 'n' && header[k[0]] !== undefined) {
+        const h = hurufKolom_(header[k[0]] + 1);
+        a1.push(h + ':' + h);
+      }
+    });
+    if (a1.length) sh.getRangeList(a1).setNumberFormat('@');
+  } catch (_) { /* abaikan di mock */ }
+}
+
 /** Normalisasi jam teks "HH:mm" atau "HH:mm:ss" ke total menit sejak 00:00. */
 function jamKeMenit_(jamStr) {
-  const s = String(jamStr || '').trim();
+  const s = formatJamBaca_(jamStr, '');
   const m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if (!m) return null;
   const hh = parseInt(m[1], 10);
@@ -15,13 +63,7 @@ function jamKeMenit_(jamStr) {
 
 /** Validasi teks jam "HH:mm" (fallback ke default). */
 function sanitasiJamHHMM_(jamStr, fallback) {
-  const s = String(jamStr || '').trim();
-  const m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (!m) return fallback || '';
-  const hh = parseInt(m[1], 10);
-  const mm = parseInt(m[2], 10);
-  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return fallback || '';
-  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  return formatJamBaca_(jamStr, fallback || '');
 }
 
 /** Hitung keterlambatan (menit) terhadap jam masuk standar + toleransi. */
@@ -59,15 +101,18 @@ function hitungLemburOtomatis_(jamPulang, jamPulangStd) {
 function sanitasiPegawaiOutput_(pgw, role) {
   const isOwner = role === ROLE.OWNER;
   const punyaPin = Boolean(pgw.pin_hash);
+  const jamMasuk = formatJamBaca_(pgw.jam_masuk_std, '07:30');
+  const jamPulang = formatJamBaca_(pgw.jam_pulang_std, '16:30');
+  const hpClean = formatHpBaca_(pgw.hp);
   if (!isOwner) {
     return {
       id: pgw.id,
       kode: pgw.kode || '',
       nama: pgw.nama || '',
       jabatan: pgw.jabatan || '',
-      hp: role === ROLE.ADMIN ? (pgw.hp || '') : '',
-      jam_masuk_std: pgw.jam_masuk_std || '07:30',
-      jam_pulang_std: pgw.jam_pulang_std || '16:30',
+      hp: role === ROLE.ADMIN ? hpClean : '',
+      jam_masuk_std: jamMasuk,
+      jam_pulang_std: jamPulang,
       toleransi_telat: Number(pgw.toleransi_telat) || 15,
       punya_pin: punyaPin,
       aktif: Boolean(pgw.aktif)
@@ -78,7 +123,7 @@ function sanitasiPegawaiOutput_(pgw, role) {
     kode: pgw.kode || '',
     nama: pgw.nama || '',
     jabatan: pgw.jabatan || '',
-    hp: pgw.hp || '',
+    hp: hpClean,
     alamat: pgw.alamat || '',
     user_id: pgw.user_id || '',
     punya_pin: punyaPin,
@@ -86,8 +131,8 @@ function sanitasiPegawaiOutput_(pgw, role) {
     gaji_pokok: Number(pgw.gaji_pokok) || 0,
     uang_makan: Number(pgw.uang_makan) || 0,
     tarif_lembur: Number(pgw.tarif_lembur) || 0,
-    jam_masuk_std: pgw.jam_masuk_std || '07:30',
-    jam_pulang_std: pgw.jam_pulang_std || '16:30',
+    jam_masuk_std: jamMasuk,
+    jam_pulang_std: jamPulang,
     toleransi_telat: Number(pgw.toleransi_telat) || 15,
     tanggal_masuk: pgw.tanggal_masuk || '',
     aktif: Boolean(pgw.aktif),
@@ -173,6 +218,7 @@ function aksiPegawaiCreate_(ctx) {
   }
 
   return denganKunci_(function () {
+    pastikanFormatTeksPegawai_('Pegawai');
     const kode = nomorBerikut_('PGW');
     const baru = tambahBaris_('Pegawai', [{
       kode: kode,
@@ -248,6 +294,7 @@ function aksiPegawaiUpdate_(ctx) {
   }
 
   return denganKunci_(function () {
+    pastikanFormatTeksPegawai_('Pegawai');
     const updated = ubahBaris_('Pegawai', [{ id: id, data: data }], ctx.user.id)[0];
     catatAudit_(ctx.user.id, 'pegawai_update', 'PEGAWAI', id, { nama: updated.nama, aktif: updated.aktif });
     return {
@@ -318,9 +365,9 @@ function aksiAbsensiHarian_(ctx) {
       pegawai: sanitasiPegawaiOutput_(pg, ctx.user.role),
       absensi: ab ? {
         id: ab.id,
-        tanggal: ab.tanggal,
-        jam_masuk: ab.jam_masuk || '',
-        jam_pulang: ab.jam_pulang || '',
+        tanggal: String(ab.tanggal || '').substring(0, 10),
+        jam_masuk: formatJamBaca_(ab.jam_masuk, ''),
+        jam_pulang: formatJamBaca_(ab.jam_pulang, ''),
         status: ab.status || 'hadir',
         terlambat_menit: Number(ab.terlambat_menit) || 0,
         durasi_menit: Number(ab.durasi_menit) || 0,
@@ -362,6 +409,7 @@ function aksiAbsensiCheckin_(ctx) {
   const jamSekarang = waktuSkrg.substring(11, 16); // HH:mm WIB
 
   return denganKunci_(function () {
+    pastikanFormatTeksPegawai_('Absensi_Pegawai');
     const sudahAda = bacaSemua_('Absensi_Pegawai').filter(function (a) {
       return !a.deleted && a.pegawai_id === pegawaiId && String(a.tanggal || '').substring(0, 10) === tanggal;
     })[0];
@@ -429,6 +477,7 @@ function aksiAbsensiCheckout_(ctx) {
   const jamSekarang = waktuSkrg.substring(11, 16); // HH:mm WIB
 
   return denganKunci_(function () {
+    pastikanFormatTeksPegawai_('Absensi_Pegawai');
     const ada = bacaSemua_('Absensi_Pegawai').filter(function (a) {
       return !a.deleted && a.pegawai_id === pegawaiId && String(a.tanggal || '').substring(0, 10) === tanggal;
     })[0];
@@ -498,6 +547,7 @@ function aksiAbsensiSimpanManual_(ctx) {
   const dicatatOleh = ctx.user.nama || ctx.user.username || 'Admin';
 
   return denganKunci_(function () {
+    pastikanFormatTeksPegawai_('Absensi_Pegawai');
     const ada = bacaSemua_('Absensi_Pegawai').filter(function (a) {
       return !a.deleted && a.pegawai_id === pegawaiId && String(a.tanggal || '').substring(0, 10) === tanggal;
     })[0];
@@ -599,8 +649,8 @@ function aksiAbsensiRekapBulanan_(ctx) {
       harian[String(a.tanggal || '').substring(0, 10)] = {
         id: a.id,
         tanggal: String(a.tanggal || '').substring(0, 10),
-        jam_masuk: a.jam_masuk || '',
-        jam_pulang: a.jam_pulang || '',
+        jam_masuk: formatJamBaca_(a.jam_masuk, ''),
+        jam_pulang: formatJamBaca_(a.jam_pulang, ''),
         status: st,
         terlambat_menit: telat,
         durasi_menit: Number(a.durasi_menit) || 0,

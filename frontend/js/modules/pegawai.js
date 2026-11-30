@@ -75,6 +75,22 @@ function formatDurasiJam_(menit) {
   return s > 0 ? `${j}j ${s}m` : `${j}j`;
 }
 
+function formatJamTampil_(val, fallback = '') {
+  const s = String(val || '').trim();
+  if (!s) return fallback;
+  const m1 = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (m1) return `${m1[1].padStart(2, '0')}:${m1[2]}`;
+  const m2 = s.match(/\b(\d{2}):(\d{2}):\d{2}\b/);
+  if (m2) return `${m2[1]}:${m2[2]}`;
+  return fallback || s;
+}
+
+function formatHpTampil_(val) {
+  const s = String(val || '').trim();
+  if (/^8\d{8,12}$/.test(s)) return '0' + s;
+  return s;
+}
+
 function labelSkema_(skema) {
   const s = String(skema || 'harian').toLowerCase();
   if (s === 'bulanan') return 'Bulanan';
@@ -248,7 +264,7 @@ export function renderPegawaiModule(container) {
           </div>
         </div>
 
-        <div class="grid-4" style="gap: var(--sp-2);">
+        <div class="stat-grid">
           <div class="card card-body" style="padding: var(--sp-3);">
             <div class="text-xs text-muted">Hadir Hari Ini</div>
             <div class="text-xl fw-bold mono" style="color: var(--success-text); margin-top: 2px;">${r.hadir || 0} <span class="text-xs text-muted fw-normal">/ ${r.total_pegawai || 0}</span></div>
@@ -331,11 +347,11 @@ export function renderPegawaiModule(container) {
                           <div class="fw-semibold">${escapeHtml(pg.nama)}</div>
                           <div class="text-xs text-muted">${escapeHtml(pg.jabatan || 'Staf')} ${pg.punya_pin ? '• PIN Aktif' : ''}</div>
                         </td>
-                        <td data-label="Jadwal" class="mono text-xs text-muted">${escapeHtml(pg.jam_masuk_std || '07:30')}–${escapeHtml(pg.jam_pulang_std || '16:30')}</td>
-                        <td data-label="Jam Masuk" class="mono fw-semibold">${ab && ab.jam_masuk ? escapeHtml(ab.jam_masuk) : '<span class="text-muted">-</span>'}</td>
-                        <td data-label="Jam Pulang" class="mono">
+                        <td data-label="Jadwal" class="mono text-xs text-muted" style="white-space: nowrap;">${escapeHtml(formatJamTampil_(pg.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(pg.jam_pulang_std, '16:30'))}</td>
+                        <td data-label="Jam Masuk" class="mono fw-semibold" style="white-space: nowrap;">${ab && ab.jam_masuk ? escapeHtml(formatJamTampil_(ab.jam_masuk, '-')) : '<span class="text-muted">-</span>'}</td>
+                        <td data-label="Jam Pulang" class="mono" style="white-space: nowrap;">
                           ${ab && ab.jam_pulang
-                            ? `<strong>${escapeHtml(ab.jam_pulang)}</strong> <span class="text-xs text-muted">(${formatDurasiJam_(ab.durasi_menit)})</span>`
+                            ? `<strong>${escapeHtml(formatJamTampil_(ab.jam_pulang, '-'))}</strong> <span class="text-xs text-muted">(${formatDurasiJam_(ab.durasi_menit)})</span>`
                             : '<span class="text-muted">-</span>'}
                         </td>
                         <td data-label="Status">
@@ -346,8 +362,8 @@ export function renderPegawaiModule(container) {
                           </div>
                           ${ab && ab.catatan ? `<div class="text-2xs text-muted" style="margin-top: 2px;">${escapeHtml(ab.catatan)}</div>` : ''}
                         </td>
-                        <td data-label="Aksi Kehadiran" class="text-right">
-                          <div class="row" style="justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
+                        <td data-label="Aksi Kehadiran" class="text-right" style="white-space: nowrap;">
+                          <div class="table-actions">
                             ${aksiHtml}
                           </div>
                         </td>
@@ -407,7 +423,7 @@ export function renderPegawaiModule(container) {
         <form id="form-absen-cepat" class="stack" style="gap: var(--sp-3);">
           <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3);">
             <div class="fw-bold">${escapeHtml(pegawai.nama)}</div>
-            <div class="text-xs text-muted">${escapeHtml(pegawai.jabatan || 'Staf')} • Jadwal ${escapeHtml(pegawai.jam_masuk_std || '07:30')}–${escapeHtml(pegawai.jam_pulang_std || '16:30')}</div>
+            <div class="text-xs text-muted">${escapeHtml(pegawai.jabatan || 'Staf')} • Jadwal ${escapeHtml(formatJamTampil_(pegawai.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(pegawai.jam_pulang_std, '16:30'))}</div>
             <div class="text-xs" style="color: var(--primary); margin-top: 4px;">Jam dicatat otomatis menggunakan waktu server WIB.</div>
           </div>
 
@@ -489,11 +505,11 @@ export function renderPegawaiModule(container) {
             <div class="grid-2" style="gap: var(--sp-2);">
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="man-jam-masuk">Jam Masuk</label>
-                <input type="time" class="input" id="man-jam-masuk" value="${escapeHtml(absensi?.jam_masuk || pegawai.jam_masuk_std || '07:30')}">
+                <input type="time" class="input" id="man-jam-masuk" value="${escapeHtml(formatJamTampil_(absensi?.jam_masuk || pegawai.jam_masuk_std, '07:30'))}">
               </div>
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="man-jam-pulang">Jam Pulang</label>
-                <input type="time" class="input" id="man-jam-pulang" value="${escapeHtml(absensi?.jam_pulang || pegawai.jam_pulang_std || '16:30')}">
+                <input type="time" class="input" id="man-jam-pulang" value="${escapeHtml(formatJamTampil_(absensi?.jam_pulang || pegawai.jam_pulang_std, '16:30'))}">
               </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
@@ -580,7 +596,7 @@ export function renderPegawaiModule(container) {
           </div>
         </div>
 
-        <div class="grid-4" style="gap: var(--sp-2);">
+        <div class="stat-grid">
           <div class="card card-body" style="padding: var(--sp-3);">
             <div class="text-xs text-muted">Total Hari Hadir</div>
             <div class="text-xl fw-bold mono" style="color: var(--success-text); margin-top: 2px;">${r.total_hadir || 0} <span class="text-xs text-muted fw-normal">+ ${r.total_setengah_hari || 0} (1/2)</span></div>
@@ -811,7 +827,7 @@ export function renderPegawaiModule(container) {
           </div>
         </div>
 
-        <div class="grid-4" style="gap: var(--sp-2);">
+        <div class="stat-grid">
           <div class="card card-body" style="padding: var(--sp-3);">
             <div class="text-xs text-muted">Total Gaji Dibayar</div>
             <div class="text-lg fw-bold mono" style="color: var(--primary); margin-top: 2px;">${formatRupiah(r.total_dibayar || 0)}</div>
@@ -1411,27 +1427,27 @@ export function renderPegawaiModule(container) {
                     <tr>
                       <td data-label="Pegawai">
                         <div class="fw-semibold">${escapeHtml(p.nama)}</div>
-                        <div class="text-xs text-muted">${escapeHtml(p.jabatan)} • <span class="mono">${escapeHtml(p.kode)}</span>${p.hp ? ` • ${escapeHtml(p.hp)}` : ''}</div>
+                        <div class="text-xs text-muted">${escapeHtml(p.jabatan)} • <span class="mono">${escapeHtml(p.kode)}</span>${p.hp ? ` • <span class="mono">${escapeHtml(formatHpTampil_(p.hp))}</span>` : ''}</div>
                       </td>
-                      <td data-label="Skema & Gaji">
+                      <td data-label="Skema & Gaji" style="white-space: nowrap;">
                         <span class="badge badge-info text-2xs">${labelSkema_(p.skema_gaji)}</span>
-                        <div class="mono fw-bold text-xs" style="margin-top: 2px;">${formatRupiah(p.gaji_pokok || 0)}<span class="text-muted fw-normal">${p.skema_gaji === 'bulanan' ? '/bln' : '/hr'}</span></div>
+                        <div class="mono fw-bold text-xs" style="margin-top: 3px; white-space: nowrap;">${formatRupiah(p.gaji_pokok || 0)}<span class="text-muted fw-normal">${p.skema_gaji === 'bulanan' ? '/bln' : '/hr'}</span></div>
                       </td>
-                      <td data-label="Uang Makan / Lembur" class="mono text-xs">
+                      <td data-label="Uang Makan / Lembur" class="mono text-xs" style="white-space: nowrap;">
                         <div>Makan: ${formatRupiah(p.uang_makan || 0)}/hr</div>
                         <div class="text-muted">Lembur: ${formatRupiah(p.tarif_lembur || 0)}/jam</div>
                       </td>
-                      <td data-label="Jam Kerja" class="mono text-xs">
-                        <div>${escapeHtml(p.jam_masuk_std || '07:30')}–${escapeHtml(p.jam_pulang_std || '16:30')}</div>
+                      <td data-label="Jam Kerja" class="mono text-xs" style="white-space: nowrap;">
+                        <div>${escapeHtml(formatJamTampil_(p.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(p.jam_pulang_std, '16:30'))}</div>
                         <div class="text-muted">Tol. ${p.toleransi_telat || 15}m ${p.punya_pin ? '• PIN' : ''}</div>
                       </td>
-                      <td data-label="Status">
+                      <td data-label="Status" style="white-space: nowrap;">
                         <span class="badge ${p.aktif ? 'badge-success' : 'badge-neutral'} text-2xs">${p.aktif ? 'Aktif' : 'Nonaktif'}</span>
                       </td>
-                      <td data-label="Aksi" class="text-right">
-                        <div class="row" style="justify-content: flex-end; gap: 6px;">
+                      <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
+                        <div class="table-actions">
                           <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
-                          <button type="button" class="btn btn-ghost btn-xs btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}</button>
+                          <button type="button" class="btn btn-ghost btn-xs text-danger btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}</button>
                         </div>
                       </td>
                     </tr>
@@ -1520,7 +1536,7 @@ export function renderPegawaiModule(container) {
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-hp">Nomor WhatsApp (untuk Slip Gaji)</label>
-              <input type="tel" class="input mono" id="pgw-f-hp" value="${escapeHtml(pgw?.hp || '')}" placeholder="08xxxxxxxxxx">
+              <input type="tel" class="input mono" id="pgw-f-hp" value="${escapeHtml(formatHpTampil_(pgw?.hp || ''))}" placeholder="08xxxxxxxxxx">
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-tgl">Tanggal Mulai Kerja</label>
@@ -1557,11 +1573,11 @@ export function renderPegawaiModule(container) {
           <div class="grid-3" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-jmasuk">Jam Masuk</label>
-              <input type="time" class="input" id="pgw-f-jmasuk" value="${escapeHtml(pgw?.jam_masuk_std || '07:30')}">
+              <input type="time" class="input" id="pgw-f-jmasuk" value="${escapeHtml(formatJamTampil_(pgw?.jam_masuk_std, '07:30'))}">
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-jpulang">Jam Pulang</label>
-              <input type="time" class="input" id="pgw-f-jpulang" value="${escapeHtml(pgw?.jam_pulang_std || '16:30')}">
+              <input type="time" class="input" id="pgw-f-jpulang" value="${escapeHtml(formatJamTampil_(pgw?.jam_pulang_std, '16:30'))}">
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-tol">Toleransi Telat (mnt)</label>

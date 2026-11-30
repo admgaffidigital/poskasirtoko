@@ -19,8 +19,21 @@ function sheet_(namaSheet) {
   let sh = ss_().getSheetByName(namaSheet);
   if (!sh) {
     sh = ss_().insertSheet(namaSheet);
-    const cols = kolomSheet_(namaSheet).map(function (k) { return k[0]; });
+    const skemaCols = kolomSheet_(namaSheet);
+    const cols = skemaCols.map(function (k) { return k[0]; });
     sh.getRange(1, 1, 1, cols.length).setValues([cols]);
+    try {
+      const a1Teks = [];
+      skemaCols.forEach(function (k, idx) {
+        if (k[1] !== 'n' && typeof hurufKolom_ === 'function') {
+          const h = hurufKolom_(idx + 1);
+          a1Teks.push(h + ':' + h);
+        }
+      });
+      if (a1Teks.length && typeof sh.getRangeList === 'function') {
+        sh.getRangeList(a1Teks).setNumberFormat('@');
+      }
+    } catch (_) { /* abaikan di lingkungan mock */ }
   }
   if (_SHEET_MAP_REQ) _SHEET_MAP_REQ[namaSheet] = sh;
   return sh;
@@ -83,6 +96,12 @@ function dariSel_(nilai, tipe) {
       if (nilai === '' || nilai === null) return null;
       try { return JSON.parse(String(nilai)); } catch (e) { return String(nilai); }
     default:
+      if (nilai instanceof Date) {
+        if (nilai.getFullYear() <= 1900) {
+          return Utilities.formatDate(nilai, APP.TZ, 'HH:mm');
+        }
+        return formatWaktu_(nilai);
+      }
       return nilai === null ? '' : String(nilai);
   }
 }
