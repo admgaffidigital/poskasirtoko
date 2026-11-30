@@ -16,6 +16,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.185] - 2026-11-30
+### Diperbaiki — Perbaikan Tinggi Otomatis `.badge` Anti Teks Berhimpitan di Mobile
+- **[UI] Fleksibilitas Tinggi & Jarak Baris Badge Global (`components.css`, `tentang.js`)**:
+  - Mengubah tinggi tetap `.badge` (`height: 22px; line-height: 1`), `.badge-sm`, dan `.badge-xs` menjadi `min-height` + `height: auto` + `line-height: 1.25` sehingga teks badge yang turun ke 2 baris pada layar HP (seperti badge atas Hero `#/tentang`) tumbuh lega secara otomatis tanpa berhimpitan atau menabrak elemen di bawahnya.
+
 ## [1.0.184] - 2026-11-30
 ### Diperbaiki — Perapihan Mobile Native App Card Modul Pegawai & Badge Hero Halaman Tentang
 - **[UI] Mobile Native Card & Tab 2×2 Modul Pegawai (`pegawai.js`, `components.css`)**:

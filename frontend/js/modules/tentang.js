@@ -150,7 +150,7 @@ export function renderTentangModule(container) {
       <!-- 1. HERO COPYWRITING UTAMA -->
       <section class="card card-body about-hero">
         <div class="about-hero-top">
-          <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-full);">
+          <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.sparkles}
             <span>Dibangun Oleh Owner Toko Bangunan, Untuk Owner Toko Bangunan</span>
           </span>
