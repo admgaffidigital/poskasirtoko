@@ -1676,7 +1676,7 @@ export function tampilkanModalKoneksiPrinter() {
             </div>
           </div>
         </div>
-        <span class="badge badge-neutral" id="badge-status-usb-bridge">Mengecek Bridge...</span>
+        <span class="badge badge-neutral" id="badge-status-usb-bridge">Bridge Opsional (Klik Cek)</span>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); margin-top: 4px;">
@@ -1848,6 +1848,7 @@ export function tampilkanModalKoneksiPrinter() {
     badge.textContent = 'Mengecek Bridge...';
     const st = await cekStatusUsbBridge();
     if (st.aktif) {
+      try { localStorage.setItem('pos_usb_bridge_aktif', '1'); } catch (_) {}
       badge.className = 'badge badge-success badge-dot';
       badge.textContent = `Bridge Aktif (${st.printers.length} Printer)`;
       if (selPrn) {
@@ -1859,6 +1860,7 @@ export function tampilkanModalKoneksiPrinter() {
         selPrn.innerHTML = opsi.join('');
       }
     } else {
+      try { localStorage.removeItem('pos_usb_bridge_aktif'); } catch (_) {}
       badge.className = 'badge badge-warning badge-dot';
       badge.textContent = 'Bridge Belum Aktif';
     }
@@ -1871,7 +1873,9 @@ export function tampilkanModalKoneksiPrinter() {
       if (wrapPrn) wrapPrn.style.display = (selMode?.value || 'bridge') === 'bridge' ? '' : 'none';
     };
     syncModeUi();
-    if ((selMode?.value || cal.usbMode || 'bridge') === 'bridge') {
+    let bridgePernahAktif = false;
+    try { bridgePernahAktif = localStorage.getItem('pos_usb_bridge_aktif') === '1'; } catch (_) {}
+    if ((selMode?.value || cal.usbMode || 'bridge') === 'bridge' && bridgePernahAktif) {
       segarkanBridgeStatus();
     }
     selMode?.addEventListener('change', () => {

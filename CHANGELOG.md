@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.186] - 2026-11-30
+### Diperbaiki — Konsol Bebas Error `ERR_CONNECTION_REFUSED` saat Membuka Modal Koneksi Printer
+- **[CETAK] Deteksi Pintar POS USB Bridge (`printer.js`)**:
+  - Tidak lagi memanggil `GET http://127.0.0.1:9199/status` secara paksa saat modal **Koneksi Printer** dibuka pada perangkat yang belum mengaktifkan `POS-Kasir-USB-Bridge.bat`, sehingga konsol DevTools bersih dari `net::ERR_CONNECTION_REFUSED`.
+  - Pemeriksaan otomatis hanya berjalan bila perangkat sudah pernah terhubung ke Bridge (`pos_usb_bridge_aktif`), atau saat pengguna menekan tombol segarkan Bridge secara manual.
+
 ## [1.0.185] - 2026-11-30
 ### Diperbaiki — Perbaikan Tinggi Otomatis `.badge` Anti Teks Berhimpitan di Mobile
 - **[UI] Fleksibilitas Tinggi & Jarak Baris Badge Global (`components.css`, `tentang.js`)**:
