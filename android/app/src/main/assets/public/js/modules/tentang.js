@@ -1,6 +1,7 @@
 /**
- * tentang.js — Halaman Tentang Aplikasi, Panduan Lengkap Fitur Toko Bangunan,
- * & Kata Sambutan Hangat dari Pengembang (Novan Restu Utomo — Owner TB. PUTRI UTAMA TEKNIK).
+ * tentang.js — Halaman Tentang Aplikasi, Panduan Lengkap & Detail Seluruh Fitur Toko Bangunan,
+ * Matriks Peran, Ekosistem Cetak & Perangkat, serta Kata Sambutan Hangat Pengembang
+ * (Novan Restu Utomo — Owner TB. PUTRI UTAMA TEKNIK).
  */
 
 import { CONFIG } from '../config.js';
@@ -26,26 +27,53 @@ function normalisasiWa(hp) {
   return d;
 }
 
+const KPI_RINGKAS = [
+  {
+    judul: 'Pilar Operasional',
+    nilai: '8 Pilar',
+    ikon: 'grid',
+    ket: 'Kasir, Gudang, Kulakan, Loyalitas, SDM, Laporan, Katalog & Cloud'
+  },
+  {
+    judul: 'Database Cloud',
+    nilai: '38 Tabel',
+    ikon: 'database',
+    ket: 'Google Sheets milik sendiri + Auto-Backup Drive 30 hari'
+  },
+  {
+    judul: 'Jalur Cetak & Kirim',
+    nilai: '5 Mode',
+    ikon: 'printer',
+    ket: 'Direct USB PC, RawBT, Web Bluetooth, PDF A4/A5 & WhatsApp'
+  },
+  {
+    judul: 'Peran & Tema UI',
+    nilai: '3 × 7',
+    ikon: 'palette',
+    ket: '3 Peran PIN (Owner/Admin/Kasir), 3 Mode Tema & 7 Warna Aksen'
+  }
+];
+
 const ALASAN_UTAMA = [
   {
     ikon: 'box',
     judul: 'Asli Dirancang untuk Material Bangunan',
-    deskripsi: 'Bukan aplikasi kasir kafe atau minimarket yang dipaksakan. Mendukung penjualan desimal (kg, meter, liter), konversi multi-satuan (sak ke kg, dus ke pcs, roll ke meter), multi-varian ukuran/warna, hingga harga grosir otomatis.'
+    deskripsi: 'Bukan aplikasi kasir kafe atau minimarket yang dipaksakan. Mendukung qty desimal (kg, meter, liter), konversi multi-satuan (sak ke kg, dus ke pcs, roll ke meter), multi-varian ukuran/warna, hingga harga grosir otomatis.'
   },
   {
     ikon: 'calculator',
     judul: 'Modal (HPP) & Laba Bersih Selalu Terjaga',
-    deskripsi: 'Perhitungan HPP rata-rata bergerak (moving average) yang otomatis memperhitungkan ongkir dan biaya bongkar kulakan, dilengkapi pelindung ketat agar kasir tidak pernah salah jual di bawah harga modal.'
+    deskripsi: 'Perhitungan HPP rata-rata bergerak (moving average) yang otomatis membagi ongkir & biaya bongkar kulakan, dilengkapi proteksi agar kasir tidak pernah salah jual di bawah modal serta akuntansi kasbon & gaji bebas double-count.'
   },
   {
     ikon: 'wallet',
-    judul: 'Kas Laci, Piutang Proyek, & Gudang Terkendali',
-    deskripsi: 'Wajib Buka & Tutup Shift dengan hitung fisik laci kasir, kirim Z-Report 1-klik ke WhatsApp Owner, kontrol limit kredit & tagih piutang tempo 1-klik, serta pemisahan stok Toko dan Gudang secara akurat.'
+    judul: 'Laci Kasir, Piutang Proyek & Gudang Terkendali',
+    deskripsi: 'Wajib Buka & Tutup Shift dengan hitung fisik laci kasir, kirim Z-Report 1-klik ke WhatsApp Owner, kontrol limit kredit & tagih piutang tempo 1-klik, serta pemisahan stok Toko & Gudang secara presisi.'
   },
   {
     ikon: 'smartphone',
     judul: 'Fleksibel di HP/PC & Data 100% Milik Anda',
-    deskripsi: 'Ringan dijalankan di komputer kasir, tablet, maupun HP Android (PWA & APK dengan Auto-Update OTA), tetap bisa transaksi saat internet putus, dan seluruh database tersimpan aman di Google Sheets & Drive pribadi.'
+    deskripsi: 'Ringan di komputer kasir, tablet, maupun HP Android (PWA & APK dengan Auto-Update OTA), tetap bisa bertransaksi saat sinyal putus, dan seluruh 38 tabel database tersimpan aman di Google Sheets & Drive pribadi.'
   }
 ];
 
@@ -53,75 +81,157 @@ const PILAR_FITUR = [
   {
     nomor: '01',
     ikon: 'cashier',
-    judul: 'POS Kasir Penjualan & Layanan Proyek',
-    ringkas: 'Transaksi cepat untuk pembeli eceran, tukang, hingga borongan proyek besar.',
+    judul: 'POS Kasir Penjualan, Layanan Proyek & Mode Offline',
+    ringkas: 'Transaksi super cepat untuk pembeli eceran, tukang harian, hingga borongan proyek skala besar.',
     poin: [
-      'Scan barcode lewat kamera HP maupun scanner fisik USB/Bluetooth, pencarian instan nama/SKU, dan shortcut keyboard (F2–F9).',
-      'Qty desimal hingga 3 angka di belakang koma (mis. 2,5 kg paku atau 12,75 m kabel), multi-varian, dan multi-satuan konversi.',
+      'Scan barcode lewat kamera HP maupun scanner fisik USB/Bluetooth, pencarian instan nama/SKU, Command Palette (Ctrl+K), dan shortcut keyboard cepat (F2–F9).',
+      'Qty desimal presisi hingga 3 angka di belakang koma (mis. 2,5 kg paku atau 12,75 m kabel), multi-varian ukuran/warna, dan konversi multi-satuan otomatis.',
       'Harga grosir aktif otomatis sesuai qty minimum, diskon item/nota dengan batas maksimal kasir, serta proteksi harga jual minimal sama dengan HPP.',
-      'Pembayaran lengkap: Tunai, QRIS, Transfer Bank, Tempo (khusus Member dalam batas limit), Saldo Titipan/Deposit, hingga Bayar Kombinasi.',
-      'Tahan Transaksi (Hold Cart), buat Penawaran Harga / RAB A5 siap kirim WA, atur Pengiriman / Ambil Sebagian dengan Surat Jalan (tanpa harga) & Faktur Besar A5.',
-      'Cetak struk 58mm/80mm via Direct POS USB PC, RawBT Android, Web Bluetooth, Browser PDF, kirim struk WA, dan Antrean Offline otomatis saat sinyal mati.'
+      'Pembayaran fleksibel: Tunai, QRIS, Transfer Bank, Tempo/Piutang (khusus Member dalam batas limit), Saldo Titipan/Deposit, hingga Bayar Kombinasi.',
+      'Tahan Transaksi (Hold Cart), buat Penawaran Harga / RAB A5 siap kirim WA & konversi 1-klik jadi penjualan, serta kelola Pengiriman / Ambil Sebagian dengan Surat Jalan (tanpa harga) & Faktur A5.',
+      'Antrean Transaksi Offline otomatis saat internet terputus — nota tetap jalan dan otomatis tersinkron ke server begitu koneksi kembali aktif.'
     ]
   },
   {
     nomor: '02',
     ikon: 'package',
-    judul: 'Katalog Produk, Multi-Lokasi (Toko & Gudang) & Price Tag',
-    ringkas: 'Kendali penuh ratusan hingga ribuan item bahan bangunan tanpa selisih stok.',
+    judul: 'Master Produk, Multi-Lokasi (Toko & Gudang) & Price Tag',
+    ringkas: 'Kendali penuh ratusan hingga ribuan item bahan bangunan tanpa kehilangan jejak satu pun barang.',
     poin: [
-      'Manajemen produk lengkap dengan foto tersimpan di Google Drive, multi-varian, multi-satuan, serta Quick-Add Kategori & Sub-Kategori langsung di dalam form produk.',
-      'Sistem Stok Multi-Lokasi (Toko & Gudang) lengkap dengan penerimaan barang split, Transfer Stok double-entry antar lokasi, dan Kartu Stok terperinci.',
-      'Stok Opname per lokasi dengan persetujuan Owner/Admin, serta pencatatan Barang Rusak / Pecah & pelacakan Klaim ke Supplier.',
-      'Cetak Price Tag & Label Rak presisi lembar A4 (24/18/8 label per lembar) dengan 3 gaya warna & barcode SVG, Cetak Katalog PDF A4, serta Import/Export Excel Massal.'
+      'Manajemen katalog lengkap dengan foto produk tersimpan di Google Drive, multi-varian, multi-satuan konversi, dan Quick-Add Kategori / Sub-Kategori langsung di form produk.',
+      'Sistem Stok Multi-Lokasi (Toko & Gudang) dengan penerimaan barang split, Transfer Stok double-entry antar lokasi, serta Kartu Stok audit mutasi keluar-masuk yang terperinci.',
+      'Stok Opname per lokasi (Toko atau Gudang) dengan alur persetujuan Owner/Admin, serta modul Barang Rusak / Pecah lengkap dengan pelacakan klaim retur ke Supplier.',
+      'Cetak Price Tag & Label Rak presisi lembar A4 (24, 18, atau 8 label per lembar) dengan 3 gaya warna & barcode SVG, Cetak Katalog PDF A4, serta Import/Export Excel massal.'
     ]
   },
   {
     nomor: '03',
     ikon: 'shoppingBag',
-    judul: 'POS Pembelian Kulakan & Asisten Restock PO WhatsApp',
-    ringkas: 'Catat barang masuk distributor lebih cepat dan tidak pernah kehabisan barang laris.',
+    judul: 'POS Pembelian Kulakan, HPP Landed Cost & Asisten Restock',
+    ringkas: 'Catat faktur distributor lebih cepat, jaga akurasi HPP, dan cegah kehabisan barang laris.',
     poin: [
-      'Input faktur pembelian multi-satuan dengan diskon distributor, Quick-Add Supplier langsung di faktur, dan pembaruan stok + HPP moving average otomatis.',
-      'Alokasi Landed Cost (ongkir ekspedisi & biaya kuli bongkar) otomatis menambah HPP secara proporsional agar perhitungan laba riil selalu jujur.',
-      'Asisten Restock otomatis memindai seluruh barang habis & menipis (stok <= stok minimum), menghitung saran jumlah beli + estimasi modal HPP, lalu 1-klik kirim daftar pesanan (PO) ke WhatsApp Supplier.'
+      'Input faktur pembelian multi-satuan dengan diskon distributor, Quick-Add Supplier langsung di faktur, serta opsi pembayaran Tunai, Transfer, maupun Hutang Jatuh Tempo.',
+      'Alokasi Landed Cost (ongkir ekspedisi & biaya kuli bongkar) otomatis terbagi proporsional ke HPP moving average setiap barang agar perhitungan margin selalu jujur.',
+      'Asisten Restock otomatis memindai seluruh barang habis & menipis (stok <= stok minimum), menghitung saran qty pesan + estimasi modal HPP, lalu 1-klik kirim PO ke WhatsApp Supplier.',
+      'Modul Retur Penjualan & Retur Pembelian terpadu yang menyinkronkan pemulihan stok, pengembalian kas/potong piutang-hutang, dan pembalikan poin secara atomik.'
     ]
   },
   {
     nomor: '04',
-    ikon: 'users',
-    judul: 'Pelanggan, Member, Piutang Tempo, Deposit & Loyalitas',
-    ringkas: 'Bangun langganan tukang & kontraktor dengan pembukuan piutang yang rapi.',
+    ikon: 'award',
+    judul: 'Pelanggan, Piutang Tempo, Deposit & Loyalitas Poin Pro',
+    ringkas: 'Bangun langganan setia tukang & kontraktor dengan pembukuan piutang dan sistem poin yang transparan.',
     poin: [
-      'Pendaftaran Pelanggan & Member instan langsung dari layar POS Kasir tanpa membatalkan keranjang belanja.',
-      'Kontrol Limit Kredit & Jatuh Tempo otomatis per member, pencatatan cicilan hutang/piutang, serta tombol Tagih Piutang WA 1-klik dengan pesan sopan siap kirim.',
-      'Buku Saldo Titipan / Deposit Kontraktor untuk pelanggan proyek yang menitipkan dana belanja di awal, lengkap dengan riwayat mutasi keluar-masuk.',
-      'Program Poin Loyalitas & Katalog Tukar Hadiah Member, serta modul Retur Penjualan & Retur Pembelian yang otomatis menyinkronkan stok dan kas.'
+      'Registrasi Pelanggan & Member instan langsung dari layar POS Kasir tanpa membatalkan keranjang belanja, lengkap dengan kode member (MBR) otomatis.',
+      'Kontrol Limit Kredit & Jatuh Tempo otomatis per member, buku cicilan hutang/piutang, Saldo Titipan / Deposit Kontraktor beserta log mutasinya, dan tombol Tagih Piutang WA 1-klik.',
+      'Sistem Poin Loyalitas 4 Tingkatan (Reguler, Silver, Gold, Platinum) dengan batas total belanja & pengali poin (multiplier) yang dapat disesuaikan langsung oleh Owner di Pengaturan.',
+      'Katalog Hadiah Member, formulir tukar poin dengan pencarian live hingga 500 member & validasi real-time, Cetak/Kirim WA Bukti Penukaran, Riwayat Klaim, Pembatalan Penukaran atomik (Owner/Admin), serta Bonus / Koreksi Poin Manual (Owner).'
     ]
   },
   {
     nomor: '05',
-    ikon: 'chart',
-    judul: 'Shift Kasir, Biaya Operasional & 9 Tab Laporan Grafik Eksekutif',
-    ringkas: 'Pantau kesehatan usaha dan laba bersih riil setiap hari hanya dalam hitungan detik.',
+    ikon: 'userCheck',
+    judul: 'Pegawai, Absensi Harian, Kasbon & Penggajian Otomatis',
+    ringkas: 'Kelola kehadiran, pinjaman kasbon, hingga slip gaji karyawan rapi dalam satu tempat tanpa salah hitung.',
     poin: [
-      'Wajib Buka & Tutup Shift (X-Report / Z-Report) dengan hitung uang fisik laci, deteksi selisih otomatis, dan tombol kirim laporan tutup shift 1-klik ke WhatsApp Owner.',
-      'Pencatatan Biaya Operasional & Kas Keluar (listrik, bensin, kuli, konsumsi, gaji) dari laci kasir maupun kas utama toko.',
-      'Absensi Pegawai (jam masuk/pulang real-time, deteksi terlambat & lembur, rekap kehadiran bulanan semua pegawai) serta Penggajian Harian/Mingguan/Bulanan, Bonus, Potongan/Kasbon, & Cetak Slip Gaji (Thermal, PDF A5, & WhatsApp) yang otomatis tercatat ke Biaya Operasional.',
-      'Tutup Buku Bulanan dengan penguncian periode (Period Lock) agar data bulan lalu aman dari perubahan tidak sengaja, lengkap dengan ekspor Evaluasi PDF A4 & Excel Bulanan.',
-      '9 Tab Laporan Visual Pure SVG + Analisa Cerdas otomatis: Ringkasan Eksekutif, Penjualan, Pembelian, Arus Kas, Laba Rugi & Margin, Valuasi Aset Stok, Shift Kasir, Pengiriman, dan Tutup Bulanan.'
+      'Data Master Pegawai (jabatan, skema gaji harian/mingguan/bulanan, uang makan/transport, tarif lembur, & jam kerja) khusus dikelola oleh Owner.',
+      'Absensi Harian real-time (Masuk/Pulang, deteksi terlambat & lembur otomatis, izin/sakit/alpha) lengkap dengan rekap kehadiran bulanan seluruh karyawan.',
+      'Modul Kasbon Pegawai: pencairan bon & cicilan bayar tunai/transfer (Owner/Admin/Kasir), histori pembayaran, pembatalan atomik (Owner/Admin), serta Cetak Bukti Kasbon Thermal & Kirim WhatsApp.',
+      'Slip Gaji Otomatis dengan potongan kasbon aktif terintegrasi: saldo bon otomatis terpotong/lunas saat gaji dibayar, masuk Arus Kas & Laba Rugi bebas double-count, serta siap cetak Thermal, PDF A5, & WhatsApp.'
     ]
   },
   {
     nomor: '06',
-    ikon: 'store',
-    judul: 'Etalase Katalog Online Publik (/katalog) & Keamanan Cloud',
-    ringkas: 'Datangkan pembeli baru dari WhatsApp & Google Maps sambil menjaga rahasia data toko.',
+    ikon: 'chart',
+    judul: 'Shift Kasir, Biaya Operasional, Tutup Buku & 9 Tab Laporan',
+    ringkas: 'Pantau arus kas, laci kasir, dan laba bersih riil usaha setiap hari hanya dalam hitungan detik.',
     poin: [
-      'Etalase Katalog Online Publik tanpa login (/katalog) lengkap dengan foto, pencarian, kategori, harga ritel & grosir, serta Keranjang Belanja yang langsung mengirim rincian pesanan ke WhatsApp toko.',
-      'Keamanan publik berlapis: HPP, jumlah stok pasti, stok gudang/toko, dan data internal tidak pernah dikirim ke halaman katalog publik.',
-      'Hak akses 3 peran (Owner, Admin, Kasir) dengan PIN terenkripsi, Backup Database 1-Klik (38 tabel JSON/Excel), Auto-Backup Google Drive, dan Wizard Go-Live (Reset Demo) saat siap mulai pembukuan asli.'
+      'Wajib Buka & Tutup Shift Kasir (X-Report / Z-Report) dengan hitung uang fisik laci, ringkasan jual/piutang/biaya/kasbon laci, deteksi selisih otomatis, & kirim Z-Report 1-klik ke WhatsApp Owner.',
+      'Pencatatan Biaya Operasional & Kas Keluar terstruktur (listrik, bensin, kuli bongkar, konsumsi, sewa, gaji) dari Laci Kasir maupun Kas Utama Toko.',
+      'Tutup Buku Harian & Bulanan dilengkapi Penguncian Periode (Period Lock) agar pembukuan bulan lalu terlindungi dari perubahan tidak sengaja, plus ekspor Evaluasi PDF A4 & Excel.',
+      '9 Tab Laporan Grafik Pure SVG + Analisa Cerdas otomatis: Ringkasan Eksekutif, Penjualan, Pembelian, Arus Kas, Laba Rugi & Margin, Valuasi Aset Stok, Shift Kasir, Pengiriman, dan Tutup Bulanan.'
     ]
+  },
+  {
+    nomor: '07',
+    ikon: 'printer',
+    judul: 'Etalase Katalog Online (/katalog) & 5 Jalur Cetak Struk',
+    ringkas: 'Mudahkan pembeli cek harga dari WhatsApp/Google Maps dan cetak dokumen tanpa ribet di semua perangkat.',
+    poin: [
+      'Etalase Katalog Online Publik (/katalog) tanpa login: menampilkan foto, kategori, pencarian, harga ritel & grosir, serta Keranjang Order yang langsung mengirim rincian pesanan ke WhatsApp toko.',
+      'Keamanan data publik ketat: HPP, jumlah stok pasti, rincian stok Toko/Gudang, dan data rahasia toko tidak pernah dikirim ke halaman katalog publik.',
+      '5 Jalur Cetak & Berbagi: Direct USB PC tanpa dialog (POS USB Bridge), RawBT Android (Bluetooth Classic), Web Bluetooth BLE, Browser/PDF (Thermal 58/80mm, Faktur/RAB/Surat Jalan/Slip Gaji A5, Price Tag & Evaluasi A4), dan Kirim WA.'
+    ]
+  },
+  {
+    nomor: '08',
+    ikon: 'database',
+    judul: 'Keamanan 3 Peran, Cloud 38 Tabel & Android APK Hybrid OTA',
+    ringkas: 'Kendali penuh di tangan pemilik toko dengan keamanan berlapis dan pembaruan aplikasi otomatis.',
+    poin: [
+      'Hak akses ketat 3 peran (Owner, Admin, Kasir) dengan PIN terenkripsi (SHA-256 + salt), proteksi kunci otomatis saat salah PIN berulang, serta Log Audit untuk aksi sensitif.',
+      '100% Data Milik Anda di Google Sheets (38 tabel terstruktur) dilengkapi Auto-Backup harian ke Google Drive (simpan 30 salinan), Backup 1-Klik JSON/Excel, Beautifier 38 Sheet, & Wizard Reset Go-Live.',
+      'Berjalan mulus sebagai PWA Web & APK Android Hybrid OTA (unduh & update otomatis langsung dari aplikasi) dengan 3 Mode Tema (Terang, Gelap, Hangat) & 7 Warna Aksen.'
+    ]
+  }
+];
+
+const MATRIKS_PERAN = [
+  {
+    ikon: 'userCheck',
+    peran: 'Owner (Pemilik Toko)',
+    badge: 'Akses Penuh',
+    badgeCls: 'badge-primary',
+    tugas: [
+      'Akses penuh seluruh 8 pilar, HPP & Laba Rugi, laporan eksekutif 9 tab, dan seluruh pengaturan toko.',
+      'Mengelola akun pengguna (Admin/Kasir), level & pengali poin member, bonus/koreksi poin manual, serta master pegawai & slip gaji.',
+      'Menjalankan Tutup Buku Bulanan (Period Lock), Void transaksi lama, Backup 1-Klik, dan Reset Data Demo Go-Live.'
+    ]
+  },
+  {
+    ikon: 'clipboard',
+    peran: 'Admin (Kepala Toko / Gudang)',
+    badge: 'Operasional & Stok',
+    badgeCls: 'badge-info',
+    tugas: [
+      'Mengelola produk, kategori, varian, harga, supplier, POS pembelian kulakan, transfer stok gudang, opname, dan barang rusak.',
+      'Mengelola pelanggan/member, hadiah poin, pembatalan penukaran hadiah, hutang/piutang, retur, pengiriman, dan RAB.',
+      'Melihat laporan operasional harian, mencatat/membatalkan kasbon & biaya, tanpa akses gaji pegawai & pengaturan kritis Owner.'
+    ]
+  },
+  {
+    ikon: 'cashier',
+    peran: 'Kasir (Meja Layanan)',
+    badge: 'Transaksi Harian',
+    badgeCls: 'badge-success',
+    tugas: [
+      'Buka & Tutup Shift Kasir, melayani penjualan POS, tahan keranjang, penawaran RAB, cetak nota/surat jalan, & kirim WA.',
+      'Mendaftarkan pelanggan/member baru, memproses penukaran poin hadiah + cetak bukti, serta mencatat cicilan piutang & deposit.',
+      'Mencatat biaya harian laci, absensi harian pegawai, & pencairan/bayar kasbon — terlindungi batas diskon maksimal & proteksi HPP.'
+    ]
+  }
+];
+
+const DUKUNGAN_EKOSISTEM = [
+  {
+    ikon: 'printer',
+    judul: 'Thermal 58mm & 80mm',
+    ket: 'Struk Penjualan, Bukti Deposit, Bukti Tukar Poin, Bukti Kasbon, Slip Gaji, & Rekap Shift.'
+  },
+  {
+    ikon: 'fileSpreadsheet',
+    judul: 'Dokumen A5 & A4 Presisi',
+    ket: 'Faktur Besar A5, Surat Jalan (tanpa harga), RAB/Penawaran A5, Slip Gaji A5, Price Tag A4, & Laporan PDF/Excel.'
+  },
+  {
+    ikon: 'bluetooth',
+    judul: 'Cetak Tanpa Ribet',
+    ket: 'Direct USB PC (POS USB Bridge), RawBT Android (BT Classic), Web Bluetooth BLE, & Print Browser.'
+  },
+  {
+    ikon: 'cloud',
+    judul: 'Arsitektur Cloud Ringan',
+    ket: 'Frontend PWA Vercel + Backend Modular 11 File Google Apps Script + Database 38 Sheet Google Sheets.'
   }
 ];
 
@@ -135,12 +245,13 @@ export function renderTentangModule(container) {
   const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
   const urlTentang = `${origin}/#/tentang`;
   const urlKatalog = `${origin}/katalog`;
+  const versiAktif = escapeHtml(CONFIG.VERSION || '1.0.194');
 
   const teksShareApp = [
-    `*POS Kasir Toko Bangunan* — Solusi Kasir, Stok Toko/Gudang, HPP, Piutang Proyek, Laporan Grafik, & Katalog Order WA.`,
-    `Dirancang langsung oleh *${DEV_INFO.nama}* (Owner *${DEV_INFO.toko}*) khusus untuk membantu para pemilik toko bangunan mengelola usaha jauh lebih mudah, rapi, dan fleksibel.`,
+    `*POS Kasir Toko Bangunan (v${CONFIG.VERSION || '1.0.194'})* — Solusi Lengkap Kasir, Stok Toko/Gudang, HPP Landed Cost, Piutang & Deposit Proyek, Poin Loyalitas Pro, Absensi/Kasbon/Gaji Pegawai, 9 Tab Laporan Grafik, & Katalog Order WA.`,
+    `Dirancang langsung oleh *${DEV_INFO.nama}* (Owner *${DEV_INFO.toko}*) khusus untuk membantu pemilik toko bangunan mengelola usaha jauh lebih mudah, rapi, dan fleksibel.`,
     '',
-    `Lihat info lengkap fiturnya di sini:\n${urlTentang}`
+    `Lihat panduan lengkap seluruh fiturnya di sini:\n${urlTentang}`
   ].join('\n');
 
   const teksHubungiDev = `Halo Mas ${DEV_INFO.nama} (Owner ${DEV_INFO.toko}), saya pengguna / tertarik dengan aplikasi POS Kasir Toko Bangunan. Salam hangat dan sukses selalu!`;
@@ -154,7 +265,7 @@ export function renderTentangModule(container) {
             ${ICONS.sparkles}
             <span>Dibangun Oleh Owner Toko Bangunan, Untuk Owner Toko Bangunan</span>
           </span>
-          <span class="badge badge-neutral mono text-xs">Versi v${escapeHtml(CONFIG.VERSION || '1.0.176')}</span>
+          <span class="badge badge-neutral mono text-xs">Versi v${versiAktif}</span>
         </div>
 
         <h1 class="about-hero-title">
@@ -162,7 +273,7 @@ export function renderTentangModule(container) {
         </h1>
 
         <p class="about-hero-lead">
-          Mengelola toko bangunan tidak sama dengan toko biasa. Di sini ada barang eceran kiloan dan meteran, konversi sak dan dus, harga kulakan yang berubah, stok terpisah di toko dan gudang, hingga piutang tukang dan proyek. <strong>POS Kasir Toko Bangunan</strong> hadir untuk menyederhanakan semua kerumitan itu dalam satu aplikasi yang ringan, presisi, dan bisa Anda kendalikan dari mana saja.
+          Mengelola toko bangunan tidak sama dengan toko biasa. Di sini ada barang eceran kiloan dan meteran, konversi sak dan dus, ongkir kulakan yang mengubah modal, stok terpisah di toko dan gudang, piutang tukang dan proyek, poin pelanggan, hingga absensi, kasbon, dan gaji karyawan. <strong>POS Kasir Toko Bangunan</strong> menyatukan semuanya dalam satu sistem yang ringan, presisi, dan bisa Anda pantau dari mana saja.
         </p>
 
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1);">
@@ -181,11 +292,25 @@ export function renderTentangModule(container) {
         </div>
       </section>
 
-      <!-- 2. MENGAPA OWNER TOKO BANGUNAN WAJIB TAHU & MENGGUNAKAN POS INI -->
+      <!-- 2. RINGKASAN KAPABILITAS SISTEM (STAT-CARD-PRO) -->
+      <section class="about-kpi-grid" aria-label="Ringkasan Kapabilitas Sistem">
+        ${KPI_RINGKAS.map((k) => `
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">${escapeHtml(k.judul)}</span>
+              <span class="stat-card-icon">${ICONS[k.ikon] || ICONS.info}</span>
+            </div>
+            <div class="stat-card-value">${escapeHtml(k.nilai)}</div>
+            <div class="stat-card-desc">${escapeHtml(k.ket)}</div>
+          </div>
+        `).join('')}
+      </section>
+
+      <!-- 3. MENGAPA OWNER TOKO BANGUNAN WAJIB TAHU & MENGGUNAKAN POS INI -->
       <section class="stack" style="gap: var(--sp-2);">
         <div>
-          <h2 style="font-size: var(--fs-lg);">Mengapa Para Owner Toko Bangunan Wajib Mengenal POS Kasir Ini?</h2>
-          <p class="text-xs text-muted" style="margin-top: 2px;">Dirancang untuk menjawab 4 tantangan terbesar yang setiap hari dihadapi pemilik toko material &amp; teknik.</p>
+          <h2 style="font-size: var(--fs-lg);">Mengapa Para Owner Toko Bangunan Memilih POS Kasir Ini?</h2>
+          <p class="text-xs text-muted" style="margin-top: 2px;">Dirancang langsung untuk menjawab 4 tantangan terbesar operasional toko material &amp; teknik sehari-hari.</p>
         </div>
         <div class="about-why-grid">
           ${ALASAN_UTAMA.map((item) => `
@@ -198,14 +323,14 @@ export function renderTentangModule(container) {
         </div>
       </section>
 
-      <!-- 3. PENJELASAN LENGKAP & DETAIL SELURUH FITUR TOKO BANGUNAN -->
+      <!-- 4. PENJELASAN LENGKAP & DETAIL SELURUH FITUR (8 PILAR) -->
       <section class="stack" style="gap: var(--sp-2);">
         <div class="row-between" style="align-items: flex-end; gap: var(--sp-2); flex-wrap: wrap;">
           <div>
-            <h2 style="font-size: var(--fs-lg);">Fitur Lengkap &amp; Mendalam untuk Operasional Toko Bangunan</h2>
-            <p class="text-xs text-muted" style="margin-top: 2px;">6 pilar terpadu dari meja kasir, gudang, pembelian supplier, piutang proyek, hingga laporan laba bersih riil.</p>
+            <h2 style="font-size: var(--fs-lg);">Fitur Lengkap &amp; Detail untuk Operasional Toko Bangunan</h2>
+            <p class="text-xs text-muted" style="margin-top: 2px;">8 pilar terpadu dari meja kasir, gudang, pembelian supplier, loyalitas poin, SDM &amp; kasbon, hingga laporan laba bersih riil.</p>
           </div>
-          <span class="badge badge-info text-xs">6 Pilar • 38 Tabel Terintegrasi</span>
+          <span class="badge badge-info text-xs">8 Pilar • 38 Tabel Terintegrasi</span>
         </div>
 
         <div class="about-features-grid">
@@ -232,7 +357,51 @@ export function renderTentangModule(container) {
         </div>
       </section>
 
-      <!-- 4. SAMBUTAN & SALAM HANGAT PENGEMBANG (OWNER TB. PUTRI UTAMA TEKNIK) -->
+      <!-- 5. PEMBAGIAN TUGAS & HAK AKSES 3 PERAN -->
+      <section class="stack" style="gap: var(--sp-2);">
+        <div>
+          <h2 style="font-size: var(--fs-lg);">Pembagian Tugas &amp; Kendali Hak Akses (RBAC 3 Peran)</h2>
+          <p class="text-xs text-muted" style="margin-top: 2px;">Setiap personel bekerja fokus sesuai tanggung jawabnya, sementara rahasia modal (HPP), gaji, dan kunci periode tetap aman.</p>
+        </div>
+        <div class="about-roles-grid">
+          ${MATRIKS_PERAN.map((r) => `
+            <article class="card card-body about-role-card">
+              <div class="row-between" style="align-items: center; gap: var(--sp-2);">
+                <div class="about-why-icon" style="width: 36px; height: 36px;">${ICONS[r.ikon] || ICONS.user}</div>
+                <span class="badge ${r.badgeCls} text-2xs">${escapeHtml(r.badge)}</span>
+              </div>
+              <h3 class="text-sm fw-bold" style="color: var(--text);">${escapeHtml(r.peran)}</h3>
+              <ul class="about-feature-list">
+                ${r.tugas.map((t) => `
+                  <li>
+                    <span class="about-check-dot">${ICONS.check}</span>
+                    <span>${escapeHtml(t)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 6. EKOSISTEM CETAK, PERANGKAT & ARSITEKTUR CLOUD -->
+      <section class="stack" style="gap: var(--sp-2);">
+        <div>
+          <h2 style="font-size: var(--fs-lg);">Ekosistem Cetak, Dokumen &amp; Infrastruktur Cloud</h2>
+          <p class="text-xs text-muted" style="margin-top: 2px;">Mendukung beragam printer kasir, format faktur A5/A4, hingga sinkronisasi real-time di HP dan komputer toko.</p>
+        </div>
+        <div class="about-why-grid">
+          ${DUKUNGAN_EKOSISTEM.map((d) => `
+            <div class="card card-body about-why-card">
+              <div class="about-why-icon">${ICONS[d.ikon] || ICONS.info}</div>
+              <div class="fw-bold text-sm" style="color: var(--text);">${escapeHtml(d.judul)}</div>
+              <p class="text-xs text-muted" style="line-height: 1.55;">${escapeHtml(d.ket)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 7. SAMBUTAN & SALAM HANGAT PENGEMBANG (OWNER TB. PUTRI UTAMA TEKNIK) -->
       <section class="card card-body about-founder-card">
         <div class="about-founder-head">
           <div class="about-founder-avatar ${logoToko ? 'has-img' : ''}">
@@ -253,7 +422,7 @@ export function renderTentangModule(container) {
             <strong>Assalamu'alaikum warahmatullahi wabarakatuh, salam sejahtera, dan salam hangat untuk seluruh rekan pengguna POS Kasir Toko Bangunan.</strong>
           </p>
           <p>
-            Selamat datang dan terima kasih telah menggunakan aplikasi <strong>POS Kasir Toko Bangunan</strong> ini. Sebagai sesama pemilik toko bangunan yang setiap hari berkecimpung langsung mengelola <strong>${escapeHtml(DEV_INFO.toko)}</strong>, saya sangat memahami betapa padat dan menantangnya menjalankan usaha material: mulai dari melayani pembeli yang silih berganti, mengecek harga yang sering naik-turun, mencocokkan stok toko dan gudang, hingga mengawal catatan piutang proyek agar kas usaha tetap sehat.
+            Selamat datang dan terima kasih telah menggunakan aplikasi <strong>POS Kasir Toko Bangunan</strong> ini. Sebagai sesama pemilik toko bangunan yang setiap hari berkecimpung langsung mengelola <strong>${escapeHtml(DEV_INFO.toko)}</strong>, saya sangat memahami betapa padat dan menantangnya menjalankan usaha material: mulai dari melayani pembeli yang silih berganti, mengecek harga yang sering naik-turun, mencocokkan stok toko dan gudang, hingga mengawal catatan piutang proyek, kasbon, dan gaji pegawai agar kas usaha tetap sehat.
           </p>
           <p>
             Aplikasi ini saya kembangkan berangkat dari keresahan dan pengalaman nyata di lapangan — dengan satu niat tulus agar para pemilik toko bangunan, admin, dan kasir memiliki alat bantu kerja yang benar-benar <em>nyambung</em> dengan dunia bahan bangunan, mudah dipelajari siapa saja, fleksibel diakses dari HP maupun komputer, serta membuat pembukuan toko jauh lebih rapi dan menenangkan hati.
@@ -278,10 +447,10 @@ export function renderTentangModule(container) {
         </div>
       </section>
 
-      <!-- 5. RINGKASAN ARSITEKTUR & VERSI -->
+      <!-- 8. RINGKASAN ARSITEKTUR & VERSI -->
       <section class="card card-body text-center" style="background: var(--surface-2); padding: var(--sp-3);">
         <div class="text-xs text-muted">
-          <strong>POS Kasir Toko Bangunan</strong> • Versi <strong class="mono">v${escapeHtml(CONFIG.VERSION || '1.0.178')}</strong> • PWA Web, APK Android Hybrid OTA, &amp; Cloud Google Sheets 38 Tabel • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>.
+          <strong>POS Kasir Toko Bangunan</strong> • Versi <strong class="mono">v${versiAktif}</strong> • PWA Web, APK Android Hybrid OTA, Backend Modular 11 File GAS, &amp; Cloud Google Sheets 38 Tabel • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>.
         </div>
       </section>
     </div>

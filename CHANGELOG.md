@@ -15,11 +15,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
-### Diubah — Sinkronisasi Dokumentasi Proyek (`README.md`)
-- **[DOCS] Pembaruan Menyeluruh `README.md` ke Kondisi Produksi `v1.0.193`**:
-  - Menyelaraskan status rilis (`v1.0.193`), arsitektur backend modular **11 file GAS** (`backend/src/*.gs` via `clasp`), daftar lengkap **38 sheet** Google Spreadsheet (termasuk `Kasbon_Pegawai`, `Kasbon_Bayar`, `Pegawai`, `Absensi_Pegawai`, `Penggajian_Pegawai`, `Biaya`, `Shift_Kasir`, `Pengiriman`, `Penawaran`, `Deposit_Log`, `Transfer_Stok`, `Barang_Rusak`, `Tutup_Buku`), matriks hak akses RBAC, fitur Loyalitas Pro, struktur folder terbaru, panduan instalasi/deploy `clasp`, roadmap, serta ringkasan pengujian (`130 API`, `32/32 PASS`).
-  - **File terdampak**: `README.md`, `CHANGELOG.md`.
-  - **Dampak ke modul lain**: Tidak ada (hanya dokumentasi).
+
+## [1.0.194] - 2026-11-30
+### Diubah — Pembaruan Lengkap Halaman Tentang (`#/tentang`) & Sinkronisasi Dokumentasi `README.md`
+- **[UI] [DOCS] Perluasan & Pendetailan Halaman Tentang Aplikasi (`tentang.js`, `components.css`)**:
+  - Menambahkan **4 Kartu KPI Ringkas** (`.stat-card-pro`: `8 Pilar`, `38 Tabel`, `5 Mode Cetak`, `3 Peran × 7 Aksen`).
+  - Memperluas panduan fitur dari 6 pilar menjadi **8 Pilar Operasional Lengkap & Detail** (mencakup POS Kasir & Mode Offline, Multi-Gudang/Opname/Barang Rusak/Price Tag, Pembelian/Landed Cost/Asisten Restock/Retur, Pelanggan/Piutang/Deposit/**Loyalitas Poin Pro**, **Pegawai/Absensi/Kasbon/Penggajian Otomatis**, Shift Kasir/Biaya/Tutup Buku/9 Tab Laporan, Katalog Online `/katalog` & 5 Jalur Cetak, serta Keamanan 3 Peran/Cloud 38 Tabel/APK Hybrid OTA).
+  - Menambahkan seksi **Pembagian Tugas & Hak Akses 3 Peran (RBAC: Owner, Admin, Kasir)** serta seksi **Ekosistem Cetak, Dokumen & Infrastruktur Cloud**.
+  - Memperbarui teks bagikan WhatsApp dan ringkasan arsitektur agar mencerminkan seluruh fitur terkini.
+- **[DOCS] Pembaruan Menyeluruh `README.md` ke Kondisi Produksi Terbaru**:
+  - Menyelaraskan arsitektur backend modular **11 file GAS** (`backend/src/*.gs` via `clasp`), daftar lengkap **38 sheet** Google Spreadsheet, matriks hak akses RBAC, fitur Loyalitas Pro & Kasbon Pegawai, struktur folder terbaru, panduan deploy `clasp`, roadmap, serta ringkasan pengujian (`130 API`, `32/32 PASS`).
+  - **File terdampak**: `frontend/js/modules/tentang.js`, `frontend/css/components.css`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Tidak ada (hanya tampilan halaman Tentang & dokumentasi).
   - **Cara undo**: `git revert <commit_hash>`.
 
 ## [1.0.193] - 2026-11-30
