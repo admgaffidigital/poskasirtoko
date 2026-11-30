@@ -1517,7 +1517,8 @@ input[type="file"].input {
   }
 
   .table-pelanggan {
-    min-width: 860px;
+    min-width: 760px;
+    width: 100%;
   }
 
   .table-supplier {

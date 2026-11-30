@@ -16,6 +16,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.179] - 2026-11-30
+### Diperbaiki — Perapihan Layout Tabel Data Pelanggan & Member (Anti Terpotong di Layar Laptop/Desktop)
+- **[PELANGGAN] [UI] Kompresi Cerdas Tabel Pelanggan (`pelanggan.js`, `components.css`)**:
+  - Merapikan 9 kolom sempit yang sebelumnya memotong tombol `Aksi` (`Hapu...`) dan memecah kode member (`MBR-...`) menjadi 3 baris ke dalam **6 kolom proporsional** (*Pelanggan & Kode + Badge Level*, *Kontak & Alamat*, *Limit & Tempo*, *Piutang & Titipan*, *Poin & Status*, dan *Aksi* ringkas) sehingga seluruh kolom pas 100% di layar desktop/laptop tanpa scrollbar horizontal, sembari tetap mempertahankan tampilan kartu 2 kolom di HP.
+
 ## [1.0.178] - 2026-11-30
 ### Ditambahkan — Modul Absensi Pegawai, Rekap Kehadiran Bulanan, Penggajian (Harian/Mingguan/Bulanan), Bonus & Slip Gaji
 - **[BACKEND] [DB] 3 Tabel Baru & 14 Endpoint Kepegawaian (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `09_setup_trigger_beautifier.gs`, `10_pegawai_absensi_gaji.gs`)**:

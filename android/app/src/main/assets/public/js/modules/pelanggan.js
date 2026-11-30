@@ -397,32 +397,29 @@ async function muatDataPelanggan(container) {
           <thead>
             <tr>
               ${pelangganSelectMode ? '<th style="width: 38px; text-align: center;">Pilih</th>' : ''}
-              <th style="min-width: 150px;">Kode & Nama</th>
-              <th style="min-width: 130px;">Kontak & Alamat</th>
-              <th style="min-width: 90px;">Tipe & Level</th>
-              <th class="num" style="min-width: 105px; white-space: nowrap;">Limit Kredit</th>
-              <th class="num" style="min-width: 105px; white-space: nowrap;">Saldo Titipan</th>
-              <th class="num" style="min-width: 95px; white-space: nowrap;">Sisa Piutang</th>
-              <th class="num" style="min-width: 80px; white-space: nowrap;">Poin Member</th>
-              <th style="min-width: 70px; text-align: center;">Status</th>
-              <th style="text-align: right; min-width: 190px; width: 190px; white-space: nowrap;">Aksi</th>
+              <th style="min-width: 210px;">Pelanggan &amp; Kode</th>
+              <th style="min-width: 140px;">Kontak &amp; Alamat</th>
+              <th class="num" style="white-space: nowrap;">Limit &amp; Tempo</th>
+              <th class="num" style="white-space: nowrap;">Piutang &amp; Titipan</th>
+              <th class="num" style="white-space: nowrap;">Poin &amp; Status</th>
+              <th style="text-align: right; white-space: nowrap;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             ${items.map((it) => {
       const isMember = it.tipe === 'member';
       const isChecked = pelangganSelectMode && pelangganSelectedMap.has(it.id);
-      let badgeTipe = '<span class="badge badge-info">Umum</span>';
+      let badgeTipe = '<span class="badge badge-info text-2xs">Umum</span>';
       if (isMember) {
         let badgeColor = 'badge-primary';
         if (it.level === 'Gold') badgeColor = 'badge-warning';
         if (it.level === 'Platinum') badgeColor = 'badge-success';
-        badgeTipe = `<span class="badge ${badgeColor}">${escapeHtml(it.level || 'Member')}</span>`;
+        badgeTipe = `<span class="badge ${badgeColor} text-2xs">${escapeHtml(it.level || 'Member')}</span>`;
       }
 
       const statusBadge = it.aktif !== false
-        ? '<span class="badge badge-success text-xs">Aktif</span>'
-        : '<span class="badge badge-danger text-xs">Nonaktif</span>';
+        ? '<span class="badge badge-success text-2xs">Aktif</span>'
+        : '<span class="badge badge-danger text-2xs">Nonaktif</span>';
 
       const piutangAktif = Number(it.piutang_berjalan) || 0;
       const saldoDeposit = Number(it.saldo_deposit) || 0;
@@ -440,17 +437,17 @@ async function muatDataPelanggan(container) {
                         ${ICONS.users}
                       </div>
                       <div class="grow" style="min-width: 0;">
-                        <div class="fw-bold text-md">${escapeHtml(it.nama)}</div>
-                        <span class="text-xs font-mono text-muted">${escapeHtml(it.kode || '-')}</span>
-                      </div>
-                      <div class="d-none-desktop">
-                        ${badgeTipe}
+                        <div class="row" style="align-items: center; gap: 6px; flex-wrap: wrap;">
+                          <span class="fw-bold text-sm" style="color: var(--text);">${escapeHtml(it.nama)}</span>
+                          ${badgeTipe}
+                        </div>
+                        <div class="text-xs font-mono text-muted" style="white-space: nowrap; margin-top: 2px;">${escapeHtml(it.kode || '-')}</div>
                       </div>
                     </div>
                   </td>
                   <td data-label="Kontak & Alamat">
                     <div class="pel-cell-val">
-                      <span class="text-xs font-mono fw-semibold">${escapeHtml(it.hp || '-')}</span>
+                      <span class="text-xs font-mono fw-semibold" style="white-space: nowrap;">${escapeHtml(it.hp || '-')}</span>
                       ${it.alamat ? `
                         <div class="text-xs text-muted pel-alamat-text" title="${escapeHtml(it.alamat)}">
                           ${escapeHtml(it.alamat)}
@@ -458,24 +455,25 @@ async function muatDataPelanggan(container) {
                       ` : ''}
                     </div>
                   </td>
-                  <td data-label="Tipe & Level" class="d-none-mobile">${badgeTipe}</td>
-                  <td class="num font-mono" data-label="Limit Kredit">
+                  <td class="num font-mono" data-label="Limit & Tempo" style="white-space: nowrap;">
                     <div class="pel-cell-val">
-                      <span class="fw-semibold">${isMember ? formatRupiah(it.limit_kredit || 0) : '<span class="text-muted">-</span>'}</span>
-                      ${isMember && it.tempo_hari ? `<span class="text-xs text-muted">Tempo ${it.tempo_hari} hari</span>` : ''}
+                      <span class="fw-semibold text-xs">${isMember ? formatRupiah(it.limit_kredit || 0) : '<span class="text-muted">-</span>'}</span>
+                      ${isMember && it.tempo_hari ? `<span class="text-2xs text-muted">Tempo ${it.tempo_hari} hari</span>` : ''}
                     </div>
                   </td>
-                  <td class="num font-mono" data-label="Saldo Titipan">
-                    <span class="fw-bold ${saldoDeposit > 0 ? 'text-success' : 'text-muted'}">${formatRupiah(saldoDeposit)}</span>
+                  <td class="num font-mono" data-label="Piutang & Titipan" style="white-space: nowrap;">
+                    <div class="pel-cell-val">
+                      <span class="fw-bold text-xs ${piutangAktif > 0 ? 'text-danger' : 'text-success'}">${formatRupiah(piutangAktif)}</span>
+                      <span class="text-2xs ${saldoDeposit > 0 ? 'text-success fw-semibold' : 'text-muted'}">Titipan: ${formatRupiah(saldoDeposit)}</span>
+                    </div>
                   </td>
-                  <td class="num" data-label="Sisa Piutang">
-                    <span class="fw-bold ${piutangAktif > 0 ? 'text-danger' : 'text-success'}">${formatRupiah(piutangAktif)}</span>
+                  <td class="num font-mono" data-label="Poin & Status" style="white-space: nowrap;">
+                    <div class="pel-cell-val" style="align-items: flex-end; gap: 3px;">
+                      <span class="text-xs fw-bold ${isMember ? 'text-warning' : 'text-muted'}">${isMember ? `${(it.poin || 0).toLocaleString('id-ID')} poin` : '-'}</span>
+                      ${statusBadge}
+                    </div>
                   </td>
-                  <td class="num font-mono" data-label="Poin Member">
-                    ${isMember ? `<span class="fw-bold text-warning">${(it.poin || 0).toLocaleString('id-ID')}</span>` : '<span class="text-muted">-</span>'}
-                  </td>
-                  <td data-label="Status">${statusBadge}</td>
-                  <td style="text-align: right; min-width: 190px; width: 190px; padding-right: 8px; white-space: nowrap;" data-label="Aksi">
+                  <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
                     <div class="pel-actions-row">
                       <button type="button" class="btn btn-secondary btn-sm btn-detail-pel" data-id="${escapeHtml(it.id)}" title="Rincian & Riwayat Belanja/Poin">
                         ${ICONS.eye}
@@ -486,9 +484,9 @@ async function muatDataPelanggan(container) {
                         <span>Ubah</span>
                       </button>
                       ${isOwnerOrAdmin ? `
-                        <button type="button" class="btn btn-outline-danger btn-sm btn-hapus-pel" data-id="${escapeHtml(it.id)}" data-nama="${escapeHtml(it.nama)}" title="Hapus Pelanggan">
+                        <button type="button" class="btn btn-outline-danger btn-sm btn-hapus-pel" data-id="${escapeHtml(it.id)}" data-nama="${escapeHtml(it.nama)}" title="Hapus Pelanggan" aria-label="Hapus ${escapeHtml(it.nama)}">
                           ${ICONS.trash}
-                          <span>Hapus</span>
+                          <span class="d-none-desktop">Hapus</span>
                         </button>
                       ` : ''}
                     </div>
