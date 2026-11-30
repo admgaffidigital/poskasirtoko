@@ -199,8 +199,15 @@ export function renderPegawaiModule(container) {
   function mulaiJamLive() {
     hentikanJam();
     const updateClock = () => {
+      if (!container.isConnected) {
+        hentikanJam();
+        return;
+      }
       const el = container.querySelector('#pgw-live-clock');
-      if (!el) return;
+      if (!el) {
+        hentikanJam();
+        return;
+      }
       const now = new Date();
       el.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
     };
@@ -243,9 +250,12 @@ export function renderPegawaiModule(container) {
   /* ======================================================================== */
 
   async function renderTabAbsensi(paksa = false) {
-    bodyEl.innerHTML = renderSkeleton(4);
+    const payload = { tanggal: state.tanggalAbsen };
+    if (paksa || !hasUsableApiCache('absensi.harian', payload)) {
+      bodyEl.innerHTML = renderSkeleton(4);
+    }
     try {
-      const res = await apiCall('absensi.harian', { tanggal: state.tanggalAbsen }, { skipCache: paksa });
+      const res = await apiCall('absensi.harian', payload, { skipCache: paksa });
       state.cacheHarian = res;
       const r = res?.ringkasan || {};
       const items = Array.isArray(res?.items) ? res.items : [];
@@ -382,7 +392,7 @@ export function renderPegawaiModule(container) {
                           </div>
                         </td>
                         <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
-                          <div class="table-actions">
+                          <div class="table-actions table-actions-grid-mobile">
                             ${aksiHtml}
                           </div>
                         </td>
@@ -589,9 +599,12 @@ export function renderPegawaiModule(container) {
   /* ======================================================================== */
 
   async function renderTabRekap(paksa = false) {
-    bodyEl.innerHTML = renderSkeleton(4);
+    const payloadRekap = { bulan: state.bulanRekap };
+    if (paksa || !hasUsableApiCache('absensi.rekapBulanan', payloadRekap)) {
+      bodyEl.innerHTML = renderSkeleton(4);
+    }
     try {
-      const res = await apiCall('absensi.rekapBulanan', { bulan: state.bulanRekap }, { skipCache: paksa });
+      const res = await apiCall('absensi.rekapBulanan', payloadRekap, { skipCache: paksa });
       state.cacheRekap = res;
       const r = res?.ringkasan || {};
       const items = Array.isArray(res?.items) ? res.items : [];
@@ -816,14 +829,14 @@ export function renderPegawaiModule(container) {
     return '<span class="badge badge-success text-2xs">Tunai</span>';
   }
 
-  async function renderTabKasbon(paksa = false) {
+  async function renderTabKasbon(paksa = false, opsi = {}) {
     const payload = {
       status: state.filterStatusKasbon,
       bulan: state.filterBulanKasbon || undefined,
       pegawai_id: state.filterPegawaiKasbon || undefined,
       q: state.searchKasbon || undefined
     };
-    if (paksa || (!state.cacheKasbon && !hasUsableApiCache('kasbon.list', payload))) {
+    if (!opsi.dariCari && (paksa || (!state.cacheKasbon && !hasUsableApiCache('kasbon.list', payload)))) {
       bodyEl.innerHTML = renderSkeleton(4);
     }
     try {
@@ -1002,7 +1015,7 @@ export function renderPegawaiModule(container) {
                           </div>
                         </td>
                         <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
-                          <div class="table-actions">
+                          <div class="table-actions table-actions-grid-mobile">
                             ${!isLunas ? `
                               <button type="button" class="btn btn-primary btn-xs btn-kbn-bayar" data-id="${escapeHtml(kb.id)}">
                                 ${ICONS.check}
@@ -1054,10 +1067,17 @@ export function renderPegawaiModule(container) {
 
       let debounceKbn = null;
       $('#kbn-search', bodyEl)?.addEventListener('input', (e) => {
+        const pos = e.target.selectionStart;
         clearTimeout(debounceKbn);
         debounceKbn = setTimeout(() => {
           state.searchKasbon = e.target.value.trim();
-          renderTabKasbon(true);
+          renderTabKasbon(true, { dariCari: true }).then(() => {
+            const inp = $('#kbn-search', bodyEl);
+            if (inp) {
+              inp.focus();
+              if (typeof pos === 'number') inp.setSelectionRange(pos, pos);
+            }
+          });
         }, 300);
       });
 
@@ -1141,10 +1161,10 @@ export function renderPegawaiModule(container) {
       return;
     }
 
-    // Ambil peta saldo kasbon aktif agar petugas langsung tahu sisa bon pegawai saat menginput
+    // Ambil peta saldo kasbon aktif via apiCall (otomatis terinvalidasi setelah mutasi gaji/kasbon)
     const saldoAktifMap = {};
     try {
-      const kbRes = state.cacheKasbon || await apiCall('kasbon.list', { status: 'aktif' });
+      const kbRes = await apiCall('kasbon.list', { status: 'aktif' });
       (kbRes?.rekap_pegawai || []).forEach((rp) => {
         saldoAktifMap[rp.pegawai_id] = Number(rp.total_sisa) || 0;
       });
@@ -1539,19 +1559,22 @@ export function renderPegawaiModule(container) {
   }
 
   /* ======================================================================== */
-  /* TAB 3: PENGGAJIAN (HARIAN / MINGGUAN / BULANAN), BONUS & SLIP GAJI       */
+  /* TAB 4: PENGGAJIAN (HARIAN / MINGGUAN / BULANAN), BONUS & SLIP GAJI       */
   /* ======================================================================== */
 
   async function renderTabGaji(paksa = false) {
     if (!isOwner) return;
-    bodyEl.innerHTML = renderSkeleton(4);
+    const payloadGaji = {
+      bulan: state.bulanGaji,
+      periode_tipe: state.filterSkemaGaji,
+      status_bayar: state.filterStatusGaji
+    };
+    if (paksa || !hasUsableApiCache('gaji.list', payloadGaji)) {
+      bodyEl.innerHTML = renderSkeleton(4);
+    }
     try {
       const [resGaji] = await Promise.all([
-        apiCall('gaji.list', {
-          bulan: state.bulanGaji,
-          periode_tipe: state.filterSkemaGaji,
-          status_bayar: state.filterStatusGaji
-        }, { skipCache: paksa }),
+        apiCall('gaji.list', payloadGaji, { skipCache: paksa }),
         pastikanDaftarPegawai(false)
       ]);
       state.cacheGaji = resGaji;
@@ -1711,17 +1734,19 @@ export function renderPegawaiModule(container) {
           if (!slip) return;
           const ok = await showConfirm({
             title: 'Batalkan Slip Gaji?',
-            message: `Slip gaji ${slip.no_slip} atas nama ${slip.pegawai_nama} (${formatRupiah(slip.total_bersih)}) akan dibatalkan.${slip.biaya_no ? ` Catatan biaya operasional ${slip.biaya_no} juga akan otomatis dibatalkan.` : ''}`,
+            message: `Slip gaji ${slip.no_slip} atas nama ${slip.pegawai_nama} (${formatRupiah(slip.total_bersih)}) akan dibatalkan.${slip.biaya_no ? ` Catatan biaya operasional ${slip.biaya_no} juga akan otomatis dibatalkan.` : ''}${(Number(slip.kasbon_potong_total) || 0) > 0 ? ` Potongan kasbon ${formatRupiah(slip.kasbon_potong_total)} akan dikembalikan ke saldo kasbon pegawai.` : ''}`,
             confirmText: 'Ya, Batalkan',
             danger: true
           });
           if (!ok) return;
+          btn.disabled = true;
           try {
             const res = await apiCall('gaji.delete', { id: slip.id });
             showToast(res?.pesan || 'Slip gaji dibatalkan.', 'success');
             renderTabGaji(true);
           } catch (err) {
             showToast(err.message || 'Gagal membatalkan slip gaji.', 'error');
+            btn.disabled = false;
           }
         });
       });
@@ -1731,6 +1756,7 @@ export function renderPegawaiModule(container) {
   }
 
   function bukaModalBayarSlipDraft(slip) {
+    const potKasbon = Number(slip.kasbon_potong_total) || 0;
     const modal = showModal({
       title: `Bayar Gaji — ${slip.pegawai_nama}`,
       size: 'sm',
@@ -1739,6 +1765,7 @@ export function renderPegawaiModule(container) {
           <div class="card card-body" style="background: var(--primary-soft); padding: var(--sp-3);">
             <div class="text-xs text-muted">Total Gaji Dibayarkan (${escapeHtml(slip.no_slip)})</div>
             <div class="text-xl fw-bold mono" style="color: var(--primary); margin-top: 2px;">${formatRupiah(slip.total_bersih || 0)}</div>
+            ${potKasbon > 0 ? `<div class="text-2xs" style="color: var(--warning-text); margin-top: 4px;">Termasuk potongan otomatis Kasbon Pegawai: <strong class="mono">${formatRupiah(potKasbon)}</strong></div>` : ''}
           </div>
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label" for="bayar-sumber-dana">Sumber Dana Pembayaran</label>
@@ -2390,6 +2417,7 @@ export function renderPegawaiModule(container) {
             danger: true
           });
           if (!ok) return;
+          btn.disabled = true;
           try {
             const res = await apiCall('pegawai.delete', { id: pg.id });
             showToast(res?.pesan || 'Pegawai dihapus.', 'success');
@@ -2397,6 +2425,7 @@ export function renderPegawaiModule(container) {
             renderTabMaster(true);
           } catch (err) {
             showToast(err.message || 'Gagal menghapus pegawai.', 'error');
+            btn.disabled = false;
           }
         });
       });

@@ -980,6 +980,9 @@ function aksiGajiCreate_(ctx) {
     const waktuSkrg = sekarang_();
     if (langsungBayar) cekPeriodeTerkunci_(waktuSkrg);
 
+    // Validasi ulang kasbon di dalam lock agar 100% atomik (mencegah race condition & baris Biaya yatim)
+    const kasbonLockList = kasbonPotongList.length > 0 ? sanitasiKasbonPotongList_(p.kasbon_potong_list, pgw.id) : [];
+
     const noSlip = nomorBerikut_('SLIP');
     let biayaInfo = { biaya_id: '', biaya_no: '', sumber_dana: sumberDana, tanggal_bayar: '' };
 
@@ -1017,7 +1020,7 @@ function aksiGajiCreate_(ctx) {
       biaya_no: '',
       catatan: catatan,
       kasbon_potong_total: kasbonPotongTotal,
-      kasbon_potong_json: kasbonPotongList
+      kasbon_potong_json: kasbonLockList
     };
 
     if (langsungBayar && totalBersih > 0) {
@@ -1032,9 +1035,9 @@ function aksiGajiCreate_(ctx) {
 
     let baru = tambahBaris_('Penggajian_Pegawai', [baseSlip], ctx.user.id)[0];
 
-    let kasbonPotongFinal = kasbonPotongList;
-    if (langsungBayar && kasbonPotongList.length > 0) {
-      kasbonPotongFinal = terapkanPotongKasbonSlip_(ctx, baru.id, noSlip, pgw.id, pgw.nama, kasbonPotongList, baseSlip.tanggal_bayar);
+    let kasbonPotongFinal = kasbonLockList;
+    if (langsungBayar && kasbonLockList.length > 0) {
+      kasbonPotongFinal = terapkanPotongKasbonSlip_(ctx, baru.id, noSlip, pgw.id, pgw.nama, kasbonLockList, baseSlip.tanggal_bayar);
       baru = ubahBaris_('Penggajian_Pegawai', [{
         id: baru.id,
         data: { kasbon_potong_json: kasbonPotongFinal }

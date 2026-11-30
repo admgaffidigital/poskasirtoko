@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.190] - 2026-11-30
+### Diperbaiki — Audit Debugging Total Finalisasi Modul Pegawai, Kasbon, Shift, & Akuntansi
+- **[BACKEND] Validasi Atomik Kasbon di Dalam `LockService` (`10_pegawai_absensi_gaji.gs`, `test_debug_final.js`)**:
+  - Memindahkan validasi ulang `sanitasiKasbonPotongList_()` ke dalam blok `denganKunci_()` pada `aksiGajiCreate_` sebelum penulisan `Biaya` & `Penggajian_Pegawai` sehingga kondisi balapan (*race condition*) tidak pernah meninggalkan baris biaya yatim.
+  - Menambahkan skenario regresi `31g` (Draft Slip Gaji + kasbon dilunasi tunai sebelum draft dibayar → ditolak `CONFLICT` & 0 baris biaya yatim).
+- **[UI] [CETAK] Perapihan Grid Tombol Mobile 2×2, Anti-Flicker SWR, Fokus Pencarian Kasbon, Anti-Leak Timer, & Info Potongan Draft (`pegawai.js`, `components.css`, `printer.js`)**:
+  - Menambahkan `.table-actions.table-actions-grid-mobile` (`grid-template-columns: repeat(2, 1fr)`) pada layar HP agar 3–4 tombol aksi di kartu Kasbon (`Bayar`, `Riwayat`, `Bukti`, `Batal`) tampil rapi 2×2 tanpa teks terpotong di layar 360px.
+  - Mempertahankan fokus & posisi kursor saat mengetik di `#kbn-search` tanpa mengedipkan skeleton, menerapkan skip-skeleton SWR (`hasUsableApiCache`) pada seluruh 4 tab baca `#/pegawai`, serta menyegarkan saldo kasbon live di modal Catat Kasbon dari `apiCall` (tidak lagi membaca closure lokal basi setelah bayar slip gaji).
+  - Menambahkan guard anti double-tap (`btn.disabled`) pada pembatalan slip gaji (`btn-gaji-hapus`) & hapus pegawai (`btn-pgw-del`), membersihkan interval jam live (`clockTimer`) otomatis saat keluar dari `#/pegawai`, menampilkan info potongan kasbon di modal bayar Draft Slip Gaji & dialog konfirmasi pembatalan slip, serta menyertakan ringkasan **Kasbon Laci** pada pesan WhatsApp Rekap Shift (`buatTautanWhatsAppShift`).
+
 ## [1.0.189] - 2026-11-30
 ### Ditambahkan — Modul Kasbon Pegawai, Pembayaran/Cicilan Bon, Potong Otomatis Slip Gaji, & Integrasi Laporan Keuangan (Opsi B)
 - **[BACKEND] [DB] [MIGRASI] 2 Sheet Baru & 5 Endpoint Kasbon Pegawai (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`, `08_laporan_biaya.gs`, `09_setup_trigger_beautifier.gs`, `10_pegawai_absensi_gaji.gs`)**:

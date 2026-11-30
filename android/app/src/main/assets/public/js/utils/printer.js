@@ -2739,12 +2739,20 @@ export function buatTautanWhatsAppShift(dataReport, nomorTujuan = '') {
   const transfer = formatRupiah(dataReport?.total_transfer || 0);
   const tempo = formatRupiah(dataReport?.total_tempo || 0);
   const kasSistem = formatRupiah(dataReport?.kas_sistem || 0);
+  const kasbonKeluar = Number(dataReport?.total_kasbon_keluar || 0);
+  const kasbonMasuk = Number(dataReport?.total_kasbon_masuk || 0);
   const barisRingkas = [
     judul,
     `Kasir: *${kasirNama}* | Nota: *${dataReport?.total_transaksi || 0}*`,
     `Omset: *${omset}* (Tunai: ${tunai} | Non-Tunai: ${transfer} | Tempo: ${tempo})`,
     `Kas Laci Sistem: *${kasSistem}*`
   ];
+  if (kasbonKeluar > 0 || kasbonMasuk > 0) {
+    const kbParts = [];
+    if (kasbonKeluar > 0) kbParts.push(`Keluar: -${formatRupiah(kasbonKeluar)}`);
+    if (kasbonMasuk > 0) kbParts.push(`Bayar Masuk: +${formatRupiah(kasbonMasuk)}`);
+    barisRingkas.push(`Kasbon Laci: ${kbParts.join(' | ')}`);
+  }
   if (isZReport && dataReport?.kas_fisik !== undefined) {
     const sel = Number(dataReport?.selisih || 0);
     const labelSel = sel === 0 ? 'PAS (Rp 0)' : (sel > 0 ? `+${formatRupiah(sel)} (Lebih)` : `${formatRupiah(sel)} (Kurang)`);

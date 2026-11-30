@@ -3009,6 +3009,30 @@ async function runAudit() {
 
     const rDelKb = callApi('kasbon.delete', tokOwner, { id: kasbonId });
     assert(rDelKb.ok === true, 'Owner wajib dapat membatalkan kasbon setelah slip & cicilan bersih');
+
+    // 31g. Regresi Atomik Draft Slip Gaji + Kasbon dilunasi tunai sebelum draft dibayar -> wajib CONFLICT & 0 Biaya yatim
+    const rKb2 = callApi('kasbon.create', tokOwner, {
+      pegawai_id: pgwId, jumlah: 150000, sumber_dana: 'kas_toko', keterangan: 'Uji draft race'
+    });
+    const kb2Id = rKb2.data.item.id;
+    const rDraftSlip = callApi('gaji.create', tokOwner, {
+      pegawai_id: pgwId, periode_tipe: 'bulanan', periode_label: 'Draft Race',
+      tgl_mulai: tglNow, tgl_selesai: tglNow,
+      gaji_pokok: 500000, uang_makan: 0, lembur_nominal: 0,
+      kasbon_potong_list: [{ kasbon_id: kb2Id, nominal: 150000 }],
+      langsung_bayar: false
+    });
+    assert(rDraftSlip.ok === true && rDraftSlip.data.item.status_bayar === 'draft', 'Draft slip gaji wajib tersimpan');
+    // Pegawai melunasi bon secara tunai sebelum draft dibayar
+    const rLunasDulu = callApi('kasbon.bayar', tokOwner, { id: kb2Id, jumlah: 150000, metode: 'tunai', tujuan_kas: 'kas_toko' });
+    assert(rLunasDulu.ok === true && rLunasDulu.data.kasbon.status === 'lunas', 'Pelunasan tunai wajib berhasil');
+    // Sekarang Owner coba bayar draft lama -> wajib ditolak CONFLICT & tidak membuat baris Biaya baru
+    const jmlBiayaSebelum = envKb.bacaSemua_('Biaya').filter((b) => !b.deleted && b.status === 'aktif').length;
+    const rBayarDraftGagal = callApi('gaji.bayar', tokOwner, { id: rDraftSlip.data.item.id, sumber_dana: 'kas_toko' });
+    const jmlBiayaSesudah = envKb.bacaSemua_('Biaya').filter((b) => !b.deleted && b.status === 'aktif').length;
+    assert(rBayarDraftGagal.ok === false && rBayarDraftGagal.code === 'CONFLICT',
+      `Bayar draft slip saat kasbon sudah lunas wajib ditolak CONFLICT, aktual: ${JSON.stringify(rBayarDraftGagal)}`);
+    assert(jmlBiayaSesudah === jmlBiayaSebelum, 'Gagal bayar draft slip TIDAK BOLEH meninggalkan baris Biaya yatim');
   });
 
   console.log('\n=============================================');

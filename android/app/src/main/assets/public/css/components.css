@@ -1918,6 +1918,23 @@ input[type="file"].input {
     font-weight: var(--fw-semibold);
   }
 
+  /* Grid 2 kolom rapi di layar HP untuk baris kartu dengan 3-4 tombol aksi (mis. Kasbon Pegawai) */
+  .table-actions.table-actions-grid-mobile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .table-actions.table-actions-grid-mobile .btn {
+    width: 100%;
+    font-size: var(--fs-xs);
+    padding: 0 6px;
+  }
+
+  .table-actions.table-actions-grid-mobile .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   /* Baris kosong / tidak ada data */
   .table-wrap:not(.keep-table) .table tbody tr td[colspan] {
     display: block !important;
