@@ -580,7 +580,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.190'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.191'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -875,7 +875,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.190'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.191'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2095,7 +2095,7 @@ class App {
             ${store.get('user') && store.get('user').role === 'owner' ? `
               <button type="button" class="btn btn-secondary btn-sm" id="btn-percantik-spreadsheet">
                 ${ICONS.fileSpreadsheet}
-                <span>Percantik &amp; Sinkronkan 36 Sheet Spreadsheet</span>
+                <span id="lbl-btn-percantik-sheet">Percantik &amp; Sinkronkan 38 Sheet Spreadsheet</span>
               </button>
             ` : ''}
           </div>
@@ -2126,7 +2126,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.190'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.191'}</div>
         </div>
       `;
     };
@@ -2226,7 +2226,7 @@ class App {
       const batchSize = 6;
       let offset = 0;
       let selesai = false;
-      let totalSkema = 36;
+      let totalSkema = 38;
       let waktuServer = '';
       const semuaMigrasi = [];
 
@@ -2357,7 +2357,7 @@ class App {
               <dd>${escapeHtml(res.nama || '-')}</dd>
 
               <dt>Status Database</dt>
-              <dd>${res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 33} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>'}</dd>
+              <dd>${res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>'}</dd>
 
               <dt>Versi Skema Backend</dt>
               <dd>${res.versi_skema || 1}</dd>
@@ -2370,6 +2370,10 @@ class App {
             </dl>
           </div>
         `;
+        const lblPercantik = $('#lbl-btn-percantik-sheet', container);
+        if (lblPercantik && res.total_sheet) {
+          lblPercantik.textContent = `Percantik & Sinkronkan ${res.total_sheet} Sheet Spreadsheet`;
+        }
         showToast('Koneksi ke backend Apps Script berhasil!', 'success');
       } catch (err) {
         hasilDiv.innerHTML = `

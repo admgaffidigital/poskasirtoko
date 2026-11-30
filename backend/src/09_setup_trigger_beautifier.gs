@@ -263,11 +263,11 @@ function resetPinOwner() {
 }
 
 /* ========================================================================== */
-/* PERCANTIK TAMPILAN SPREADSHEET (BEAUTIFIER & SINKRONISASI 36 SHEET)        */
+/* PERCANTIK TAMPILAN SPREADSHEET (BEAUTIFIER & SINKRONISASI 38 SHEET)        */
 /* ========================================================================== */
 
 /**
- * Peta warna tab & urutan terstruktur untuk seluruh 36 sheet database.
+ * Peta warna tab & urutan terstruktur untuk seluruh 38 sheet database.
  */
 const TAB_WARNA_SPREADSHEET_ = {
   // 1. Master Data (Biru Elegan)
@@ -355,7 +355,7 @@ function lebarKolomOptimal_(colName) {
 }
 
 /**
- * Menyelaraskan skema 33 sheet (buat sheet baru + tambahkan kolom baru tanpa hapus data),
+ * Menyelaraskan skema 38 sheet (buat sheet baru + tambahkan kolom baru tanpa hapus data),
  * mengurutkan tab per kelompok modul, dan menata desain seluruh tabel agar tampil modern & konsisten.
  * Mendukung mode batch (opsi.offset & opsi.batch_size) agar eksekusi via Web App selalu super cepat (< 4 dtk/batch, bebas timeout).
  */

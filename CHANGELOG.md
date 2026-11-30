@@ -16,6 +16,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.191] - 2026-11-30
+### Diperbaiki — Sinkronisasi Dinamis Label Jumlah 38 Sheet di Status & Diagnostik Sistem (`#/sistem`)
+- **[UI] [SETTING] Sinkronisasi Label `38 Sheet` Dinamis dari Server (`app.js`, `pengaturan.js`, `09_setup_trigger_beautifier.gs`)**:
+  - Memperbarui teks tombol `Percantik & Sinkronkan 38 Sheet Spreadsheet` serta fallback `totalSkema` & toast backup JSON agar 100% sinkron dengan **38 sheet** aktual (sekaligus memperbarui teks tombol secara otomatis dari `res.total_sheet` hasil `sistem.ping` agar tidak pernah tertinggal lagi saat ada penambahan tabel baru).
+
 ## [1.0.190] - 2026-11-30
 ### Diperbaiki — Audit Debugging Total Finalisasi Modul Pegawai, Kasbon, Shift, & Akuntansi
 - **[BACKEND] Validasi Atomik Kasbon di Dalam `LockService` (`10_pegawai_absensi_gaji.gs`, `test_debug_final.js`)**:
