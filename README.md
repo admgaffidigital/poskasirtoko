@@ -2,7 +2,7 @@
 
 Aplikasi Point of Sale (POS) untuk toko bangunan: penjualan, pembelian, stok, membership, hutang-piutang, dan laporan dalam satu sistem. Berjalan di **Web** dan **Android (APK)** dengan tampilan ala aplikasi native, responsif, dan ramah mobile.
 
-> **Status:** Produksi (Seluruh Modul Aktif + Modular GAS & `clasp`) · **Versi:** 1.0.105 · **Versi skema DB:** 1 (28 sheet) · **Dokumen wajib dibaca agent:** `README.md` → `CHANGELOG.md` → `PROMPT_ANTIGRAVITY.md`
+> **Status:** Produksi (Seluruh Modul Aktif + Modular GAS 11 File & `clasp` + Hybrid OTA APK) · **Versi:** 1.0.193 · **Versi skema DB:** 1 (38 sheet) · **Dokumen wajib dibaca agent:** `README.md` → `CHANGELOG.md` → `PROMPT_ANTIGRAVITY.md`
 
 ---
 
@@ -56,7 +56,7 @@ Keputusan ini **mengikat**. Agent tidak boleh mengubahnya tanpa persetujuan tert
 | Stok minus | **Tidak diizinkan** (bisa diaktifkan Owner di Pengaturan) | Cegah selisih stok |
 | Pajak (PPN) | **Mati** secara default, bisa diaktifkan di Pengaturan (default 11%) | Sebagian besar toko tidak memakai |
 | Poin | **1 poin per Rp10.000** dari total setelah diskon, dibulatkan ke bawah, × pengali level (dapat diubah di Pengaturan) | Sederhana |
-| Level member | Reguler, Perak (≥ Rp10 jt), Emas (≥ Rp50 jt) dari `total_belanja` bersih; pengali poin 1×, 1,25×, 1,5× (dapat diubah) | Memberi insentif |
+| Level member | Reguler (1×), Silver (≥ Rp10 jt, 1,2×), Gold (≥ Rp50 jt, 1,5×), Platinum (≥ Rp100 jt, 2×) dari `total_belanja` bersih; ambang & pengali dapat diedit Owner di Pengaturan Umum | Memberi insentif |
 | Tempo default | 30 hari; limit kredit per pelanggan (default 0 = harus diatur Owner/Admin dulu) | Aman secara default |
 | Pelanggan umum | Transaksi tanpa pelanggan → `pelanggan_id` kosong | Tidak perlu record "Umum" |
 | Pembayaran | Tunai, Transfer, QRIS, Tempo, atau **kombinasi**; rinciannya di sheet `Penjualan_Bayar` | Kombinasi bisa dilacak per metode |
@@ -67,7 +67,7 @@ Keputusan ini **mengikat**. Agent tidak boleh mengubahnya tanpa persetujuan tert
 | Kunci login | 5 kali gagal → kunci 15 menit; penghitung disimpan di sheet `Users` (`gagal_login`, `kunci_sampai`) | Tidak hilang saat cache dibersihkan |
 | Akun Owner awal | `setupDatabase()` membuat user `owner` dengan **PIN acak 6 digit** yang ditampilkan sekali; wajib ganti PIN saat login pertama | Tidak ada PIN default yang di-hardcode |
 | Printer | **ESC/POS** 58mm = 32 karakter, 80mm = 48 karakter. Jalur: (1) Web Bluetooth (printer BLE, Chrome Android), (2) aplikasi **RawBT** (printer Bluetooth Classic di Android), (3) cetak browser sebagai cadangan, (4) plugin Bluetooth Capacitor di APK | Banyak printer thermal murah hanya Bluetooth Classic |
-| Format nomor | `INV-YYYYMMDD-0001` (jual), `PB-…` (beli), `RT-…` (retur), `OP-…` (opname), `TK-…` (tukar poin); urutan reset harian lewat sheet `Counter` | Mudah dilacak |
+| Format nomor | `INV-YYYYMMDD-0001` (jual), `PB-` (beli), `RT-` (retur), `OP-` (opname), `TK-` (tukar poin), `EXP-` (biaya), `DEP-` (deposit), `SHF-` (shift), `RAB-` (penawaran), `TRF-` (transfer stok), `RSK-` (barang rusak), `PGW-` (pegawai), `SLIP-` (gaji), `KBN-`/`KBB-` (kasbon/bayar bon); reset lewat sheet `Counter` | Mudah dilacak |
 | Penyimpanan data | Tiap kolom punya tipe (`teks`, `angka`, `boolean`, `waktu`, `json`); kolom teks diformat teks (`@`) agar SKU/barcode/HP berawalan 0 tidak rusak; waktu disimpan sebagai teks `yyyy-MM-dd HH:mm:ss` (WIB) | Data tidak diubah otomatis oleh Spreadsheet |
 | Daftar data | Aksi `*.list` memakai paginasi (`page`, `limit`, default 50, maks 200) | Spreadsheet & Apps Script lambat untuk data besar |
 | Konfigurasi front end | `frontend/js/config.js` **di-commit**; hanya berisi URL Web App (bukan rahasia) | Deploy Vercel tanpa build step tetap berjalan |
@@ -80,12 +80,12 @@ Keputusan ini **mengikat**. Agent tidak boleh mengubahnya tanpa persetujuan tert
 | Editor / Dev | VS Code & Antigravity |
 | Front end | Vanilla JS (ES Modules), push ke **GitHub** |
 | Hosting | **Vercel** (auto-deploy branch `main`, output directory `frontend`) |
-| Back end | **Google Apps Script** (10 modul murni di `backend/src/*.gs`, auto-deploy multi-file via `clasp`) |
+| Back end | **Google Apps Script** (11 modul murni di `backend/src/*.gs`, auto-deploy multi-file via `clasp`) |
 | Database | **Google Spreadsheet** (satu sheet per entitas) |
 | Platform | Web + Android APK (PWA → Capacitor) |
 
 ```
-[Web / APK] ──HTTPS POST──► [Vercel: frontend] ──► [Apps Script Web App: kode.gs] ──► [Google Spreadsheet]
+[Web / APK] ──HTTPS POST──► [Vercel: frontend] ──► [Apps Script Web App: backend/src/*.gs] ──► [Google Spreadsheet (38 Sheet)]
 ```
 
 **Catatan teknis penting Apps Script:**
@@ -125,11 +125,19 @@ Keputusan ini **mengikat**. Agent tidak boleh mengubahnya tanpa persetujuan tert
 | Retur | ✅ (langsung disetujui) | ✅ (langsung disetujui) | ajukan (perlu persetujuan) |
 | Void transaksi hari yang sama | ✅ | ✅ | ❌ |
 | Void transaksi hari sebelumnya | ✅ | ❌ | ❌ |
-| Hadiah (kelola katalog) | ✅ | ✅ | ❌ |
-| Tukar poin pelanggan | ✅ | ✅ | ✅ |
+| Hadiah (kelola katalog) & Batal Penukaran | ✅ | ✅ | ❌ |
+| Tukar poin pelanggan (cetak/WA bukti) | ✅ | ✅ | ✅ |
+| Bonus / Koreksi Poin Manual | ✅ | ❌ | ❌ |
+| Biaya Operasional (catat / hapus) | ✅ / ✅ | ✅ / ✅ | ✅ (catat) / ❌ |
+| Shift Kasir (buka/tutup shift sendiri) | ✅ | ✅ | ✅ |
+| Gudang (transfer stok & lapor rusak / setujui rusak) | ✅ / ✅ | ✅ / ✅ | ✅ / ❌ |
+| Absensi Harian & Kasbon Pegawai (catat/bayar bon) | ✅ | ✅ | ✅ (absen hari ini & kasbon) |
+| Rekap Absensi Bulanan & Batal Kasbon | ✅ | ✅ | ❌ |
+| Data Master Pegawai, Penggajian, Bonus & Slip Gaji | ✅ | ❌ | ❌ |
+| Tutup Buku Bulanan & Reset Go-Live | ✅ | ❌ | ❌ |
 | Diskon di atas batas (`diskon_maks_kasir_persen`, default 10%) | ✅ | ✅ | ❌ |
 | Multi akun pengguna | ✅ | ❌ | ❌ |
-| Pengaturan umum & backup manual | ✅ | ❌ | ❌ |
+| Pengaturan umum, logo toko, backup & percantik sheet | ✅ | ❌ | ❌ |
 
 > Hak akses **harus ditegakkan di backend**, bukan hanya disembunyikan di tampilan.
 
@@ -185,29 +193,45 @@ Cetak label harga rak: pilih produk, ukuran label, jumlah salinan, pratinjau.
 ### 6.6 Pelanggan
 Pelanggan umum dan member, riwayat transaksi, limit kredit, tempo hari, saldo piutang.
 
-### 6.7 Royalti Membership
-Level member, perolehan poin, katalog hadiah, penukaran poin (dicatat di `Penukaran_Hadiah`), riwayat poin.
+### 6.7 Royalti Membership & Poin
+Level member otomatis (*Reguler / Silver / Gold / Platinum*, ambang belanja & pengali poin dapat diedit Owner di Pengaturan Umum), perolehan poin khusus belanja barang lunas (ongkir tidak dihitung poin; transaksi tempo/DP otomatis dihitung saat lunas), katalog hadiah, pencarian live member & validasi real-time penukaran poin (`Penukaran_Hadiah`), cetak thermal 58/80mm & kirim WA bukti tukar poin, riwayat penukaran lengkap (nama hadiah, qty, batal penukaran atomik Owner/Admin), serta Bonus/Koreksi Poin manual (khusus Owner).
 
 ### 6.8 Supplier
-Data supplier, riwayat pembelian, saldo hutang.
+Data supplier, riwayat pembelian, saldo hutang, serta **Asisten Restock PO WhatsApp** langsung ke nomor supplier untuk barang stok habis/menipis.
 
 ### 6.9 POS Pembelian
-Input barang masuk (dengan satuan & konversi), update stok, hitung ulang HPP (rata-rata bergerak), pembayaran tunai atau hutang.
+Input barang masuk (dengan satuan, konversi, diskon item, ongkir/biaya bongkar, serta distribusi lokasi **Toko / Gudang**), update stok, hitung ulang HPP (rata-rata bergerak), pembayaran tunai atau hutang, plus *Quick-Add Supplier* langsung di layar transaksi.
 
-### 6.10 Hutang & Piutang
-Piutang pelanggan tempo dan hutang ke supplier: cicilan, jatuh tempo, status, pengingat.
+### 6.10 Hutang, Piutang, & Saldo Titipan (Deposit)
+Piutang pelanggan tempo dan hutang ke supplier: cicilan, jatuh tempo, pengingat H-3 / lewat tempo + tagih via WhatsApp, serta **Saldo Titipan / Deposit Pelanggan** (`Deposit_Log`) yang bisa dipakai bayar di POS tanpa double-count arus kas.
 
-### 6.11 Stok Opname
-Hitung fisik vs sistem, selisih otomatis, penyesuaian dengan alasan, persetujuan Owner/Admin.
+### 6.11 Stok Opname & Multi-Lokasi Gudang (`#/gudang`)
+Hitung fisik vs sistem per lokasi (**Toko** / **Gudang**), transfer stok antar lokasi (`Mutasi_Lokasi`), pelaporan & klaim **Barang Rusak / Susut** (`Barang_Rusak` dengan foto bukti & integrasi Laba Rugi).
 
 ### 6.12 Retur Penjualan & Pembelian
-Retur terhubung ke nota asal (per item); efek ke stok, kas, poin, dan piutang/hutang. Retur dari Kasir berstatus `diajukan` dan baru berefek setelah disetujui Owner/Admin.
+Retur terhubung ke nota asal (per item); efek ke stok lokasi, kas, poin, dan piutang/hutang. Retur dari Kasir berstatus `diajukan` dan baru berefek setelah disetujui Owner/Admin.
 
 ### 6.13 Multi Akun Pengguna
 Tambah/nonaktifkan user, atur role, reset PIN (memaksa ganti PIN), paksa logout.
 
-### 6.14 Pengaturan Umum
-Profil toko, logo, footer nota, ukuran kertas printer, jalur cetak, aturan poin/level, pajak, pembulatan, stok minus, batas diskon kasir, backup manual.
+### 6.14 Pengaturan Umum, Logo Kustom, Backup, & Go-Live
+Profil & **Upload Logo Toko Kustom** (tampil di Login, Sidebar, Faktur A5, Surat Jalan, RAB, Katalog PDF, Evaluasi Bulanan, & Slip Gaji), footer nota, ukuran kertas & jalur cetak (Direct USB PC Bridge, RawBT Android, Web Bluetooth, Browser), aturan poin & editor **Level Member**, pajak, pembulatan, stok minus, batas diskon kasir, wajib buka shift, backup 1-klik JSON/Excel 38 tabel, **Percantik & Sinkronkan 38 Sheet Spreadsheet**, dan **Wizard Persiapan Go-Live (Reset Data Simulasi)** dengan 3 lapis pengaman + auto-backup Drive.
+
+### 6.15 Biaya Operasional, Shift Kasir, & Tutup Buku Bulanan
+- **Biaya Operasional (`#/biaya`)**: pencatatan kas keluar dari *Kas Laci Kasir*, *Kas Utama Toko*, atau *Transfer Bank* yang terintegrasi ke Shift Kasir, Arus Kas, & Laba Rugi.
+- **Shift Kasir (`X/Z-Report`)**: buka shift dengan modal awal, hitung kas fisik laci otomatis (termasuk tunai, piutang tunai, deposit, kasbon laci, biaya kasir, & refund), selisih wajib catatan, cetak struk & kirim rekap WA 1-klik ke Owner.
+- **Tutup Harian & Tutup Buku Bulanan (`Tutup_Buku`)**: penguncian periode (*Period Lock*), evaluasi performa + 9 tab grafik visual Pure SVG, ekspor Evaluasi PDF A4 & CSV/Excel.
+
+### 6.16 Pengiriman (Surat Jalan) & Penawaran Harga / RAB
+Antrean pengiriman bertahap (`belum_dikirim` → `sebagian` → `selesai`), cetak Surat Jalan A5, serta buat **Penawaran Harga / RAB (`RAB-...`)** tanpa memotong stok dengan konversi 1-klik menjadi nota POS.
+
+### 6.17 Etalase Katalog Online Publik (`/katalog`)
+Halaman etalase publik ringan tanpa login (`katalog.publik`, HPP & stok internal 100% tersembunyi), pencarian cepat, filter kategori/varian/satuan, harga grosir otomatis, dan keranjang order 1-klik ke WhatsApp Toko.
+
+### 6.18 Absensi Pegawai, Kasbon Pegawai, & Penggajian (`#/pegawai`)
+- **Absensi Harian & Rekap Bulanan**: Check-In/Check-Out real-time WIB (dukungan PIN absen pribadi), deteksi keterlambatan & lembur otomatis, koreksi manual (Hadir, 1/2 Hari, Izin, Sakit, Alpha), detail kalender harian, & ekspor CSV.
+- **Kasbon Pegawai & Pembayaran Bon (Opsi B)**: pencatatan kasbon bebas nominal oleh Owner/Admin/Kasir (`KBN-...`), integrasi otomatis ke **Laci Shift Kasir** & **Laporan Arus Kas**, cetak/WA bukti kasbon, pembayaran cicilan langsung (`KBB-...`) maupun **Potong Otomatis saat Buat Slip Gaji**, dan pemulihan saldo otomatis jika dibatalkan.
+- **Penggajian, Bonus, & Slip Gaji (Owner)**: perhitungan otomatis dari absensi (*Harian / Mingguan / Bulanan*), bonus & potongan dinamis, integrasi otomatis ke *Biaya Operasional* & *Laba Rugi* bebas double-count, serta cetak Slip Gaji 3 format (PDF A5 Formal, Thermal 58/80mm, & WhatsApp).
 
 ## 7. Aturan Bisnis
 
@@ -232,38 +256,50 @@ Profil toko, logo, footer nota, ukuran kertas printer, jalur cetak, aturan poin/
 
 ## 8. Struktur Database (Spreadsheet)
 
-**Kolom umum di SEMUA sheet:** `id` (UUID, kolom pertama) dan di akhir: `created_at`, `updated_at`, `created_by`, `deleted` (TRUE/FALSE). Baris pertama = header, tidak boleh diubah urutannya tanpa migrasi tercatat di CHANGELOG. Detail tipe tiap kolom ada di `docs/database.md` dan konstanta `SKEMA` di `backend/kode.gs` (sumber kebenaran teknis).
+**Kolom umum di SEMUA sheet:** `id` (UUID, kolom pertama) dan di akhir: `created_at`, `updated_at`, `created_by`, `deleted` (TRUE/FALSE). Baris pertama = header, tidak boleh diubah urutannya tanpa migrasi tercatat di CHANGELOG. Detail tipe tiap kolom ada di `docs/database.md` dan konstanta `SKEMA` di `backend/src/00_konfig_skema_router.gs` (sumber kebenaran teknis).
 
-Total **26 sheet**:
+Total **38 sheet** (sumber kebenaran teknis: `SKEMA` di `backend/src/00_konfig_skema_router.gs`):
 
 | Sheet | Kolom khusus |
 |---|---|
 | `Users` | username, nama, role, pin_hash, salt, aktif, wajib_ganti_pin, gagal_login, kunci_sampai, last_login |
 | `Sesi` | user_id, token_hash, kedaluwarsa, terakhir_aktif, perangkat |
 | `Kategori` | nama, parent_id, urutan |
-| `Produk` | sku, barcode, nama, kategori_id, satuan_dasar, hpp, harga_ritel, harga_grosir, min_grosir_qty, stok, stok_min, punya_varian, foto_url, aktif |
-| `Varian` | produk_id, nama_varian, sku, barcode, hpp, harga_ritel, harga_grosir, stok, stok_min, aktif |
+| `Produk` | sku, barcode, nama, kategori_id, satuan_dasar, hpp, harga_ritel, harga_grosir, min_grosir_qty, stok, stok_min, punya_varian, foto_url, aktif, stok_toko, stok_gudang |
+| `Varian` | produk_id, nama_varian, sku, barcode, hpp, harga_ritel, harga_grosir, stok, stok_min, aktif, stok_toko, stok_gudang |
 | `Satuan_Konversi` | produk_id, satuan, faktor, barcode, harga_ritel, harga_grosir |
-| `Pelanggan` | kode, nama, hp, alamat, tipe (umum/member), level, limit_kredit, tempo_hari, poin, total_belanja, aktif |
+| `Pelanggan` | kode, nama, hp, alamat, tipe (umum/member), level, limit_kredit, tempo_hari, poin, total_belanja, aktif, saldo_deposit |
 | `Supplier` | nama, kontak, hp, alamat, catatan, aktif |
-| `Penjualan` | no_nota, tanggal, kasir_id, pelanggan_id, subtotal, diskon_tipe, diskon_nilai, diskon, pajak, pembulatan, total, bayar, kembalian, metode_bayar, status_bayar, pengiriman, alamat_kirim, status_antar, catatan, status (pending/final/void), void_alasan, void_oleh, void_at, poin_didapat |
-| `Penjualan_Item` | penjualan_id, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, qty_dibawa, tipe_harga, harga_asli, harga, hpp, diskon_tipe, diskon_nilai, diskon, subtotal |
-| `Penjualan_Bayar` | penjualan_id, metode (tunai/transfer/qris/tempo), jumlah, referensi |
-| `Pembelian` | no_faktur, no_faktur_supplier, tanggal, supplier_id, subtotal, diskon, total, bayar, status_bayar, jatuh_tempo, catatan, status |
-| `Pembelian_Item` | pembelian_id, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, harga_beli, subtotal |
+| `Penjualan` | no_nota, tanggal, kasir_id, pelanggan_id, subtotal, diskon_tipe, diskon_nilai, diskon, pajak, pembulatan, total, bayar, kembalian, metode_bayar, status_bayar, pengiriman, alamat_kirim, status_antar, catatan, status (pending/final/void), void_alasan, void_oleh, void_at, poin_didapat, ongkir |
+| `Penjualan_Item` | penjualan_id, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, qty_dibawa, tipe_harga, harga_asli, harga, hpp, diskon_tipe, diskon_nilai, diskon, subtotal, lokasi_stok |
+| `Penjualan_Bayar` | penjualan_id, metode (tunai/transfer/qris/tempo/deposit), jumlah, referensi |
+| `Pembelian` | no_faktur, no_faktur_supplier, tanggal, supplier_id, subtotal, diskon, total, bayar, status_bayar, jatuh_tempo, catatan, status, diskon_item, ongkir, biaya_bongkar, biaya_masuk_hutang, metode_alokasi_biaya |
+| `Pembelian_Item` | pembelian_id, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, harga_beli, subtotal, diskon_persen, diskon_item, lokasi_masuk, qty_toko, qty_gudang |
 | `Piutang` | penjualan_id, pelanggan_id, total, terbayar, sisa, jatuh_tempo, status (belum/sebagian/lunas) |
 | `Hutang` | pembelian_id, supplier_id, total, terbayar, sisa, jatuh_tempo, status |
 | `Pembayaran` | tipe (piutang/hutang), ref_id, jumlah, metode, tanggal, catatan |
 | `Poin_Log` | pelanggan_id, jumlah (+/−), jenis (dapat/tukar/retur/void/koreksi), ref_id, saldo |
+| `Deposit_Log` | no_bukti, pelanggan_id, jenis (masuk/pakai/tarik/retur/void), metode, jumlah, saldo, ref_id, catatan |
 | `Hadiah` | nama, deskripsi, poin_dibutuhkan, stok, aktif |
 | `Penukaran_Hadiah` | no_tukar, pelanggan_id, hadiah_id, qty, poin, catatan |
-| `Kartu_Stok` | produk_id, varian_id, tipe (jual/beli/retur_jual/retur_beli/opname/void/koreksi), qty (+/−, satuan dasar), saldo, hpp, ref_id, user_id, keterangan |
-| `Opname` | no_opname, tanggal, produk_id, varian_id, qty_sistem, qty_fisik, selisih, alasan, status (draft/disetujui/ditolak), disetujui_oleh, disetujui_at |
-| `Retur` | no_retur, tipe (jual/beli), ref_id, pihak_id, tanggal, total, metode_refund, alasan, status (diajukan/disetujui/ditolak), disetujui_oleh, disetujui_at |
+| `Kartu_Stok` | produk_id, varian_id, tipe (jual/beli/retur_jual/retur_beli/opname/void/koreksi/transfer/rusak), qty (+/−, satuan dasar), saldo, hpp, ref_id, user_id, keterangan, lokasi, saldo_toko, saldo_gudang |
+| `Opname` | no_opname, tanggal, produk_id, varian_id, qty_sistem, qty_fisik, selisih, alasan, status (draft/disetujui/ditolak), disetujui_oleh, disetujui_at, lokasi |
+| `Retur` | no_retur, tipe (jual/beli), ref_id, pihak_id, tanggal, total, metode_refund, alasan, status (diajukan/disetujui/ditolak), disetujui_oleh, disetujui_at, lokasi |
 | `Retur_Item` | retur_id, ref_item_id, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, harga, hpp, subtotal |
+| `Biaya` | no_transaksi, tanggal, kategori, nominal, keterangan, sumber_dana, shift_id, user_id, user_nama, bukti_url, status |
+| `Shift_Kasir` | no_shift, kasir_id, kasir_nama, waktu_buka, waktu_tutup, status, modal_awal, total_transaksi, total_penjualan, total_tunai, total_transfer, total_tempo, total_deposit_pakai, total_diskon, total_piutang_tunai, total_deposit_tunai, total_tarik_deposit_tunai, total_refund_tunai, total_biaya_kasir, kas_sistem, kas_fisik, selisih, catatan_buka, catatan_tutup, ditutup_oleh, ditutup_oleh_nama, total_kasbon_keluar, total_kasbon_masuk |
+| `Penawaran` | no_penawaran, tanggal, berlaku_sampai, kasir_id, kasir_nama, pelanggan_id, pelanggan_nama, pelanggan_hp, alamat_kirim, judul_proyek, subtotal, diskon_tipe, diskon_nilai, diskon, ongkir, total, pengiriman, catatan, items_json, status, penjualan_id, no_nota_konversi |
+| `Tutup_Buku` | periode, tipe, status, waktu_tutup, ditutup_oleh, ditutup_oleh_nama, omset_kotor, total_diskon, omset_bersih, total_hpp, laba_kotor, total_biaya, laba_bersih, margin_persen, total_transaksi, total_pembelian, arus_kas_masuk, arus_kas_keluar, arus_kas_bersih, saldo_piutang, saldo_hutang, valuasi_stok, selisih_shift, setoran_owner, sisa_modal_besok, catatan, snapshot_json |
+| `Mutasi_Lokasi` | no_mutasi, tanggal, arah, asal, tujuan, pembawa, catatan, total_item, total_qty_dasar, items_json, status, void_alasan, void_oleh, void_at |
+| `Barang_Rusak` | no_rusak, tanggal, produk_id, varian_id, nama, satuan, faktor, qty, qty_dasar, lokasi, kategori_rusak, tindak_lanjut, hpp, nilai_kerugian, foto_url, keterangan, status, pelapor_id, pelapor_nama, disetujui_oleh, disetujui_at, klaim_status, klaim_at, klaim_catatan |
+| `Pegawai` | kode, nama, jabatan, hp, alamat, user_id, pin_hash, salt, skema_gaji, gaji_pokok, uang_makan, tarif_lembur, jam_masuk_std, jam_pulang_std, toleransi_telat, tanggal_masuk, aktif, catatan |
+| `Absensi_Pegawai` | pegawai_id, pegawai_nama, tanggal, jam_masuk, jam_pulang, status, terlambat_menit, durasi_menit, lembur_jam, catatan, dicatat_oleh |
+| `Penggajian_Pegawai` | no_slip, pegawai_id, pegawai_nama, jabatan, skema_gaji, periode_tipe, periode_label, tgl_mulai, tgl_selesai, hari_hadir, hari_setengah, hari_terlambat, total_telat_menit, hari_izin, hari_sakit, hari_alpha, total_lembur_jam, gaji_pokok, uang_makan, lembur_nominal, bonus_total, bonus_json, potongan_total, potongan_json, total_kotor, total_bersih, status_bayar, tanggal_bayar, sumber_dana, biaya_id, biaya_no, catatan, kasbon_potong_total, kasbon_potong_json |
+| `Kasbon_Pegawai` | no_kasbon, pegawai_id, pegawai_nama, jabatan, tanggal, jumlah, terbayar, sisa, status, sumber_dana, shift_id, jatuh_tempo, keterangan, dicatat_oleh, user_id |
+| `Kasbon_Bayar` | no_bayar, kasbon_id, no_kasbon, pegawai_id, pegawai_nama, tanggal, jumlah, metode, tujuan_kas, shift_id, ref_slip_id, ref_no_slip, catatan, dicatat_oleh, user_id |
 | `Pengaturan` | key, value (JSON) |
 | `Log_Audit` | user_id, aksi, modul, ref_id, detail_json |
-| `Counter` | key (mis. INV-20261112), nilai |
+| `Counter` | key (mis. INV-20261130), nilai |
 
 ## 9. Kontrak API
 
@@ -337,20 +373,28 @@ Root repositori = folder proyek ini.
 │   └── design-system.md
 ├── frontend/
 │   ├── index.html
+│   ├── katalog.html        # Etalase Katalog Online Publik (/katalog)
 │   ├── manifest.json
+│   ├── version.json        # Manifest versi live Auto-Update OTA
 │   ├── sw.js
-│   ├── css/ (tokens.css, base.css, components.css, layout.css)
+│   ├── css/ (tokens.css, base.css, components.css, layout.css, katalog-publik.css)
 │   ├── js/
 │   │   ├── config.js       # URL Web App (di-commit, bukan rahasia)
-│   │   ├── app.js          # bootstrap & router hash
+│   │   ├── app.js          # bootstrap, router hash, & OTA updater
 │   │   ├── routes.js       # daftar rute, menu, role, fase
-│   │   ├── api.js          # pemanggil backend
+│   │   ├── api.js          # pemanggil backend + SWR cache persisten
 │   │   ├── state.js        # state global + penyimpanan lokal
-│   │   ├── modules/        # satu file per fitur: auth, pos, produk, pembelian, laporan, dst.
-│   │   └── utils/          # format, dom, ui (komponen), printer, barcode
+│   │   ├── katalog-publik.js
+│   │   ├── modules/        # 20 modul fitur (auth, pos, produk, pembelian, gudang, biaya, pegawai, loyalti, laporan, dst.)
+│   │   └── utils/          # format, dom, ui, charts, printer, barcode, native, offline-queue, restock-assistant, dst.
+│   ├── download/           # poskasirtoko.apk & POS-Kasir-USB-Bridge.bat
 │   └── assets/ (icons/)
-└── backend/
-    └── kode.gs
+├── backend/
+│   └── src/                # 11 modul Google Apps Script (00_... s/d 10_...) + appsscript.json via clasp
+├── android/                # Proyek Capacitor Android (Hybrid OTA + PrintManager/FileProvider/WA bridge)
+├── scripts/                # check-gas.js, release.js
+├── tests/                  # 18 skrip uji & audit otomatis (termasuk 32 skenario test_debug_final.js)
+└── tools/pos-usb-bridge/   # Bridge Direct USB Thermal Printer Windows
 ```
 
 Backup data tidak disimpan di repo; backup ada di Google Drive (lihat bagian 14).
@@ -367,15 +411,15 @@ Backup data tidak disimpan di repo; backup ada di Google Drive (lihat bagian 14)
 8. **Beri ide inovatif** dan berkreasi maksimal, ditandai **[USULAN]**; jangan ubah aturan bisnis tanpa persetujuan.
 9. **Presisi dan akurat**: bila ragu atau data kurang, tanyakan; jangan menebak.
 10. **Jangan hardcode** rahasia.
-11. Perubahan kolom wajib dilakukan serentak di `SKEMA` (`kode.gs`), `docs/database.md`, README bagian 8, dan CHANGELOG **[MIGRASI]**.
+11. Perubahan kolom wajib dilakukan serentak di `SKEMA` (`backend/src/00_konfig_skema_router.gs`), `docs/database.md`, README bagian 8, dan CHANGELOG **[MIGRASI]**.
 
 ## 14. Changelog, Backup, Undo/Redo
 
 - **Git**: commit kecil dan bermakna, satu fitur satu branch, merge ke `main` setelah diuji.
 - Format commit: `feat(pos): …`, `fix(stok): …`, `refactor:`, `docs:`, `chore:`.
-- **Tag rilis** di Git setiap versi (`v0.1.0`) agar mudah rollback.
+- **Tag rilis** di Git setiap versi (`v1.0.193`) agar mudah rollback.
 - **`CHANGELOG.md`** wajib diperbarui pada setiap perubahan.
-- **Backup data**: trigger Apps Script harian (jendela 23:00–24:00 WIB, sesuai perilaku trigger Apps Script) menyalin Spreadsheet ke folder Drive `Backup POS`, simpan 30 salinan terakhir; fungsi `setupTriggers()` dan `backupSekarang()` tersedia di `kode.gs`.
+- **Backup data**: trigger Apps Script harian (jendela 23:00–24:00 WIB, sesuai perilaku trigger Apps Script) menyalin Spreadsheet ke folder Drive `Backup POS`, simpan 30 salinan terakhir; fungsi `setupTriggers()` dan `backupSekarang()` tersedia di `backend/src/09_setup_trigger_beautifier.gs`.
 - **Rollback**: Vercel → redeploy deployment sebelumnya; Apps Script → pilih versi deployment lama; data → pulihkan dari salinan backup.
 - **Migrasi skema**: setiap perubahan kolom dicatat di CHANGELOG (kategori `Changed`, label **[MIGRASI]**) dan `docs/database.md`; `setupDatabase()` aman dijalankan ulang dan akan menambahkan sheet/kolom yang belum ada tanpa menghapus data.
 
@@ -383,16 +427,16 @@ Backup data tidak disimpan di repo; backup ada di Google Drive (lihat bagian 14)
 
 1. **Buat repo GitHub** dan push isi folder ini.
 2. **Buat Spreadsheet** kosong (mis. "DB POS Toko Bangunan") → *Extensions › Apps Script*.
-3. Tempel isi `backend/kode.gs` ke file `Code.gs`. Di *Project Settings* set zona waktu `Asia/Jakarta`.
+3. Sinkronkan ke-11 modul di `backend/src/*.gs` beserta `appsscript.json` menggunakan `clasp push` (atau `npm run gas:deploy`). Di *Project Settings* pastikan zona waktu `Asia/Jakarta`.
 4. Pilih fungsi `setupDatabase` → *Run* → izinkan akses. **Catat PIN Owner** yang muncul (dialog di Spreadsheet & *Execution log*). Lalu jalankan `setupTriggers`.
 5. **Deploy** → *New deployment* → *Web app* → Execute as *Me*, Access *Anyone* → salin URL (`…/exec`).
 6. Isi `API_URL` di `frontend/js/config.js` dengan URL tersebut, commit & push.
 7. Hubungkan repo ke **Vercel** (Framework: *Other*, Build command: kosong, Output directory: `frontend`) lalu deploy.
-8. Buka URL Vercel → menu **Sistem** → *Cek Koneksi* harus berstatus terhubung. Login dengan akun `owner` (Fase 1) dan **segera ganti PIN**.
-9. **Printer Bluetooth**: pasangkan di HP, pilih ukuran 58/80mm dan jalur cetak di Pengaturan.
-10. **APK** (Fase 7): bungkus dengan Capacitor, build di Android Studio.
+8. Buka URL Vercel → menu **Sistem** → *Cek Koneksi* harus berstatus terhubung (`38 Sheet`). Login dengan akun `owner` dan **segera ganti PIN**.
+9. **Printer Bluetooth / Direct USB PC**: pasangkan printer 58/80mm, pilih jalur cetak di **Pengaturan**, atau jalankan `tools/pos-usb-bridge/` untuk cetak Direct USB tanpa dialog di PC.
+10. **APK Android (Hybrid OTA)**: dijalankan otomatis via `npm run release`, membangun `frontend/download/poskasirtoko.apk` siap unduh langsung dari aplikasi.
 
-> Setiap kali `kode.gs` diubah: *Deploy › Manage deployments › Edit › Version: New version* agar URL tetap sama dan perubahan aktif.
+> Setiap kali file di `backend/src/*.gs` diubah: jalankan `npx @google/clasp push --force` lalu `npx @google/clasp deploy -i <DEPLOYMENT_ID> -d "<deskripsi>"` (atau *Deploy › Manage deployments › Edit › Version: New version*) agar URL tetap sama dan perubahan aktif.
 
 ## 16. Definition of Done
 
@@ -408,14 +452,14 @@ Sebuah modul dianggap selesai jika:
 
 ## 17. Roadmap
 
-- [x] **Fase 0 – Persiapan**: kerangka folder, design system, `kode.gs` dasar, `setupDatabase()`, PWA dasar *(Selesai)*
+- [x] **Fase 0 – Persiapan**: kerangka folder, design system, GAS dasar, `setupDatabase()`, PWA dasar *(Selesai)*
 - [x] **Fase 1 – Fondasi**: login multiuser, produk, kategori, varian, pengaturan, multi akun *(Selesai & diuji)*
-- [x] **Fase 2 – POS Penjualan**: kasir, pending transaksi, nota Bluetooth *(Selesai & diuji)*
-- [x] **Fase 3 – Stok & Pembelian**: supplier, POS pembelian, kartu stok, stok opname *(Selesai & diuji)*
-- [x] **Fase 4 – Keuangan**: hutang & piutang, retur *(Selesai & diuji)*
-- [x] **Fase 5 – Loyalitas**: pelanggan, membership, poin & hadiah, price tag *(Selesai & diuji)*
-- [x] **Fase 6 – Laporan**: dashboard lengkap *(Selesai & diuji)*
-- [x] **Fase 7 – Finalisasi**: APK Capacitor, optimasi, uji menyeluruh, backup otomatis *(Selesai & Dirilis v1.0.0)*
+- [x] **Fase 2 – POS Penjualan**: kasir, pending transaksi, nota Bluetooth/Thermal/WA *(Selesai & diuji)*
+- [x] **Fase 3 – Stok & Pembelian**: supplier, POS pembelian, kartu stok, stok opname, multi-gudang & barang rusak *(Selesai & diuji)*
+- [x] **Fase 4 – Keuangan**: hutang & piutang, retur, biaya operasional, shift kasir, tutup buku harian/bulanan & laporan lengkap *(Selesai & diuji)*
+- [x] **Fase 5 – Loyalitas & Katalog**: pelanggan, deposit, membership level kustom, poin & hadiah + cetak bukti/batal/bonus, price tag, katalog publik `/katalog` *(Selesai & diuji)*
+- [x] **Fase 6 – Operasional & SDM**: pengiriman/surat jalan, penawaran/RAB, pegawai, absensi harian, kasbon pegawai + potong otomatis slip gaji *(Selesai & diuji)*
+- [x] **Fase 7 – Finalisasi & Modularisasi**: APK Hybrid OTA Capacitor, modularisasi 11 file GAS via `clasp`, 38 sheet Spreadsheet, bridge Direct USB PC, backup otomatis, & 32 skenario audit otomatis *(Selesai & Dirilis v1.0.193)*
 
 ## 18. Ide Inovasi
 
@@ -453,7 +497,7 @@ npm run release -- patch
 
 Perintah di atas secara otomatis mengeksekusi urutan terpadu:
 1. Menyelaraskan nomor versi di `package.json`, `frontend/js/config.js`, `frontend/index.html`, `frontend/sw.js`, `frontend/js/app.js`, dan `android/app/build.gradle`.
-2. Menjalankan seluruh pengujian unit & audit (13 skenario wajib 100% PASS).
+2. Menjalankan seluruh pengujian unit & audit (syntax, import, konsistensi UI/UX, paritas 130 API, & 32 skenario audit wajib 100% PASS).
 3. Menyinkronkan aset web modern ke Android via `npx cap sync android`.
 4. Mengompilasi paket binary APK terbaru via Gradle (`.\gradlew.bat assembleDebug`).
 5. Menyalin APK hasil kompilasi ke `frontend/download/poskasirtoko.apk` (sehingga tombol download selalu menyediakan APK paling mutakhir).

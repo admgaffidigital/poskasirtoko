@@ -15,6 +15,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Diubah — Sinkronisasi Dokumentasi Proyek (`README.md`)
+- **[DOCS] Pembaruan Menyeluruh `README.md` ke Kondisi Produksi `v1.0.193`**:
+  - Menyelaraskan status rilis (`v1.0.193`), arsitektur backend modular **11 file GAS** (`backend/src/*.gs` via `clasp`), daftar lengkap **38 sheet** Google Spreadsheet (termasuk `Kasbon_Pegawai`, `Kasbon_Bayar`, `Pegawai`, `Absensi_Pegawai`, `Penggajian_Pegawai`, `Biaya`, `Shift_Kasir`, `Pengiriman`, `Penawaran`, `Deposit_Log`, `Transfer_Stok`, `Barang_Rusak`, `Tutup_Buku`), matriks hak akses RBAC, fitur Loyalitas Pro, struktur folder terbaru, panduan instalasi/deploy `clasp`, roadmap, serta ringkasan pengujian (`130 API`, `32/32 PASS`).
+  - **File terdampak**: `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Tidak ada (hanya dokumentasi).
+  - **Cara undo**: `git revert <commit_hash>`.
 
 ## [1.0.193] - 2026-11-30
 ### Diperbaiki — Perapihan Header, Tab Bar Simetris, & Toolbar Pencarian Riwayat Modul Loyalitas (`#/loyalti`)
