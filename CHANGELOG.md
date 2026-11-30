@@ -16,6 +16,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.182] - 2026-11-30
+### Diperbaiki — Audit Finalisasi Bug Total (Zero-Flicker Pencarian Pegawai)
+- **[UI] Eliminasi Kedip Skeleton Pencarian Data Pegawai (`pegawai.js`)**:
+  - Menghindari render ulang `renderSkeleton(4)` saat data cache pegawai sudah tersedia sehingga mengetik pencarian pada tab **Data Pegawai** berjalan instan tanpa kedip 1 frame pun.
+
 ## [1.0.181] - 2026-11-30
 ### Diperbaiki — Audit & Perapihan Massal Tabel Lebar Lintas 6 Modul (Bebas Terpotong di Laptop/Desktop)
 - **[UI] Kompresi Proporsional Tabel Operasional (`biaya.js`, `kartu-stok.js`, `opname.js`, `hutang-piutang.js`, `retur.js`, `components.css`)**:

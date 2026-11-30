@@ -275,11 +275,11 @@ export async function renderBiayaModule(container) {
       areaTabel.innerHTML = `
         <div style="padding: var(--sp-4);">
           ${renderEmpty({
-            title: 'Gagal Memuat Data Biaya',
-            text: err.message || 'Terjadi gangguan saat mengambil data dari server.',
-            icon: ICONS.alertTriangle,
-            actionButton: `<button type="button" class="btn btn-secondary btn-sm" id="btn-retry-biaya">${ICONS.refresh} Coba Lagi</button>`
-          })}
+        title: 'Gagal Memuat Data Biaya',
+        text: err.message || 'Terjadi gangguan saat mengambil data dari server.',
+        icon: ICONS.alertTriangle,
+        actionButton: `<button type="button" class="btn btn-secondary btn-sm" id="btn-retry-biaya">${ICONS.refresh} Coba Lagi</button>`
+      })}
         </div>
       `;
       areaTabel.querySelector('#btn-retry-biaya')?.addEventListener('click', () => muatDataBiaya());
@@ -351,16 +351,16 @@ export async function renderBiayaModule(container) {
           </thead>
           <tbody id="tbody-biaya">
             ${items.map(item => {
-              let badgeSumber = '';
-              if (item.sumber_dana === 'kas_kasir') {
-                badgeSumber = '<span class="badge badge-warning text-2xs">Kas Kasir</span>';
-              } else if (item.sumber_dana === 'bank') {
-                badgeSumber = '<span class="badge badge-info text-2xs">Transfer Bank</span>';
-              } else {
-                badgeSumber = '<span class="badge badge-primary text-2xs">Kas Toko</span>';
-              }
+      let badgeSumber = '';
+      if (item.sumber_dana === 'kas_kasir') {
+        badgeSumber = '<span class="badge badge-warning text-2xs">Kas Kasir</span>';
+      } else if (item.sumber_dana === 'bank') {
+        badgeSumber = '<span class="badge badge-info text-2xs">Transfer Bank</span>';
+      } else {
+        badgeSumber = '<span class="badge badge-primary text-2xs">Kas Toko</span>';
+      }
 
-              return `
+      return `
                 <tr>
                   <td data-label="Transaksi & Waktu" style="white-space: nowrap;">
                     <div class="mono fw-bold text-xs">${escapeHtml(item.no_transaksi)}</div>
@@ -387,7 +387,7 @@ export async function renderBiayaModule(container) {
                   </td>
                 </tr>
               `;
-            }).join('')}
+    }).join('')}
           </tbody>
         </table>
       </div>

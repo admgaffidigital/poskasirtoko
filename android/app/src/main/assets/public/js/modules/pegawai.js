@@ -1345,7 +1345,9 @@ export function renderPegawaiModule(container) {
 
   async function renderTabMaster(paksa = false) {
     if (!isOwner) return;
-    bodyEl.innerHTML = renderSkeleton(4);
+    if (paksa || state.cachePegawai.length === 0) {
+      bodyEl.innerHTML = renderSkeleton(4);
+    }
     try {
       const semua = await pastikanDaftarPegawai(paksa);
       const q = state.searchPegawai.toLowerCase().trim();
