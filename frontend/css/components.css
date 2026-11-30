@@ -7554,3 +7554,227 @@ tr.is-bulk-selected td {
   background: var(--primary);
   border-radius: var(--radius-xs);
 }
+
+/* ========================================================================== */
+/* ASISTEN RESTOCK & PO SUPPLIER MODAL (DESKTOP + MOBILE NATIVE)              */
+/* ========================================================================== */
+.rst-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.rst-summary-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.rst-stat-cell {
+  min-width: 0;
+}
+
+.rst-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rst-search-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.rst-toggle-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rst-list-card {
+  max-height: min(360px, 44vh);
+  overflow-y: auto;
+  padding: 0;
+}
+
+.rst-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.rst-item-row:last-child {
+  border-bottom: 0;
+}
+
+.rst-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  flex: 1 1 200px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.rst-chk {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
+.rst-item-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.rst-item-name {
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.rst-item-meta {
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.rst-item-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.rst-qty-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rst-qty {
+  width: 76px;
+  text-align: center;
+}
+
+.rst-item-unit {
+  min-width: 32px;
+}
+
+.rst-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.rst-footer-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rst-footer-actions .rst-btn-beli {
+  margin-right: auto;
+}
+
+@media (max-width: 640px) {
+  .rst-summary-box {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+  }
+
+  .rst-summary-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .rst-stat-modal {
+    grid-column: 1 / -1;
+    padding-top: var(--sp-2);
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-2);
+  }
+
+  .rst-filter-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .rst-filter-pills .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .rst-search-bar {
+    flex-wrap: wrap;
+  }
+
+  .rst-search-bar .input-group {
+    flex: 1 1 100%;
+  }
+
+  .rst-toggle-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Hindari double-scroll di mobile: biarkan .dialog-body yang scroll 1 arah */
+  .rst-list-card {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .rst-item-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+  }
+
+  .rst-item-main {
+    flex: 0 0 auto;
+  }
+
+  .rst-item-controls {
+    padding-left: 25px;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .rst-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .rst-footer-actions .btn {
+    width: 100%;
+    min-height: 40px;
+    margin-right: 0;
+  }
+
+  .rst-footer-actions .rst-btn-wa {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+}

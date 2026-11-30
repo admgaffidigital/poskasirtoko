@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.187] - 2026-11-30
+### Diperbaiki — Sinkronisasi Jumlah Stok Kritis Dashboard & Tata Letak Mobile Modal Asisten Restock
+- **[BACKEND][DASHBOARD] Sinkronisasi Total Stok Kritis (`08_laporan_biaya.gs`, `laporan.js`)**:
+  - `laporan.dashboard` kini mengirim `total_stok_kritis` dan `total_stok_habis` aktual (tidak terpotong `slice(0, 15)`) serta menyamakan urutan prioritas stok habis/menipis dengan **Asisten Restock**.
+  - Badge *Analisa Cepat*, *Tindakan Cepat*, *Stok Menipis / Habis*, dan tombol `Buka Semua (N Item)` kini menampilkan angka yang 100% sinkron dengan modal **Asisten Restock**.
+- **[UI][POS-BELI] Tata Letak Mobile Modal Asisten Restock (`restock-assistant.js`, `components.css`)**:
+  - Menghilangkan *double-scroll* di layar mobile agar daftar barang dapat digulir mulus satu arah lewat `.dialog-body` tanpa terjepit di kotak pendek.
+  - Merapikan bar pencarian & tombol `Pilih / Lepas Semua` agar tidak menempel ke tepi kanan, merapikan baris item (`badge` + input qty rata kanan sejajar teks), menyusun grid ringkasan & filter 50/50, serta menata footer menjadi grid 2 kolom + tombol utama `Kirim PO ke WA Supplier` full-width.
+  - Menambahkan auto-pagination di `restock-assistant.js` bila jumlah produk aktif melebihi 500 SKU.
+
 ## [1.0.186] - 2026-11-30
 ### Diperbaiki — Konsol Bebas Error `ERR_CONNECTION_REFUSED` saat Membuka Modal Koneksi Printer
 - **[CETAK] Deteksi Pintar POS USB Bridge (`printer.js`)**:

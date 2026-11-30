@@ -480,6 +480,7 @@ function renderTabDashboard(container, data) {
   const produkTerlaris = data.produk_terlaris || [];
   const pelangganTerbaik = data.pelanggan_terbaik || [];
   const stokKritis = data.stok_kritis || [];
+  const totalStokKritis = Number(data.total_stok_kritis ?? r.total_stok_kritis ?? stokKritis.length);
   const MAX_RINGKAS = 5;
   const maxOmsetTerlaris = Math.max(...produkTerlaris.map((p) => Number(p.total_omset || 0)), 1);
 
@@ -520,9 +521,9 @@ function renderTabDashboard(container, data) {
   if (totalPenjualan > 0 && metodeDominan && metodeDominan.val > 0) {
     dashBullets.push(`Pembayaran didominasi <strong>${escapeHtml(metodeDominan.nama)} (${persenDominan}%)</strong>${persenTempo > 0 ? `, sedangkan porsi Tempo <strong>${persenTempo}%</strong>` : ''}.`);
   }
-  if (stokKritis.length > 0 || Number(r.total_piutang_aktif || 0) > 0) {
+  if (totalStokKritis > 0 || Number(r.total_piutang_aktif || 0) > 0) {
     const peringatan = [];
-    if (stokKritis.length > 0) peringatan.push(`<strong>${formatAngka(stokKritis.length)} item</strong> stok menipis/habis`);
+    if (totalStokKritis > 0) peringatan.push(`<strong>${formatAngka(totalStokKritis)} item</strong> stok menipis/habis`);
     if (Number(r.total_piutang_aktif || 0) > 0) peringatan.push(`piutang aktif <strong>${formatRupiah(r.total_piutang_aktif)}</strong> (${formatAngka(r.count_piutang_aktif || 0)} nota)`);
     dashBullets.push(`Perlu perhatian: ${peringatan.join(' dan ')}.`);
   }
@@ -534,12 +535,12 @@ function renderTabDashboard(container, data) {
     if (mb >= 15) { dashTone = 'success'; dashBadge = `Margin ${mb}% • Sehat`; }
     else if (mb > 0) { dashTone = 'warning'; dashBadge = `Margin ${mb}% • Cukup`; }
     else { dashTone = 'danger'; dashBadge = `Margin ${mb}% • Waspada`; }
-  } else if (stokKritis.length > 0) {
+  } else if (totalStokKritis > 0) {
     dashTone = 'warning';
-    dashBadge = `${stokKritis.length} Stok Kritis`;
+    dashBadge = `${formatAngka(totalStokKritis)} Stok Kritis`;
   }
 
-  const adaAksiPrioritas = stokKritis.length > 0 || Number(r.total_piutang_aktif || 0) > 0 || Number(r.total_hutang_aktif || 0) > 0;
+  const adaAksiPrioritas = totalStokKritis > 0 || Number(r.total_piutang_aktif || 0) > 0 || Number(r.total_hutang_aktif || 0) > 0;
   const aksiPrioritasHtml = adaAksiPrioritas ? `
     <div class="card card-body no-print" style="padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border);">
       <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
@@ -560,10 +561,10 @@ function renderTabDashboard(container, data) {
               <span>Hutang Supplier (${formatRupiah(r.total_hutang_aktif)})</span>
             </a>
           ` : ''}
-          ${stokKritis.length > 0 ? `
+          ${totalStokKritis > 0 ? `
             <button type="button" class="btn btn-xs btn-primary btn-open-asisten-restock" style="display: inline-flex; align-items: center; gap: 5px;">
               ${ICONS.truck}
-              <span>Asisten Restock (${stokKritis.length} item)</span>
+              <span>Asisten Restock (${formatAngka(totalStokKritis)} item)</span>
             </button>
           ` : ''}
         </div>
@@ -657,8 +658,8 @@ function renderTabDashboard(container, data) {
               <span class="stat-card-title">Stok Perlu Restok</span>
               <div class="stat-card-icon icon-amber">${ICONS.alertTriangle}</div>
             </div>
-            <div class="stat-card-value tabular" style="color: ${stokKritis.length > 0 ? 'var(--danger)' : 'var(--success-text)'};">${formatAngka(stokKritis.length)} Item</div>
-            <div class="stat-card-desc">${stokKritis.length > 0 ? 'Di bawah batas minimum' : 'Semua stok aman'}</div>
+            <div class="stat-card-value tabular" style="color: ${totalStokKritis > 0 ? 'var(--danger)' : 'var(--success-text)'};">${formatAngka(totalStokKritis)} Item</div>
+            <div class="stat-card-desc">${totalStokKritis > 0 ? 'Di bawah batas minimum' : 'Semua stok aman'}</div>
           </div>
         `}
       </div>
@@ -771,7 +772,7 @@ function renderTabDashboard(container, data) {
         <!-- Stok Kritis & Kosong -->
         <div class="card" id="card-dash-stok-kritis">
           <div class="card-header" style="justify-content: space-between; align-items: center; gap: var(--sp-2);">
-            <h3 class="card-title">${ICONS.alertTriangle} Stok Menipis / Habis <span class="badge ${stokKritis.length > 0 ? 'badge-danger' : 'badge-success'} badge-sm">${stokKritis.length}</span></h3>
+            <h3 class="card-title">${ICONS.alertTriangle} Stok Menipis / Habis <span class="badge ${totalStokKritis > 0 ? 'badge-danger' : 'badge-success'} badge-sm">${formatAngka(totalStokKritis)}</span></h3>
             <button type="button" class="btn btn-xs btn-primary no-print btn-open-asisten-restock" style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">${ICONS.truck}<span>PO Restock</span></button>
           </div>
           <div class="dash-list">
@@ -796,11 +797,18 @@ function renderTabDashboard(container, data) {
               </div>
             `).join('')}
           </div>
-          ${stokKritis.length > MAX_RINGKAS ? `
-            <div class="dash-list-footer">
-              <button type="button" class="btn btn-ghost btn-xs btn-toggle-dash-list" data-target="#card-dash-stok-kritis" data-total="${stokKritis.length}">
-                Lihat Semua (${stokKritis.length} Item)
-              </button>
+          ${(stokKritis.length > MAX_RINGKAS || totalStokKritis > stokKritis.length) ? `
+            <div class="dash-list-footer" style="display: flex; justify-content: center; gap: var(--sp-2); flex-wrap: wrap;">
+              ${stokKritis.length > MAX_RINGKAS ? `
+                <button type="button" class="btn btn-ghost btn-xs btn-toggle-dash-list" data-target="#card-dash-stok-kritis" data-label-expand="${totalStokKritis > stokKritis.length ? `Lihat ${stokKritis.length} Teratas` : `Lihat Semua (${stokKritis.length} Item)`}">
+                  ${totalStokKritis > stokKritis.length ? `Lihat ${stokKritis.length} Teratas` : `Lihat Semua (${stokKritis.length} Item)`}
+                </button>
+              ` : ''}
+              ${totalStokKritis > stokKritis.length ? `
+                <button type="button" class="btn btn-secondary btn-xs btn-open-asisten-restock">
+                  Buka Semua (${formatAngka(totalStokKritis)} Item)
+                </button>
+              ` : ''}
             </div>
           ` : ''}
         </div>
@@ -818,6 +826,7 @@ function renderTabDashboard(container, data) {
     btn.addEventListener('click', () => {
       const cardSel = btn.getAttribute('data-target');
       const total = btn.getAttribute('data-total') || '';
+      const labelExpand = btn.getAttribute('data-label-expand') || `Lihat Semua (${total})`;
       const card = container.querySelector(cardSel);
       if (!card) return;
       const expanded = btn.getAttribute('data-expanded') === 'true';
@@ -827,7 +836,7 @@ function renderTabDashboard(container, data) {
         }
       });
       btn.setAttribute('data-expanded', expanded ? 'false' : 'true');
-      btn.textContent = expanded ? `Lihat Semua (${total})` : 'Tampilkan Ringkas';
+      btn.textContent = expanded ? labelExpand : 'Tampilkan Ringkas';
     });
   });
 }

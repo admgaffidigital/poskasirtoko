@@ -330,7 +330,13 @@ function aksiLaporanDashboard_(ctx) {
     }
   });
 
-  stokKritis.sort(function (a, b) { return a.stok - b.stok; });
+  stokKritis.sort(function (a, b) {
+    if (a.status !== b.status) return a.status === 'habis' ? -1 : 1;
+    if (a.stok !== b.stok) return a.stok - b.stok;
+    return String(a.nama || '').localeCompare(String(b.nama || ''));
+  });
+  const totalStokKritis = stokKritis.length;
+  const totalStokHabis = stokKritis.filter(function (x) { return x.status === 'habis'; }).length;
 
   // 6. Data Pelanggan Terbaik (Top Customers)
   const semuaPelanggan = bacaSemua_('Pelanggan');
@@ -514,11 +520,15 @@ function aksiLaporanDashboard_(ctx) {
       total_biaya_operasional: totalBiayaOperasional,
       total_kerugian_rusak: isOwner ? Math.round(totalKerugianRusak) : null,
       laba_bersih_riil: labaBersihRiil,
-      margin_bersih_persen: marginBersihPersen
+      margin_bersih_persen: marginBersihPersen,
+      total_stok_kritis: totalStokKritis,
+      total_stok_habis: totalStokHabis
     },
     produk_terlaris: produkTerlarisBersih,
     pelanggan_terbaik: pelangganTerbaikBersih,
     stok_kritis: stokKritis.slice(0, 15),
+    total_stok_kritis: totalStokKritis,
+    total_stok_habis: totalStokHabis,
     metode_bayar: metodeBayarAgg,
     tren: trenBersih
   };

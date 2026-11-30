@@ -125,21 +125,19 @@ export async function bukaModalAsistenRestock() {
       </div>
     `,
     footer: `
-      <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-rst-buka-pembelian" style="display: inline-flex; align-items: center; gap: 6px;">
+      <div class="rst-footer-actions">
+        <button type="button" class="btn btn-secondary btn-sm rst-btn-beli" id="btn-rst-buka-pembelian">
           ${ICONS.shoppingBag}
-          <span>Buka POS Pembelian</span>
+          <span>Buka Pembelian</span>
         </button>
-        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-rst-salin" style="display: inline-flex; align-items: center; gap: 6px;" disabled>
-            ${ICONS.copy}
-            <span>Salin PO</span>
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-rst-kirim-wa" style="display: inline-flex; align-items: center; gap: 6px;" disabled>
-            ${ICONS.messageCircle}
-            <span>Kirim PO ke WA Supplier</span>
-          </button>
-        </div>
+        <button type="button" class="btn btn-secondary btn-sm rst-btn-salin" id="btn-rst-salin" disabled>
+          ${ICONS.copy}
+          <span>Salin PO</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm rst-btn-wa" id="btn-rst-kirim-wa" disabled>
+          ${ICONS.messageCircle}
+          <span>Kirim PO ke WA Supplier</span>
+        </button>
       </div>
     `
   });
@@ -164,10 +162,21 @@ export async function bukaModalAsistenRestock() {
 
   try {
     const [resPrd, resSup] = await Promise.all([
-      apiCall('produk.list', { aktif_saja: true, limit: 500 }),
+      apiCall('produk.list', { aktif_saja: true, limit: 500, page: 1 }),
       apiCall('supplier.list', { aktif_saja: true, limit: 200 }).catch(() => ({ items: [] }))
     ]);
-    semuaItem = ekstrakItemKritis(resPrd.items || []);
+    let daftarProduk = Array.isArray(resPrd.items) ? [...resPrd.items] : [];
+    let page = 1;
+    let hasMore = Boolean(resPrd.has_more);
+    while (hasMore && page < 10) {
+      page += 1;
+      const resNext = await apiCall('produk.list', { aktif_saja: true, limit: 500, page });
+      if (Array.isArray(resNext.items) && resNext.items.length > 0) {
+        daftarProduk.push(...resNext.items);
+      }
+      hasMore = Boolean(resNext.has_more);
+    }
+    semuaItem = ekstrakItemKritis(daftarProduk);
     daftarSupplier = resSup.items || [];
   } catch (err) {
     if (root) {
@@ -235,21 +244,23 @@ export async function bukaModalAsistenRestock() {
     listWrap.innerHTML = list.map((it) => {
       const est = Math.round((Number(it.qty_order) || 0) * (Number(it.hpp) || 0));
       return `
-        <div class="row" style="align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); flex-wrap: wrap;">
-          <label class="row" style="align-items: center; gap: var(--sp-2); flex: 1; min-width: 200px; cursor: pointer;">
-            <input type="checkbox" class="rst-chk" data-key="${escapeHtml(it.key)}" ${it.selected ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0;">
-            <div style="min-width: 0;">
-              <div class="fw-semibold text-sm" style="color: var(--text);">${escapeHtml(it.nama)}</div>
-              <div class="text-xs text-muted mono">
-                Sisa: <strong style="color: ${it.status === 'habis' ? 'var(--danger)' : 'var(--warning)'};">${formatQty(it.stok)}</strong> / Min ${formatQty(it.stok_min)} ${escapeHtml(it.satuan)}
+        <div class="rst-item-row">
+          <label class="rst-item-main">
+            <input type="checkbox" class="rst-chk" data-key="${escapeHtml(it.key)}" ${it.selected ? 'checked' : ''}>
+            <div class="rst-item-info">
+              <div class="fw-semibold text-sm rst-item-name">${escapeHtml(it.nama)}</div>
+              <div class="text-xs text-muted mono rst-item-meta">
+                Sisa: <strong style="color: ${it.status === 'habis' ? 'var(--danger)' : 'var(--warning-text)'};">${formatQty(it.stok)}</strong> / Min ${formatQty(it.stok_min)} ${escapeHtml(it.satuan)}
                 ${it.hpp > 0 ? ` • <span class="rst-row-est">Est: ${formatRupiah(est)}</span>` : ''}
               </div>
             </div>
           </label>
-          <div class="row" style="align-items: center; gap: 6px; flex-shrink: 0;">
+          <div class="rst-item-controls">
             <span class="badge badge-sm ${it.status === 'habis' ? 'badge-danger' : 'badge-warning'}">${it.status === 'habis' ? 'HABIS' : 'MENIPIS'}</span>
-            <input type="number" class="input input-sm mono rst-qty" data-key="${escapeHtml(it.key)}" value="${it.qty_order}" min="1" step="any" style="width: 78px; text-align: center;" aria-label="Jumlah order ${escapeHtml(it.nama)}">
-            <span class="text-xs text-muted" style="min-width: 34px;">${escapeHtml(it.satuan)}</span>
+            <div class="rst-qty-wrap">
+              <input type="number" class="input input-sm mono rst-qty" data-key="${escapeHtml(it.key)}" value="${it.qty_order}" min="1" step="any" aria-label="Jumlah order ${escapeHtml(it.nama)}">
+              <span class="text-xs text-muted rst-item-unit">${escapeHtml(it.satuan)}</span>
+            </div>
           </div>
         </div>
       `;
@@ -272,7 +283,7 @@ export async function bukaModalAsistenRestock() {
         if (target && isFinite(val) && val > 0) {
           target.qty_order = Math.round(val * 1000) / 1000;
           target.selected = true;
-          const rowEl = inp.closest('.row')?.parentElement;
+          const rowEl = inp.closest('.rst-item-row');
           const rowChk = rowEl?.querySelector('.rst-chk');
           if (rowChk) rowChk.checked = true;
           const rowEst = rowEl?.querySelector('.rst-row-est');
@@ -304,36 +315,36 @@ export async function bukaModalAsistenRestock() {
       </div>
     </div>
 
-    <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; padding: var(--sp-2) var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);">
-      <div class="row" style="gap: var(--sp-4); flex-wrap: wrap;">
-        <div>
+    <div class="rst-summary-box">
+      <div class="rst-summary-stats">
+        <div class="rst-stat-cell">
           <div class="text-2xs text-muted">Dipilih</div>
-          <div class="fw-bold text-sm mono" id="rst-sum-item">0 item</div>
+          <div class="fw-bold text-sm mono tabular" id="rst-sum-item">0 item</div>
         </div>
-        <div>
+        <div class="rst-stat-cell">
           <div class="text-2xs text-muted">Total Qty Order</div>
-          <div class="fw-bold text-sm mono" id="rst-sum-qty">0</div>
+          <div class="fw-bold text-sm mono tabular" id="rst-sum-qty">0</div>
         </div>
-        <div>
+        <div class="rst-stat-cell rst-stat-modal">
           <div class="text-2xs text-muted">Estimasi Modal (HPP)</div>
-          <div class="fw-bold text-sm mono" style="color: var(--primary);" id="rst-sum-modal">Rp 0</div>
+          <div class="fw-bold text-sm mono tabular" style="color: var(--primary);" id="rst-sum-modal">Rp 0</div>
         </div>
       </div>
-      <div class="row" style="gap: 6px;">
+      <div class="rst-filter-pills">
         <button type="button" class="btn btn-xs btn-primary" id="rst-f-semua">Semua (${semuaItem.length})</button>
         <button type="button" class="btn btn-xs btn-secondary" id="rst-f-habis">Habis Saja (${jumlahHabis})</button>
       </div>
     </div>
 
-    <div class="row" style="gap: var(--sp-2); align-items: center;">
+    <div class="rst-search-bar">
       <div class="input-group grow">
         <span class="input-icon">${ICONS.search}</span>
         <input type="search" class="input input-sm" id="rst-cari" placeholder="Filter nama barang atau SKU...">
       </div>
-      <button type="button" class="btn btn-ghost btn-xs" id="rst-toggle-all">Pilih / Lepas Semua</button>
+      <button type="button" class="btn btn-secondary btn-sm rst-toggle-btn" id="rst-toggle-all">Pilih / Lepas Semua</button>
     </div>
 
-    <div class="card" id="rst-item-list" style="max-height: min(360px, 46vh); overflow-y: auto; padding: 0;"></div>
+    <div class="card rst-list-card" id="rst-item-list"></div>
   `;
 
   root.querySelector('#rst-supplier')?.addEventListener('change', (e) => {
