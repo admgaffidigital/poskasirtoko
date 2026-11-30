@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.178] - 2026-11-30
+### Ditambahkan — Modul Absensi Pegawai, Rekap Kehadiran Bulanan, Penggajian (Harian/Mingguan/Bulanan), Bonus & Slip Gaji
+- **[BACKEND] [DB] 3 Tabel Baru & 14 Endpoint Kepegawaian (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `09_setup_trigger_beautifier.gs`, `10_pegawai_absensi_gaji.gs`)**:
+  - Menambahkan 3 sheet otomatis (*zero-migration*, total **36 sheet**): `Pegawai`, `Absensi_Pegawai`, dan `Penggajian_Pegawai` lengkap dengan sensor `pin_hash`/`salt` pada `sistem.backup`, dukungan `sistem.percantikSheet`, dan `sistem.resetGoLive`.
+  - Endpoint Master Pegawai (`pegawai.list/create/update/delete`), Absensi (`absensi.harian/checkin/checkout/simpanManual/rekapBulanan`), dan Penggajian (`gaji.hitungDraft/list/create/bayar/delete`) dengan RBAC ketat (Kasir hanya bisa absensi tanpa melihat nominal gaji; Penggajian & Slip Gaji khusus Owner).
+  - Pembayaran slip gaji otomatis mencatat pengeluaran ke tabel `Biaya` kategori **`Gaji & Uang Makan Karyawan`** (pilihan sumber Kas Utama Toko / Kas Laci Kasir / Transfer Bank) dan otomatis membatalkan biaya terkait bila slip dibatalkan.
+- **[UI] [CETAK] Modul Frontend Terpadu `#/pegawai` & Slip Gaji 3 Format (`pegawai.js`, `printer.js`, `routes.js`, `app.js`, `api.js`, `sw.js`, `tentang.js`, `pengaturan.js`)**:
+  - **Tab Absensi Harian**: Jam live WIB, Check-In/Check-Out cepat (dukungan PIN absen pribadi), deteksi keterlambatan & lembur otomatis, serta koreksi manual (Hadir, Setengah Hari, Izin, Sakit, Alpha) untuk Owner/Admin.
+  - **Tab Rekap Bulanan**: Ringkasan kehadiran bulanan seluruh pegawai, modal detail kalender harian 1–31 per pegawai, dan ekspor CSV/Excel.
+  - **Tab Penggajian, Bonus & Slip Gaji**: Perhitungan otomatis dari absensi untuk skema **Harian, Mingguan, dan Bulanan**, penambahan **Bonus** & **Potongan/Kasbon** dinamis, simpan Draft atau Bayar Lunas, serta cetak **Slip Gaji** via **PDF A5 Formal** (dengan kop/logo & tanda tangan), **Thermal 58mm/80mm** (USB Direct / RawBT / Browser), dan **Kirim WhatsApp 1-Klik** ke HP pegawai.
+  - **Tab Data Pegawai**: Kelola master pegawai toko (Kasir, Admin, Supir, Kenek/Kuli Gudang) beserta skema gaji, uang makan, tarif lembur, jam kerja standar, dan PIN absen.
+- **[DOCS] Pengujian Otomatis (`test_debug_final.js`)**:
+  - Menambahkan **Test 30** yang memverifikasi alur lengkap Pegawai, RBAC privasi gaji, Check-In/Out PIN, Rekap Bulanan, Hitung Gaji + Bonus + Potongan, integrasi otomatis ke Biaya Operasional, hingga pembatalan slip gaji.
+
 ## [1.0.177] - 2026-11-30
 ### Diperbaiki — Audit Debugging Total (URL Publik APK Android, Token Ikon Printer, & Import Bersih)
 - **[APK] [PRODUK] [UI] Perbaikan URL Bagikan Publik pada Capacitor Android APK (`tentang.js`, `produk.js`)**:

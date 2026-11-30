@@ -3943,3 +3943,378 @@ export function cetakBonMutasiGudang(mutasi) {
   });
 }
 
+/* ========================================================================== */
+/* SLIP GAJI PEGAWAI (THERMAL 58/80mm, PDF A5 FORMAL, & WHATSAPP 1-KLIK)      */
+/* ========================================================================== */
+
+function formatLabelSkemaGaji_(skema) {
+  const s = String(skema || 'harian').toLowerCase();
+  if (s === 'bulanan') return 'Bulanan';
+  if (s === 'mingguan') return 'Mingguan';
+  return 'Harian';
+}
+
+function formatLabelSumberKasGaji_(sumber) {
+  const s = String(sumber || 'kas_toko').toLowerCase();
+  if (s === 'kas_kasir') return 'Kas Laci Kasir';
+  if (s === 'bank') return 'Transfer Bank';
+  return 'Kas Utama Toko';
+}
+
+/**
+ * Susun teks polos Slip Gaji Pegawai untuk printer thermal 58mm / 80mm.
+ */
+export function susunTeksSlipGaji(slip, ukuran = '58') {
+  const lebar = LEBAR_KERTAS[ukuran] || 32;
+  const toko = ambilInfoTokoDokumen({});
+  const bonusList = Array.isArray(slip?.bonus_list)
+    ? slip.bonus_list
+    : (Array.isArray(slip?.bonus_json) ? slip.bonus_json : []);
+  const potonganList = Array.isArray(slip?.potongan_list)
+    ? slip.potongan_list
+    : (Array.isArray(slip?.potongan_json) ? slip.potongan_json : []);
+
+  const baris = [];
+  baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatTengah('SLIP GAJI PEGAWAI', lebar));
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('No Slip : ' + (slip?.no_slip || '-'));
+  baris.push('Nama    : ' + (slip?.pegawai_nama || '-'));
+  baris.push('Jabatan : ' + (slip?.jabatan || '-'));
+  baris.push('Periode : ' + (slip?.periode_label || '-'));
+  baris.push('Skema   : ' + formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji));
+  baris.push('Status  : ' + (slip?.status_bayar === 'lunas' ? 'LUNAS' : 'DRAFT'));
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('REKAP KEHADIRAN:');
+  baris.push(formatDuaKolom('Hadir / 1/2 Hari', `${slip?.hari_hadir || 0} hr / ${slip?.hari_setengah || 0} hr`, lebar));
+  baris.push(formatDuaKolom('Terlambat', `${slip?.hari_terlambat || 0}x (${slip?.total_telat_menit || 0} mnt)`, lebar));
+  baris.push(formatDuaKolom('Izin/Sakit/Alpha', `${slip?.hari_izin || 0}/${slip?.hari_sakit || 0}/${slip?.hari_alpha || 0} hr`, lebar));
+  if ((Number(slip?.total_lembur_jam) || 0) > 0) {
+    baris.push(formatDuaKolom('Total Lembur', `${slip.total_lembur_jam} jam`, lebar));
+  }
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('PENGHASILAN:');
+  baris.push(formatDuaKolom('Gaji Pokok', formatRupiah(slip?.gaji_pokok || 0), lebar));
+  if ((Number(slip?.uang_makan) || 0) > 0) {
+    baris.push(formatDuaKolom('Uang Makan', formatRupiah(slip.uang_makan), lebar));
+  }
+  if ((Number(slip?.lembur_nominal) || 0) > 0) {
+    baris.push(formatDuaKolom('Upah Lembur', formatRupiah(slip.lembur_nominal), lebar));
+  }
+  bonusList.forEach((b) => {
+    baris.push(formatDuaKolom('+ ' + String(b.nama || 'Bonus').slice(0, lebar - 14), formatRupiah(b.nominal || 0), lebar));
+  });
+  baris.push(formatDuaKolom('Total Kotor', formatRupiah(slip?.total_kotor || 0), lebar));
+
+  if (potonganList.length > 0 || (Number(slip?.potongan_total) || 0) > 0) {
+    baris.push(buatGaris(lebar, '-'));
+    baris.push('POTONGAN / KASBON:');
+    if (potonganList.length > 0) {
+      potonganList.forEach((pt) => {
+        baris.push(formatDuaKolom('- ' + String(pt.nama || 'Potongan').slice(0, lebar - 14), formatRupiah(pt.nominal || 0), lebar));
+      });
+    } else {
+      baris.push(formatDuaKolom('Total Potongan', formatRupiah(slip.potongan_total), lebar));
+    }
+  }
+
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatDuaKolom('TERIMA BERSIH', formatRupiah(slip?.total_bersih || 0), lebar));
+  baris.push(buatGaris(lebar, '='));
+  if (slip?.status_bayar === 'lunas') {
+    baris.push('Dibayar : ' + formatTanggal(slip?.tanggal_bayar || slip?.created_at, true));
+    baris.push('Sumber  : ' + formatLabelSumberKasGaji_(slip?.sumber_dana));
+  }
+  if (slip?.catatan) baris.push('Catatan : ' + slip.catatan);
+  baris.push('');
+  baris.push(formatDuaKolom('Penerima', 'Owner/Toko', lebar));
+  baris.push('');
+  baris.push(formatDuaKolom('(..........)', '(..........)', lebar));
+  baris.push('');
+  return baris.join('\n');
+}
+
+/**
+ * Buat tautan WhatsApp Slip Gaji siap kirim ke HP pegawai.
+ */
+export function buatTautanWhatsAppSlipGaji(slip, nomorHp = '') {
+  const toko = ambilInfoTokoDokumen({});
+  const bonusList = Array.isArray(slip?.bonus_list)
+    ? slip.bonus_list
+    : (Array.isArray(slip?.bonus_json) ? slip.bonus_json : []);
+  const potonganList = Array.isArray(slip?.potongan_list)
+    ? slip.potongan_list
+    : (Array.isArray(slip?.potongan_json) ? slip.potongan_json : []);
+
+  const lines = [
+    `*SLIP GAJI PEGAWAI — ${toko.nama || 'TOKO BANGUNAN'}*`,
+    `No. Slip: ${slip?.no_slip || '-'}`,
+    `Nama: *${slip?.pegawai_nama || '-'}* (${slip?.jabatan || '-'})`,
+    `Periode: ${slip?.periode_label || '-'} (${formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji)})`,
+    `Kehadiran: Hadir ${slip?.hari_hadir || 0} hr, 1/2 Hari ${slip?.hari_setengah || 0} hr, Telat ${slip?.hari_terlambat || 0}x, Lembur ${slip?.total_lembur_jam || 0} jam`,
+    '',
+    '*Rincian Penghasilan:*',
+    `- Gaji Pokok: ${formatRupiah(slip?.gaji_pokok || 0)}`
+  ];
+  if ((Number(slip?.uang_makan) || 0) > 0) lines.push(`- Uang Makan: ${formatRupiah(slip.uang_makan)}`);
+  if ((Number(slip?.lembur_nominal) || 0) > 0) lines.push(`- Upah Lembur: ${formatRupiah(slip.lembur_nominal)}`);
+  bonusList.forEach((b) => lines.push(`- Bonus (${b.nama}): ${formatRupiah(b.nominal || 0)}`));
+  if (potonganList.length > 0) {
+    lines.push('', '*Potongan / Kasbon:*');
+    potonganList.forEach((pt) => lines.push(`- ${pt.nama}: -${formatRupiah(pt.nominal || 0)}`));
+  }
+  lines.push(
+    '',
+    `*TOTAL DITERIMA: ${formatRupiah(slip?.total_bersih || 0)}*`,
+    `Status: ${slip?.status_bayar === 'lunas' ? 'LUNAS DIBAYAR' : 'DRAFT'}`
+  );
+  if (slip?.catatan) lines.push(`Catatan: ${slip.catatan}`);
+  lines.push('', 'Terima kasih atas kerja keras dan dedikasinya!');
+
+  let hpClean = String(nomorHp || slip?.pegawai_hp || '').replace(/\D/g, '');
+  if (hpClean.startsWith('0')) hpClean = '62' + hpClean.slice(1);
+  else if (hpClean.startsWith('8')) hpClean = '62' + hpClean;
+  const base = hpClean ? `https://wa.me/${hpClean}` : 'https://wa.me/';
+  return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+/**
+ * Bangun dokumen HTML formal Slip Gaji A5 siap cetak / simpan PDF.
+ */
+function buatHtmlSlipGajiA5(slip) {
+  const toko = ambilInfoTokoDokumen({});
+  const bonusList = Array.isArray(slip?.bonus_list)
+    ? slip.bonus_list
+    : (Array.isArray(slip?.bonus_json) ? slip.bonus_json : []);
+  const potonganList = Array.isArray(slip?.potongan_list)
+    ? slip.potongan_list
+    : (Array.isArray(slip?.potongan_json) ? slip.potongan_json : []);
+
+  const rowsPenghasilan = [
+    `<tr><td>Gaji Pokok (${formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji)})</td><td class="num">${formatRupiah(slip?.gaji_pokok || 0)}</td></tr>`
+  ];
+  if ((Number(slip?.uang_makan) || 0) > 0) {
+    rowsPenghasilan.push(`<tr><td>Uang Makan (${(slip?.hari_hadir || 0) + (slip?.hari_setengah || 0)} hari masuk)</td><td class="num">${formatRupiah(slip.uang_makan)}</td></tr>`);
+  }
+  if ((Number(slip?.lembur_nominal) || 0) > 0) {
+    rowsPenghasilan.push(`<tr><td>Upah Lembur (${slip?.total_lembur_jam || 0} jam)</td><td class="num">${formatRupiah(slip.lembur_nominal)}</td></tr>`);
+  }
+  bonusList.forEach((b) => {
+    rowsPenghasilan.push(`<tr><td>Bonus — ${escapeHtml(b.nama || 'Bonus')}</td><td class="num">${formatRupiah(b.nominal || 0)}</td></tr>`);
+  });
+
+  const rowsPotongan = potonganList.length > 0
+    ? potonganList.map((pt) => `<tr><td>${escapeHtml(pt.nama || 'Potongan')}</td><td class="num neg">- ${formatRupiah(pt.nominal || 0)}</td></tr>`).join('')
+    : `<tr><td class="muted">Tidak ada potongan / kasbon</td><td class="num muted">Rp 0</td></tr>`;
+
+  return `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Slip Gaji ${escapeHtml(slip?.no_slip || '')}</title>
+<style>
+  @page { size: A5 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.45; background: #fff; }
+  .sheet { border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 14px 16px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 10px; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 42px; height: 42px; border-radius: 6px; object-fit: contain; border: 1px solid #e2e8f0; }
+  .brand h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.02em; }
+  .brand p { margin: 2px 0 0; font-size: 9.5px; color: #475569; }
+  .doc-tag { text-align: right; }
+  .doc-tag .title { font-size: 13px; font-weight: 700; color: #e8590c; letter-spacing: 0.04em; }
+  .doc-tag .no { font-family: monospace; font-size: 10px; color: #334155; margin-top: 2px; }
+  .pill { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; background: ${slip?.status_bayar === 'lunas' ? '#dcfce7' : '#fef3c7'}; color: ${slip?.status_bayar === 'lunas' ? '#166534' : '#92400e'}; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
+  .meta-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; }
+  .meta-row span { color: #64748b; }
+  .absen-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .absen-chip { border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 7px; font-size: 9.5px; background: #fff; }
+  .sec-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin: 10px 0 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; }
+  td.num { text-align: right; font-family: monospace; font-weight: 600; white-space: nowrap; }
+  td.neg { color: #dc2626; }
+  td.muted { color: #94a3b8; font-weight: 400; }
+  .total-box { margin-top: 12px; padding: 10px 12px; background: #fff4e6; border: 1.5px solid #e8590c; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .total-box .lbl { font-size: 11px; font-weight: 700; color: #7c2d12; text-transform: uppercase; }
+  .total-box .val { font-size: 16px; font-weight: 700; font-family: monospace; color: #c2410c; }
+  .note { margin-top: 8px; font-size: 10px; color: #475569; }
+  .sign { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; }
+  .sign-line { margin-top: 42px; border-top: 1px solid #64748b; padding-top: 4px; font-weight: 600; font-size: 10.5px; }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="head">
+      <div class="brand">
+        ${toko.logo ? `<img src="${escapeHtml(toko.logo)}" alt="Logo">` : ''}
+        <div>
+          <h1>${escapeHtml(toko.nama || 'Toko Bangunan')}</h1>
+          ${toko.alamat ? `<p>${escapeHtml(toko.alamat)}</p>` : ''}
+          ${toko.hp ? `<p>Telp/WA: ${escapeHtml(toko.hp)}</p>` : ''}
+        </div>
+      </div>
+      <div class="doc-tag">
+        <div class="title">SLIP GAJI PEGAWAI</div>
+        <div class="no">${escapeHtml(slip?.no_slip || '-')}</div>
+        <span class="pill">${slip?.status_bayar === 'lunas' ? 'LUNAS DIBAYAR' : 'DRAFT'}</span>
+      </div>
+    </div>
+
+    <div class="meta">
+      <div class="meta-row"><span>Nama Pegawai</span><strong>${escapeHtml(slip?.pegawai_nama || '-')}</strong></div>
+      <div class="meta-row"><span>Periode</span><strong>${escapeHtml(slip?.periode_label || '-')}</strong></div>
+      <div class="meta-row"><span>Jabatan</span><strong>${escapeHtml(slip?.jabatan || '-')}</strong></div>
+      <div class="meta-row"><span>Skema Gaji</span><strong>${escapeHtml(formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji))}</strong></div>
+      <div class="meta-row"><span>Rentang Tanggal</span><strong>${escapeHtml(slip?.tgl_mulai || '-')} s/d ${escapeHtml(slip?.tgl_selesai || '-')}</strong></div>
+      <div class="meta-row"><span>Sumber Dana</span><strong>${escapeHtml(formatLabelSumberKasGaji_(slip?.sumber_dana))}</strong></div>
+    </div>
+
+    <div class="absen-bar">
+      <span class="absen-chip">Hadir: <strong>${slip?.hari_hadir || 0} hr</strong></span>
+      <span class="absen-chip">1/2 Hari: <strong>${slip?.hari_setengah || 0} hr</strong></span>
+      <span class="absen-chip">Terlambat: <strong>${slip?.hari_terlambat || 0}x (${slip?.total_telat_menit || 0} mnt)</strong></span>
+      <span class="absen-chip">Izin/Sakit/Alpha: <strong>${slip?.hari_izin || 0}/${slip?.hari_sakit || 0}/${slip?.hari_alpha || 0}</strong></span>
+      <span class="absen-chip">Lembur: <strong>${slip?.total_lembur_jam || 0} jam</strong></span>
+    </div>
+
+    <div class="sec-title">A. Rincian Penghasilan &amp; Bonus</div>
+    <table>
+      ${rowsPenghasilan.join('')}
+      <tr><td><strong>Total Penghasilan Kotor</strong></td><td class="num"><strong>${formatRupiah(slip?.total_kotor || 0)}</strong></td></tr>
+    </table>
+
+    <div class="sec-title">B. Rincian Potongan &amp; Kasbon</div>
+    <table>
+      ${rowsPotongan}
+      <tr><td><strong>Total Potongan</strong></td><td class="num neg"><strong>- ${formatRupiah(slip?.potongan_total || 0)}</strong></td></tr>
+    </table>
+
+    <div class="total-box">
+      <div class="lbl">Total Gaji Diterima (Take Home Pay)</div>
+      <div class="val">${formatRupiah(slip?.total_bersih || 0)}</div>
+    </div>
+
+    ${slip?.catatan ? `<div class="note"><strong>Catatan:</strong> ${escapeHtml(slip.catatan)}</div>` : ''}
+
+    <div class="sign">
+      <div>
+        <div style="color:#64748b;font-size:10px;">Diterima Oleh,</div>
+        <div class="sign-line">${escapeHtml(slip?.pegawai_nama || 'Pegawai')}</div>
+      </div>
+      <div>
+        <div style="color:#64748b;font-size:10px;">Disetujui / Dibayar Oleh,</div>
+        <div class="sign-line">${escapeHtml(toko.nama || 'Owner Toko')}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+/**
+ * Cetak / simpan Slip Gaji format PDF A5 formal.
+ */
+export function cetakSlipGajiA5(slip) {
+  cetakHtmlViaIframe(buatHtmlSlipGajiA5(slip), `Slip-Gaji-${slip?.no_slip || 'Pegawai'}`);
+}
+
+/**
+ * Modal Pilihan Cetak & Kirim Slip Gaji (PDF A5, Thermal 58/80mm USB/RawBT/BT, & WhatsApp).
+ */
+export function bukaModalCetakSlipGaji(slip) {
+  const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
+  let ukuranAktif = ukuranDefault;
+
+  const buatHtmlThermalSlip = (uk) => {
+    const teks = susunTeksSlipGaji(slip, uk);
+    const css = buatCssThermal203Dpi(uk);
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+  };
+
+  const modal = showModal({
+    title: `Slip Gaji — ${slip?.pegawai_nama || ''}`,
+    size: 'md',
+    body: `
+      <div class="stack" style="gap: var(--sp-3);">
+        <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <div class="text-xs text-muted">
+            No. <strong class="mono">${escapeHtml(slip?.no_slip || '-')}</strong> • Terima Bersih: <strong class="mono" style="color: var(--primary);">${formatRupiah(slip?.total_bersih || 0)}</strong>
+          </div>
+          <div class="row" style="gap: 4px;">
+            <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-slip" data-uk="58">58mm</button>
+            <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-slip" data-uk="80">80mm</button>
+          </div>
+        </div>
+        <pre id="pre-slip-gaji" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksSlipGaji(slip, ukuranAktif))}</pre>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary btn-sm grow" id="btn-slip-pdf-a5" style="justify-content: center; gap: 6px;">
+            ${ICONS.clipboard}
+            <span>Cetak / PDF A5 Formal</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-slip-wa" style="justify-content: center; gap: 6px;">
+            ${ICONS.messageCircle}
+            <span>Kirim WA Pegawai</span>
+          </button>
+        </div>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-slip-thermal-web" style="justify-content: center; gap: 6px;">
+            ${ICONS.printer}
+            <span>Thermal Browser</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-slip-thermal-usb" style="justify-content: center; gap: 6px;">
+            ${ICONS.zap}
+            <span>Direct USB PC</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-slip-thermal-rawbt" style="justify-content: center; gap: 6px;">
+            ${ICONS.smartphone}
+            <span>RawBT Android</span>
+          </button>
+        </div>
+      </div>
+    `,
+    footer: `
+      <div class="row" style="width: 100%; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-slip-tutup">Tutup</button>
+      </div>
+    `
+  });
+
+  const preEl = modal.el.querySelector('#pre-slip-gaji');
+  modal.el.querySelectorAll('.btn-uk-slip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ukuranAktif = btn.getAttribute('data-uk') || '58';
+      modal.el.querySelectorAll('.btn-uk-slip').forEach((b) => {
+        b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-slip`;
+      });
+      if (preEl) preEl.textContent = susunTeksSlipGaji(slip, ukuranAktif);
+    });
+  });
+
+  modal.el.querySelector('#btn-slip-tutup')?.addEventListener('click', () => modal.close());
+  modal.el.querySelector('#btn-slip-pdf-a5')?.addEventListener('click', () => cetakSlipGajiA5(slip));
+  modal.el.querySelector('#btn-slip-wa')?.addEventListener('click', () => {
+    bukaTautanEksternal(buatTautanWhatsAppSlipGaji(slip, slip?.pegawai_hp || ''));
+  });
+  modal.el.querySelector('#btn-slip-thermal-web')?.addEventListener('click', () => {
+    cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
+  });
+  modal.el.querySelector('#btn-slip-thermal-usb')?.addEventListener('click', async () => {
+    const bytes = teksKeEscPos(susunTeksSlipGaji(slip, ukuranAktif));
+    await cetakDirectUsbDesktop(bytes, slip?.no_slip || 'Slip Gaji');
+  });
+  modal.el.querySelector('#btn-slip-thermal-rawbt')?.addEventListener('click', async () => {
+    if (!adalahPerangkatAndroid()) {
+      showToast('RawBT khusus Android. Dialihkan ke Thermal Browser...', 'info', 2600);
+      cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
+      return;
+    }
+    const bytes = teksKeEscPos(susunTeksSlipGaji(slip, ukuranAktif));
+    await kirimEscPosKeRawBT(bytes, 'slip gaji');
+  });
+}
+

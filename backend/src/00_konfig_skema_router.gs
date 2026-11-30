@@ -180,6 +180,21 @@ const SKEMA = {
     ['hpp', 'n'], ['nilai_kerugian', 'n'], ['foto_url', 's'], ['keterangan', 's'], ['status', 's'], ['pelapor_id', 's'],
     ['pelapor_nama', 's'], ['disetujui_oleh', 's'], ['disetujui_at', 'd'], ['klaim_status', 's'], ['klaim_at', 'd'],
     ['klaim_catatan', 's']],
+  Pegawai: [['kode', 's'], ['nama', 's'], ['jabatan', 's'], ['hp', 's'], ['alamat', 's'], ['user_id', 's'],
+    ['pin_hash', 's'], ['salt', 's'], ['skema_gaji', 's'], ['gaji_pokok', 'n'], ['uang_makan', 'n'],
+    ['tarif_lembur', 'n'], ['jam_masuk_std', 's'], ['jam_pulang_std', 's'], ['toleransi_telat', 'n'],
+    ['tanggal_masuk', 's'], ['aktif', 'b'], ['catatan', 's']],
+  Absensi_Pegawai: [['pegawai_id', 's'], ['pegawai_nama', 's'], ['tanggal', 's'], ['jam_masuk', 's'], ['jam_pulang', 's'],
+    ['status', 's'], ['terlambat_menit', 'n'], ['durasi_menit', 'n'], ['lembur_jam', 'n'], ['catatan', 's'],
+    ['dicatat_oleh', 's']],
+  Penggajian_Pegawai: [['no_slip', 's'], ['pegawai_id', 's'], ['pegawai_nama', 's'], ['jabatan', 's'], ['skema_gaji', 's'],
+    ['periode_tipe', 's'], ['periode_label', 's'], ['tgl_mulai', 's'], ['tgl_selesai', 's'],
+    ['hari_hadir', 'n'], ['hari_setengah', 'n'], ['hari_terlambat', 'n'], ['total_telat_menit', 'n'],
+    ['hari_izin', 'n'], ['hari_sakit', 'n'], ['hari_alpha', 'n'], ['total_lembur_jam', 'n'],
+    ['gaji_pokok', 'n'], ['uang_makan', 'n'], ['lembur_nominal', 'n'], ['bonus_total', 'n'], ['bonus_json', 'j'],
+    ['potongan_total', 'n'], ['potongan_json', 'j'], ['total_kotor', 'n'], ['total_bersih', 'n'],
+    ['status_bayar', 's'], ['tanggal_bayar', 'd'], ['sumber_dana', 's'], ['biaya_id', 's'], ['biaya_no', 's'],
+    ['catatan', 's']],
   Pengaturan: [['key', 's'], ['value', 'j']],
   Log_Audit: [['user_id', 's'], ['aksi', 's'], ['modul', 's'], ['ref_id', 's'], ['detail_json', 'j']],
   Counter: [['key', 's'], ['nilai', 'n']]
@@ -407,7 +422,23 @@ const RUTE = {
   'rusak.create': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiRusakCreate_ },
   'rusak.approve': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiRusakApprove_ },
   'rusak.reject': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiRusakReject_ },
-  'rusak.selesaikanKlaim': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiRusakSelesaikanKlaim_ }
+  'rusak.selesaikanKlaim': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiRusakSelesaikanKlaim_ },
+
+  // Kepegawaian, Absensi Harian/Bulanan, Penggajian (Harian/Mingguan/Bulanan), Bonus, & Slip Gaji
+  'pegawai.list': { publik: false, roles: SEMUA_ROLE, handler: aksiPegawaiList_ },
+  'pegawai.create': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiPegawaiCreate_ },
+  'pegawai.update': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiPegawaiUpdate_ },
+  'pegawai.delete': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiPegawaiDelete_ },
+  'absensi.harian': { publik: false, roles: SEMUA_ROLE, handler: aksiAbsensiHarian_ },
+  'absensi.checkin': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiAbsensiCheckin_ },
+  'absensi.checkout': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiAbsensiCheckout_ },
+  'absensi.simpanManual': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiAbsensiSimpanManual_ },
+  'absensi.rekapBulanan': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], handler: aksiAbsensiRekapBulanan_ },
+  'gaji.hitungDraft': { publik: false, roles: [ROLE.OWNER], handler: aksiGajiHitungDraft_ },
+  'gaji.list': { publik: false, roles: [ROLE.OWNER], handler: aksiGajiList_ },
+  'gaji.create': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiCreate_ },
+  'gaji.bayar': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiBayar_ },
+  'gaji.delete': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiDelete_ }
 };
 
 /** Cache pembacaan per-request untuk optimasi performa sheet. */

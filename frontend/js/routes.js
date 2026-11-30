@@ -189,6 +189,17 @@ export const ROUTES = [
     inBottomNav: false,
     group: 'Keuangan'
   },
+  {
+    path: '#/pegawai',
+    id: 'pegawai',
+    title: 'Absensi & Gaji Pegawai',
+    shortTitle: 'Pegawai',
+    icon: ICONS.userCheck,
+    roles: ['owner', 'admin', 'kasir'],
+    fase: 'Fase 7',
+    inBottomNav: false,
+    group: 'Keuangan'
+  },
 
   // ---- Pengaturan & Sistem ----
   {

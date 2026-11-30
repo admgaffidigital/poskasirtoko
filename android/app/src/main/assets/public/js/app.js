@@ -52,6 +52,7 @@ const ROUTE_MODULE_LOADERS = {
   pricetag: () => import('./modules/pricetag.js').then((m) => m.renderPriceTagModule),
   pengaturan: () => import('./modules/pengaturan.js').then((m) => m.renderPengaturanModule),
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
+  pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
   tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule)
 };
 
@@ -579,7 +580,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.177'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.178'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -874,7 +875,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.177'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.178'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2094,7 +2095,7 @@ class App {
             ${store.get('user') && store.get('user').role === 'owner' ? `
               <button type="button" class="btn btn-secondary btn-sm" id="btn-percantik-spreadsheet">
                 ${ICONS.fileSpreadsheet}
-                <span>Percantik &amp; Sinkronkan 33 Sheet Spreadsheet</span>
+                <span>Percantik &amp; Sinkronkan 36 Sheet Spreadsheet</span>
               </button>
             ` : ''}
           </div>
@@ -2125,7 +2126,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.177'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.178'}</div>
         </div>
       `;
     };
@@ -2225,7 +2226,7 @@ class App {
       const batchSize = 6;
       let offset = 0;
       let selesai = false;
-      let totalSkema = 33;
+      let totalSkema = 36;
       let waktuServer = '';
       const semuaMigrasi = [];
 
@@ -2466,6 +2467,7 @@ class App {
       loyalti: 'Katalog reward penukaran poin member & kupon diskon',
       supplier: 'Daftar distributor rekanan toko & kontak vendor',
       'hutang-piutang': 'Buku tempo pelanggan, cicilan pembayaran & hutang',
+      pegawai: 'Absensi masuk/pulang pegawai, rekap bulanan, bonus & cetak slip gaji',
       biaya: 'Pencatatan kas operasional, petty cash kasir & beban toko',
       retur: 'Pengembalian barang rusak pelanggan & retur ke supplier',
       pengaturan: 'Profil toko, struk nota, printer & preferensi sistem',

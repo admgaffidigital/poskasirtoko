@@ -263,11 +263,11 @@ function resetPinOwner() {
 }
 
 /* ========================================================================== */
-/* PERCANTIK TAMPILAN SPREADSHEET (BEAUTIFIER & SINKRONISASI 33 SHEET)        */
+/* PERCANTIK TAMPILAN SPREADSHEET (BEAUTIFIER & SINKRONISASI 36 SHEET)        */
 /* ========================================================================== */
 
 /**
- * Peta warna tab & urutan terstruktur untuk seluruh 33 sheet database.
+ * Peta warna tab & urutan terstruktur untuk seluruh 36 sheet database.
  */
 const TAB_WARNA_SPREADSHEET_ = {
   // 1. Master Data (Biru Elegan)
@@ -310,7 +310,12 @@ const TAB_WARNA_SPREADSHEET_ = {
   'Penukaran_Hadiah': '#EC4899',
   'Poin_Log': '#F472B6',
 
-  // 7. Pengaturan & Sistem (Dark Slate)
+  // 7. Kepegawaian, Absensi & Penggajian (Teal & Indigo)
+  'Pegawai': '#0891B2',
+  'Absensi_Pegawai': '#0284C7',
+  'Penggajian_Pegawai': '#4338CA',
+
+  // 8. Pengaturan & Sistem (Dark Slate)
   'Users': '#334155',
   'Sesi': '#475569',
   'Pengaturan': '#64748B',
@@ -325,6 +330,7 @@ const URUTAN_SHEET_SPREADSHEET_ = [
   'Kartu_Stok', 'Mutasi_Lokasi', 'Barang_Rusak', 'Opname', 'Retur', 'Retur_Item',
   'Piutang', 'Hutang', 'Pembayaran', 'Deposit_Log', 'Biaya', 'Tutup_Buku',
   'Hadiah', 'Penukaran_Hadiah', 'Poin_Log',
+  'Pegawai', 'Absensi_Pegawai', 'Penggajian_Pegawai',
   'Users', 'Sesi', 'Pengaturan', 'Log_Audit', 'Counter'
 ];
 

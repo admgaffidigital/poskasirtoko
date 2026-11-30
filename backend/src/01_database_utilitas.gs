@@ -93,6 +93,7 @@ function dariSel_(nilai, tipe) {
  */
 const MASTER_CACHE_SHEETS = Object.freeze({
   Kategori: 180,
+  Pegawai: 180,
   Produk: 120,
   Varian: 120,
   Satuan_Konversi: 120,
@@ -477,7 +478,7 @@ function cacheHapus_(key) {
  * WAJIB dipanggil di dalam denganKunci_ agar tidak ada nomor ganda.
  */
 function nomorBerikut_(prefix) {
-  const valid = ['INV', 'PB', 'RT', 'OP', 'TK', 'MBR', 'SKU', 'BC', 'PLG', 'EXP', 'DEP', 'SHF', 'RAB', 'TRF', 'RSK'];
+  const valid = ['INV', 'PB', 'RT', 'OP', 'TK', 'MBR', 'SKU', 'BC', 'PLG', 'EXP', 'DEP', 'SHF', 'RAB', 'TRF', 'RSK', 'PGW', 'SLIP'];
   if (valid.indexOf(prefix) === -1) gagal_(KODE.SERVER, 'Prefix nomor tidak dikenal: ' + prefix);
   const key = prefix + '-' + Utilities.formatDate(new Date(), APP.TZ, 'yyyyMMdd');
   const baris = bacaSemua_('Counter').filter(function (c) { return c.key === key; })[0];
@@ -930,7 +931,7 @@ function aksiSistemBackup_(ctx) {
     } catch (_) {
       rows = [];
     }
-    if (nama === 'Users') {
+    if (nama === 'Users' || nama === 'Pegawai') {
       rows = rows.map(function (u) {
         const salin = Object.assign({}, u);
         delete salin.pin_hash;
@@ -1064,12 +1065,13 @@ function aksiSistemResetGoLive_(ctx) {
     'Poin_Log', 'Deposit_Log', 'Penukaran_Hadiah',
     'Kartu_Stok', 'Opname', 'Retur', 'Retur_Item',
     'Biaya', 'Shift_Kasir', 'Penawaran', 'Tutup_Buku',
-    'Mutasi_Lokasi', 'Barang_Rusak', 'Log_Audit'
+    'Mutasi_Lokasi', 'Barang_Rusak',
+    'Absensi_Pegawai', 'Penggajian_Pegawai', 'Log_Audit'
   ];
 
   const SHEET_MASTER = [
     'Kategori', 'Produk', 'Varian', 'Satuan_Konversi',
-    'Pelanggan', 'Supplier', 'Hadiah'
+    'Pelanggan', 'Supplier', 'Hadiah', 'Pegawai'
   ];
 
   let totalBarisDihapus = 0;
@@ -1093,7 +1095,7 @@ function aksiSistemResetGoLive_(ctx) {
     const semuaCounter = bacaSemua_('Counter', { lewatCache: true });
     const counterMaster = semuaCounter.filter(function (c) {
       const k = String(c.key || '').toUpperCase();
-      return k.indexOf('SKU') === 0 || k.indexOf('BARCODE') === 0 || k.indexOf('PLG') === 0;
+      return k.indexOf('SKU') === 0 || k.indexOf('BARCODE') === 0 || k.indexOf('PLG') === 0 || k.indexOf('PGW') === 0;
     });
     kosongkanIsiSheet_('Counter');
     if (counterMaster.length > 0) {

@@ -107,6 +107,7 @@ const PILAR_FITUR = [
     poin: [
       'Wajib Buka & Tutup Shift (X-Report / Z-Report) dengan hitung uang fisik laci, deteksi selisih otomatis, dan tombol kirim laporan tutup shift 1-klik ke WhatsApp Owner.',
       'Pencatatan Biaya Operasional & Kas Keluar (listrik, bensin, kuli, konsumsi, gaji) dari laci kasir maupun kas utama toko.',
+      'Absensi Pegawai (jam masuk/pulang real-time, deteksi terlambat & lembur, rekap kehadiran bulanan semua pegawai) serta Penggajian Harian/Mingguan/Bulanan, Bonus, Potongan/Kasbon, & Cetak Slip Gaji (Thermal, PDF A5, & WhatsApp) yang otomatis tercatat ke Biaya Operasional.',
       'Tutup Buku Bulanan dengan penguncian periode (Period Lock) agar data bulan lalu aman dari perubahan tidak sengaja, lengkap dengan ekspor Evaluasi PDF A4 & Excel Bulanan.',
       '9 Tab Laporan Visual Pure SVG + Analisa Cerdas otomatis: Ringkasan Eksekutif, Penjualan, Pembelian, Arus Kas, Laba Rugi & Margin, Valuasi Aset Stok, Shift Kasir, Pengiriman, dan Tutup Bulanan.'
     ]
@@ -119,7 +120,7 @@ const PILAR_FITUR = [
     poin: [
       'Etalase Katalog Online Publik tanpa login (/katalog) lengkap dengan foto, pencarian, kategori, harga ritel & grosir, serta Keranjang Belanja yang langsung mengirim rincian pesanan ke WhatsApp toko.',
       'Keamanan publik berlapis: HPP, jumlah stok pasti, stok gudang/toko, dan data internal tidak pernah dikirim ke halaman katalog publik.',
-      'Hak akses 3 peran (Owner, Admin, Kasir) dengan PIN terenkripsi, Backup Database 1-Klik (33 tabel JSON/Excel), Auto-Backup Google Drive, dan Wizard Go-Live (Reset Demo) saat siap mulai pembukuan asli.'
+      'Hak akses 3 peran (Owner, Admin, Kasir) dengan PIN terenkripsi, Backup Database 1-Klik (36 tabel JSON/Excel), Auto-Backup Google Drive, dan Wizard Go-Live (Reset Demo) saat siap mulai pembukuan asli.'
     ]
   }
 ];
@@ -204,7 +205,7 @@ export function renderTentangModule(container) {
             <h2 style="font-size: var(--fs-lg);">Fitur Lengkap &amp; Mendalam untuk Operasional Toko Bangunan</h2>
             <p class="text-xs text-muted" style="margin-top: 2px;">6 pilar terpadu dari meja kasir, gudang, pembelian supplier, piutang proyek, hingga laporan laba bersih riil.</p>
           </div>
-          <span class="badge badge-info text-xs">6 Pilar • 33 Tabel Terintegrasi</span>
+          <span class="badge badge-info text-xs">6 Pilar • 36 Tabel Terintegrasi</span>
         </div>
 
         <div class="about-features-grid">
@@ -280,7 +281,7 @@ export function renderTentangModule(container) {
       <!-- 5. RINGKASAN ARSITEKTUR & VERSI -->
       <section class="card card-body text-center" style="background: var(--surface-2); padding: var(--sp-3);">
         <div class="text-xs text-muted">
-          <strong>POS Kasir Toko Bangunan</strong> • Versi <strong class="mono">v${escapeHtml(CONFIG.VERSION || '1.0.176')}</strong> • PWA Web, APK Android Hybrid OTA, &amp; Cloud Google Sheets 33 Tabel • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>.
+          <strong>POS Kasir Toko Bangunan</strong> • Versi <strong class="mono">v${escapeHtml(CONFIG.VERSION || '1.0.178')}</strong> • PWA Web, APK Android Hybrid OTA, &amp; Cloud Google Sheets 36 Tabel • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>.
         </div>
       </section>
     </div>

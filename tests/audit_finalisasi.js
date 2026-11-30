@@ -178,7 +178,7 @@ assert.strictEqual(vercelCfg.cleanUrls, false, 'vercel.json wajib menetapkan cle
 for (const mf of modFiles) {
   assert.ok(sw.includes(`./js/modules/${mf}`), `sw.js wajib meng-cache modul ./js/modules/${mf}`);
 }
-console.log('  ✔ LULUS: Service Worker meng-cache seluruh 17 modul aplikasi termasuk biaya.js.');
+console.log(`  ✔ LULUS: Service Worker meng-cache seluruh ${modFiles.length} modul aplikasi termasuk biaya.js & pegawai.js.`);
 
 // Audit Eliminasi Total Emoji di Seluruh Frontend
 const emojiRe = /[\uD83C-\uDBFF\uDC00-\uDFFF]/;

@@ -1950,8 +1950,8 @@ async function runAudit() {
       user_id: ownerRow.id, token_hash: 'rahasia_token_xyz', kedaluwarsa: '2099-01-01 00:00:00', terakhir_aktif: '2026-11-25 10:00:00', perangkat: 'Chrome'
     }], ownerRow.id);
     const resBackup = envSync.aksiSistemBackup_({ user: ownerRow, payload: {} });
-    assert(resBackup.total_sheet === 33 && resBackup.sheets && Array.isArray(resBackup.sheets.Produk),
-      `sistem.backup wajib mengekspor seluruh 33 sheet database, aktual: ${resBackup.total_sheet}`);
+    assert(resBackup.total_sheet === 36 && resBackup.sheets && Array.isArray(resBackup.sheets.Produk) && Array.isArray(resBackup.sheets.Pegawai),
+      `sistem.backup wajib mengekspor seluruh 36 sheet database, aktual: ${resBackup.total_sheet}`);
     const userBackup = resBackup.sheets.Users[0];
     assert(userBackup && userBackup.pin_hash === undefined && userBackup.salt === undefined,
       'Backup Users WAJIB menyensor kolom pin_hash dan salt');
@@ -1964,8 +1964,8 @@ async function runAudit() {
     assert(resBackupKasir.ok === false && resBackupKasir.code === 'FORBIDDEN',
       `RBAC sistem.backup wajib menolak Kasir (FORBIDDEN), aktual: ${JSON.stringify(resBackupKasir)}`);
     const resBackupOwner = callApi('sistem.backup', tokenOwner, {});
-    assert(resBackupOwner.ok === true && resBackupOwner.data.total_sheet === 33,
-      'Owner wajib dapat mengeksekusi sistem.backup penuh (33 sheet)');
+    assert(resBackupOwner.ok === true && resBackupOwner.data.total_sheet === 36,
+      'Owner wajib dapat mengeksekusi sistem.backup penuh (36 sheet)');
   });
 
   // =========================================================================
@@ -2730,17 +2730,17 @@ async function runAudit() {
     }
     assert(tolakLogoXss, 'pengaturan.set wajib menolak URL logo tidak aman (XSS/non-image)');
 
-    // 29g. Spreadsheet Beautifier & Schema Sync: mencakup seluruh 33 sheet, mode batch anti-timeout, RBAC menolak Kasir, Owner sukses
-    const resPing33 = callApi('sistem.ping', '', {});
-    assert(resPing33.ok === true && resPing33.data.total_sheet === 33, 'sistem.ping wajib mengembalikan total_sheet = 33');
+    // 29g. Spreadsheet Beautifier & Schema Sync: mencakup seluruh 36 sheet, mode batch anti-timeout, RBAC menolak Kasir, Owner sukses
+    const resPing36 = callApi('sistem.ping', '', {});
+    assert(resPing36.ok === true && resPing36.data.total_sheet === 36, 'sistem.ping wajib mengembalikan total_sheet = 36');
     const resCantikKasir = callApi('sistem.percantikSheet', tokenKasir, {});
     assert(resCantikKasir.ok === false && resCantikKasir.code === 'FORBIDDEN', 'Kasir wajib ditolak menjalankan sistem.percantikSheet');
     const resBatch1 = callApi('sistem.percantikSheet', tokenOwner, { offset: 0, batch_size: 6 });
     assert(resBatch1.ok === true && resBatch1.data.selesai === false && resBatch1.data.diproses === 6 && resBatch1.data.next_offset === 6,
       `Mode batch beautifier wajib memproses 6 sheet per batch & next_offset=6, aktual: ${JSON.stringify(resBatch1)}`);
     const resCantikOwner = callApi('sistem.percantikSheet', tokenOwner, {});
-    assert(resCantikOwner.ok === true && resCantikOwner.data.selesai === true && resCantikOwner.data.total_sheet === 33 && resCantikOwner.data.semua_terdaftar === true,
-      `Owner wajib sukses menjalankan sistem.percantikSheet pada seluruh 33 sheet & terdaftar lengkap, aktual: ${JSON.stringify(resCantikOwner)}`);
+    assert(resCantikOwner.ok === true && resCantikOwner.data.selesai === true && resCantikOwner.data.total_sheet === 36 && resCantikOwner.data.semua_terdaftar === true,
+      `Owner wajib sukses menjalankan sistem.percantikSheet pada seluruh 36 sheet & terdaftar lengkap, aktual: ${JSON.stringify(resCantikOwner)}`);
 
     // 29g2. Katalog Publik Online (katalog.publik): publik tanpa token, HPP & stok internal wajib tersembunyi 100%
     const resKatPubRouter = callApi('katalog.publik', '', {});
@@ -2797,6 +2797,96 @@ async function runAudit() {
     assert(envGd.bacaSemua_('Produk', { lewatCache: true }).length === 0 && envGd.bacaSemua_('Kategori', { lewatCache: true }).length === 0, 'Reset total wajib mengosongkan master Produk & Kategori');
     assert(envGd.bacaSemua_('Users', { lewatCache: true }).length >= 1 && envGd.aksiAuthMe_({ user: ownerRow }).toko.logo === sampleLogo,
       'Reset total wajib tetap mempertahankan akun Users & Pengaturan/Logo Toko');
+  });
+
+  // =========================================================================
+  // TEST 30: ABSENSI PEGAWAI, REKAP BULANAN, GAJI HARIAN/MINGGUAN/BULANAN, BONUS, SLIP GAJI & RBAC
+  // =========================================================================
+  test('30. Absensi Pegawai, Rekap Bulanan, Gaji (Harian/Mingguan/Bulanan), Bonus, Slip Gaji & Integrasi Biaya', () => {
+    const envPgw = setupMockEnv();
+    envPgw.setupDatabase();
+
+    const ownerRow = envPgw.bacaSemua_('Users').find((u) => u.role === 'owner');
+    const ownerSalt = 'salt_pgw_own';
+    const kasirSalt = 'salt_pgw_ksr';
+    envPgw.ubahBaris_('Users', [{ id: ownerRow.id, data: { salt: ownerSalt, pin_hash: envPgw.hashPin_('123456', ownerSalt), wajib_ganti_pin: false } }], ownerRow.id);
+    envPgw.tambahBaris_('Users', [{
+      username: 'kasir_pgw', nama: 'Kasir Absen', role: 'kasir', pin_hash: envPgw.hashPin_('654321', kasirSalt), salt: kasirSalt, aktif: true, wajib_ganti_pin: false
+    }], ownerRow.id);
+
+    const callApi = (action, token, payload) => {
+      const res = envPgw.doPost({ postData: { contents: JSON.stringify({ action, token, payload }) } });
+      return JSON.parse(res.content);
+    };
+
+    const tokOwner = callApi('auth.login', '', { username: ownerRow.username, pin: '123456' }).data.token;
+    const tokKasir = callApi('auth.login', '', { username: 'kasir_pgw', pin: '654321' }).data.token;
+
+    // 30a. Owner membuat pegawai (skema harian + uang makan + tarif lembur + PIN absen); Kasir ditolak
+    const rCreateKasir = callApi('pegawai.create', tokKasir, { nama: 'Ilegal', jabatan: 'Kuli' });
+    assert(rCreateKasir.ok === false && rCreateKasir.code === 'FORBIDDEN', 'Kasir wajib ditolak membuat data pegawai');
+
+    const rPgw = callApi('pegawai.create', tokOwner, {
+      nama: 'Slamet Supir', jabatan: 'Supir Pengiriman', hp: '081234567890',
+      skema_gaji: 'harian', gaji_pokok: 100000, uang_makan: 20000, tarif_lembur: 15000,
+      jam_masuk_std: '07:30', jam_pulang_std: '16:30', toleransi_telat: 15, pin_absen: '1234'
+    });
+    assert(rPgw.ok === true && rPgw.data.item && rPgw.data.item.gaji_pokok === 100000 && rPgw.data.item.punya_pin === true,
+      `Owner wajib sukses membuat pegawai, aktual: ${JSON.stringify(rPgw)}`);
+    const pgwId = rPgw.data.item.id;
+
+    // 30b. Privasi RBAC: Kasir list pegawai TIDAK BOLEH melihat gaji_pokok / uang_makan / pin_hash
+    const rListKasir = callApi('pegawai.list', tokKasir, {});
+    assert(rListKasir.ok === true && rListKasir.data.items.length === 1, 'Kasir dapat melihat daftar nama pegawai untuk absensi');
+    assert(rListKasir.data.items[0].gaji_pokok === undefined && rListKasir.data.items[0].pin_hash === undefined,
+      'Kasir DILARANG melihat nominal gaji maupun pin_hash pegawai');
+
+    // 30c. Absensi Check-In & Check-Out: PIN salah ditolak, PIN benar sukses
+    const rPinSalah = callApi('absensi.checkin', tokKasir, { pegawai_id: pgwId, pin_absen: '9999' });
+    assert(rPinSalah.ok === false && rPinSalah.code === 'VALIDATION', 'Check-in dengan PIN absen salah wajib ditolak');
+
+    const rIn = callApi('absensi.checkin', tokKasir, { pegawai_id: pgwId, pin_absen: '1234', catatan: 'Masuk pagi' });
+    assert(rIn.ok === true && rIn.data.item.jam_masuk, `Check-in dengan PIN benar wajib sukses, aktual: ${JSON.stringify(rIn)}`);
+
+    const rOut = callApi('absensi.checkout', tokKasir, { pegawai_id: pgwId, pin_absen: '1234', lembur_jam: 2 });
+    assert(rOut.ok === true && rOut.data.item.jam_pulang && rOut.data.item.lembur_jam === 2,
+      `Check-out dengan PIN benar wajib mencatat jam pulang & lembur, aktual: ${JSON.stringify(rOut)}`);
+
+    // 30d. Rekap Bulanan: memuat kehadiran & lembur pegawai
+    const ymNow = envPgw.sekarang_().substring(0, 7);
+    const tglNow = envPgw.sekarang_().substring(0, 10);
+    const rRekap = callApi('absensi.rekapBulanan', tokOwner, { bulan: ymNow });
+    assert(rRekap.ok === true && rRekap.data.items.length === 1 && rRekap.data.items[0].hadir === 1 && rRekap.data.items[0].total_lembur_jam === 2,
+      `Rekap bulanan wajib akurat (1 hadir, 2 jam lembur), aktual: ${JSON.stringify(rRekap)}`);
+
+    // 30e. Hitung Draft Gaji otomatis + Buat Slip Gaji + Bonus + Potongan Kasbon + Langsung Bayar -> Otomatis masuk Biaya Operasional
+    const rGajiKasir = callApi('gaji.list', tokKasir, {});
+    assert(rGajiKasir.ok === false && rGajiKasir.code === 'FORBIDDEN', 'Kasir wajib ditolak mengakses daftar gaji');
+
+    const rDraft = callApi('gaji.hitungDraft', tokOwner, { pegawai_id: pgwId, tgl_mulai: tglNow, tgl_selesai: tglNow, periode_tipe: 'harian' });
+    assert(rDraft.ok === true && rDraft.data.kalkulasi.gaji_pokok === 100000 && rDraft.data.kalkulasi.uang_makan === 20000 && rDraft.data.kalkulasi.lembur_nominal === 30000,
+      `Hitung draft gaji wajib otomatis = 100k pokok + 20k makan + 30k lembur, aktual: ${JSON.stringify(rDraft)}`);
+
+    const rSlip = callApi('gaji.create', tokOwner, {
+      pegawai_id: pgwId, periode_tipe: 'harian', periode_label: 'Harian Test', tgl_mulai: tglNow, tgl_selesai: tglNow,
+      gaji_pokok: 100000, uang_makan: 20000, lembur_nominal: 30000,
+      bonus_list: [{ nama: 'Bonus Bongkar Semen', nominal: 50000 }],
+      potongan_list: [{ nama: 'Kasbon', nominal: 25000 }],
+      langsung_bayar: true, sumber_dana: 'kas_toko'
+    });
+    assert(rSlip.ok === true && rSlip.data.item.total_kotor === 200000 && rSlip.data.item.total_bersih === 175000 && rSlip.data.item.status_bayar === 'lunas' && rSlip.data.item.biaya_id,
+      `Slip gaji lunas wajib 200k kotor - 25k kasbon = 175k bersih & tercatat di Biaya, aktual: ${JSON.stringify(rSlip)}`);
+
+    const biayaTerkait = envPgw.cariById_('Biaya', rSlip.data.item.biaya_id);
+    assert(biayaTerkait && biayaTerkait.kategori === 'Gaji & Uang Makan Karyawan' && biayaTerkait.nominal === 175000 && biayaTerkait.status === 'aktif',
+      'Pembayaran gaji wajib otomatis membuat entri Biaya Operasional kategori Gaji & Uang Makan Karyawan');
+
+    // 30f. Pembatalan Slip Gaji wajib otomatis membatalkan Biaya terkait
+    const rDelSlip = callApi('gaji.delete', tokOwner, { id: rSlip.data.item.id });
+    assert(rDelSlip.ok === true, 'Owner wajib dapat membatalkan slip gaji');
+    const biayaBatal = envPgw.bacaSemua_('Biaya', { termasukTerhapus: true }).find((b) => b.id === rSlip.data.item.biaya_id);
+    assert(biayaBatal && biayaBatal.status === 'batal' && biayaBatal.deleted === true && !envPgw.cariById_('Biaya', rSlip.data.item.biaya_id),
+      'Pembatalan slip gaji wajib otomatis membatalkan baris Biaya Operasional terkait');
   });
 
   console.log('\n=============================================');

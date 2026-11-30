@@ -70,7 +70,11 @@ const CACHE_CONFIG = {
   'laporan.stokValuasi': 60000,    // 1 menit
   'tutupBuku.list': 60000,         // 1 menit
   'tutupBuku.rekapHarian': 30000,  // 30 detik
-  'tutupBuku.evaluasiBulanan': 45000 // 45 detik
+  'tutupBuku.evaluasiBulanan': 45000, // 45 detik
+  'pegawai.list': 180000,          // 3 menit
+  'absensi.harian': 30000,         // 30 detik
+  'absensi.rekapBulanan': 60000,   // 1 menit
+  'gaji.list': 60000               // 1 menit
 };
 
 // Aksi yang disimpan ke localStorage agar instan (0ms) saat halaman di-reload (F5)
@@ -90,6 +94,9 @@ const PERSISTABLE_ACTIONS = new Set([
   'piutang.list',
   'hutang.list',
   'biaya.list',
+  'pegawai.list',
+  'absensi.harian',
+  'gaji.list',
   'laporan.dashboard',
   'laporan.penjualan',
   'laporan.arusKas'
@@ -117,6 +124,9 @@ const MUTATION_PATTERNS = [
   { trigger: 'hadiah.', targets: ['hadiah.', 'pelanggan.', 'member.'] },
   { trigger: 'member.', targets: ['pelanggan.', 'hadiah.', 'member.'] },
   { trigger: 'biaya.', targets: ['biaya.', 'penjualan.', 'shift.', 'laporan.', 'tutupBuku.'] },
+  { trigger: 'pegawai.', targets: ['pegawai.', 'absensi.', 'gaji.'] },
+  { trigger: 'absensi.', targets: ['absensi.', 'gaji.'] },
+  { trigger: 'gaji.', targets: ['gaji.', 'biaya.', 'shift.', 'laporan.', 'tutupBuku.'] },
   { trigger: 'kartuStok.', targets: ['kartuStok.', 'produk.', 'laporan.'] },
   { trigger: 'sistem.', targets: [''] },
   { trigger: 'pengaturan.', targets: ['pengaturan.'] },
@@ -348,7 +358,8 @@ const READ_SUFFIXES = [
   '.kartu', '.shift', '.shiftKasir', '.riwayat', '.riwayatPoin',
   '.dashboard', '.ringkasan', '.penjualan', '.pembelian',
   '.kas', '.arusKas', '.labaRugi', '.laba_rugi', '.stokValuasi',
-  '.rekapHarian', '.evaluasiBulanan'
+  '.rekapHarian', '.evaluasiBulanan',
+  '.harian', '.rekapBulanan', '.hitungDraft'
 ];
 
 function adalahAksiMutasi(action) {
