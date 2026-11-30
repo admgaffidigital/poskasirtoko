@@ -807,12 +807,17 @@ function aksiGajiHitungDraft_(ctx) {
   const periodeTipe = (pt === 'mingguan' || pt === 'bulanan') ? pt : 'harian';
 
   const kalkulasi = hitungRekapGajiRentang_(pgw, tglMulai, tglSelesai, periodeTipe);
+  const kasbonAktif = ambilKasbonAktifPegawai_(pgw.id);
+  const totalSisaKasbon = kasbonAktif.reduce(function (s, k) { return s + (Number(k.sisa) || 0); }, 0);
+
   return {
     pegawai: sanitasiPegawaiOutput_(pgw, ctx.user.role),
     periode_tipe: periodeTipe,
     tgl_mulai: tglMulai,
     tgl_selesai: tglSelesai,
-    kalkulasi: kalkulasi
+    kalkulasi: kalkulasi,
+    kasbon_aktif: kasbonAktif,
+    total_sisa_kasbon: totalSisaKasbon
   };
 }
 
@@ -863,10 +868,12 @@ function aksiGajiList_(ctx) {
 
     const pg = pgwMap[g.pegawai_id];
     return Object.assign({}, g, {
-      pegawai_hp: pg ? (pg.hp || '') : '',
+      pegawai_hp: pg ? formatHpBaca_(pg.hp || '') : '',
       pegawai_kode: pg ? (pg.kode || '') : '',
       bonus_list: Array.isArray(g.bonus_json) ? g.bonus_json : [],
-      potongan_list: Array.isArray(g.potongan_json) ? g.potongan_json : []
+      potongan_list: Array.isArray(g.potongan_json) ? g.potongan_json : [],
+      kasbon_potong_total: Number(g.kasbon_potong_total) || 0,
+      kasbon_potong_list: Array.isArray(g.kasbon_potong_json) ? g.kasbon_potong_json : []
     });
   });
 
@@ -895,10 +902,8 @@ function catatBiayaGaji_(ctx, slipData, sumberDana) {
 
   // Jika sumber dari laci kasir, cari shift kasir aktif milik user (jika ada)
   let shiftId = '';
-  if (sumber === 'kas_kasir') {
-    const shiftAktif = bacaSemua_('Shift_Kasir').filter(function (s) {
-      return !s.deleted && s.status === 'buka' && s.kasir_id === ctx.user.id;
-    })[0];
+  if (sumber === 'kas_kasir' && typeof cariShiftAktifKasir_ === 'function') {
+    const shiftAktif = cariShiftAktifKasir_(ctx.user.id);
     if (shiftAktif) shiftId = shiftAktif.id;
   }
 
@@ -948,14 +953,21 @@ function aksiGajiCreate_(ctx) {
 
   const bonusList = sanitasiRincianKomponen_(p.bonus_list);
   const potonganList = sanitasiRincianKomponen_(p.potongan_list);
+  const kasbonPotongList = sanitasiKasbonPotongList_(p.kasbon_potong_list, pgw.id);
+
   const bonusTotal = bonusList.reduce(function (s, it) { return s + it.nominal; }, 0);
-  const potonganTotal = potonganList.reduce(function (s, it) { return s + it.nominal; }, 0);
+  const potonganLainTotal = potonganList.reduce(function (s, it) { return s + it.nominal; }, 0);
+  const kasbonPotongTotal = kasbonPotongList.reduce(function (s, it) { return s + it.nominal; }, 0);
+  const potonganTotal = potonganLainTotal + kasbonPotongTotal;
   const totalKotor = gajiPokok + uangMakan + lemburNominal + bonusTotal;
-  const totalBersih = Math.max(0, totalKotor - potonganTotal);
 
   if (totalKotor <= 0) {
     gagal_(KODE.VALIDATION, 'Total penghasilan gaji harus lebih besar dari Rp 0.');
   }
+  if (kasbonPotongTotal > totalKotor - potonganLainTotal) {
+    gagal_(KODE.VALIDATION, 'Total potongan kasbon (' + formatRupiah_(kasbonPotongTotal) + ') melebihi sisa gaji yang tersedia (' + formatRupiah_(Math.max(0, totalKotor - potonganLainTotal)) + ').');
+  }
+  const totalBersih = Math.max(0, totalKotor - potonganTotal);
 
   const langsungBayar = Boolean(p.langsung_bayar);
   let sumberDana = String(p.sumber_dana || 'kas_toko').trim().toLowerCase();
@@ -965,6 +977,9 @@ function aksiGajiCreate_(ctx) {
   const catatan = V_.teks(p.catatan || '', 'Catatan', { maks: 300 });
 
   return denganKunci_(function () {
+    const waktuSkrg = sekarang_();
+    if (langsungBayar) cekPeriodeTerkunci_(waktuSkrg);
+
     const noSlip = nomorBerikut_('SLIP');
     let biayaInfo = { biaya_id: '', biaya_no: '', sumber_dana: sumberDana, tanggal_bayar: '' };
 
@@ -1000,7 +1015,9 @@ function aksiGajiCreate_(ctx) {
       sumber_dana: sumberDana,
       biaya_id: '',
       biaya_no: '',
-      catatan: catatan
+      catatan: catatan,
+      kasbon_potong_total: kasbonPotongTotal,
+      kasbon_potong_json: kasbonPotongList
     };
 
     if (langsungBayar && totalBersih > 0) {
@@ -1010,25 +1027,43 @@ function aksiGajiCreate_(ctx) {
       baseSlip.tanggal_bayar = biayaInfo.tanggal_bayar;
       baseSlip.sumber_dana = biayaInfo.sumber_dana;
     } else if (langsungBayar) {
-      baseSlip.tanggal_bayar = sekarang_();
+      baseSlip.tanggal_bayar = waktuSkrg;
     }
 
-    const baru = tambahBaris_('Penggajian_Pegawai', [baseSlip], ctx.user.id)[0];
+    let baru = tambahBaris_('Penggajian_Pegawai', [baseSlip], ctx.user.id)[0];
+
+    let kasbonPotongFinal = kasbonPotongList;
+    if (langsungBayar && kasbonPotongList.length > 0) {
+      kasbonPotongFinal = terapkanPotongKasbonSlip_(ctx, baru.id, noSlip, pgw.id, pgw.nama, kasbonPotongList, baseSlip.tanggal_bayar);
+      baru = ubahBaris_('Penggajian_Pegawai', [{
+        id: baru.id,
+        data: { kasbon_potong_json: kasbonPotongFinal }
+      }], ctx.user.id)[0];
+    }
 
     catatAudit_(ctx.user.id, 'gaji_create', 'PENGGAJIAN', noSlip, {
-      pegawai: pgw.nama, periode: periodeLabel, total_bersih: totalBersih, status_bayar: baseSlip.status_bayar, biaya_no: baseSlip.biaya_no
+      pegawai: pgw.nama,
+      periode: periodeLabel,
+      total_bersih: totalBersih,
+      kasbon_potong_total: kasbonPotongTotal,
+      status_bayar: baseSlip.status_bayar,
+      biaya_no: baseSlip.biaya_no
     });
 
     const itemOut = Object.assign({}, baru, {
-      pegawai_hp: pgw.hp || '',
+      pegawai_hp: formatHpBaca_(pgw.hp || ''),
       pegawai_kode: pgw.kode || '',
       bonus_list: bonusList,
-      potongan_list: potonganList
+      potongan_list: potonganList,
+      kasbon_potong_total: kasbonPotongTotal,
+      kasbon_potong_list: kasbonPotongFinal
     });
 
+    const infoKasbon = kasbonPotongTotal > 0 ? ' & potong kasbon ' + formatRupiah_(kasbonPotongTotal) : '';
+    const infoBiaya = baseSlip.biaya_no ? ' (Biaya ' + baseSlip.biaya_no + ')' : '';
     return {
       pesan: langsungBayar
-        ? 'Slip Gaji ' + noSlip + ' dibayar lunas & otomatis masuk Biaya Operasional (' + (baseSlip.biaya_no || '-') + ').'
+        ? 'Slip Gaji ' + noSlip + ' dibayar lunas' + infoKasbon + infoBiaya + '.'
         : 'Draft Slip Gaji ' + noSlip + ' berhasil disimpan.',
       item: itemOut
     };
@@ -1049,9 +1084,20 @@ function aksiGajiBayar_(ctx) {
   const sumberDana = p.sumber_dana || slip.sumber_dana || 'kas_toko';
 
   return denganKunci_(function () {
-    let biayaInfo = { biaya_id: '', biaya_no: '', sumber_dana: sumberDana, tanggal_bayar: sekarang_() };
+    const waktuSkrg = sekarang_();
+    cekPeriodeTerkunci_(waktuSkrg);
+
+    const rencanaKasbon = Array.isArray(slip.kasbon_potong_json) ? slip.kasbon_potong_json : [];
+    const kasbonValid = rencanaKasbon.length > 0 ? sanitasiKasbonPotongList_(rencanaKasbon, slip.pegawai_id) : [];
+
+    let biayaInfo = { biaya_id: '', biaya_no: '', sumber_dana: sumberDana, tanggal_bayar: waktuSkrg };
     if ((Number(slip.total_bersih) || 0) > 0) {
       biayaInfo = catatBiayaGaji_(ctx, slip, sumberDana);
+    }
+
+    let kasbonFinal = kasbonValid;
+    if (kasbonValid.length > 0) {
+      kasbonFinal = terapkanPotongKasbonSlip_(ctx, slip.id, slip.no_slip, slip.pegawai_id, slip.pegawai_nama, kasbonValid, biayaInfo.tanggal_bayar);
     }
 
     const updated = ubahBaris_('Penggajian_Pegawai', [{
@@ -1061,22 +1107,30 @@ function aksiGajiBayar_(ctx) {
         tanggal_bayar: biayaInfo.tanggal_bayar,
         sumber_dana: biayaInfo.sumber_dana,
         biaya_id: biayaInfo.biaya_id,
-        biaya_no: biayaInfo.biaya_no
+        biaya_no: biayaInfo.biaya_no,
+        kasbon_potong_json: kasbonFinal
       }
     }], ctx.user.id)[0];
 
     catatAudit_(ctx.user.id, 'gaji_bayar', 'PENGGAJIAN', slip.no_slip, {
-      pegawai: slip.pegawai_nama, total_bersih: slip.total_bersih, sumber_dana: biayaInfo.sumber_dana, biaya_no: biayaInfo.biaya_no
+      pegawai: slip.pegawai_nama,
+      total_bersih: slip.total_bersih,
+      kasbon_potong_total: Number(slip.kasbon_potong_total) || 0,
+      sumber_dana: biayaInfo.sumber_dana,
+      biaya_no: biayaInfo.biaya_no
     });
 
     const pgw = cariById_('Pegawai', slip.pegawai_id);
+    const infoKasbon = (Number(slip.kasbon_potong_total) || 0) > 0 ? ' & potong kasbon ' + formatRupiah_(slip.kasbon_potong_total) : '';
     return {
-      pesan: 'Gaji ' + slip.pegawai_nama + ' (' + slip.no_slip + ') lunas dibayar & tercatat di Biaya Operasional (' + (biayaInfo.biaya_no || '-') + ').',
+      pesan: 'Gaji ' + slip.pegawai_nama + ' (' + slip.no_slip + ') lunas dibayar' + infoKasbon + (biayaInfo.biaya_no ? ' • Biaya ' + biayaInfo.biaya_no : '') + '.',
       item: Object.assign({}, updated, {
-        pegawai_hp: pgw ? (pgw.hp || '') : '',
+        pegawai_hp: pgw ? formatHpBaca_(pgw.hp || '') : '',
         pegawai_kode: pgw ? (pgw.kode || '') : '',
         bonus_list: Array.isArray(updated.bonus_json) ? updated.bonus_json : [],
-        potongan_list: Array.isArray(updated.potongan_json) ? updated.potongan_json : []
+        potongan_list: Array.isArray(updated.potongan_json) ? updated.potongan_json : [],
+        kasbon_potong_total: Number(updated.kasbon_potong_total) || 0,
+        kasbon_potong_list: kasbonFinal
       })
     };
   });
@@ -1101,17 +1155,632 @@ function aksiGajiDelete_(ctx) {
       }
     }
 
+    // Jika slip gaji memotong kasbon pegawai, kembalikan saldo kasbon agar tidak hilang
+    const jmlKasbonDikembalikan = batalkanPotongKasbonSlip_(ctx, slip.id);
+
     ubahBaris_('Penggajian_Pegawai', [{
       id: id,
       data: { status_bayar: 'batal', deleted: true }
     }], ctx.user.id);
 
     catatAudit_(ctx.user.id, 'gaji_delete', 'PENGGAJIAN', slip.no_slip, {
-      pegawai: slip.pegawai_nama, total_bersih: slip.total_bersih, biaya_dibatalkan: slip.biaya_no || ''
+      pegawai: slip.pegawai_nama,
+      total_bersih: slip.total_bersih,
+      biaya_dibatalkan: slip.biaya_no || '',
+      kasbon_dipulihkan: jmlKasbonDikembalikan
+    });
+
+    const extras = [];
+    if (slip.biaya_no) extras.push('Biaya ' + slip.biaya_no + ' dibatalkan');
+    if (jmlKasbonDikembalikan > 0) extras.push('potongan kasbon ' + formatRupiah_(jmlKasbonDikembalikan) + ' dipulihkan');
+    return {
+      pesan: 'Slip gaji ' + slip.no_slip + ' berhasil dibatalkan' + (extras.length ? ' (' + extras.join(', ') + ').' : '.')
+    };
+  });
+}
+
+/* ---------- 10.4 KASBON PEGAWAI & PEMBAYARAN BON ---------- */
+
+/** Ambil daftar kasbon aktif (belum lunas & masih punya sisa) untuk seorang pegawai, urut terlama dulu. */
+function ambilKasbonAktifPegawai_(pegawaiId) {
+  if (!pegawaiId) return [];
+  const list = bacaSemua_('Kasbon_Pegawai').filter(function (kb) {
+    return !kb.deleted &&
+      kb.pegawai_id === pegawaiId &&
+      kb.status !== 'batal' &&
+      kb.status !== 'lunas' &&
+      (Number(kb.sisa) || 0) > 0;
+  });
+  list.sort(function (a, b) {
+    return String(a.tanggal || a.created_at || '').localeCompare(String(b.tanggal || b.created_at || ''));
+  });
+  return list.map(function (kb) {
+    return {
+      id: kb.id,
+      no_kasbon: kb.no_kasbon || '',
+      tanggal: String(kb.tanggal || kb.created_at || ''),
+      jumlah: Number(kb.jumlah) || 0,
+      terbayar: Number(kb.terbayar) || 0,
+      sisa: Number(kb.sisa) || 0,
+      status: kb.status || 'belum',
+      jatuh_tempo: kb.jatuh_tempo || '',
+      keterangan: kb.keterangan || ''
+    };
+  });
+}
+
+/** Hitung ulang saldo terbayar, sisa, & status sebuah kasbon langsung dari buku Kasbon_Bayar. */
+function hitungUlangSaldoKasbon_(kasbonId, userId) {
+  const kb = cariById_('Kasbon_Pegawai', kasbonId);
+  if (!kb || kb.deleted || kb.status === 'batal') return kb;
+
+  const bayarList = bacaSemua_('Kasbon_Bayar').filter(function (by) {
+    return !by.deleted && by.kasbon_id === kasbonId;
+  });
+  const totalBayar = bayarList.reduce(function (s, by) {
+    return s + Math.max(0, Math.round(Number(by.jumlah) || 0));
+  }, 0);
+
+  const jumlahAwal = Math.max(0, Math.round(Number(kb.jumlah) || 0));
+  const terbayar = Math.min(jumlahAwal, totalBayar);
+  const sisa = Math.max(0, jumlahAwal - terbayar);
+  let statusBaru = 'belum';
+  if (sisa === 0 && jumlahAwal > 0) statusBaru = 'lunas';
+  else if (terbayar > 0) statusBaru = 'sebagian';
+
+  return ubahBaris_('Kasbon_Pegawai', [{
+    id: kasbonId,
+    data: {
+      terbayar: terbayar,
+      sisa: sisa,
+      status: statusBaru
+    }
+  }], userId)[0];
+}
+
+/** Validasi array potongan kasbon saat pembuatan / pembayaran slip gaji: [{ kasbon_id, nominal }]. */
+function sanitasiKasbonPotongList_(arr, pegawaiId) {
+  if (!Array.isArray(arr) || !arr.length) return [];
+  const merged = {};
+  arr.forEach(function (it) {
+    if (!it || typeof it !== 'object') return;
+    const kbId = String(it.kasbon_id || it.id || '').trim();
+    const nom = Math.max(0, Math.round(Number(it.nominal) || 0));
+    if (!kbId || nom <= 0) return;
+    merged[kbId] = (merged[kbId] || 0) + nom;
+  });
+
+  const hasil = [];
+  Object.keys(merged).forEach(function (kbId) {
+    const kb = cariById_('Kasbon_Pegawai', kbId);
+    if (!kb || kb.deleted || kb.status === 'batal') {
+      gagal_(KODE.NOT_FOUND, 'Data kasbon tidak ditemukan atau sudah dibatalkan.');
+    }
+    if (kb.pegawai_id !== pegawaiId) {
+      gagal_(KODE.VALIDATION, 'Kasbon ' + kb.no_kasbon + ' bukan milik pegawai yang dipilih.');
+    }
+    const sisa = Math.max(0, Math.round(Number(kb.sisa) || 0));
+    const nom = merged[kbId];
+    if (sisa <= 0 || kb.status === 'lunas') {
+      gagal_(KODE.CONFLICT, 'Kasbon ' + kb.no_kasbon + ' sudah lunas.');
+    }
+    if (nom > sisa) {
+      gagal_(KODE.VALIDATION, 'Potongan kasbon ' + kb.no_kasbon + ' (' + formatRupiah_(nom) + ') melebihi sisa kasbon (' + formatRupiah_(sisa) + ').');
+    }
+    hasil.push({
+      kasbon_id: kb.id,
+      no_kasbon: kb.no_kasbon || '',
+      nominal: nom,
+      bayar_id: ''
+    });
+  });
+  return hasil;
+}
+
+/** Catat pembayaran kasbon otomatis melalui potongan Slip Gaji (metode = potong_gaji). */
+function terapkanPotongKasbonSlip_(ctx, slipId, noSlip, pegawaiId, pegawaiNama, kasbonPotongList, waktuBayar) {
+  if (!kasbonPotongList || !kasbonPotongList.length) return [];
+  pastikanFormatTeksPegawai_('Kasbon_Pegawai');
+  pastikanFormatTeksPegawai_('Kasbon_Bayar');
+
+  const tgl = waktuBayar || sekarang_();
+  const dicatatOleh = ctx.user.nama || ctx.user.username || 'Owner';
+  const out = [];
+
+  kasbonPotongList.forEach(function (it) {
+    const kb = cariById_('Kasbon_Pegawai', it.kasbon_id);
+    if (!kb || kb.deleted || kb.status === 'batal') {
+      gagal_(KODE.NOT_FOUND, 'Kasbon ' + (it.no_kasbon || it.kasbon_id) + ' tidak ditemukan.');
+    }
+    const sisa = Math.max(0, Math.round(Number(kb.sisa) || 0));
+    if (it.nominal > sisa) {
+      gagal_(KODE.CONFLICT, 'Sisa kasbon ' + kb.no_kasbon + ' sudah berubah (' + formatRupiah_(sisa) + '). Muat ulang slip gaji.');
+    }
+
+    const noBayar = nomorBerikut_('KBB');
+    const rowBayar = tambahBaris_('Kasbon_Bayar', [{
+      no_bayar: noBayar,
+      kasbon_id: kb.id,
+      no_kasbon: kb.no_kasbon || '',
+      pegawai_id: pegawaiId,
+      pegawai_nama: pegawaiNama,
+      tanggal: tgl,
+      jumlah: it.nominal,
+      metode: 'potong_gaji',
+      tujuan_kas: '',
+      shift_id: '',
+      ref_slip_id: slipId,
+      ref_no_slip: noSlip,
+      catatan: 'Potong otomatis dari Slip Gaji ' + noSlip,
+      dicatat_oleh: dicatatOleh,
+      user_id: ctx.user.id
+    }], ctx.user.id)[0];
+
+    hitungUlangSaldoKasbon_(kb.id, ctx.user.id);
+
+    out.push({
+      kasbon_id: kb.id,
+      no_kasbon: kb.no_kasbon || '',
+      nominal: it.nominal,
+      bayar_id: rowBayar.id,
+      no_bayar: noBayar
+    });
+  });
+
+  return out;
+}
+
+/** Pulihkan kasbon yang terpotong oleh sebuah slip gaji ketika slip tersebut dibatalkan. */
+function batalkanPotongKasbonSlip_(ctx, slipId) {
+  if (!slipId) return 0;
+  const terkait = bacaSemua_('Kasbon_Bayar').filter(function (by) {
+    return !by.deleted && by.ref_slip_id === slipId;
+  });
+  if (!terkait.length) return 0;
+
+  let totalDipulihkan = 0;
+  const affectedKasbon = {};
+  terkait.forEach(function (by) {
+    totalDipulihkan += Math.max(0, Math.round(Number(by.jumlah) || 0));
+    affectedKasbon[by.kasbon_id] = true;
+    ubahBaris_('Kasbon_Bayar', [{ id: by.id, data: { deleted: true } }], ctx.user.id);
+  });
+
+  Object.keys(affectedKasbon).forEach(function (kbId) {
+    hitungUlangSaldoKasbon_(kbId, ctx.user.id);
+  });
+
+  return totalDipulihkan;
+}
+
+/** kasbon.list — Daftar & laporan kasbon pegawai, riwayat pembayaran/cicilan, serta saldo per pegawai. */
+function aksiKasbonList_(ctx) {
+  const p = ctx.payload || {};
+  const statusFilter = String(p.status || '').trim().toLowerCase();
+  const pegawaiId = p.pegawai_id ? String(p.pegawai_id).trim() : '';
+  const bulan = (p.bulan && /^\d{4}-\d{2}$/.test(String(p.bulan).trim())) ? String(p.bulan).trim() : '';
+  const q = p.q ? String(p.q).toLowerCase().trim() : '';
+
+  const pgwMap = {};
+  bacaSemua_('Pegawai').forEach(function (pg) { pgwMap[pg.id] = pg; });
+
+  const semuaKasbon = bacaSemua_('Kasbon_Pegawai').filter(function (kb) {
+    return !kb.deleted && kb.status !== 'batal';
+  });
+
+  const bayarByKasbon = {};
+  const semuaBayar = bacaSemua_('Kasbon_Bayar').filter(function (by) { return !by.deleted; });
+  semuaBayar.sort(function (a, b) {
+    return String(b.tanggal || b.created_at || '').localeCompare(String(a.tanggal || a.created_at || ''));
+  });
+  semuaBayar.forEach(function (by) {
+    if (!bayarByKasbon[by.kasbon_id]) bayarByKasbon[by.kasbon_id] = [];
+    bayarByKasbon[by.kasbon_id].push({
+      id: by.id,
+      no_bayar: by.no_bayar || '',
+      kasbon_id: by.kasbon_id,
+      no_kasbon: by.no_kasbon || '',
+      tanggal: String(by.tanggal || by.created_at || ''),
+      jumlah: Number(by.jumlah) || 0,
+      metode: by.metode || 'tunai',
+      tujuan_kas: by.tujuan_kas || '',
+      ref_slip_id: by.ref_slip_id || '',
+      ref_no_slip: by.ref_no_slip || '',
+      catatan: by.catatan || '',
+      dicatat_oleh: by.dicatat_oleh || ''
+    });
+  });
+
+  // Ringkasan global saldo aktif & rekap per pegawai (seluruh kasbon berjalan tanpa terpotong filter bulan)
+  let totalSisaAktif = 0;
+  let countAktif = 0;
+  let totalPinjamSemua = 0;
+  let totalTerbayarSemua = 0;
+  const rekapPgwMap = {};
+
+  semuaKasbon.forEach(function (kb) {
+    const jml = Number(kb.jumlah) || 0;
+    const tby = Number(kb.terbayar) || 0;
+    const sisa = Number(kb.sisa) || 0;
+    totalPinjamSemua += jml;
+    totalTerbayarSemua += tby;
+    if (kb.status !== 'lunas' && sisa > 0) {
+      totalSisaAktif += sisa;
+      countAktif++;
+    }
+    const pid = kb.pegawai_id || kb.pegawai_nama;
+    const pg = pgwMap[kb.pegawai_id];
+    if (!rekapPgwMap[pid]) {
+      rekapPgwMap[pid] = {
+        pegawai_id: kb.pegawai_id || '',
+        pegawai_nama: kb.pegawai_nama || (pg ? pg.nama : 'Pegawai'),
+        jabatan: kb.jabatan || (pg ? pg.jabatan : ''),
+        pegawai_hp: pg ? formatHpBaca_(pg.hp || '') : '',
+        jumlah_bon_total: 0,
+        jumlah_bon_aktif: 0,
+        total_pinjam: 0,
+        total_terbayar: 0,
+        total_sisa: 0
+      };
+    }
+    rekapPgwMap[pid].jumlah_bon_total++;
+    if (kb.status !== 'lunas' && sisa > 0) rekapPgwMap[pid].jumlah_bon_aktif++;
+    rekapPgwMap[pid].total_pinjam += jml;
+    rekapPgwMap[pid].total_terbayar += tby;
+    rekapPgwMap[pid].total_sisa += sisa;
+  });
+
+  const rekapPegawai = Object.values(rekapPgwMap).sort(function (a, b) {
+    if (b.total_sisa !== a.total_sisa) return b.total_sisa - a.total_sisa;
+    return String(a.pegawai_nama || '').localeCompare(String(b.pegawai_nama || ''));
+  });
+
+  // Hitung rincian pembayaran pada periode filter bulan (atau semua)
+  let totalPotongGaji = 0;
+  let totalBayarLangsung = 0;
+  semuaBayar.forEach(function (by) {
+    if (pegawaiId && by.pegawai_id !== pegawaiId) return;
+    if (bulan && String(by.tanggal || by.created_at || '').substring(0, 7) !== bulan) return;
+    const nom = Number(by.jumlah) || 0;
+    if (by.metode === 'potong_gaji') totalPotongGaji += nom;
+    else totalBayarLangsung += nom;
+  });
+
+  // Terapkan filter untuk daftar transaksi kasbon
+  const filtered = semuaKasbon.filter(function (kb) {
+    if (pegawaiId && kb.pegawai_id !== pegawaiId) return false;
+    if (statusFilter === 'aktif') {
+      if (kb.status === 'lunas' || (Number(kb.sisa) || 0) <= 0) return false;
+    } else if (statusFilter && statusFilter !== 'semua') {
+      if (String(kb.status || '').toLowerCase() !== statusFilter) return false;
+    }
+    if (bulan) {
+      const mKb = String(kb.tanggal || kb.created_at || '').substring(0, 7);
+      const adaBayarBulan = (bayarByKasbon[kb.id] || []).some(function (by) {
+        return String(by.tanggal || '').substring(0, 7) === bulan;
+      });
+      if (mKb !== bulan && !adaBayarBulan) return false;
+    }
+    if (q) {
+      const mNo = String(kb.no_kasbon || '').toLowerCase().indexOf(q) !== -1;
+      const mNama = String(kb.pegawai_nama || '').toLowerCase().indexOf(q) !== -1;
+      const mKet = String(kb.keterangan || '').toLowerCase().indexOf(q) !== -1;
+      if (!mNo && !mNama && !mKet) return false;
+    }
+    return true;
+  });
+
+  filtered.sort(function (a, b) {
+    return String(b.tanggal || b.created_at || '').localeCompare(String(a.tanggal || a.created_at || ''));
+  });
+
+  let totalPinjamPeriode = 0;
+  let totalSisaFiltered = 0;
+  let countLunas = 0;
+  const items = filtered.map(function (kb) {
+    const pg = pgwMap[kb.pegawai_id];
+    const jml = Number(kb.jumlah) || 0;
+    const tby = Number(kb.terbayar) || 0;
+    const sisa = Number(kb.sisa) || 0;
+    totalPinjamPeriode += jml;
+    totalSisaFiltered += sisa;
+    if (kb.status === 'lunas') countLunas++;
+
+    return {
+      id: kb.id,
+      no_kasbon: kb.no_kasbon || '',
+      pegawai_id: kb.pegawai_id,
+      pegawai_nama: kb.pegawai_nama || (pg ? pg.nama : ''),
+      jabatan: kb.jabatan || (pg ? pg.jabatan : ''),
+      pegawai_hp: pg ? formatHpBaca_(pg.hp || '') : '',
+      pegawai_kode: pg ? (pg.kode || '') : '',
+      tanggal: String(kb.tanggal || kb.created_at || ''),
+      jumlah: jml,
+      terbayar: tby,
+      sisa: sisa,
+      status: kb.status || 'belum',
+      sumber_dana: kb.sumber_dana || 'kas_toko',
+      shift_id: kb.shift_id || '',
+      jatuh_tempo: kb.jatuh_tempo || '',
+      keterangan: kb.keterangan || '',
+      dicatat_oleh: kb.dicatat_oleh || '',
+      riwayat_bayar: bayarByKasbon[kb.id] || []
+    };
+  });
+
+  return {
+    ringkasan: {
+      total_sisa_aktif: totalSisaAktif,
+      count_aktif: countAktif,
+      total_pinjam_semua: totalPinjamSemua,
+      total_terbayar_semua: totalTerbayarSemua,
+      total_pinjam_periode: totalPinjamPeriode,
+      total_sisa_filtered: totalSisaFiltered,
+      total_bayar_periode: totalPotongGaji + totalBayarLangsung,
+      total_potong_gaji: totalPotongGaji,
+      total_bayar_langsung: totalBayarLangsung,
+      count_lunas: countLunas,
+      total_transaksi: items.length
+    },
+    rekap_pegawai: rekapPegawai,
+    items: items
+  };
+}
+
+/** kasbon.create — Catat pinjaman / kasbon pegawai baru (Opsi B: Owner, Admin, & Kasir). */
+function aksiKasbonCreate_(ctx) {
+  const p = ctx.payload || {};
+  const pegawaiId = V_.teks(p.pegawai_id, 'Pegawai', { wajib: true, maks: 80 });
+  const pgw = cariById_('Pegawai', pegawaiId);
+  if (!pgw || pgw.deleted || !pgw.aktif) {
+    gagal_(KODE.NOT_FOUND, 'Pegawai aktif tidak ditemukan.');
+  }
+
+  const jumlah = Math.round(Number(p.jumlah) || 0);
+  if (jumlah <= 0) {
+    gagal_(KODE.VALIDATION, 'Nominal kasbon harus lebih besar dari Rp 0.');
+  }
+
+  let sumberDana = String(p.sumber_dana || (ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko')).trim().toLowerCase();
+  if (sumberDana !== 'kas_kasir' && sumberDana !== 'bank' && sumberDana !== 'kas_toko') {
+    sumberDana = ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko';
+  }
+
+  const waktuSkrg = sekarang_();
+  let tanggal = waktuSkrg;
+  if (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
+    const tglInput = String(p.tanggal).trim();
+    tanggal = (tglInput === waktuSkrg.substring(0, 10)) ? waktuSkrg : (tglInput + ' ' + waktuSkrg.substring(11, 19));
+  }
+  const jatuhTempo = (p.jatuh_tempo && /^\d{4}-\d{2}-\d{2}$/.test(String(p.jatuh_tempo).trim()))
+    ? String(p.jatuh_tempo).trim()
+    : '';
+  const keterangan = V_.teks(p.keterangan || 'Kasbon pegawai', 'Keterangan', { wajib: true, min: 2, maks: 300 });
+
+  return denganKunci_(function () {
+    cekPeriodeTerkunci_(tanggal);
+    pastikanFormatTeksPegawai_('Kasbon_Pegawai');
+
+    let shiftId = '';
+    if (sumberDana === 'kas_kasir' && typeof cariShiftAktifKasir_ === 'function') {
+      const shiftAktif = cariShiftAktifKasir_(ctx.user.id);
+      if (shiftAktif) shiftId = shiftAktif.id;
+    }
+
+    const noKasbon = nomorBerikut_('KBN');
+    const dicatatOleh = ctx.user.nama || ctx.user.username || 'Petugas';
+    const baru = tambahBaris_('Kasbon_Pegawai', [{
+      no_kasbon: noKasbon,
+      pegawai_id: pgw.id,
+      pegawai_nama: pgw.nama,
+      jabatan: pgw.jabatan || '',
+      tanggal: tanggal,
+      jumlah: jumlah,
+      terbayar: 0,
+      sisa: jumlah,
+      status: 'belum',
+      sumber_dana: sumberDana,
+      shift_id: shiftId,
+      jatuh_tempo: jatuhTempo,
+      keterangan: keterangan,
+      dicatat_oleh: dicatatOleh,
+      user_id: ctx.user.id
+    }], ctx.user.id)[0];
+
+    catatAudit_(ctx.user.id, 'kasbon_create', 'KASBON', noKasbon, {
+      pegawai: pgw.nama,
+      jumlah: jumlah,
+      sumber_dana: sumberDana,
+      shift_id: shiftId,
+      keterangan: keterangan
     });
 
     return {
-      pesan: 'Slip gaji ' + slip.no_slip + ' berhasil dibatalkan' + (slip.biaya_no ? ' (Biaya ' + slip.biaya_no + ' ikut dibatalkan).' : '.')
+      pesan: 'Kasbon ' + noKasbon + ' untuk ' + pgw.nama + ' sebesar ' + formatRupiah_(jumlah) + ' berhasil dicatat.',
+      item: Object.assign({}, baru, {
+        pegawai_hp: formatHpBaca_(pgw.hp || ''),
+        pegawai_kode: pgw.kode || '',
+        riwayat_bayar: []
+      })
+    };
+  });
+}
+
+/** kasbon.bayar — Catat cicilan / pelunasan kasbon langsung (Tunai / Transfer). */
+function aksiKasbonBayar_(ctx) {
+  const p = ctx.payload || {};
+  const kasbonId = V_.teks(p.id || p.kasbon_id, 'ID Kasbon', { wajib: true, maks: 80 });
+  const kb = cariById_('Kasbon_Pegawai', kasbonId);
+  if (!kb || kb.deleted || kb.status === 'batal') {
+    gagal_(KODE.NOT_FOUND, 'Data kasbon tidak ditemukan.');
+  }
+
+  const sisaAwal = Math.max(0, Math.round(Number(kb.sisa) || 0));
+  if (sisaAwal <= 0 || kb.status === 'lunas') {
+    gagal_(KODE.CONFLICT, 'Kasbon ' + kb.no_kasbon + ' sudah berstatus Lunas.');
+  }
+
+  const jumlah = Math.round(Number(p.jumlah) || 0);
+  if (jumlah <= 0) {
+    gagal_(KODE.VALIDATION, 'Nominal pembayaran bon harus lebih besar dari Rp 0.');
+  }
+  if (jumlah > sisaAwal) {
+    gagal_(KODE.VALIDATION, 'Nominal pembayaran (' + formatRupiah_(jumlah) + ') melebihi sisa kasbon (' + formatRupiah_(sisaAwal) + ').');
+  }
+
+  let metode = String(p.metode || 'tunai').trim().toLowerCase();
+  if (metode !== 'tunai' && metode !== 'transfer') metode = 'tunai';
+
+  let tujuanKas = String(p.tujuan_kas || (metode === 'transfer' ? 'bank' : (ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko'))).trim().toLowerCase();
+  if (metode === 'transfer') {
+    tujuanKas = 'bank';
+  } else if (tujuanKas !== 'kas_kasir' && tujuanKas !== 'kas_toko') {
+    tujuanKas = ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko';
+  }
+
+  const waktuSkrg = sekarang_();
+  let tanggal = waktuSkrg;
+  if (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
+    const tglIn = String(p.tanggal).trim();
+    tanggal = (tglIn === waktuSkrg.substring(0, 10)) ? waktuSkrg : (tglIn + ' ' + waktuSkrg.substring(11, 19));
+  }
+  const catatan = V_.teks(p.catatan || '', 'Catatan', { maks: 300 });
+
+  return denganKunci_(function () {
+    cekPeriodeTerkunci_(tanggal);
+    pastikanFormatTeksPegawai_('Kasbon_Pegawai');
+    pastikanFormatTeksPegawai_('Kasbon_Bayar');
+
+    // Validasi ulang sisa di dalam lock
+    const kbLock = cariById_('Kasbon_Pegawai', kasbonId);
+    const sisaLock = Math.max(0, Math.round(Number(kbLock.sisa) || 0));
+    if (jumlah > sisaLock) {
+      gagal_(KODE.CONFLICT, 'Sisa kasbon berubah menjadi ' + formatRupiah_(sisaLock) + '. Silakan muat ulang.');
+    }
+
+    let shiftId = '';
+    if (metode === 'tunai' && tujuanKas === 'kas_kasir' && typeof cariShiftAktifKasir_ === 'function') {
+      const shiftAktif = cariShiftAktifKasir_(ctx.user.id);
+      if (shiftAktif) shiftId = shiftAktif.id;
+    }
+
+    const noBayar = nomorBerikut_('KBB');
+    const dicatatOleh = ctx.user.nama || ctx.user.username || 'Petugas';
+    const bayarBaru = tambahBaris_('Kasbon_Bayar', [{
+      no_bayar: noBayar,
+      kasbon_id: kbLock.id,
+      no_kasbon: kbLock.no_kasbon || '',
+      pegawai_id: kbLock.pegawai_id,
+      pegawai_nama: kbLock.pegawai_nama,
+      tanggal: tanggal,
+      jumlah: jumlah,
+      metode: metode,
+      tujuan_kas: tujuanKas,
+      shift_id: shiftId,
+      ref_slip_id: '',
+      ref_no_slip: '',
+      catatan: catatan || (jumlah === sisaLock ? 'Pelunasan kasbon' : 'Cicilan kasbon'),
+      dicatat_oleh: dicatatOleh,
+      user_id: ctx.user.id
+    }], ctx.user.id)[0];
+
+    const kbUpdated = hitungUlangSaldoKasbon_(kbLock.id, ctx.user.id);
+    const pgw = cariById_('Pegawai', kbLock.pegawai_id);
+
+    catatAudit_(ctx.user.id, 'kasbon_bayar', 'KASBON', noBayar, {
+      no_kasbon: kbLock.no_kasbon,
+      pegawai: kbLock.pegawai_nama,
+      jumlah: jumlah,
+      metode: metode,
+      tujuan_kas: tujuanKas,
+      sisa_baru: kbUpdated.sisa,
+      status_baru: kbUpdated.status
+    });
+
+    const stMsg = kbUpdated.status === 'lunas' ? ' — KASBON LUNAS!' : ' (Sisa: ' + formatRupiah_(kbUpdated.sisa) + ')';
+    return {
+      pesan: 'Pembayaran kasbon ' + kbLock.no_kasbon + ' sebesar ' + formatRupiah_(jumlah) + ' tercatat' + stMsg,
+      bayar: bayarBaru,
+      kasbon: Object.assign({}, kbUpdated, {
+        pegawai_hp: pgw ? formatHpBaca_(pgw.hp || '') : '',
+        pegawai_kode: pgw ? (pgw.kode || '') : ''
+      })
+    };
+  });
+}
+
+/** kasbon.hapusBayar — Batalkan 1 entri pembayaran bon langsung (khusus Owner/Admin). */
+function aksiKasbonHapusBayar_(ctx) {
+  const p = ctx.payload || {};
+  const bayarId = V_.teks(p.id || p.bayar_id, 'ID Pembayaran Kasbon', { wajib: true, maks: 80 });
+  const by = cariById_('Kasbon_Bayar', bayarId);
+  if (!by || by.deleted) {
+    gagal_(KODE.NOT_FOUND, 'Riwayat pembayaran kasbon tidak ditemukan.');
+  }
+  if (by.metode === 'potong_gaji' || by.ref_slip_id) {
+    gagal_(KODE.CONFLICT, 'Pembayaran ini berasal dari potongan Slip Gaji (' + (by.ref_no_slip || '-') + '). Batalkan Slip Gaji terkait jika ingin membatalkannya.');
+  }
+
+  return denganKunci_(function () {
+    if (by.tanggal) cekPeriodeTerkunci_(by.tanggal);
+    ubahBaris_('Kasbon_Bayar', [{ id: bayarId, data: { deleted: true } }], ctx.user.id);
+    const kbUpdated = hitungUlangSaldoKasbon_(by.kasbon_id, ctx.user.id);
+
+    catatAudit_(ctx.user.id, 'kasbon_hapus_bayar', 'KASBON', by.no_bayar || bayarId, {
+      no_kasbon: by.no_kasbon,
+      pegawai: by.pegawai_nama,
+      jumlah: by.jumlah,
+      sisa_baru: kbUpdated ? kbUpdated.sisa : 0
+    });
+
+    return {
+      pesan: 'Pembayaran ' + (by.no_bayar || '') + ' (' + formatRupiah_(by.jumlah) + ') dibatalkan. Saldo kasbon diperbarui.',
+      kasbon: kbUpdated
+    };
+  });
+}
+
+/** kasbon.delete — Batalkan catatan kasbon pegawai (khusus Owner/Admin). */
+function aksiKasbonDelete_(ctx) {
+  const p = ctx.payload || {};
+  const id = V_.teks(p.id, 'ID Kasbon', { wajib: true, maks: 80 });
+  const kb = cariById_('Kasbon_Pegawai', id);
+  if (!kb || kb.deleted || kb.status === 'batal') {
+    gagal_(KODE.NOT_FOUND, 'Data kasbon tidak ditemukan.');
+  }
+
+  return denganKunci_(function () {
+    if (kb.tanggal) cekPeriodeTerkunci_(kb.tanggal);
+
+    const bayarTerkait = bacaSemua_('Kasbon_Bayar').filter(function (by) {
+      return !by.deleted && by.kasbon_id === id;
+    });
+    const adaPotongGaji = bayarTerkait.some(function (by) {
+      return by.metode === 'potong_gaji' || Boolean(by.ref_slip_id);
+    });
+    if (adaPotongGaji) {
+      gagal_(KODE.CONFLICT, 'Kasbon ' + kb.no_kasbon + ' sudah terhubung dengan potongan Slip Gaji. Batalkan Slip Gaji terkait terlebih dahulu.');
+    }
+
+    // Ikut batalkan riwayat pembayaran tunai/transfer pada kasbon ini agar Arus Kas tetap bersih
+    bayarTerkait.forEach(function (by) {
+      if (by.tanggal) cekPeriodeTerkunci_(by.tanggal);
+      ubahBaris_('Kasbon_Bayar', [{ id: by.id, data: { deleted: true } }], ctx.user.id);
+    });
+
+    ubahBaris_('Kasbon_Pegawai', [{
+      id: id,
+      data: { status: 'batal', deleted: true }
+    }], ctx.user.id);
+
+    catatAudit_(ctx.user.id, 'kasbon_delete', 'KASBON', kb.no_kasbon, {
+      pegawai: kb.pegawai_nama,
+      jumlah: kb.jumlah,
+      bayar_dibatalkan: bayarTerkait.length
+    });
+
+    return {
+      pesan: 'Kasbon ' + kb.no_kasbon + ' atas nama ' + kb.pegawai_nama + ' berhasil dibatalkan.'
     };
   });
 }

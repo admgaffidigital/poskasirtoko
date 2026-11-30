@@ -398,7 +398,7 @@ async function muatPengaturan(container) {
                   <span>Backup Lengkap Database (JSON &amp; Excel)</span>
                 </div>
                 <div class="text-xs text-muted">
-                  Unduh arsip cadangan seluruh 36 tabel database (Produk, Penjualan, Pembelian, Piutang, Hutang, Pelanggan, Pegawai, Shift, &amp; Pengaturan). Password/PIN dan token sesi otomatis disensor demi keamanan.
+                  Unduh arsip cadangan seluruh 38 tabel database (Produk, Penjualan, Pembelian, Piutang, Hutang, Pelanggan, Pegawai, Kasbon, Shift, &amp; Pengaturan). Password/PIN dan token sesi otomatis disensor demi keamanan.
                 </div>
               </div>
               <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">

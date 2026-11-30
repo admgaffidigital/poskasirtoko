@@ -992,6 +992,20 @@ function aksiLaporanLabaRugi_(ctx) {
     }
   });
 
+  // Tambahkan porsi gaji lunas yang dibayarkan lewat potongan kasbon (kas keluarnya sudah terjadi saat kasbon cair,
+  // namun beban gajinya diakui penuh di Laba Rugi saat slip gaji lunas agar laba bersih 100% akurat tanpa double-count kas)
+  bacaSemua_('Penggajian_Pegawai').forEach(function (sl) {
+    if (sl.deleted || sl.status_bayar !== 'lunas') return;
+    const potKasbon = Math.max(0, Math.round(Number(sl.kasbon_potong_total) || 0));
+    if (potKasbon <= 0) return;
+    const tglByr = String(sl.tanggal_bayar || sl.tgl_selesai || sl.created_at || '').substring(0, 10);
+    if (tglByr >= rentang.dari && tglByr <= rentang.sampai) {
+      totalBiayaOperasional += potKasbon;
+      const katGaji = 'Gaji & Uang Makan Karyawan';
+      biayaKatAgg[katGaji] = (biayaKatAgg[katGaji] || 0) + potKasbon;
+    }
+  });
+
   // Hitung Kerugian Barang Rusak / Susut disetujui (bukan yang sudah diganti supplier)
   let totalKerugianRusak = 0;
   bacaSemua_('Barang_Rusak').forEach(function (rsk) {
@@ -1166,12 +1180,48 @@ function aksiLaporanArusKas_(ctx) {
     }
   });
 
-  const totalMasukTunai = masukJualTunai + masukPiutangTunai + masukDepositTunai + masukRefundReturBeliTunai;
-  const totalMasukBank = masukJualTransfer + masukPiutangTransfer + masukJualQris + masukPiutangQris + masukDepositBank + masukRefundReturBeliBank;
+  // 6. Kasbon Pegawai (Kas Keluar saat cair & Kas Masuk saat cicil/bayar tunai/transfer;
+  // potongan lewat slip gaji tidak menyentuh kas lagi agar tidak double-counting)
+  let keluarKasbonTunai = 0;
+  let keluarKasbonBank = 0;
+  bacaSemua_('Kasbon_Pegawai').forEach(function (kb) {
+    if (kb.deleted || kb.status === 'batal') return;
+    const tgl = String(kb.tanggal || kb.created_at || '').substring(0, 10);
+    if (tgl < rentang.dari || tgl > rentang.sampai) return;
+    const nom = Math.max(0, Number(kb.jumlah) || 0);
+    if (nom <= 0) return;
+    const sumber = String(kb.sumber_dana || 'kas_toko').toLowerCase();
+    if (sumber === 'bank' || sumber === 'transfer') {
+      keluarKasbonBank += nom;
+    } else {
+      keluarKasbonTunai += nom;
+    }
+  });
+
+  let masukKasbonTunai = 0;
+  let masukKasbonBank = 0;
+  bacaSemua_('Kasbon_Bayar').forEach(function (by) {
+    if (by.deleted) return;
+    const metode = String(by.metode || '').toLowerCase();
+    if (metode === 'potong_gaji') return; // Non-kas (sudah diperhitungkan di terima bersih slip gaji)
+    const tgl = String(by.tanggal || by.created_at || '').substring(0, 10);
+    if (tgl < rentang.dari || tgl > rentang.sampai) return;
+    const nom = Math.max(0, Number(by.jumlah) || 0);
+    if (nom <= 0) return;
+    const tujuan = String(by.tujuan_kas || '').toLowerCase();
+    if (metode === 'transfer' || tujuan === 'bank') {
+      masukKasbonBank += nom;
+    } else {
+      masukKasbonTunai += nom;
+    }
+  });
+
+  const totalMasukTunai = masukJualTunai + masukPiutangTunai + masukDepositTunai + masukRefundReturBeliTunai + masukKasbonTunai;
+  const totalMasukBank = masukJualTransfer + masukPiutangTransfer + masukJualQris + masukPiutangQris + masukDepositBank + masukRefundReturBeliBank + masukKasbonBank;
   const totalKasMasuk = totalMasukTunai + totalMasukBank;
 
-  const totalKeluarTunai = keluarBeliTunai + keluarHutangTunai + keluarRefundRetur + keluarBiayaTunai + keluarDepositTunai;
-  const totalKeluarBank = keluarBeliTransfer + keluarHutangTransfer + keluarRefundReturBank + keluarBiayaBank + keluarDepositBank;
+  const totalKeluarTunai = keluarBeliTunai + keluarHutangTunai + keluarRefundRetur + keluarBiayaTunai + keluarDepositTunai + keluarKasbonTunai;
+  const totalKeluarBank = keluarBeliTransfer + keluarHutangTransfer + keluarRefundReturBank + keluarBiayaBank + keluarDepositBank + keluarKasbonBank;
   const totalKasKeluar = totalKeluarTunai + totalKeluarBank;
 
   const arusKasBersih = totalKasMasuk - totalKasKeluar;
@@ -1198,6 +1248,8 @@ function aksiLaporanArusKas_(ctx) {
       deposit_masuk_bank: masukDepositBank,
       refund_retur_beli_tunai: masukRefundReturBeliTunai,
       refund_retur_beli_bank: masukRefundReturBeliBank,
+      kasbon_bayar_tunai: masukKasbonTunai,
+      kasbon_bayar_bank: masukKasbonBank,
       subtotal_tunai: totalMasukTunai,
       subtotal_bank: totalMasukBank
     },
@@ -1212,6 +1264,8 @@ function aksiLaporanArusKas_(ctx) {
       biaya_operasional_bank: keluarBiayaBank,
       deposit_tarik_tunai: keluarDepositTunai,
       deposit_tarik_bank: keluarDepositBank,
+      kasbon_keluar_tunai: keluarKasbonTunai,
+      kasbon_keluar_bank: keluarKasbonBank,
       subtotal_tunai: totalKeluarTunai,
       subtotal_bank: totalKeluarBank
     }

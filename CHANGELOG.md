@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.189] - 2026-11-30
+### Ditambahkan — Modul Kasbon Pegawai, Pembayaran/Cicilan Bon, Potong Otomatis Slip Gaji, & Integrasi Laporan Keuangan (Opsi B)
+- **[BACKEND] [DB] [MIGRASI] 2 Sheet Baru & 5 Endpoint Kasbon Pegawai (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`, `08_laporan_biaya.gs`, `09_setup_trigger_beautifier.gs`, `10_pegawai_absensi_gaji.gs`)**:
+  - Menambahkan 2 sheet zero-migration (**total 38 sheet**): `Kasbon_Pegawai` (`KBN-YYYYMMDD-0001`) dan `Kasbon_Bayar` (`KBB-YYYYMMDD-0001`), serta 2 kolom baru di ujung `Penggajian_Pegawai` (`kasbon_potong_total`, `kasbon_potong_json`) dan `Shift_Kasir` (`total_kasbon_keluar`, `total_kasbon_masuk`).
+  - Menambahkan 5 endpoint RBAC Opsi B: `kasbon.list`, `kasbon.create`, `kasbon.bayar` (Owner, Admin, & Kasir), serta `kasbon.delete` & `kasbon.hapusBayar` (Owner & Admin) lengkap dengan proteksi kunci periode (`cekPeriodeTerkunci_`) dan audit log.
+  - Memperbarui `gaji.hitungDraft`, `gaji.create`, `gaji.bayar`, dan `gaji.delete` agar kasbon aktif pegawai tampil otomatis saat buat slip gaji, saldo bon otomatis terpotong/lunas saat slip dibayar, dan pulih otomatis jika slip dibatalkan (sekaligus memperbaiki pencocokan shift aktif `catatBiayaGaji_` memakai `cariShiftAktifKasir_`).
+  - **Akuntansi Presisi Bebas Double-Count**: pencairan kasbon & cicilan tunai/transfer masuk **Laporan Arus Kas**, **Tutup Harian/Bulanan**, dan **Laci Shift Kasir** (bila sumber/tujuan `kas_kasir`), tidak langsung jadi beban biaya di Laba Rugi; saat slip gaji dibayar, `Biaya` hanya mencatat uang keluar bersih (`total_bersih`) sementara **Laporan Laba Rugi** mengakui penuh porsi `kasbon_potong_total` ke kategori *Gaji & Uang Makan Karyawan*.
+- **[UI] [CETAK] [DASHBOARD] Tab Kasbon Pegawai, Potong Otomatis Slip Gaji, Bukti Thermal/WA, & Laporan Arus Kas/Shift (`pegawai.js`, `printer.js`, `laporan.js`, `pos.js`, `api.js`, `routes.js`, `components.css`, `pengaturan.js`, `tentang.js`)**:
+  - Menambahkan tab **Kasbon Pegawai** di `#/pegawai` dengan 4 KPI `.stat-card-pro`, ringkasan saldo bon aktif per pegawai (1-klik filter & 1-klik potong gaji), filter status/bulan/pencarian, ekspor CSV native (`unduhFilePintar`), modal Catat Kasbon Baru (menampilkan info saldo aktif pegawai live), modal Bayar/Cicil Bon, modal Riwayat Pembayaran, serta cetak/kirim WA **Bukti Kasbon** (`58mm/80mm`, Browser, Direct USB PC, RawBT Android, WhatsApp).
+  - Menambahkan kartu **Potong Kasbon Aktif Pegawai (Otomatis)** dengan centang per bon & tombol *Potong Semua* di modal Buat Slip Gaji, serta menampilkan rincian potongan kasbon di cetakan Slip Gaji Thermal, PDF A5, dan WhatsApp.
+  - Menampilkan pos **Kasbon Pegawai** & **Pembayaran Kasbon** pada Tab **Arus Kas** (diagram donat, rincian tabel, ekspor CSV) serta modal & struk **Shift Kasir (X/Z-Report)**.
+- **[DOCS] Pengujian Otomatis (`test_debug_final.js`)**:
+  - Menambahkan **Test 31** yang memverifikasi penuh alur Opsi B Kasir catat kasbon + potong laci shift, cicilan tunai + tambah laci, RBAC tolak hapus oleh Kasir, potong otomatis via Slip Gaji, akurasi Arus Kas & Laba Rugi tanpa double-count, hingga pemulihan saldo saat slip/pembayaran dibatalkan (31/31 PASS).
+
 ## [1.0.188] - 2026-11-30
 ### Diperbaiki — Tata Letak Mobile & Paginasi Modul Gudang (`#/gudang`)
 - **[UI] Kartu Stok Lokasi Mobile Ringkas & Bebas Bertumpuk (`gudang.js`, `components.css`)**:

@@ -3480,6 +3480,8 @@ export function renderPosModule(container) {
       const totalTarikDepositTunai = Number(rd.total_tarik_deposit_tunai || 0);
       const totalDepositPakai = Number(rd.total_deposit_pakai || 0);
       const totalRefundTunai = Number(rd.total_refund_tunai || 0);
+      const totalKasbonMasuk = Number(rd.total_kasbon_masuk || 0);
+      const totalKasbonKeluar = Number(rd.total_kasbon_keluar || 0);
       const totalLaci = Number(rd.kas_sistem !== undefined ? rd.kas_sistem : (rd.total_laci || 0));
       const modalVal = Number(rd.modal_awal || 0);
       const tunai = Number(rd.total_tunai || 0);
@@ -3487,7 +3489,9 @@ export function renderPosModule(container) {
       const bagian = [`Modal: ${formatRupiah(modalVal)}`, `+ Tunai: ${formatRupiah(tunai)}`];
       if (totalPiutangTunai > 0) bagian.push(`+ Piutang Tunai: ${formatRupiah(totalPiutangTunai)}`);
       if (totalDepositTunai > 0) bagian.push(`+ Titipan Tunai: ${formatRupiah(totalDepositTunai)}`);
+      if (totalKasbonMasuk > 0) bagian.push(`+ Bayar Kasbon: ${formatRupiah(totalKasbonMasuk)}`);
       if (totalTarikDepositTunai > 0) bagian.push(`- Tarik Titipan: ${formatRupiah(totalTarikDepositTunai)}`);
+      if (totalKasbonKeluar > 0) bagian.push(`- Kasbon Pegawai: ${formatRupiah(totalKasbonKeluar)}`);
       if (totalBiayaKasir > 0) bagian.push(`- Kas Keluar: ${formatRupiah(totalBiayaKasir)}`);
       if (totalRefundTunai > 0) bagian.push(`- Refund Retur: ${formatRupiah(totalRefundTunai)}`);
 
@@ -3527,6 +3531,12 @@ export function renderPosModule(container) {
               <span class="fw-bold mono text-success">+${formatRupiah(totalDepositTunai)}</span>
             </div>
           ` : ''}
+          ${totalKasbonMasuk > 0 ? `
+            <div class="detail-kv-row">
+              <span class="text-success fw-semibold">(+) Bayar Kasbon Tunai</span>
+              <span class="fw-bold mono text-success">+${formatRupiah(totalKasbonMasuk)}</span>
+            </div>
+          ` : ''}
           <div class="detail-kv-row">
             <span class="text-muted">Non-Tunai (Transfer / QRIS)</span>
             <span class="fw-bold mono text-info">${formatRupiah(rd.total_transfer || 0)}</span>
@@ -3547,6 +3557,12 @@ export function renderPosModule(container) {
             <div class="detail-kv-row">
               <span class="text-danger fw-semibold">(-) Pengembalian Titipan</span>
               <span class="fw-bold mono text-danger">-${formatRupiah(totalTarikDepositTunai)}</span>
+            </div>
+          ` : ''}
+          ${totalKasbonKeluar > 0 ? `
+            <div class="detail-kv-row">
+              <span class="text-danger fw-semibold">(-) Kasbon Pegawai (Laci)</span>
+              <span class="fw-bold mono text-danger">-${formatRupiah(totalKasbonKeluar)}</span>
             </div>
           ` : ''}
           ${totalRefundTunai > 0 ? `

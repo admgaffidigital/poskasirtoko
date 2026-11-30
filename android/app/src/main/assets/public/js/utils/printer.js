@@ -1058,7 +1058,9 @@ function buatHtmlThermalShift(data) {
   const totalTarikDepositTunai = Number(data.total_tarik_deposit_tunai || 0);
   const totalRefundTunai = Number(data.total_refund_tunai || 0);
   const totalBiayaKasir = Number(data.total_biaya_kasir || 0);
-  const kasSistem = Number(data.kas_sistem !== undefined ? data.kas_sistem : (data.total_laci !== undefined ? data.total_laci : Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai)));
+  const totalKasbonMasuk = Number(data.total_kasbon_masuk || 0);
+  const totalKasbonKeluar = Number(data.total_kasbon_keluar || 0);
+  const kasSistem = Number(data.kas_sistem !== undefined ? data.kas_sistem : (data.total_laci !== undefined ? data.total_laci : Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai + totalKasbonMasuk - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai - totalKasbonKeluar)));
   const kasFisik = Number(data.kas_fisik || 0);
   const selisih = Number(data.selisih !== undefined ? data.selisih : (kasFisik - kasSistem));
   const teksSelisih = selisih === 0 ? 'PAS (Rp 0)' : (selisih > 0 ? 'LEBIH +' + formatRupiah(selisih) : 'KURANG -' + formatRupiah(Math.abs(selisih)));
@@ -1089,10 +1091,12 @@ function buatHtmlThermalShift(data) {
     <div class="rcpt-row"><span class="rcpt-row-label">Penerimaan Tunai</span><span class="rcpt-row-val">${escapeHtml(formatRupiah(totalTunai))}</span></div>
     ${totalPiutangTunai > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(+) Piutang Tunai</span><span class="rcpt-row-val">+${escapeHtml(formatRupiah(totalPiutangTunai))}</span></div>` : ''}
     ${totalDepositTunai > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(+) Titipan Tunai</span><span class="rcpt-row-val">+${escapeHtml(formatRupiah(totalDepositTunai))}</span></div>` : ''}
+    ${totalKasbonMasuk > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(+) Bayar Kasbon</span><span class="rcpt-row-val">+${escapeHtml(formatRupiah(totalKasbonMasuk))}</span></div>` : ''}
     <div class="rcpt-row"><span class="rcpt-row-label">Non-Tunai (QRIS/Bank)</span><span class="rcpt-row-val">${escapeHtml(formatRupiah(totalTransfer))}</span></div>
     ${totalDepositPakai > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">Pakai Saldo Titipan</span><span class="rcpt-row-val">${escapeHtml(formatRupiah(totalDepositPakai))}</span></div>` : ''}
     ${totalTempo > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">Piutang (Tempo Bon)</span><span class="rcpt-row-val">${escapeHtml(formatRupiah(totalTempo))}</span></div>` : ''}
     ${totalTarikDepositTunai > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(-) Tarik Titipan</span><span class="rcpt-row-val">-${escapeHtml(formatRupiah(totalTarikDepositTunai))}</span></div>` : ''}
+    ${totalKasbonKeluar > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(-) Kasbon Pegawai</span><span class="rcpt-row-val">-${escapeHtml(formatRupiah(totalKasbonKeluar))}</span></div>` : ''}
     ${totalRefundTunai > 0 ? `<div class="rcpt-row"><span class="rcpt-row-label">(-) Refund Retur</span><span class="rcpt-row-val">-${escapeHtml(formatRupiah(totalRefundTunai))}</span></div>` : ''}
     ${totalBiayaKasir > 0 ? `<hr class="rcpt-hr-dot"><div class="rcpt-row"><span class="rcpt-row-label">(-) Kas Keluar Kasir</span><span class="rcpt-row-val">-${escapeHtml(formatRupiah(totalBiayaKasir))}</span></div>${rincianBiayaHtml}` : ''}
     <hr class="rcpt-hr-dash">
@@ -2562,7 +2566,9 @@ export function susunTeksXReport(data, ukuran = '58') {
   const totalTarikDepositTunai = Number(data.total_tarik_deposit_tunai || 0);
   const totalRefundTunai = Number(data.total_refund_tunai || 0);
   const totalBiayaKasir = Number(data.total_biaya_kasir || 0);
-  const kasSistem = Number(data.kas_sistem !== undefined ? data.kas_sistem : (data.total_laci !== undefined ? data.total_laci : Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai)));
+  const totalKasbonMasuk = Number(data.total_kasbon_masuk || 0);
+  const totalKasbonKeluar = Number(data.total_kasbon_keluar || 0);
+  const kasSistem = Number(data.kas_sistem !== undefined ? data.kas_sistem : (data.total_laci !== undefined ? data.total_laci : Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai + totalKasbonMasuk - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai - totalKasbonKeluar)));
   const kasFisik = Number(data.kas_fisik || 0);
   const selisih = Number(data.selisih !== undefined ? data.selisih : (kasFisik - kasSistem));
 
@@ -2610,6 +2616,9 @@ export function susunTeksXReport(data, ukuran = '58') {
   if (totalDepositTunai > 0) {
     baris.push(formatDuaKolom('(+) Titipan Tunai', '+' + formatRupiah(totalDepositTunai), lebar));
   }
+  if (totalKasbonMasuk > 0) {
+    baris.push(formatDuaKolom('(+) Bayar Kasbon', '+' + formatRupiah(totalKasbonMasuk), lebar));
+  }
   baris.push(formatDuaKolom('Non-Tunai (QRIS/Bank)', formatRupiah(totalTransfer), lebar));
   if (totalDepositPakai > 0) {
     baris.push(formatDuaKolom('Pakai Saldo Titipan', formatRupiah(totalDepositPakai), lebar));
@@ -2619,6 +2628,9 @@ export function susunTeksXReport(data, ukuran = '58') {
   }
   if (totalTarikDepositTunai > 0) {
     baris.push(formatDuaKolom('(-) Tarik Titipan', '-' + formatRupiah(totalTarikDepositTunai), lebar));
+  }
+  if (totalKasbonKeluar > 0) {
+    baris.push(formatDuaKolom('(-) Kasbon Pegawai', '-' + formatRupiah(totalKasbonKeluar), lebar));
   }
   if (totalRefundTunai > 0) {
     baris.push(formatDuaKolom('(-) Refund Retur', '-' + formatRupiah(totalRefundTunai), lebar));
@@ -4012,14 +4024,20 @@ export function susunTeksSlipGaji(slip, ukuran = '58') {
   });
   baris.push(formatDuaKolom('Total Kotor', formatRupiah(slip?.total_kotor || 0), lebar));
 
-  if (potonganList.length > 0 || (Number(slip?.potongan_total) || 0) > 0) {
+  const kasbonPotongList = Array.isArray(slip?.kasbon_potong_list)
+    ? slip.kasbon_potong_list
+    : (Array.isArray(slip?.kasbon_potong_json) ? slip.kasbon_potong_json : []);
+  if (potonganList.length > 0 || kasbonPotongList.length > 0 || (Number(slip?.potongan_total) || 0) > 0) {
     baris.push(buatGaris(lebar, '-'));
     baris.push('POTONGAN / KASBON:');
-    if (potonganList.length > 0) {
-      potonganList.forEach((pt) => {
-        baris.push(formatDuaKolom('- ' + String(pt.nama || 'Potongan').slice(0, lebar - 14), formatRupiah(pt.nominal || 0), lebar));
-      });
-    } else {
+    kasbonPotongList.forEach((kb) => {
+      const lblKb = 'Kasbon ' + String(kb.no_kasbon || '').slice(-9);
+      baris.push(formatDuaKolom('- ' + lblKb.slice(0, lebar - 14), formatRupiah(kb.nominal || 0), lebar));
+    });
+    potonganList.forEach((pt) => {
+      baris.push(formatDuaKolom('- ' + String(pt.nama || 'Potongan').slice(0, lebar - 14), formatRupiah(pt.nominal || 0), lebar));
+    });
+    if (potonganList.length === 0 && kasbonPotongList.length === 0) {
       baris.push(formatDuaKolom('Total Potongan', formatRupiah(slip.potongan_total), lebar));
     }
   }
@@ -4065,8 +4083,12 @@ export function buatTautanWhatsAppSlipGaji(slip, nomorHp = '') {
   if ((Number(slip?.uang_makan) || 0) > 0) lines.push(`- Uang Makan: ${formatRupiah(slip.uang_makan)}`);
   if ((Number(slip?.lembur_nominal) || 0) > 0) lines.push(`- Upah Lembur: ${formatRupiah(slip.lembur_nominal)}`);
   bonusList.forEach((b) => lines.push(`- Bonus (${b.nama}): ${formatRupiah(b.nominal || 0)}`));
-  if (potonganList.length > 0) {
+  const kasbonPotongList = Array.isArray(slip?.kasbon_potong_list)
+    ? slip.kasbon_potong_list
+    : (Array.isArray(slip?.kasbon_potong_json) ? slip.kasbon_potong_json : []);
+  if (potonganList.length > 0 || kasbonPotongList.length > 0) {
     lines.push('', '*Potongan / Kasbon:*');
+    kasbonPotongList.forEach((kb) => lines.push(`- Potong Kasbon (${kb.no_kasbon || 'Kasbon'}): -${formatRupiah(kb.nominal || 0)}`));
     potonganList.forEach((pt) => lines.push(`- ${pt.nama}: -${formatRupiah(pt.nominal || 0)}`));
   }
   lines.push(
@@ -4109,8 +4131,19 @@ function buatHtmlSlipGajiA5(slip) {
     rowsPenghasilan.push(`<tr><td>Bonus — ${escapeHtml(b.nama || 'Bonus')}</td><td class="num">${formatRupiah(b.nominal || 0)}</td></tr>`);
   });
 
-  const rowsPotongan = potonganList.length > 0
-    ? potonganList.map((pt) => `<tr><td>${escapeHtml(pt.nama || 'Potongan')}</td><td class="num neg">- ${formatRupiah(pt.nominal || 0)}</td></tr>`).join('')
+  const kasbonPotongList = Array.isArray(slip?.kasbon_potong_list)
+    ? slip.kasbon_potong_list
+    : (Array.isArray(slip?.kasbon_potong_json) ? slip.kasbon_potong_json : []);
+
+  const rowsPotonganArr = [];
+  kasbonPotongList.forEach((kb) => {
+    rowsPotonganArr.push(`<tr><td>Potong Kasbon (${escapeHtml(kb.no_kasbon || 'Kasbon')})</td><td class="num neg">- ${formatRupiah(kb.nominal || 0)}</td></tr>`);
+  });
+  potonganList.forEach((pt) => {
+    rowsPotonganArr.push(`<tr><td>${escapeHtml(pt.nama || 'Potongan')}</td><td class="num neg">- ${formatRupiah(pt.nominal || 0)}</td></tr>`);
+  });
+  const rowsPotongan = rowsPotonganArr.length > 0
+    ? rowsPotonganArr.join('')
     : `<tr><td class="muted">Tidak ada potongan / kasbon</td><td class="num muted">Rp 0</td></tr>`;
 
   return `<!doctype html>
@@ -4319,6 +4352,168 @@ export function bukaModalCetakSlipGaji(slip) {
     }
     const bytes = teksKeEscPos(susunTeksSlipGaji(slip, ukuranAktif));
     await kirimEscPosKeRawBT(bytes, 'slip gaji');
+  });
+}
+
+/* ========================================================================== */
+/* BUKTI KASBON & PEMBAYARAN BON PEGAWAI (THERMAL 58/80mm & WHATSAPP)         */
+/* ========================================================================== */
+
+function labelStatusKasbon_(st) {
+  const s = String(st || 'belum').toLowerCase();
+  if (s === 'lunas') return 'LUNAS';
+  if (s === 'sebagian') return 'CICIL SEBAGIAN';
+  return 'BELUM LUNAS';
+}
+
+export function susunTeksBuktiKasbon(kasbon, ukuran = '58') {
+  const lebar = String(ukuran) === '80' ? 48 : 32;
+  const toko = ambilInfoTokoDokumen({});
+  const riwayat = Array.isArray(kasbon?.riwayat_bayar) ? kasbon.riwayat_bayar : [];
+
+  const baris = [];
+  baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatTengah('BUKTI KASBON PEGAWAI', lebar));
+  baris.push(buatGaris(lebar, '-'));
+  baris.push('No Bon  : ' + (kasbon?.no_kasbon || '-'));
+  baris.push('Tanggal : ' + formatTanggal(kasbon?.tanggal, true));
+  baris.push('Pegawai : ' + (kasbon?.pegawai_nama || '-'));
+  if (kasbon?.jabatan) baris.push('Jabatan : ' + kasbon.jabatan);
+  baris.push('Sumber  : ' + formatLabelSumberKasGaji_(kasbon?.sumber_dana));
+  baris.push('Status  : ' + labelStatusKasbon_(kasbon?.status));
+  if (kasbon?.jatuh_tempo) baris.push('Tempo   : ' + formatTanggal(kasbon.jatuh_tempo));
+  baris.push(buatGaris(lebar, '-'));
+  baris.push(formatDuaKolom('Nominal Kasbon', formatRupiah(kasbon?.jumlah || 0), lebar));
+  baris.push(formatDuaKolom('Sudah Dibayar', formatRupiah(kasbon?.terbayar || 0), lebar));
+  baris.push(buatGaris(lebar, '='));
+  baris.push(formatDuaKolom('SISA KASBON', formatRupiah(kasbon?.sisa || 0), lebar));
+  baris.push(buatGaris(lebar, '='));
+  if (kasbon?.keterangan) baris.push('Ket     : ' + kasbon.keterangan);
+  if (riwayat.length > 0) {
+    baris.push(buatGaris(lebar, '-'));
+    baris.push('RIWAYAT PEMBAYARAN:');
+    riwayat.slice(0, 6).forEach((r) => {
+      const m = r.metode === 'potong_gaji' ? 'Pot.Gaji' : (r.metode === 'transfer' ? 'Transfer' : 'Tunai');
+      baris.push(formatDuaKolom(`${formatTanggal(r.tanggal)} (${m})`, formatRupiah(r.jumlah || 0), lebar));
+    });
+  }
+  baris.push('');
+  baris.push(formatDuaKolom('Peminjam', 'Petugas', lebar));
+  baris.push('');
+  baris.push(formatDuaKolom('(..........)', '(..........)', lebar));
+  baris.push('');
+  return baris.join('\n');
+}
+
+export function buatTautanWhatsAppKasbon(kasbon, nomorHp = '') {
+  const toko = ambilInfoTokoDokumen({});
+  const lines = [
+    `*BUKTI KASBON PEGAWAI — ${toko.nama || 'TOKO BANGUNAN'}*`,
+    `No. Bon: ${kasbon?.no_kasbon || '-'}`,
+    `Tanggal: ${formatTanggal(kasbon?.tanggal, true)}`,
+    `Nama: *${kasbon?.pegawai_nama || '-'}*${kasbon?.jabatan ? ` (${kasbon.jabatan})` : ''}`,
+    `Keterangan: ${kasbon?.keterangan || '-'}`,
+    '',
+    `Nominal Kasbon: ${formatRupiah(kasbon?.jumlah || 0)}`,
+    `Sudah Dibayar: ${formatRupiah(kasbon?.terbayar || 0)}`,
+    `*Sisa Kasbon: ${formatRupiah(kasbon?.sisa || 0)}*`,
+    `Status: ${labelStatusKasbon_(kasbon?.status)}`
+  ];
+  if (kasbon?.jatuh_tempo) lines.push(`Target Lunas: ${formatTanggal(kasbon.jatuh_tempo)}`);
+
+  let hpClean = String(nomorHp || kasbon?.pegawai_hp || '').replace(/\D/g, '');
+  if (hpClean.startsWith('0')) hpClean = '62' + hpClean.slice(1);
+  else if (hpClean.startsWith('8')) hpClean = '62' + hpClean;
+  const base = hpClean ? `https://wa.me/${hpClean}` : 'https://wa.me/';
+  return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export function bukaModalCetakBuktiKasbon(kasbon) {
+  const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
+  let ukuranAktif = ukuranDefault;
+
+  const buatHtmlThermalKasbon = (uk) => {
+    const teks = susunTeksBuktiKasbon(kasbon, uk);
+    const css = buatCssThermal203Dpi(uk);
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+  };
+
+  const modal = showModal({
+    title: `Bukti Kasbon — ${kasbon?.pegawai_nama || ''}`,
+    size: 'md',
+    body: `
+      <div class="stack" style="gap: var(--sp-3);">
+        <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <div class="text-xs text-muted">
+            No. <strong class="mono">${escapeHtml(kasbon?.no_kasbon || '-')}</strong> • Sisa: <strong class="mono" style="color: ${Number(kasbon?.sisa) > 0 ? 'var(--danger-text)' : 'var(--success-text)'};">${formatRupiah(kasbon?.sisa || 0)}</strong>
+          </div>
+          <div class="row" style="gap: 4px;">
+            <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon" data-uk="58">58mm</button>
+            <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon" data-uk="80">80mm</button>
+          </div>
+        </div>
+        <pre id="pre-bukti-kasbon" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksBuktiKasbon(kasbon, ukuranAktif))}</pre>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary btn-sm grow" id="btn-kbn-wa" style="justify-content: center; gap: 6px;">
+            ${ICONS.messageCircle}
+            <span>Kirim WA Pegawai</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-kbn-thermal-web" style="justify-content: center; gap: 6px;">
+            ${ICONS.printer}
+            <span>Cetak Browser</span>
+          </button>
+        </div>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-kbn-thermal-usb" style="justify-content: center; gap: 6px;">
+            ${ICONS.zap}
+            <span>Direct USB PC</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm grow" id="btn-kbn-thermal-rawbt" style="justify-content: center; gap: 6px;">
+            ${ICONS.smartphone}
+            <span>RawBT Android</span>
+          </button>
+        </div>
+      </div>
+    `,
+    footer: `
+      <div class="row" style="width: 100%; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-tutup">Tutup</button>
+      </div>
+    `
+  });
+
+  const preEl = modal.el.querySelector('#pre-bukti-kasbon');
+  modal.el.querySelectorAll('.btn-uk-kasbon').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ukuranAktif = btn.getAttribute('data-uk') || '58';
+      modal.el.querySelectorAll('.btn-uk-kasbon').forEach((b) => {
+        b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon`;
+      });
+      if (preEl) preEl.textContent = susunTeksBuktiKasbon(kasbon, ukuranAktif);
+    });
+  });
+
+  modal.el.querySelector('#btn-kbn-tutup')?.addEventListener('click', () => modal.close());
+  modal.el.querySelector('#btn-kbn-wa')?.addEventListener('click', () => {
+    bukaTautanEksternal(buatTautanWhatsAppKasbon(kasbon, kasbon?.pegawai_hp || ''));
+  });
+  modal.el.querySelector('#btn-kbn-thermal-web')?.addEventListener('click', () => {
+    cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
+  });
+  modal.el.querySelector('#btn-kbn-thermal-usb')?.addEventListener('click', async () => {
+    const bytes = teksKeEscPos(susunTeksBuktiKasbon(kasbon, ukuranAktif));
+    await cetakDirectUsbDesktop(bytes, kasbon?.no_kasbon || 'Bukti Kasbon');
+  });
+  modal.el.querySelector('#btn-kbn-thermal-rawbt')?.addEventListener('click', async () => {
+    if (!adalahPerangkatAndroid()) {
+      showToast('RawBT khusus Android. Dialihkan ke Cetak Browser...', 'info', 2600);
+      cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
+      return;
+    }
+    const bytes = teksKeEscPos(susunTeksBuktiKasbon(kasbon, ukuranAktif));
+    await kirimEscPosKeRawBT(bytes, 'bukti kasbon');
   });
 }
 

@@ -497,7 +497,7 @@ function cacheHapus_(key) {
  * WAJIB dipanggil di dalam denganKunci_ agar tidak ada nomor ganda.
  */
 function nomorBerikut_(prefix) {
-  const valid = ['INV', 'PB', 'RT', 'OP', 'TK', 'MBR', 'SKU', 'BC', 'PLG', 'EXP', 'DEP', 'SHF', 'RAB', 'TRF', 'RSK', 'PGW', 'SLIP'];
+  const valid = ['INV', 'PB', 'RT', 'OP', 'TK', 'MBR', 'SKU', 'BC', 'PLG', 'EXP', 'DEP', 'SHF', 'RAB', 'TRF', 'RSK', 'PGW', 'SLIP', 'KBN', 'KBB'];
   if (valid.indexOf(prefix) === -1) gagal_(KODE.SERVER, 'Prefix nomor tidak dikenal: ' + prefix);
   const key = prefix + '-' + Utilities.formatDate(new Date(), APP.TZ, 'yyyyMMdd');
   const baris = bacaSemua_('Counter').filter(function (c) { return c.key === key; })[0];
@@ -1085,7 +1085,7 @@ function aksiSistemResetGoLive_(ctx) {
     'Kartu_Stok', 'Opname', 'Retur', 'Retur_Item',
     'Biaya', 'Shift_Kasir', 'Penawaran', 'Tutup_Buku',
     'Mutasi_Lokasi', 'Barang_Rusak',
-    'Absensi_Pegawai', 'Penggajian_Pegawai', 'Log_Audit'
+    'Absensi_Pegawai', 'Penggajian_Pegawai', 'Kasbon_Pegawai', 'Kasbon_Bayar', 'Log_Audit'
   ];
 
   const SHEET_MASTER = [

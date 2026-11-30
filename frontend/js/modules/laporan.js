@@ -1820,6 +1820,7 @@ function renderTabArusKas(container, data) {
       { label: 'Penjualan Transfer', value: Number(masuk.penjualan_transfer || 0), color: 'var(--primary)' },
       { label: 'Penjualan QRIS', value: Number(masuk.penjualan_qris || 0), color: 'var(--info)' },
       { label: 'Pelunasan Piutang', value: Number(masuk.piutang_tunai || 0) + Number(masuk.piutang_transfer || 0) + Number(masuk.piutang_qris || 0), color: 'var(--warning)' },
+      { label: 'Bayar Kasbon Pegawai', value: Number(masuk.kasbon_bayar_tunai || 0) + Number(masuk.kasbon_bayar_bank || 0), color: 'var(--success-text)' },
       { label: 'Deposit & Refund Supplier', value: Number(masuk.deposit_masuk_tunai || 0) + Number(masuk.deposit_masuk_bank || 0) + Number(masuk.refund_retur_beli_tunai || 0) + Number(masuk.refund_retur_beli_bank || 0), color: 'var(--slate-500)' }
     ],
     centerLabel: 'Kas Masuk',
@@ -1832,6 +1833,7 @@ function renderTabArusKas(container, data) {
       { label: 'Pembelian Stok', value: Number(keluar.pembelian_tunai || 0) + Number(keluar.pembelian_transfer || 0), color: 'var(--warning)' },
       { label: 'Bayar Hutang Supplier', value: Number(keluar.hutang_tunai || 0) + Number(keluar.hutang_transfer || 0), color: 'var(--primary)' },
       { label: 'Biaya Operasional', value: Number(keluar.biaya_operasional_tunai || 0) + Number(keluar.biaya_operasional_bank || 0), color: 'var(--danger)' },
+      { label: 'Kasbon Pegawai', value: Number(keluar.kasbon_keluar_tunai || 0) + Number(keluar.kasbon_keluar_bank || 0), color: 'var(--info)' },
       { label: 'Refund & Tarik Deposit', value: Number(keluar.refund_retur_tunai || 0) + Number(keluar.deposit_tarik_tunai || 0) + Number(keluar.deposit_tarik_bank || 0), color: 'var(--slate-500)' }
     ],
     centerLabel: 'Kas Keluar',
@@ -1966,6 +1968,18 @@ function renderTabArusKas(container, data) {
                       <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--success);">${formatRupiah(masuk.refund_retur_beli_bank)}</td>
                     </tr>
                   ` : ''}
+                  ${(masuk.kasbon_bayar_tunai || 0) > 0 ? `
+                    <tr>
+                      <td>Pembayaran / Cicilan Kasbon Pegawai (Tunai)</td>
+                      <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--success);">${formatRupiah(masuk.kasbon_bayar_tunai)}</td>
+                    </tr>
+                  ` : ''}
+                  ${(masuk.kasbon_bayar_bank || 0) > 0 ? `
+                    <tr>
+                      <td>Pembayaran / Cicilan Kasbon Pegawai (Transfer)</td>
+                      <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--success);">${formatRupiah(masuk.kasbon_bayar_bank)}</td>
+                    </tr>
+                  ` : ''}
                   <tr style="background: var(--bg-surface-variant); font-weight: var(--fw-bold);">
                     <td>TOTAL KAS MASUK</td>
                     <td style="text-align: right; color: var(--success);">${formatRupiah(r.total_kas_masuk || 0)}</td>
@@ -2023,6 +2037,18 @@ function renderTabArusKas(container, data) {
                     <tr>
                       <td>Pengembalian Saldo Titipan Pelanggan (Transfer)</td>
                       <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.deposit_tarik_bank)}</td>
+                    </tr>
+                  ` : ''}
+                  ${(keluar.kasbon_keluar_tunai || 0) > 0 ? `
+                    <tr>
+                      <td>Kasbon Pegawai (Tunai Kasir / Toko)</td>
+                      <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.kasbon_keluar_tunai)}</td>
+                    </tr>
+                  ` : ''}
+                  ${(keluar.kasbon_keluar_bank || 0) > 0 ? `
+                    <tr>
+                      <td>Kasbon Pegawai (Transfer Bank)</td>
+                      <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.kasbon_keluar_bank)}</td>
                     </tr>
                   ` : ''}
                   <tr style="background: var(--bg-surface-variant); font-weight: var(--fw-bold);">
@@ -2597,10 +2623,13 @@ function jalankanEksporCsv() {
       ['Penjualan Tunai Kasir', 'Kas Masuk', data.rincian_masuk.penjualan_tunai || 0],
       ['Penjualan Transfer Bank', 'Kas Masuk', data.rincian_masuk.penjualan_transfer || 0],
       ['Penjualan QRIS', 'Kas Masuk', data.rincian_masuk.penjualan_qris || 0],
-      ['Pelunasan Piutang Pelanggan', 'Kas Masuk', (data.rincian_masuk.piutang_tunai || 0) + (data.rincian_masuk.piutang_transfer || 0)],
+      ['Pelunasan Piutang Pelanggan', 'Kas Masuk', (data.rincian_masuk.piutang_tunai || 0) + (data.rincian_masuk.piutang_transfer || 0) + (data.rincian_masuk.piutang_qris || 0)],
+      ['Pembayaran Kasbon Pegawai', 'Kas Masuk', (data.rincian_masuk.kasbon_bayar_tunai || 0) + (data.rincian_masuk.kasbon_bayar_bank || 0)],
       ['TOTAL KAS MASUK', 'Subtotal', data.ringkasan.total_kas_masuk || 0],
       ['Pembelian Stok Tunai', 'Kas Keluar', data.rincian_keluar.pembelian_tunai || 0],
       ['Pembayaran Hutang Supplier', 'Kas Keluar', (data.rincian_keluar.hutang_tunai || 0) + (data.rincian_keluar.hutang_transfer || 0)],
+      ['Biaya Operasional Toko', 'Kas Keluar', (data.rincian_keluar.biaya_operasional_tunai || 0) + (data.rincian_keluar.biaya_operasional_bank || 0)],
+      ['Kasbon Pegawai Cair', 'Kas Keluar', (data.rincian_keluar.kasbon_keluar_tunai || 0) + (data.rincian_keluar.kasbon_keluar_bank || 0)],
       ['Refund Retur Tunai', 'Kas Keluar', data.rincian_keluar.refund_retur_tunai || 0],
       ['TOTAL KAS KELUAR', 'Subtotal', data.ringkasan.total_kas_keluar || 0],
       ['ARUS KAS BERSIH', 'Net Cash Flow', data.ringkasan.arus_kas_bersih || 0]

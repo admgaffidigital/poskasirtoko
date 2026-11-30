@@ -192,7 +192,7 @@ export const ROUTES = [
   {
     path: '#/pegawai',
     id: 'pegawai',
-    title: 'Absensi & Gaji Pegawai',
+    title: 'Absensi, Kasbon & Gaji Pegawai',
     shortTitle: 'Pegawai',
     icon: ICONS.userCheck,
     roles: ['owner', 'admin', 'kasir'],

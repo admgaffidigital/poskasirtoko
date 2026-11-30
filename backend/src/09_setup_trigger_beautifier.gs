@@ -310,9 +310,11 @@ const TAB_WARNA_SPREADSHEET_ = {
   'Penukaran_Hadiah': '#EC4899',
   'Poin_Log': '#F472B6',
 
-  // 7. Kepegawaian, Absensi & Penggajian (Teal & Indigo)
+  // 7. Kepegawaian, Absensi, Kasbon & Penggajian (Teal & Indigo)
   'Pegawai': '#0891B2',
   'Absensi_Pegawai': '#0284C7',
+  'Kasbon_Pegawai': '#D97706',
+  'Kasbon_Bayar': '#059669',
   'Penggajian_Pegawai': '#4338CA',
 
   // 8. Pengaturan & Sistem (Dark Slate)
@@ -330,7 +332,7 @@ const URUTAN_SHEET_SPREADSHEET_ = [
   'Kartu_Stok', 'Mutasi_Lokasi', 'Barang_Rusak', 'Opname', 'Retur', 'Retur_Item',
   'Piutang', 'Hutang', 'Pembayaran', 'Deposit_Log', 'Biaya', 'Tutup_Buku',
   'Hadiah', 'Penukaran_Hadiah', 'Poin_Log',
-  'Pegawai', 'Absensi_Pegawai', 'Penggajian_Pegawai',
+  'Pegawai', 'Absensi_Pegawai', 'Kasbon_Pegawai', 'Kasbon_Bayar', 'Penggajian_Pegawai',
   'Users', 'Sesi', 'Pengaturan', 'Log_Audit', 'Counter'
 ];
 
@@ -503,8 +505,8 @@ function jalankanPercantikSpreadsheet_(ss, opsi) {
         );
         const isRupiahMerah = (nama === 'Biaya' && colName === 'nominal') || (nama === 'Barang_Rusak' && colName === 'nilai_kerugian');
         const isRupiah = !isQtyStok && !isPersen && !isCounterBulat && (
-          /harga|hpp|subtotal|bayar|terbayar|sisa|kembalian|nominal|diskon|ongkir|biaya|pajak|pembulatan|limit_kredit|nilai_aset|nilai_kerugian|omset|laba|arus_kas|valuasi|setoran|modal_awal|kas_sistem|kas_fisik|selisih|saldo_deposit|saldo_piutang|saldo_hutang|total_belanja|total_penjualan|total_pembelian|total_tunai|total_transfer|total_tempo|total_deposit|total_tarik|total_refund|total_piutang|total_hpp|^total$/.test(colName) ||
-          ((nama === 'Deposit_Log' || nama === 'Penjualan_Bayar' || nama === 'Pembayaran') && /^(jumlah|saldo)$/.test(colName))
+          /harga|hpp|subtotal|bayar|terbayar|sisa|kembalian|nominal|diskon|ongkir|biaya|pajak|pembulatan|limit_kredit|nilai_aset|nilai_kerugian|omset|laba|arus_kas|valuasi|setoran|modal_awal|kas_sistem|kas_fisik|selisih|saldo_deposit|saldo_piutang|saldo_hutang|total_belanja|total_penjualan|total_pembelian|total_tunai|total_transfer|total_tempo|total_deposit|total_tarik|total_refund|total_piutang|total_hpp|total_kasbon|kasbon_potong_total|^total$/.test(colName) ||
+          ((nama === 'Deposit_Log' || nama === 'Penjualan_Bayar' || nama === 'Pembayaran' || nama === 'Kasbon_Pegawai' || nama === 'Kasbon_Bayar') && /^(jumlah|saldo)$/.test(colName))
         );
         const isTanggal = /tanggal|jatuh_tempo|berlaku_sampai|created_at|updated_at|waktu|disetujui_at|void_at|klaim_at|last_login|kunci_sampai|kedaluwarsa|terakhir_aktif|expired/.test(colName);
         const isJsonOrUrl = /_json$|foto_url|bukti_url|^value$/.test(colName);

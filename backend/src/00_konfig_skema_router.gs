@@ -160,7 +160,7 @@ const SKEMA = {
     ['total_piutang_tunai', 'n'], ['total_deposit_tunai', 'n'], ['total_tarik_deposit_tunai', 'n'],
     ['total_refund_tunai', 'n'], ['total_biaya_kasir', 'n'], ['kas_sistem', 'n'], ['kas_fisik', 'n'],
     ['selisih', 'n'], ['catatan_buka', 's'], ['catatan_tutup', 's'], ['ditutup_oleh', 's'],
-    ['ditutup_oleh_nama', 's']],
+    ['ditutup_oleh_nama', 's'], ['total_kasbon_keluar', 'n'], ['total_kasbon_masuk', 'n']],
   Penawaran: [['no_penawaran', 's'], ['tanggal', 'd'], ['berlaku_sampai', 'd'], ['kasir_id', 's'], ['kasir_nama', 's'],
     ['pelanggan_id', 's'], ['pelanggan_nama', 's'], ['pelanggan_hp', 's'], ['alamat_kirim', 's'], ['judul_proyek', 's'],
     ['subtotal', 'n'], ['diskon_tipe', 's'], ['diskon_nilai', 'n'], ['diskon', 'n'], ['ongkir', 'n'], ['total', 'n'],
@@ -194,7 +194,15 @@ const SKEMA = {
     ['gaji_pokok', 'n'], ['uang_makan', 'n'], ['lembur_nominal', 'n'], ['bonus_total', 'n'], ['bonus_json', 'j'],
     ['potongan_total', 'n'], ['potongan_json', 'j'], ['total_kotor', 'n'], ['total_bersih', 'n'],
     ['status_bayar', 's'], ['tanggal_bayar', 'd'], ['sumber_dana', 's'], ['biaya_id', 's'], ['biaya_no', 's'],
-    ['catatan', 's']],
+    ['catatan', 's'], ['kasbon_potong_total', 'n'], ['kasbon_potong_json', 'j']],
+  Kasbon_Pegawai: [['no_kasbon', 's'], ['pegawai_id', 's'], ['pegawai_nama', 's'], ['jabatan', 's'],
+    ['tanggal', 'd'], ['jumlah', 'n'], ['terbayar', 'n'], ['sisa', 'n'], ['status', 's'],
+    ['sumber_dana', 's'], ['shift_id', 's'], ['jatuh_tempo', 's'], ['keterangan', 's'],
+    ['dicatat_oleh', 's'], ['user_id', 's']],
+  Kasbon_Bayar: [['no_bayar', 's'], ['kasbon_id', 's'], ['no_kasbon', 's'], ['pegawai_id', 's'],
+    ['pegawai_nama', 's'], ['tanggal', 'd'], ['jumlah', 'n'], ['metode', 's'], ['tujuan_kas', 's'],
+    ['shift_id', 's'], ['ref_slip_id', 's'], ['ref_no_slip', 's'], ['catatan', 's'],
+    ['dicatat_oleh', 's'], ['user_id', 's']],
   Pengaturan: [['key', 's'], ['value', 'j']],
   Log_Audit: [['user_id', 's'], ['aksi', 's'], ['modul', 's'], ['ref_id', 's'], ['detail_json', 'j']],
   Counter: [['key', 's'], ['nilai', 'n']]
@@ -438,7 +446,12 @@ const RUTE = {
   'gaji.list': { publik: false, roles: [ROLE.OWNER], handler: aksiGajiList_ },
   'gaji.create': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiCreate_ },
   'gaji.bayar': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiBayar_ },
-  'gaji.delete': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiDelete_ }
+  'gaji.delete': { publik: false, roles: [ROLE.OWNER], tulis: true, handler: aksiGajiDelete_ },
+  'kasbon.list': { publik: false, roles: SEMUA_ROLE, handler: aksiKasbonList_ },
+  'kasbon.create': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiKasbonCreate_ },
+  'kasbon.bayar': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiKasbonBayar_ },
+  'kasbon.delete': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiKasbonDelete_ },
+  'kasbon.hapusBayar': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiKasbonHapusBayar_ }
 };
 
 /** Cache pembacaan per-request untuk optimasi performa sheet. */

@@ -1248,8 +1248,36 @@ function hitungRekapShiftKasir_(targetKasirId, opsi) {
     }
   });
 
+  // Kasbon Pegawai dari Laci Kasir (keluar) & Pengembalian Kasbon Tunai ke Laci Kasir (masuk)
+  let totalKasbonKeluar = 0;
+  let totalKasbonMasuk = 0;
+  bacaSemua_('Kasbon_Pegawai').forEach(function (kb) {
+    if (kb.deleted || kb.status === 'batal') return;
+    if (String(kb.sumber_dana || '').toLowerCase() !== 'kas_kasir') return;
+    const cocokShiftId = opsi.shiftId && kb.shift_id && kb.shift_id === opsi.shiftId;
+    if (opsi.shiftId && kb.shift_id && kb.shift_id !== opsi.shiftId) return;
+    if (!cocokShiftId) {
+      if (!cocokRentangWaktuShift_(kb.created_at, kb.tanggal, opsi)) return;
+      if (targetKasirId && (kb.user_id || kb.created_by) !== targetKasirId) return;
+    }
+    totalKasbonKeluar += Math.max(0, Number(kb.jumlah) || 0);
+  });
+
+  bacaSemua_('Kasbon_Bayar').forEach(function (by) {
+    if (by.deleted) return;
+    if (String(by.metode || '').toLowerCase() !== 'tunai') return;
+    if (String(by.tujuan_kas || '').toLowerCase() !== 'kas_kasir') return;
+    const cocokShiftId = opsi.shiftId && by.shift_id && by.shift_id === opsi.shiftId;
+    if (opsi.shiftId && by.shift_id && by.shift_id !== opsi.shiftId) return;
+    if (!cocokShiftId) {
+      if (!cocokRentangWaktuShift_(by.created_at, by.tanggal, opsi)) return;
+      if (targetKasirId && (by.user_id || by.created_by) !== targetKasirId) return;
+    }
+    totalKasbonMasuk += Math.max(0, Number(by.jumlah) || 0);
+  });
+
   const totalPenjualan = Math.max(0, Math.round(totalPenjualanKotor - totalReturPenjualan));
-  const totalLaci = Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai);
+  const totalLaci = Math.max(0, modalAwal + totalTunai + totalPiutangTunai + totalDepositTunai + totalKasbonMasuk - totalBiayaKasir - totalRefundTunai - totalTarikDepositTunai - totalKasbonKeluar);
 
   return {
     tanggal: opsi.targetTgl || (opsi.waktuMulai ? opsi.waktuMulai.substring(0, 10) : sekarang_().substring(0, 10)),
@@ -1272,6 +1300,8 @@ function hitungRekapShiftKasir_(targetKasirId, opsi) {
     total_tarik_deposit_tunai: totalTarikDepositTunai,
     total_refund_tunai: totalRefundTunai,
     total_biaya_kasir: totalBiayaKasir,
+    total_kasbon_keluar: totalKasbonKeluar,
+    total_kasbon_masuk: totalKasbonMasuk,
     rincian_biaya_kasir: rincianBiayaKasir,
     total_laci: totalLaci,
     kas_sistem: totalLaci
@@ -1442,6 +1472,8 @@ function aksiShiftBuka_(ctx) {
     total_tarik_deposit_tunai: 0,
     total_refund_tunai: 0,
     total_biaya_kasir: 0,
+    total_kasbon_keluar: 0,
+    total_kasbon_masuk: 0,
     kas_sistem: modalAwal,
     kas_fisik: 0,
     selisih: 0,
@@ -1543,6 +1575,8 @@ function aksiShiftTutup_(ctx) {
       total_tarik_deposit_tunai: rekap.total_tarik_deposit_tunai,
       total_refund_tunai: rekap.total_refund_tunai,
       total_biaya_kasir: rekap.total_biaya_kasir,
+      total_kasbon_keluar: rekap.total_kasbon_keluar || 0,
+      total_kasbon_masuk: rekap.total_kasbon_masuk || 0,
       kas_sistem: kasSistem,
       kas_fisik: kasFisik,
       selisih: selisih,
@@ -1656,6 +1690,8 @@ function aksiShiftList_(ctx) {
       item.total_tarik_deposit_tunai = live.total_tarik_deposit_tunai;
       item.total_refund_tunai = live.total_refund_tunai;
       item.total_biaya_kasir = live.total_biaya_kasir;
+      item.total_kasbon_keluar = live.total_kasbon_keluar || 0;
+      item.total_kasbon_masuk = live.total_kasbon_masuk || 0;
       item.rincian_biaya_kasir = live.rincian_biaya_kasir;
       item.kas_sistem = live.total_laci;
       item.total_laci = live.total_laci;

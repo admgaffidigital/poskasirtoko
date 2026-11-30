@@ -1950,8 +1950,8 @@ async function runAudit() {
       user_id: ownerRow.id, token_hash: 'rahasia_token_xyz', kedaluwarsa: '2099-01-01 00:00:00', terakhir_aktif: '2026-11-25 10:00:00', perangkat: 'Chrome'
     }], ownerRow.id);
     const resBackup = envSync.aksiSistemBackup_({ user: ownerRow, payload: {} });
-    assert(resBackup.total_sheet === 36 && resBackup.sheets && Array.isArray(resBackup.sheets.Produk) && Array.isArray(resBackup.sheets.Pegawai),
-      `sistem.backup wajib mengekspor seluruh 36 sheet database, aktual: ${resBackup.total_sheet}`);
+    assert(resBackup.total_sheet === 38 && resBackup.sheets && Array.isArray(resBackup.sheets.Produk) && Array.isArray(resBackup.sheets.Pegawai) && Array.isArray(resBackup.sheets.Kasbon_Pegawai),
+      `sistem.backup wajib mengekspor seluruh 38 sheet database, aktual: ${resBackup.total_sheet}`);
     const userBackup = resBackup.sheets.Users[0];
     assert(userBackup && userBackup.pin_hash === undefined && userBackup.salt === undefined,
       'Backup Users WAJIB menyensor kolom pin_hash dan salt');
@@ -1964,8 +1964,8 @@ async function runAudit() {
     assert(resBackupKasir.ok === false && resBackupKasir.code === 'FORBIDDEN',
       `RBAC sistem.backup wajib menolak Kasir (FORBIDDEN), aktual: ${JSON.stringify(resBackupKasir)}`);
     const resBackupOwner = callApi('sistem.backup', tokenOwner, {});
-    assert(resBackupOwner.ok === true && resBackupOwner.data.total_sheet === 36,
-      'Owner wajib dapat mengeksekusi sistem.backup penuh (36 sheet)');
+    assert(resBackupOwner.ok === true && resBackupOwner.data.total_sheet === 38,
+      'Owner wajib dapat mengeksekusi sistem.backup penuh (38 sheet)');
   });
 
   // =========================================================================
@@ -2730,17 +2730,17 @@ async function runAudit() {
     }
     assert(tolakLogoXss, 'pengaturan.set wajib menolak URL logo tidak aman (XSS/non-image)');
 
-    // 29g. Spreadsheet Beautifier & Schema Sync: mencakup seluruh 36 sheet, mode batch anti-timeout, RBAC menolak Kasir, Owner sukses
-    const resPing36 = callApi('sistem.ping', '', {});
-    assert(resPing36.ok === true && resPing36.data.total_sheet === 36, 'sistem.ping wajib mengembalikan total_sheet = 36');
+    // 29g. Spreadsheet Beautifier & Schema Sync: mencakup seluruh 38 sheet, mode batch anti-timeout, RBAC menolak Kasir, Owner sukses
+    const resPing38 = callApi('sistem.ping', '', {});
+    assert(resPing38.ok === true && resPing38.data.total_sheet === 38, 'sistem.ping wajib mengembalikan total_sheet = 38');
     const resCantikKasir = callApi('sistem.percantikSheet', tokenKasir, {});
     assert(resCantikKasir.ok === false && resCantikKasir.code === 'FORBIDDEN', 'Kasir wajib ditolak menjalankan sistem.percantikSheet');
     const resBatch1 = callApi('sistem.percantikSheet', tokenOwner, { offset: 0, batch_size: 6 });
     assert(resBatch1.ok === true && resBatch1.data.selesai === false && resBatch1.data.diproses === 6 && resBatch1.data.next_offset === 6,
       `Mode batch beautifier wajib memproses 6 sheet per batch & next_offset=6, aktual: ${JSON.stringify(resBatch1)}`);
     const resCantikOwner = callApi('sistem.percantikSheet', tokenOwner, {});
-    assert(resCantikOwner.ok === true && resCantikOwner.data.selesai === true && resCantikOwner.data.total_sheet === 36 && resCantikOwner.data.semua_terdaftar === true,
-      `Owner wajib sukses menjalankan sistem.percantikSheet pada seluruh 36 sheet & terdaftar lengkap, aktual: ${JSON.stringify(resCantikOwner)}`);
+    assert(resCantikOwner.ok === true && resCantikOwner.data.selesai === true && resCantikOwner.data.total_sheet === 38 && resCantikOwner.data.semua_terdaftar === true,
+      `Owner wajib sukses menjalankan sistem.percantikSheet pada seluruh 38 sheet & terdaftar lengkap, aktual: ${JSON.stringify(resCantikOwner)}`);
 
     // 29g2. Katalog Publik Online (katalog.publik): publik tanpa token, HPP & stok internal wajib tersembunyi 100%
     const resKatPubRouter = callApi('katalog.publik', '', {});
@@ -2887,6 +2887,128 @@ async function runAudit() {
     const biayaBatal = envPgw.bacaSemua_('Biaya', { termasukTerhapus: true }).find((b) => b.id === rSlip.data.item.biaya_id);
     assert(biayaBatal && biayaBatal.status === 'batal' && biayaBatal.deleted === true && !envPgw.cariById_('Biaya', rSlip.data.item.biaya_id),
       'Pembatalan slip gaji wajib otomatis membatalkan baris Biaya Operasional terkait');
+  });
+
+  // =========================================================================
+  // TEST 31: KASBON PEGAWAI, CICILAN BON, POTONG OTOMATIS SLIP GAJI, SHIFT, ARUS KAS & LABA RUGI
+  // =========================================================================
+  test('31. Kasbon Pegawai (Opsi B): Catat Bon, Shift Laci, Cicil Tunai, Potong Slip Gaji, Akurasi Arus Kas & Laba Rugi, & Pemulihan Batal', () => {
+    const envKb = setupMockEnv();
+    envKb.setupDatabase();
+
+    const ownerRow = envKb.bacaSemua_('Users').find((u) => u.role === 'owner');
+    const ownerSalt = 'salt_kb_own';
+    const kasirSalt = 'salt_kb_ksr';
+    envKb.ubahBaris_('Users', [{ id: ownerRow.id, data: { salt: ownerSalt, pin_hash: envKb.hashPin_('123456', ownerSalt), wajib_ganti_pin: false } }], ownerRow.id);
+    envKb.tambahBaris_('Users', [{
+      username: 'kasir_kb', nama: 'Kasir Kasbon', role: 'kasir', pin_hash: envKb.hashPin_('654321', kasirSalt), salt: kasirSalt, aktif: true, wajib_ganti_pin: false
+    }], ownerRow.id);
+
+    const callApi = (action, token, payload) => {
+      const res = envKb.doPost({ postData: { contents: JSON.stringify({ action, token, payload }) } });
+      return JSON.parse(res.content);
+    };
+
+    const tokOwner = callApi('auth.login', '', { username: ownerRow.username, pin: '123456' }).data.token;
+    const tokKasir = callApi('auth.login', '', { username: 'kasir_kb', pin: '654321' }).data.token;
+
+    // 31a. Owner buat 1 pegawai & Kasir buka shift dengan modal Rp 500.000
+    const rPgw = callApi('pegawai.create', tokOwner, {
+      nama: 'Agus Kenek', jabatan: 'Kenek / Kuli Bongkar', hp: '081299998888',
+      skema_gaji: 'bulanan', gaji_pokok: 1000000, uang_makan: 0, tarif_lembur: 0
+    });
+    assert(rPgw.ok === true, 'Owner wajib sukses membuat pegawai untuk uji kasbon');
+    const pgwId = rPgw.data.item.id;
+
+    const rShift = callApi('shift.buka', tokKasir, { modal_awal: 500000, catatan: 'Shift uji kasbon' });
+    assert(rShift.ok === true && rShift.data.shift, 'Kasir wajib sukses membuka shift');
+
+    // 31b. Opsi B: Kasir mencatat Kasbon Rp 300.000 dari Kas Laci Kasir -> laci turun ke Rp 200.000, Laba Rugi biaya tetap 0
+    const rBuatKb = callApi('kasbon.create', tokKasir, {
+      pegawai_id: pgwId, jumlah: 300000, sumber_dana: 'kas_kasir', keterangan: 'Pinjam biaya sekolah'
+    });
+    assert(rBuatKb.ok === true && rBuatKb.data.item && /^KBN-\d{8}-\d{4}$/.test(rBuatKb.data.item.no_kasbon) && rBuatKb.data.item.sisa === 300000,
+      `Kasir wajib boleh mencatat kasbon baru (Opsi B), aktual: ${JSON.stringify(rBuatKb)}`);
+    const kasbonId = rBuatKb.data.item.id;
+
+    const shf1 = callApi('shift.aktif', tokKasir, {});
+    assert(shf1.ok === true && shf1.data.ringkasan.total_kasbon_keluar === 300000 && shf1.data.ringkasan.kas_sistem === 200000,
+      `Kasbon dari laci kasir wajib memotong kas_sistem shift jadi 200k, aktual: ${JSON.stringify(shf1.data.ringkasan)}`);
+
+    const ak1 = callApi('laporan.arusKas', tokOwner, { periode: 'hari_ini' });
+    assert(ak1.ok === true && ak1.data.rincian_keluar.kasbon_keluar_tunai === 300000 && ak1.data.ringkasan.total_kas_keluar === 300000,
+      `Arus kas wajib mencatat kasbon keluar tunai Rp 300.000, aktual: ${JSON.stringify(ak1.data)}`);
+
+    const lr1 = callApi('laporan.labaRugi', tokOwner, { periode: 'hari_ini' });
+    assert(lr1.ok === true && lr1.data.ringkasan.total_biaya_operasional === 0,
+      `Pengambilan kasbon TIDAK BOLEH langsung jadi beban di Laba Rugi (wajib 0), aktual: ${lr1.data.ringkasan.total_biaya_operasional}`);
+
+    // 31c. Opsi B: Kasir menerima cicilan tunai Rp 100.000 ke laci kasir -> sisa 200.000, status sebagian, laci naik ke Rp 300.000
+    const rBayar = callApi('kasbon.bayar', tokKasir, {
+      id: kasbonId, jumlah: 100000, metode: 'tunai', tujuan_kas: 'kas_kasir', catatan: 'Cicilan pertama'
+    });
+    assert(rBayar.ok === true && rBayar.data.kasbon.terbayar === 100000 && rBayar.data.kasbon.sisa === 200000 && rBayar.data.kasbon.status === 'sebagian',
+      `Cicilan tunai Rp 100rb wajib ubah status sebagian & sisa 200rb, aktual: ${JSON.stringify(rBayar)}`);
+    const bayarLangsungId = rBayar.data.bayar.id;
+
+    const shf2 = callApi('shift.aktif', tokKasir, {});
+    assert(shf2.data.ringkasan.total_kasbon_masuk === 100000 && shf2.data.ringkasan.kas_sistem === 300000,
+      `Cicilan tunai kasbon ke laci wajib menambah kas_sistem jadi 300k, aktual: ${shf2.data.ringkasan.kas_sistem}`);
+
+    // RBAC: Kasir dilarang membatalkan kasbon / menghapus pembayaran
+    assert(callApi('kasbon.delete', tokKasir, { id: kasbonId }).code === 'FORBIDDEN', 'Kasir wajib ditolak menghapus kasbon');
+    assert(callApi('kasbon.hapusBayar', tokKasir, { id: bayarLangsungId }).code === 'FORBIDDEN', 'Kasir wajib ditolak menghapus pembayaran bon');
+
+    // 31d. Owner hitung draft gaji -> melihat kasbon_aktif sisa Rp 200.000 & potong otomatis saat bayar Slip Gaji Rp 1.000.000
+    const tglNow = envKb.sekarang_().substring(0, 10);
+    const rDraft = callApi('gaji.hitungDraft', tokOwner, { pegawai_id: pgwId, tgl_mulai: tglNow, tgl_selesai: tglNow, periode_tipe: 'bulanan' });
+    assert(rDraft.ok === true && rDraft.data.kasbon_aktif.length === 1 && rDraft.data.total_sisa_kasbon === 200000,
+      `gaji.hitungDraft wajib memuat kasbon aktif Rp 200rb, aktual: ${JSON.stringify(rDraft.data)}`);
+
+    const rSlip = callApi('gaji.create', tokOwner, {
+      pegawai_id: pgwId, periode_tipe: 'bulanan', periode_label: 'Bulan Uji Kasbon',
+      tgl_mulai: tglNow, tgl_selesai: tglNow,
+      gaji_pokok: 1000000, uang_makan: 0, lembur_nominal: 0,
+      kasbon_potong_list: [{ kasbon_id: kasbonId, nominal: 200000 }],
+      langsung_bayar: true, sumber_dana: 'kas_toko'
+    });
+    assert(rSlip.ok === true && rSlip.data.item.total_bersih === 800000 && rSlip.data.item.kasbon_potong_total === 200000,
+      `Slip gaji dengan potong kasbon 200rb wajib terima bersih 800rb, aktual: ${JSON.stringify(rSlip)}`);
+
+    // Kasbon wajib otomatis menjadi LUNAS (sisa 0)
+    const kbListAfter = callApi('kasbon.list', tokOwner, { status: 'semua' });
+    const kbNow = kbListAfter.data.items.find((x) => x.id === kasbonId);
+    assert(kbNow && kbNow.status === 'lunas' && kbNow.sisa === 0 && kbNow.terbayar === 300000,
+      `Setelah slip gaji dibayar, kasbon wajib otomatis LUNAS (sisa 0), aktual: ${JSON.stringify(kbNow)}`);
+
+    // Akuntansi Arus Kas & Laba Rugi 100% Akurat Tanpa Double Count:
+    // - Arus Kas Masuk = 100k (cicilan tunai), Arus Kas Keluar = 300k (kasbon) + 800k (gaji bersih) = 1.100k -> Net = -1.000k!
+    // - Laba Rugi Beban Gaji = 800k (Biaya) + 200k (potong kasbon) = 1.000k!
+    const ak2 = callApi('laporan.arusKas', tokOwner, { periode: 'hari_ini' });
+    assert(ak2.data.ringkasan.total_kas_masuk === 100000 && ak2.data.ringkasan.total_kas_keluar === 1100000 && ak2.data.ringkasan.arus_kas_bersih === -1000000,
+      `Arus kas bersih wajib -1.000.000 (bebas double count), aktual: ${JSON.stringify(ak2.data.ringkasan)}`);
+
+    const lr2 = callApi('laporan.labaRugi', tokOwner, { periode: 'hari_ini' });
+    assert(lr2.data.ringkasan.total_biaya_operasional === 1000000,
+      `Laba Rugi wajib mencatat beban gaji penuh Rp 1.000.000 (800rb biaya + 200rb potong kasbon), aktual: ${lr2.data.ringkasan.total_biaya_operasional}`);
+
+    // 31e. Kasbon yang terhubung slip gaji aktif dilarang dihapus langsung -> wajib batalkan slip dulu
+    assert(callApi('kasbon.delete', tokOwner, { id: kasbonId }).code === 'CONFLICT',
+      'Kasbon yang sudah dipotong di slip gaji aktif wajib ditolak dihapus sebelum slip dibatalkan');
+
+    // 31f. Batalkan Slip Gaji -> saldo kasbon otomatis pulih ke sisa 200rb (sebagian), lalu hapus cicilan -> sisa 300rb, lalu hapus kasbon
+    const rBatalSlip = callApi('gaji.delete', tokOwner, { id: rSlip.data.item.id });
+    assert(rBatalSlip.ok === true, 'Owner wajib dapat membatalkan slip gaji');
+    const kbPulih = callApi('kasbon.list', tokOwner, { status: 'semua' }).data.items.find((x) => x.id === kasbonId);
+    assert(kbPulih && kbPulih.status === 'sebagian' && kbPulih.sisa === 200000,
+      `Pembatalan slip gaji wajib memulihkan sisa kasbon ke Rp 200.000, aktual: ${JSON.stringify(kbPulih)}`);
+
+    const rHapusByr = callApi('kasbon.hapusBayar', tokOwner, { id: bayarLangsungId });
+    assert(rHapusByr.ok === true && rHapusByr.data.kasbon.sisa === 300000 && rHapusByr.data.kasbon.status === 'belum',
+      `Pembatalan cicilan langsung wajib memulihkan sisa kasbon ke Rp 300.000, aktual: ${JSON.stringify(rHapusByr)}`);
+
+    const rDelKb = callApi('kasbon.delete', tokOwner, { id: kasbonId });
+    assert(rDelKb.ok === true, 'Owner wajib dapat membatalkan kasbon setelah slip & cicilan bersih');
   });
 
   console.log('\n=============================================');

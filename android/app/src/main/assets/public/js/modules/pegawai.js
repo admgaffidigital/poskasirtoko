@@ -1,19 +1,20 @@
 /**
  * pegawai.js — Modul Terpadu Absensi Harian, Rekap Kehadiran Bulanan,
- * Penggajian (Harian / Mingguan / Bulanan), Bonus, Potongan/Kasbon, & Slip Gaji Pegawai.
+ * Kasbon & Pembayaran Bon Pegawai, Penggajian (Harian / Mingguan / Bulanan), Bonus, & Slip Gaji.
  *
  * Hak akses:
- * - Owner : Akses penuh semua 4 tab (Absensi, Rekap Bulanan, Penggajian & Slip Gaji, Data Pegawai)
- * - Admin : Tab Absensi Harian & Rekap Bulanan (kelola kehadiran, tanpa mengintip nominal gaji)
- * - Kasir : Tab Absensi Harian hari ini saja (Check-In / Check-Out via PIN absen)
+ * - Owner : Akses penuh semua 5 tab (Absensi, Rekap Bulanan, Kasbon, Gaji & Slip, Data Pegawai)
+ * - Admin : Tab Absensi Harian, Rekap Bulanan, & Kasbon Pegawai (tanpa mengintip nominal gaji)
+ * - Kasir : Tab Absensi Harian hari ini & Kasbon Pegawai (catat kasbon/bayar bon tanpa nominal gaji)
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, hasUsableApiCache } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
-import { bukaModalCetakSlipGaji } from '../utils/printer.js';
+import { bukaModalCetakSlipGaji, bukaModalCetakBuktiKasbon } from '../utils/printer.js';
+import { unduhFilePintar } from '../utils/native.js';
 
 const DAFTAR_JABATAN = [
   'Kasir',
@@ -124,18 +125,24 @@ export function renderPegawaiModule(container) {
     bulanGaji: bulanIniYm_(),
     filterSkemaGaji: '',
     filterStatusGaji: '',
+    filterStatusKasbon: 'aktif',
+    filterBulanKasbon: '',
+    filterPegawaiKasbon: '',
+    searchKasbon: '',
     searchPegawai: '',
     tampilNonaktif: false,
     cachePegawai: [],
     cacheHarian: null,
     cacheRekap: null,
+    cacheKasbon: null,
     cacheGaji: null
   };
 
   const tabs = [
     { id: 'absensi', label: 'Absensi Harian', icon: ICONS.userCheck, allow: true },
     { id: 'rekap', label: 'Rekap Bulanan', icon: ICONS.calendar, allow: isOwnerOrAdmin },
-    { id: 'gaji', label: 'Gaji, Bonus & Slip', icon: ICONS.banknote, allow: isOwner },
+    { id: 'kasbon', label: 'Kasbon Pegawai', icon: ICONS.wallet, allow: true },
+    { id: 'gaji', label: 'Gaji & Slip', icon: ICONS.banknote, allow: isOwner },
     { id: 'master', label: 'Data Pegawai', icon: ICONS.users, allow: isOwner }
   ].filter((t) => t.allow);
 
@@ -143,10 +150,14 @@ export function renderPegawaiModule(container) {
     <div class="stack" style="gap: var(--sp-3);">
       <div class="page-header">
         <div>
-          <h2>Absensi &amp; Gaji Pegawai</h2>
-          <p class="d-none-mobile">Catat jam masuk/pulang pegawai, rekap kehadiran bulanan, bonus, dan cetak slip gaji</p>
+          <h2>Absensi, Kasbon &amp; Gaji Pegawai</h2>
+          <p class="d-none-mobile">Catat jam masuk/pulang pegawai, kasbon &amp; cicilan bon, rekap kehadiran, bonus, dan slip gaji</p>
         </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-pgw-catat-kasbon-header">
+            ${ICONS.wallet}
+            <span>Catat Kasbon</span>
+          </button>
           ${isOwner ? `
             <button type="button" class="btn btn-secondary btn-sm" id="btn-pgw-tambah-header">
               ${ICONS.plus}
@@ -208,6 +219,7 @@ export function renderPegawaiModule(container) {
     hentikanJam();
     if (state.tab === 'absensi') await renderTabAbsensi(paksa);
     else if (state.tab === 'rekap') await renderTabRekap(paksa);
+    else if (state.tab === 'kasbon') await renderTabKasbon(paksa);
     else if (state.tab === 'gaji') await renderTabGaji(paksa);
     else if (state.tab === 'master') await renderTabMaster(paksa);
   }
@@ -222,6 +234,7 @@ export function renderPegawaiModule(container) {
     });
   });
 
+  $('#btn-pgw-catat-kasbon-header', container)?.addEventListener('click', () => bukaModalBuatKasbon());
   $('#btn-pgw-tambah-header', container)?.addEventListener('click', () => bukaModalPegawai(null));
   $('#btn-pgw-buat-slip-header', container)?.addEventListener('click', () => bukaModalBuatSlipGaji());
 
@@ -781,14 +794,748 @@ export function renderPegawaiModule(container) {
     const csv = [header, ...rows]
       .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
       .join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    unduhFilePintar('\uFEFF' + csv, `Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`, 'text/csv;charset=utf-8;');
     showToast('Rekap kehadiran bulanan berhasil diunduh (CSV/Excel)!', 'success');
+  }
+
+  /* ======================================================================== */
+  /* TAB 3: KASBON PEGAWAI, PEMBAYARAN BON & LAPORAN SALDO KASBON             */
+  /* ======================================================================== */
+
+  function labelStatusKasbonBadge_(st) {
+    const s = String(st || 'belum').toLowerCase();
+    if (s === 'lunas') return '<span class="badge badge-success text-2xs">Lunas</span>';
+    if (s === 'sebagian') return '<span class="badge badge-info text-2xs">Cicil Sebagian</span>';
+    return '<span class="badge badge-warning text-2xs">Belum Lunas</span>';
+  }
+
+  function labelMetodeBayarBon_(metode) {
+    const m = String(metode || 'tunai').toLowerCase();
+    if (m === 'potong_gaji') return '<span class="badge badge-primary text-2xs">Potong Gaji</span>';
+    if (m === 'transfer') return '<span class="badge badge-info text-2xs">Transfer</span>';
+    return '<span class="badge badge-success text-2xs">Tunai</span>';
+  }
+
+  async function renderTabKasbon(paksa = false) {
+    const payload = {
+      status: state.filterStatusKasbon,
+      bulan: state.filterBulanKasbon || undefined,
+      pegawai_id: state.filterPegawaiKasbon || undefined,
+      q: state.searchKasbon || undefined
+    };
+    if (paksa || (!state.cacheKasbon && !hasUsableApiCache('kasbon.list', payload))) {
+      bodyEl.innerHTML = renderSkeleton(4);
+    }
+    try {
+      const [resKb] = await Promise.all([
+        apiCall('kasbon.list', payload, { skipCache: paksa }),
+        pastikanDaftarPegawai(false)
+      ]);
+      state.cacheKasbon = resKb;
+      const r = resKb?.ringkasan || {};
+      const items = Array.isArray(resKb?.items) ? resKb.items : [];
+      const rekapPegawai = Array.isArray(resKb?.rekap_pegawai) ? resKb.rekap_pegawai : [];
+      const pgwPunyaBon = rekapPegawai.filter((x) => (Number(x.total_sisa) || 0) > 0);
+
+      bodyEl.innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Sisa Kasbon Aktif</span>
+              <div class="stat-card-icon icon-rose">${ICONS.wallet}</div>
+            </div>
+            <div class="stat-card-value text-danger">${formatRupiah(r.total_sisa_aktif || 0)}</div>
+            <div class="stat-card-desc">${r.count_aktif || 0} bon belum lunas</div>
+          </div>
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Kasbon Cair ${state.filterBulanKasbon ? `(${formatNamaBulan_(state.filterBulanKasbon)})` : '(Filter)'}</span>
+              <div class="stat-card-icon icon-amber">${ICONS.arrowUpRight}</div>
+            </div>
+            <div class="stat-card-value text-warning">${formatRupiah(r.total_pinjam_periode || 0)}</div>
+            <div class="stat-card-desc">${r.total_transaksi || 0} catatan kasbon</div>
+          </div>
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Total Bon Terbayar</span>
+              <div class="stat-card-icon icon-emerald">${ICONS.arrowDownLeft}</div>
+            </div>
+            <div class="stat-card-value text-success">${formatRupiah(r.total_bayar_periode || 0)}</div>
+            <div class="stat-card-desc">Potong gaji ${formatRupiah(r.total_potong_gaji || 0)} • Tunai/Tf ${formatRupiah(r.total_bayar_langsung || 0)}</div>
+          </div>
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Pegawai Punya Bon</span>
+              <div class="stat-card-icon icon-blue">${ICONS.users}</div>
+            </div>
+            <div class="stat-card-value">${pgwPunyaBon.length} <span class="text-xs text-muted fw-normal">orang</span></div>
+            <div class="stat-card-desc">Total terbayar sepanjang waktu ${formatRupiah(r.total_terbayar_semua || 0)}</div>
+          </div>
+        </div>
+
+        ${pgwPunyaBon.length > 0 ? `
+          <div class="card card-body stack" style="gap: var(--sp-2);">
+            <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+              <div class="text-xs fw-bold uppercase text-muted">Ringkasan Saldo Kasbon Aktif per Pegawai</div>
+              ${state.filterPegawaiKasbon ? `
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-kbn-reset-pgw">Tampilkan Semua Pegawai</button>
+              ` : ''}
+            </div>
+            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+              ${pgwPunyaBon.map((pg) => {
+                const aktifFilter = state.filterPegawaiKasbon === pg.pegawai_id;
+                return `
+                  <div class="row" style="gap: 8px; align-items: center; padding: 6px 10px; border-radius: var(--radius-md); border: 1.5px solid ${aktifFilter ? 'var(--primary)' : 'var(--border)'}; background: ${aktifFilter ? 'var(--primary-soft)' : 'var(--surface-2)'};">
+                    <button type="button" class="btn btn-ghost btn-xs btn-kbn-filter-pgw" data-id="${escapeHtml(pg.pegawai_id)}" style="padding: 0; height: auto; text-align: left;">
+                      <span class="fw-bold">${escapeHtml(pg.pegawai_nama)}</span>
+                      <span class="mono fw-bold text-danger" style="margin-left: 6px;">${formatRupiah(pg.total_sisa)}</span>
+                      <span class="text-2xs text-muted" style="margin-left: 4px;">(${pg.jumlah_bon_aktif} bon)</span>
+                    </button>
+                    ${isOwner ? `
+                      <button type="button" class="btn btn-secondary btn-xs btn-kbn-ke-slip" data-id="${escapeHtml(pg.pegawai_id)}" title="Potong di Slip Gaji">
+                        ${ICONS.banknote}
+                        <span>Potong Gaji</span>
+                      </button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="card card-body stack" style="gap: var(--sp-2);">
+          <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
+            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
+              <select class="select select-sm" id="kbn-filter-status" style="width: auto;">
+                <option value="aktif" ${state.filterStatusKasbon === 'aktif' ? 'selected' : ''}>Aktif (Belum Lunas)</option>
+                <option value="semua" ${state.filterStatusKasbon === 'semua' ? 'selected' : ''}>Semua Status</option>
+                <option value="belum" ${state.filterStatusKasbon === 'belum' ? 'selected' : ''}>Belum Bayar</option>
+                <option value="sebagian" ${state.filterStatusKasbon === 'sebagian' ? 'selected' : ''}>Cicil Sebagian</option>
+                <option value="lunas" ${state.filterStatusKasbon === 'lunas' ? 'selected' : ''}>Sudah Lunas</option>
+              </select>
+              <input type="month" class="input input-sm" id="kbn-filter-bulan" value="${escapeHtml(state.filterBulanKasbon)}" style="width: auto;" title="Filter bulan kasbon / pembayaran">
+              ${state.filterBulanKasbon ? `
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-kbn-semua-bulan">Semua Bulan</button>
+              ` : ''}
+              <div class="input-group" style="max-width: 240px;">
+                <span class="input-icon">${ICONS.search}</span>
+                <input type="search" class="input input-sm" id="kbn-search" value="${escapeHtml(state.searchKasbon)}" placeholder="Cari no bon, nama, ket...">
+              </div>
+            </div>
+            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-csv" ${items.length === 0 ? 'disabled' : ''}>
+                ${ICONS.download}
+                <span>Ekspor CSV</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-refresh">
+                ${ICONS.refresh}
+                <span>Segarkan</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-kbn-baru">
+                ${ICONS.plus}
+                <span>Catat Kasbon</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          ${items.length === 0 ? `
+            <div class="card-body">
+              ${renderEmpty(
+                state.filterStatusKasbon === 'aktif' ? 'Tidak Ada Kasbon Aktif' : 'Belum Ada Data Kasbon',
+                'Catat pinjaman / uang muka gaji pegawai di sini agar pembayaran cicilan, potongan slip gaji, dan Arus Kas tercatat otomatis.'
+              )}
+              <div class="row" style="justify-content: center; margin-top: var(--sp-2);">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-kbn-empty-add">
+                  ${ICONS.plus}
+                  <span>Catat Kasbon Pertama</span>
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="table-wrap">
+              <table class="table table-card-2col">
+                <thead>
+                  <tr>
+                    <th>No. Bon &amp; Pegawai</th>
+                    <th>Tanggal &amp; Keterangan</th>
+                    <th class="text-right">Pinjaman &amp; Terbayar</th>
+                    <th class="text-right">Sisa Bon</th>
+                    <th>Status &amp; Sumber</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items.map((kb) => {
+                    const isLunas = kb.status === 'lunas' || (Number(kb.sisa) || 0) <= 0;
+                    const jmlRiwayat = Array.isArray(kb.riwayat_bayar) ? kb.riwayat_bayar.length : 0;
+                    return `
+                      <tr>
+                        <td data-label="No. Bon & Pegawai">
+                          <div class="cell-stack" style="gap: 2px;">
+                            <div class="fw-bold">${escapeHtml(kb.pegawai_nama)}</div>
+                            <div class="text-xs text-muted mono">${escapeHtml(kb.no_kasbon)}${kb.jabatan ? ` • ${escapeHtml(kb.jabatan)}` : ''}</div>
+                          </div>
+                        </td>
+                        <td data-label="Tanggal & Keterangan">
+                          <div class="cell-stack" style="gap: 2px;">
+                            <div class="text-xs mono">${formatTanggal(kb.tanggal, true)}</div>
+                            <div class="text-xs">${escapeHtml(kb.keterangan || '-')}</div>
+                            ${kb.jatuh_tempo ? `<div class="text-2xs text-muted">Target lunas: ${formatTanggal(kb.jatuh_tempo)}</div>` : ''}
+                          </div>
+                        </td>
+                        <td data-label="Pinjaman & Terbayar" class="text-right mono text-xs">
+                          <div class="cell-stack" style="gap: 2px; align-items: flex-end;">
+                            <div class="fw-semibold">${formatRupiah(kb.jumlah || 0)}</div>
+                            <div class="text-2xs" style="color: var(--success-text);">Bayar: ${formatRupiah(kb.terbayar || 0)}${jmlRiwayat > 0 ? ` (${jmlRiwayat}x)` : ''}</div>
+                          </div>
+                        </td>
+                        <td data-label="Sisa Bon" class="text-right mono fw-bold" style="white-space: nowrap; color: ${isLunas ? 'var(--success-text)' : 'var(--danger-text)'};">
+                          ${formatRupiah(kb.sisa || 0)}
+                        </td>
+                        <td data-label="Status & Sumber">
+                          <div class="cell-stack" style="gap: 2px;">
+                            <div>${labelStatusKasbonBadge_(kb.status)}</div>
+                            <div class="text-2xs text-muted">${labelSumberKas_(kb.sumber_dana)}</div>
+                          </div>
+                        </td>
+                        <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
+                          <div class="table-actions">
+                            ${!isLunas ? `
+                              <button type="button" class="btn btn-primary btn-xs btn-kbn-bayar" data-id="${escapeHtml(kb.id)}">
+                                ${ICONS.check}
+                                <span>Bayar</span>
+                              </button>
+                            ` : ''}
+                            <button type="button" class="btn btn-secondary btn-xs btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" title="Riwayat Pembayaran Bon">
+                              ${ICONS.clipboard}
+                              <span>Riwayat</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-xs btn-kbn-bukti" data-id="${escapeHtml(kb.id)}" title="Cetak / Kirim WA Bukti Kasbon">
+                              ${ICONS.printer}
+                              <span>Bukti</span>
+                            </button>
+                            ${isOwnerOrAdmin ? `
+                              <button type="button" class="btn btn-outline-danger btn-xs btn-kbn-hapus" data-id="${escapeHtml(kb.id)}" title="Batalkan Kasbon">
+                                ${ICONS.trash}
+                                <span class="d-none-desktop">Batal</span>
+                              </button>
+                            ` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+
+      $('#kbn-filter-status', bodyEl)?.addEventListener('change', (e) => {
+        state.filterStatusKasbon = e.target.value || 'aktif';
+        renderTabKasbon(true);
+      });
+      $('#kbn-filter-bulan', bodyEl)?.addEventListener('change', (e) => {
+        state.filterBulanKasbon = e.target.value || '';
+        renderTabKasbon(true);
+      });
+      $('#btn-kbn-semua-bulan', bodyEl)?.addEventListener('click', () => {
+        state.filterBulanKasbon = '';
+        renderTabKasbon(true);
+      });
+      $('#btn-kbn-reset-pgw', bodyEl)?.addEventListener('click', () => {
+        state.filterPegawaiKasbon = '';
+        renderTabKasbon(true);
+      });
+
+      let debounceKbn = null;
+      $('#kbn-search', bodyEl)?.addEventListener('input', (e) => {
+        clearTimeout(debounceKbn);
+        debounceKbn = setTimeout(() => {
+          state.searchKasbon = e.target.value.trim();
+          renderTabKasbon(true);
+        }, 300);
+      });
+
+      $('#btn-kbn-refresh', bodyEl)?.addEventListener('click', () => renderTabKasbon(true));
+      $('#btn-kbn-csv', bodyEl)?.addEventListener('click', () => eksporCsvKasbon(resKb));
+      $('#btn-kbn-baru', bodyEl)?.addEventListener('click', () => bukaModalBuatKasbon());
+      $('#btn-kbn-empty-add', bodyEl)?.addEventListener('click', () => bukaModalBuatKasbon());
+
+      bodyEl.querySelectorAll('.btn-kbn-filter-pgw').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-id') || '';
+          state.filterPegawaiKasbon = state.filterPegawaiKasbon === pid ? '' : pid;
+          renderTabKasbon(true);
+        });
+      });
+
+      bodyEl.querySelectorAll('.btn-kbn-ke-slip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-id');
+          if (pid) bukaModalBuatSlipGaji({ pegawaiId: pid });
+        });
+      });
+
+      bodyEl.querySelectorAll('.btn-kbn-bayar').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kb = items.find((x) => x.id === btn.getAttribute('data-id'));
+          if (kb) bukaModalBayarKasbon(kb);
+        });
+      });
+
+      bodyEl.querySelectorAll('.btn-kbn-riwayat').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kb = items.find((x) => x.id === btn.getAttribute('data-id'));
+          if (kb) bukaModalRiwayatKasbon(kb);
+        });
+      });
+
+      bodyEl.querySelectorAll('.btn-kbn-bukti').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kb = items.find((x) => x.id === btn.getAttribute('data-id'));
+          if (kb) bukaModalCetakBuktiKasbon(kb);
+        });
+      });
+
+      bodyEl.querySelectorAll('.btn-kbn-hapus').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const kb = items.find((x) => x.id === btn.getAttribute('data-id'));
+          if (!kb) return;
+          const ok = await showConfirm({
+            title: 'Batalkan Catatan Kasbon?',
+            message: `Kasbon ${kb.no_kasbon} atas nama ${kb.pegawai_nama} (${formatRupiah(kb.jumlah)}) akan dibatalkan dan dihapus dari laporan Arus Kas.`,
+            confirmText: 'Ya, Batalkan',
+            danger: true
+          });
+          if (!ok) return;
+          btn.disabled = true;
+          try {
+            const res = await apiCall('kasbon.delete', { id: kb.id });
+            showToast(res?.pesan || 'Kasbon dibatalkan.', 'success');
+            renderTabKasbon(true);
+          } catch (err) {
+            showToast(err.message || 'Gagal membatalkan kasbon.', 'error');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      bodyEl.innerHTML = `<div class="card card-body">${renderEmpty('Gagal Memuat Data Kasbon', err.message || 'Terjadi kesalahan.')}</div>`;
+    }
+  }
+
+  async function bukaModalBuatKasbon(prefill = {}) {
+    let daftarPgw = [];
+    try {
+      daftarPgw = (await pastikanDaftarPegawai(false)).filter((p) => p.aktif);
+    } catch (_) {
+      daftarPgw = [];
+    }
+    if (!daftarPgw.length) {
+      showToast('Belum ada data pegawai aktif. Minta Owner menambahkan pegawai terlebih dahulu.', 'warning', 3500);
+      return;
+    }
+
+    // Ambil peta saldo kasbon aktif agar petugas langsung tahu sisa bon pegawai saat menginput
+    const saldoAktifMap = {};
+    try {
+      const kbRes = state.cacheKasbon || await apiCall('kasbon.list', { status: 'aktif' });
+      (kbRes?.rekap_pegawai || []).forEach((rp) => {
+        saldoAktifMap[rp.pegawai_id] = Number(rp.total_sisa) || 0;
+      });
+    } catch (_) { }
+
+    const pgwAwal = daftarPgw.find((p) => p.id === prefill.pegawaiId) || daftarPgw[0];
+    const defaultSumber = user.role === 'kasir' ? 'kas_kasir' : 'kas_toko';
+
+    const modal = showModal({
+      title: 'Catat Kasbon Pegawai Baru',
+      size: 'md',
+      body: `
+        <form id="form-kasbon-baru" class="stack" style="gap: var(--sp-3);">
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="kbn-f-pegawai">Pilih Pegawai *</label>
+            <select class="select" id="kbn-f-pegawai" required>
+              ${daftarPgw.map((p) => `
+                <option value="${escapeHtml(p.id)}" ${p.id === pgwAwal.id ? 'selected' : ''}>
+                  ${escapeHtml(p.nama)} — ${escapeHtml(p.jabatan || 'Staf')}
+                </option>
+              `).join('')}
+            </select>
+            <div class="field-hint" id="kbn-info-saldo-pgw"></div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbn-f-jumlah">Nominal Kasbon (Rp) *</label>
+              <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbn-f-jumlah" placeholder="Mis. 200.000" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbn-f-sumber">Sumber Dana</label>
+              <select class="select" id="kbn-f-sumber">
+                <option value="kas_kasir" ${defaultSumber === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir (Otomatis potong laci shift)</option>
+                <option value="kas_toko" ${defaultSumber === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko (Brankas / Owner)</option>
+                <option value="bank">Transfer Bank</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbn-f-tanggal">Tanggal Kasbon</label>
+              <input type="date" class="input" id="kbn-f-tanggal" value="${escapeHtml(hariIniIso_())}" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbn-f-tempo">Target Lunas (Opsional)</label>
+              <input type="date" class="input" id="kbn-f-tempo">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="kbn-f-ket">Keperluan / Keterangan *</label>
+            <input type="text" class="input" id="kbn-f-ket" placeholder="Mis. Uang muka gaji, keperluan keluarga, bensin..." maxlength="250" required>
+            <div class="field-hint">Tercatat otomatis di Arus Kas (Kas Keluar) dan bisa dipotong otomatis saat buat Slip Gaji atau dicicil tunai.</div>
+          </div>
+        </form>
+      `,
+      footer: `
+        <div class="row" style="width: 100%; justify-content: flex-end; gap: var(--sp-2);">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-batal">Batal</button>
+          <button type="submit" form="form-kasbon-baru" class="btn btn-primary btn-sm" id="btn-kbn-simpan">
+            ${ICONS.check}
+            <span>Simpan Kasbon</span>
+          </button>
+        </div>
+      `
+    });
+
+    const selPgw = modal.el.querySelector('#kbn-f-pegawai');
+    const infoSaldo = modal.el.querySelector('#kbn-info-saldo-pgw');
+    const inpJumlah = modal.el.querySelector('#kbn-f-jumlah');
+
+    const perbaruiInfoSaldo = () => {
+      const pid = selPgw?.value || '';
+      const sisa = saldoAktifMap[pid] || 0;
+      if (!infoSaldo) return;
+      if (sisa > 0) {
+        infoSaldo.innerHTML = `Sisa kasbon aktif saat ini: <strong class="mono text-danger">${formatRupiah(sisa)}</strong>`;
+      } else {
+        infoSaldo.innerHTML = `Pegawai ini belum memiliki sisa kasbon aktif.`;
+      }
+    };
+    perbaruiInfoSaldo();
+    selPgw?.addEventListener('change', perbaruiInfoSaldo);
+
+    inpJumlah?.addEventListener('blur', () => {
+      const v = parseRupiah(inpJumlah.value);
+      if (v > 0) inpJumlah.value = v.toLocaleString('id-ID');
+    });
+
+    modal.el.querySelector('#btn-kbn-batal')?.addEventListener('click', () => modal.close());
+    inpJumlah?.focus();
+
+    modal.el.querySelector('#form-kasbon-baru')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = modal.el.querySelector('#btn-kbn-simpan');
+      const jumlah = parseRupiah(inpJumlah?.value);
+      const ket = modal.el.querySelector('#kbn-f-ket')?.value.trim() || '';
+      if (jumlah <= 0) {
+        showToast('Nominal kasbon harus lebih besar dari Rp 0.', 'warning');
+        return;
+      }
+      if (!ket) {
+        showToast('Isi keperluan/keterangan kasbon terlebih dahulu.', 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiCall('kasbon.create', {
+          pegawai_id: selPgw?.value,
+          jumlah,
+          sumber_dana: modal.el.querySelector('#kbn-f-sumber')?.value || defaultSumber,
+          tanggal: modal.el.querySelector('#kbn-f-tanggal')?.value || hariIniIso_(),
+          jatuh_tempo: modal.el.querySelector('#kbn-f-tempo')?.value || '',
+          keterangan: ket
+        });
+        showToast(res?.pesan || 'Kasbon berhasil dicatat!', 'success');
+        modal.close();
+        if (state.tab !== 'kasbon') {
+          state.tab = 'kasbon';
+          container.querySelectorAll('.pgw-tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === 'kasbon'));
+        }
+        renderTabKasbon(true);
+        if (res?.item) bukaModalCetakBuktiKasbon(res.item);
+      } catch (err) {
+        showToast(err.message || 'Gagal mencatat kasbon.', 'error');
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  function bukaModalBayarKasbon(kb) {
+    const sisa = Math.max(0, Number(kb.sisa) || 0);
+    const defaultTujuan = user.role === 'kasir' ? 'kas_kasir' : 'kas_toko';
+
+    const modal = showModal({
+      title: `Bayar / Cicil Bon — ${kb.pegawai_nama}`,
+      size: 'sm',
+      body: `
+        <form id="form-kasbon-bayar" class="stack" style="gap: var(--sp-3);">
+          <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3);">
+            <div class="row-between items-center" style="gap: 8px;">
+              <div>
+                <div class="text-xs text-muted mono">${escapeHtml(kb.no_kasbon)}</div>
+                <div class="fw-bold">${escapeHtml(kb.pegawai_nama)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-2xs text-muted">Sisa Kasbon</div>
+                <div class="text-lg fw-bold mono text-danger">${formatRupiah(sisa)}</div>
+              </div>
+            </div>
+            <div class="text-2xs text-muted" style="margin-top: 6px;">Pinjaman awal: ${formatRupiah(kb.jumlah || 0)} • Terbayar: ${formatRupiah(kb.terbayar || 0)}</div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <div class="row-between items-center" style="margin-bottom: 4px;">
+              <label class="field-label" for="kbb-jumlah" style="margin-bottom: 0;">Nominal Pembayaran (Rp) *</label>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-kbb-lunas">Lunasi Penuh</button>
+            </div>
+            <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbb-jumlah" value="${sisa.toLocaleString('id-ID')}" required>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbb-metode">Metode Bayar</label>
+              <select class="select" id="kbb-metode">
+                <option value="tunai">Tunai</option>
+                <option value="transfer">Transfer Bank</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom: 0;" id="kbb-tujuan-wrap">
+              <label class="field-label" for="kbb-tujuan">Masuk ke Kas</label>
+              <select class="select" id="kbb-tujuan">
+                <option value="kas_kasir" ${defaultTujuan === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir</option>
+                <option value="kas_toko" ${defaultTujuan === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbb-tanggal">Tanggal Bayar</label>
+              <input type="date" class="input" id="kbb-tanggal" value="${escapeHtml(hariIniIso_())}" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="kbb-catatan">Catatan</label>
+              <input type="text" class="input" id="kbb-catatan" placeholder="Mis. Cicilan 1 / Lunas tunai">
+            </div>
+          </div>
+        </form>
+      `,
+      footer: `
+        <div class="row" style="width: 100%; justify-content: flex-end; gap: var(--sp-2);">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-kbb-batal">Batal</button>
+          <button type="submit" form="form-kasbon-bayar" class="btn btn-primary btn-sm" id="btn-kbb-simpan">
+            ${ICONS.check}
+            <span>Simpan Pembayaran</span>
+          </button>
+        </div>
+      `
+    });
+
+    const inpJml = modal.el.querySelector('#kbb-jumlah');
+    const selMetode = modal.el.querySelector('#kbb-metode');
+    const wrapTujuan = modal.el.querySelector('#kbb-tujuan-wrap');
+
+    const syncTujuan = () => {
+      if (wrapTujuan) wrapTujuan.style.display = selMetode?.value === 'transfer' ? 'none' : '';
+    };
+    syncTujuan();
+    selMetode?.addEventListener('change', syncTujuan);
+
+    modal.el.querySelector('#btn-kbb-lunas')?.addEventListener('click', () => {
+      if (inpJml) inpJml.value = sisa.toLocaleString('id-ID');
+    });
+    modal.el.querySelector('#btn-kbb-batal')?.addEventListener('click', () => modal.close());
+
+    modal.el.querySelector('#form-kasbon-bayar')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = modal.el.querySelector('#btn-kbb-simpan');
+      const jumlah = parseRupiah(inpJml?.value);
+      if (jumlah <= 0) {
+        showToast('Nominal pembayaran harus lebih besar dari Rp 0.', 'warning');
+        return;
+      }
+      if (jumlah > sisa) {
+        showToast(`Nominal melebihi sisa kasbon (${formatRupiah(sisa)}).`, 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const metode = selMetode?.value || 'tunai';
+        const res = await apiCall('kasbon.bayar', {
+          id: kb.id,
+          jumlah,
+          metode,
+          tujuan_kas: metode === 'transfer' ? 'bank' : (modal.el.querySelector('#kbb-tujuan')?.value || defaultTujuan),
+          tanggal: modal.el.querySelector('#kbb-tanggal')?.value || hariIniIso_(),
+          catatan: modal.el.querySelector('#kbb-catatan')?.value.trim() || ''
+        });
+        showToast(res?.pesan || 'Pembayaran bon berhasil dicatat!', 'success');
+        modal.close();
+        renderTabKasbon(true);
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan pembayaran kasbon.', 'error');
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  function bukaModalRiwayatKasbon(kb) {
+    const riwayat = Array.isArray(kb.riwayat_bayar) ? kb.riwayat_bayar : [];
+    const modal = showModal({
+      title: `Riwayat Bon ${kb.no_kasbon} — ${kb.pegawai_nama}`,
+      size: 'lg',
+      body: `
+        <div class="stack" style="gap: var(--sp-3);">
+          <div class="row" style="gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-neutral text-xs">Pinjaman: <strong class="mono">${formatRupiah(kb.jumlah || 0)}</strong></span>
+            <span class="badge badge-success text-xs">Terbayar: <strong class="mono">${formatRupiah(kb.terbayar || 0)}</strong></span>
+            <span class="badge ${Number(kb.sisa) > 0 ? 'badge-danger' : 'badge-success'} text-xs">Sisa: <strong class="mono">${formatRupiah(kb.sisa || 0)}</strong></span>
+            <span class="badge badge-info text-xs">Sumber: ${labelSumberKas_(kb.sumber_dana)}</span>
+          </div>
+          ${kb.keterangan ? `<div class="text-xs text-muted">Keterangan: <strong>${escapeHtml(kb.keterangan)}</strong></div>` : ''}
+          ${riwayat.length === 0 ? renderEmpty('Belum Ada Pembayaran', 'Kasbon ini belum memiliki catatan cicilan ataupun potongan slip gaji.') : `
+            <div class="table-wrap" style="max-height: 50vh;">
+              <table class="table table-card-2col">
+                <thead>
+                  <tr>
+                    <th>No. Bayar &amp; Tanggal</th>
+                    <th>Metode</th>
+                    <th>Keterangan / Ref</th>
+                    <th class="text-right">Nominal</th>
+                    ${isOwnerOrAdmin ? '<th class="text-right">Aksi</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${riwayat.map((rw) => `
+                    <tr>
+                      <td data-label="No. Bayar & Tanggal">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="mono text-xs fw-bold">${escapeHtml(rw.no_bayar || '-')}</div>
+                          <div class="mono text-2xs text-muted">${formatTanggal(rw.tanggal, true)}</div>
+                        </div>
+                      </td>
+                      <td data-label="Metode">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div>${labelMetodeBayarBon_(rw.metode)}</div>
+                          ${rw.tujuan_kas ? `<div class="text-2xs text-muted">${labelSumberKas_(rw.tujuan_kas)}</div>` : ''}
+                        </div>
+                      </td>
+                      <td data-label="Keterangan / Ref">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="text-xs">${escapeHtml(rw.catatan || '-')}</div>
+                          ${rw.ref_no_slip ? `<div class="text-2xs mono text-primary">Ref Slip: ${escapeHtml(rw.ref_no_slip)}</div>` : ''}
+                          <div class="text-2xs text-muted">Petugas: ${escapeHtml(rw.dicatat_oleh || '-')}</div>
+                        </div>
+                      </td>
+                      <td data-label="Nominal" class="text-right mono fw-bold" style="color: var(--success-text); white-space: nowrap;">
+                        ${formatRupiah(rw.jumlah || 0)}
+                      </td>
+                      ${isOwnerOrAdmin ? `
+                        <td data-label="Aksi" class="text-right">
+                          ${rw.metode !== 'potong_gaji' ? `
+                            <button type="button" class="btn btn-outline-danger btn-xs btn-kbb-hapus-row" data-id="${escapeHtml(rw.id)}" data-no="${escapeHtml(rw.no_bayar || '')}" data-jml="${Number(rw.jumlah) || 0}">
+                              ${ICONS.trash}
+                              <span>Batal</span>
+                            </button>
+                          ` : '<span class="text-2xs text-muted">Via Slip</span>'}
+                        </td>
+                      ` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `,
+      footer: `
+        <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-rw-cetak">
+            ${ICONS.printer}
+            <span>Cetak / WA Bukti</span>
+          </button>
+          <div class="row" style="gap: var(--sp-2);">
+            ${Number(kb.sisa) > 0 ? `<button type="button" class="btn btn-primary btn-sm" id="btn-rw-bayar">Bayar / Cicil</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-rw-tutup">Tutup</button>
+          </div>
+        </div>
+      `
+    });
+
+    modal.el.querySelector('#btn-rw-tutup')?.addEventListener('click', () => modal.close());
+    modal.el.querySelector('#btn-rw-cetak')?.addEventListener('click', () => bukaModalCetakBuktiKasbon(kb));
+    modal.el.querySelector('#btn-rw-bayar')?.addEventListener('click', () => {
+      modal.close();
+      bukaModalBayarKasbon(kb);
+    });
+
+    modal.el.querySelectorAll('.btn-kbb-hapus-row').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const bayarId = btn.getAttribute('data-id');
+        const noByr = btn.getAttribute('data-no');
+        const jml = Number(btn.getAttribute('data-jml')) || 0;
+        const ok = await showConfirm({
+          title: 'Batalkan Pembayaran Bon?',
+          message: `Pembayaran ${noByr} sebesar ${formatRupiah(jml)} akan dibatalkan dan saldo sisa kasbon ${kb.no_kasbon} akan dikembalikan.`,
+          confirmText: 'Ya, Batalkan',
+          danger: true
+        });
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+          const res = await apiCall('kasbon.hapusBayar', { id: bayarId });
+          showToast(res?.pesan || 'Pembayaran bon dibatalkan.', 'success');
+          modal.close();
+          renderTabKasbon(true);
+        } catch (err) {
+          showToast(err.message || 'Gagal membatalkan pembayaran.', 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function eksporCsvKasbon(resKb) {
+    const items = Array.isArray(resKb?.items) ? resKb.items : [];
+    if (!items.length) return;
+    const header = ['No Kasbon', 'Tanggal', 'Pegawai', 'Jabatan', 'Sumber Dana', 'Pinjaman (Rp)', 'Terbayar (Rp)', 'Sisa (Rp)', 'Status', 'Target Lunas', 'Keterangan', 'Dicatat Oleh'];
+    const rows = items.map((kb) => [
+      kb.no_kasbon || '',
+      kb.tanggal || '',
+      kb.pegawai_nama || '',
+      kb.jabatan || '',
+      labelSumberKas_(kb.sumber_dana),
+      kb.jumlah || 0,
+      kb.terbayar || 0,
+      kb.sisa || 0,
+      kb.status || '',
+      kb.jatuh_tempo || '',
+      kb.keterangan || '',
+      kb.dicatat_oleh || ''
+    ]);
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const suffix = state.filterBulanKasbon || hariIniIso_();
+    unduhFilePintar('\uFEFF' + csv, `Laporan-Kasbon-Pegawai-${suffix}.csv`, 'text/csv;charset=utf-8;');
+    showToast('Laporan kasbon pegawai berhasil diunduh (CSV/Excel)!', 'success');
   }
 
   /* ======================================================================== */
@@ -898,7 +1645,8 @@ export function renderPegawaiModule(container) {
                         <div class="cell-stack" style="gap: 2px; align-items: flex-end;">
                           <div>Pokok: ${formatRupiah(g.gaji_pokok || 0)}</div>
                           ${g.bonus_total > 0 ? `<div style="color: var(--success-text);">Bonus: +${formatRupiah(g.bonus_total)}</div>` : ''}
-                          ${g.potongan_total > 0 ? `<div style="color: var(--danger-text);">Potongan: -${formatRupiah(g.potongan_total)}</div>` : ''}
+                          ${(Number(g.kasbon_potong_total) || 0) > 0 ? `<div style="color: var(--danger-text);">Kasbon: -${formatRupiah(g.kasbon_potong_total)}</div>` : ''}
+                          ${Math.max(0, (Number(g.potongan_total) || 0) - (Number(g.kasbon_potong_total) || 0)) > 0 ? `<div style="color: var(--danger-text);">Potongan: -${formatRupiah(Math.max(0, (Number(g.potongan_total) || 0) - (Number(g.kasbon_potong_total) || 0)))}</div>` : ''}
                         </div>
                       </td>
                       <td data-label="Terima Bersih" class="text-right mono fw-bold" style="color: var(--primary); white-space: nowrap;">
@@ -1128,10 +1876,25 @@ export function renderPegawaiModule(container) {
             <div id="slip-bonus-list" class="stack" style="gap: 6px;"></div>
           </div>
 
-          <!-- POTONGAN / KASBON DINAMIS -->
+          <!-- POTONGAN KASBON AKTIF OTOMATIS -->
+          <div class="card card-body stack" id="slip-kasbon-card" style="gap: var(--sp-2); padding: var(--sp-3); display: none; border-color: var(--warning);">
+            <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+              <div>
+                <div class="text-xs fw-bold uppercase" style="color: var(--warning-text);">Potong Kasbon Aktif Pegawai (Otomatis)</div>
+                <div class="text-2xs text-muted" id="slip-kasbon-subtitle">Centang bon yang ingin dipotong langsung dari gaji ini.</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-slip-potong-semua-kbn">
+                ${ICONS.check}
+                <span>Potong Semua</span>
+              </button>
+            </div>
+            <div id="slip-kasbon-list" class="stack" style="gap: 6px;"></div>
+          </div>
+
+          <!-- POTONGAN LAINNYA DINAMIS -->
           <div class="card card-body stack" style="gap: var(--sp-2); padding: var(--sp-3);">
             <div class="row-between items-center">
-              <div class="text-xs fw-bold uppercase" style="color: var(--danger-text);">Potongan / Kasbon Pegawai</div>
+              <div class="text-xs fw-bold uppercase" style="color: var(--danger-text);">Potongan Lainnya (Telat / Denda / Lain-lain)</div>
               <button type="button" class="btn btn-secondary btn-xs" id="btn-slip-add-potongan">
                 ${ICONS.plus}
                 <span>Tambah Potongan</span>
@@ -1195,22 +1958,104 @@ export function renderPegawaiModule(container) {
     const elRekapTxt = modal.el.querySelector('#slip-rekap-absen-text');
     const elBonusList = modal.el.querySelector('#slip-bonus-list');
     const elPotList = modal.el.querySelector('#slip-potongan-list');
+    const elKasbonCard = modal.el.querySelector('#slip-kasbon-card');
+    const elKasbonList = modal.el.querySelector('#slip-kasbon-list');
+    const elKasbonSub = modal.el.querySelector('#slip-kasbon-subtitle');
+
+    let kasbonAktifRows = []; // [{ id, no_kasbon, tanggal, sisa, keterangan, pilih, potong }]
+
+    function hitungTotalKasbonTerpilih() {
+      return kasbonAktifRows.reduce((s, k) => s + (k.pilih ? Math.min(k.sisa, Math.max(0, parseRupiah(k.potong))) : 0), 0);
+    }
 
     function updateTotalPreview() {
       const pokok = parseRupiah(elPokok?.value);
       const makan = parseRupiah(elMakan?.value);
       const lembur = parseRupiah(elLembur?.value);
       const bTot = bonusRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
-      const pTot = potonganRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      const pLain = potonganRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      const pKasbon = hitungTotalKasbonTerpilih();
+      const pTot = pLain + pKasbon;
       const kotor = pokok + makan + lembur + bTot;
       const bersih = Math.max(0, kotor - pTot);
       const kEl = modal.el.querySelector('#slip-sum-kotor');
       const pEl = modal.el.querySelector('#slip-sum-potongan');
       const bEl = modal.el.querySelector('#slip-sum-bersih');
       if (kEl) kEl.textContent = formatRupiah(kotor);
-      if (pEl) pEl.textContent = '- ' + formatRupiah(pTot);
+      if (pEl) pEl.textContent = '- ' + formatRupiah(pTot) + (pKasbon > 0 ? ` (termasuk Kasbon ${formatRupiah(pKasbon)})` : '');
       if (bEl) bEl.textContent = formatRupiah(bersih);
     }
+
+    function renderKasbonPotongRows() {
+      if (!elKasbonCard || !elKasbonList) return;
+      if (!kasbonAktifRows.length) {
+        elKasbonCard.style.display = 'none';
+        elKasbonList.innerHTML = '';
+        updateTotalPreview();
+        return;
+      }
+      elKasbonCard.style.display = '';
+      const totalSisa = kasbonAktifRows.reduce((s, k) => s + k.sisa, 0);
+      if (elKasbonSub) {
+        elKasbonSub.innerHTML = `Total sisa bon aktif pegawai ini: <strong class="mono text-danger">${formatRupiah(totalSisa)}</strong> (${kasbonAktifRows.length} bon).`;
+      }
+      elKasbonList.innerHTML = kasbonAktifRows.map((k, idx) => `
+        <div class="row" style="gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-2); flex-wrap: wrap;">
+          <label class="row grow" style="gap: 8px; align-items: center; cursor: pointer; min-width: 180px;">
+            <input type="checkbox" class="slip-kbn-chk" data-idx="${idx}" ${k.pilih ? 'checked' : ''} style="width: 16px; height: 16px;">
+            <div class="cell-stack" style="gap: 1px;">
+              <div class="text-xs fw-bold mono">${escapeHtml(k.no_kasbon)} <span class="fw-normal text-muted">(${formatTanggal(k.tanggal)})</span></div>
+              <div class="text-2xs text-muted">${escapeHtml(k.keterangan || 'Kasbon')} • Sisa <strong class="text-danger">${formatRupiah(k.sisa)}</strong></div>
+            </div>
+          </label>
+          <input type="text" inputmode="numeric" class="input input-sm mono slip-kbn-nom" data-idx="${idx}" value="${k.potong ? Number(k.potong).toLocaleString('id-ID') : ''}" placeholder="Potong Rp" style="width: 130px;" ${k.pilih ? '' : 'disabled'}>
+        </div>
+      `).join('');
+
+      elKasbonList.querySelectorAll('.slip-kbn-chk').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const idx = Number(chk.getAttribute('data-idx'));
+          const row = kasbonAktifRows[idx];
+          if (!row) return;
+          row.pilih = Boolean(chk.checked);
+          if (row.pilih && (!row.potong || row.potong <= 0)) row.potong = row.sisa;
+          renderKasbonPotongRows();
+        });
+      });
+
+      elKasbonList.querySelectorAll('.slip-kbn-nom').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.getAttribute('data-idx'));
+          const row = kasbonAktifRows[idx];
+          if (!row) return;
+          row.potong = Math.min(row.sisa, Math.max(0, parseRupiah(inp.value)));
+          updateTotalPreview();
+        });
+      });
+
+      updateTotalPreview();
+    }
+
+    modal.el.querySelector('#btn-slip-potong-semua-kbn')?.addEventListener('click', () => {
+      const pokok = parseRupiah(elPokok?.value);
+      const makan = parseRupiah(elMakan?.value);
+      const lembur = parseRupiah(elLembur?.value);
+      const bTot = bonusRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      const pLain = potonganRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      let sisaGajiTersedia = Math.max(0, pokok + makan + lembur + bTot - pLain);
+      kasbonAktifRows.forEach((k) => {
+        if (sisaGajiTersedia > 0) {
+          const pot = Math.min(k.sisa, sisaGajiTersedia);
+          k.pilih = pot > 0;
+          k.potong = pot;
+          sisaGajiTersedia -= pot;
+        } else {
+          k.pilih = false;
+          k.potong = 0;
+        }
+      });
+      renderKasbonPotongRows();
+    });
 
     function renderDynamicRows(targetEl, arr, placeholderNama) {
       if (!targetEl) return;
@@ -1249,15 +2094,15 @@ export function renderPegawaiModule(container) {
     }
 
     renderDynamicRows(elBonusList, bonusRows, 'Mis. Bonus Target / Bongkar / Kerajinan');
-    renderDynamicRows(elPotList, potonganRows, 'Mis. Kasbon / Potongan Telat');
+    renderDynamicRows(elPotList, potonganRows, 'Mis. Potongan Telat / Denda / Lainnya');
 
     modal.el.querySelector('#btn-slip-add-bonus')?.addEventListener('click', () => {
       bonusRows.push({ nama: 'Bonus Kerajinan', nominal: 0 });
       renderDynamicRows(elBonusList, bonusRows, 'Mis. Bonus Target / Bongkar / Kerajinan');
     });
     modal.el.querySelector('#btn-slip-add-potongan')?.addEventListener('click', () => {
-      potonganRows.push({ nama: 'Kasbon Pegawai', nominal: 0 });
-      renderDynamicRows(elPotList, potonganRows, 'Mis. Kasbon / Potongan Telat');
+      potonganRows.push({ nama: 'Potongan Lainnya', nominal: 0 });
+      renderDynamicRows(elPotList, potonganRows, 'Mis. Potongan Telat / Denda / Lainnya');
     });
 
     [elPokok, elMakan, elLembur].forEach((inp) => {
@@ -1285,6 +2130,17 @@ export function renderPegawaiModule(container) {
         if (elRekapTxt) {
           elRekapTxt.innerHTML = `Rekap Absensi: <strong>${k.hari_hadir || 0} hadir</strong>, <strong>${k.hari_setengah || 0} (1/2 hr)</strong>, telat <strong>${k.hari_terlambat || 0}x</strong>, izin/sakit/alpha <strong>${k.hari_izin || 0}/${k.hari_sakit || 0}/${k.hari_alpha || 0}</strong>, lembur <strong>${k.total_lembur_jam || 0} jam</strong>.`;
         }
+        const daftarKb = Array.isArray(res?.kasbon_aktif) ? res.kasbon_aktif : [];
+        kasbonAktifRows = daftarKb.map((kb) => ({
+          id: kb.id,
+          no_kasbon: kb.no_kasbon,
+          tanggal: kb.tanggal,
+          sisa: Number(kb.sisa) || 0,
+          keterangan: kb.keterangan || '',
+          pilih: false,
+          potong: Number(kb.sisa) || 0
+        }));
+        renderKasbonPotongRows();
         updateTotalPreview();
       } catch (err) {
         if (elRekapTxt) elRekapTxt.textContent = 'Gagal menghitung otomatis: ' + (err.message || '');
@@ -1328,6 +2184,18 @@ export function renderPegawaiModule(container) {
     modal.el.querySelector('#btn-slip-batal')?.addEventListener('click', () => modal.close());
 
     async function simpanSlip(langsungBayar) {
+      const kasbonPotongPayload = kasbonAktifRows
+        .filter((k) => k.pilih && parseRupiah(k.potong) > 0)
+        .map((k) => ({ kasbon_id: k.id, nominal: Math.min(k.sisa, parseRupiah(k.potong)) }));
+
+      const kotorVal = parseRupiah(elPokok?.value) + parseRupiah(elMakan?.value) + parseRupiah(elLembur?.value) + bonusRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      const potLainVal = potonganRows.reduce((s, r) => s + (parseRupiah(r.nominal) || 0), 0);
+      const potKasbonVal = kasbonPotongPayload.reduce((s, r) => s + r.nominal, 0);
+      if (potKasbonVal > Math.max(0, kotorVal - potLainVal)) {
+        showToast('Total potongan kasbon melebihi sisa gaji yang tersedia. Kurangi nominal potongan kasbon.', 'warning', 4000);
+        return;
+      }
+
       const btnDraft = modal.el.querySelector('#btn-slip-simpan-draft');
       const btnBayar = modal.el.querySelector('#btn-slip-bayar-sekarang');
       if (btnDraft) btnDraft.disabled = true;
@@ -1345,6 +2213,7 @@ export function renderPegawaiModule(container) {
           lembur_nominal: parseRupiah(elLembur?.value),
           bonus_list: bonusRows.filter((b) => b.nama.trim() && parseRupiah(b.nominal) > 0).map((b) => ({ nama: b.nama.trim(), nominal: parseRupiah(b.nominal) })),
           potongan_list: potonganRows.filter((p) => p.nama.trim() && parseRupiah(p.nominal) > 0).map((p) => ({ nama: p.nama.trim(), nominal: parseRupiah(p.nominal) })),
+          kasbon_potong_list: kasbonPotongPayload,
           langsung_bayar: langsungBayar,
           sumber_dana: modal.el.querySelector('#slip-sumber-dana')?.value || 'kas_toko',
           catatan: modal.el.querySelector('#slip-catatan')?.value.trim() || ''

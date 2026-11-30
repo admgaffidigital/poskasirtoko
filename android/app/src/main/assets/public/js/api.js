@@ -74,7 +74,8 @@ const CACHE_CONFIG = {
   'pegawai.list': 180000,          // 3 menit
   'absensi.harian': 30000,         // 30 detik
   'absensi.rekapBulanan': 60000,   // 1 menit
-  'gaji.list': 60000               // 1 menit
+  'gaji.list': 60000,              // 1 menit
+  'kasbon.list': 45000             // 45 detik
 };
 
 // Aksi yang disimpan ke localStorage agar instan (0ms) saat halaman di-reload (F5)
@@ -97,6 +98,7 @@ const PERSISTABLE_ACTIONS = new Set([
   'pegawai.list',
   'absensi.harian',
   'gaji.list',
+  'kasbon.list',
   'laporan.dashboard',
   'laporan.penjualan',
   'laporan.arusKas'
@@ -124,9 +126,10 @@ const MUTATION_PATTERNS = [
   { trigger: 'hadiah.', targets: ['hadiah.', 'pelanggan.', 'member.'] },
   { trigger: 'member.', targets: ['pelanggan.', 'hadiah.', 'member.'] },
   { trigger: 'biaya.', targets: ['biaya.', 'penjualan.', 'shift.', 'laporan.', 'tutupBuku.'] },
-  { trigger: 'pegawai.', targets: ['pegawai.', 'absensi.', 'gaji.'] },
+  { trigger: 'pegawai.', targets: ['pegawai.', 'absensi.', 'gaji.', 'kasbon.'] },
   { trigger: 'absensi.', targets: ['absensi.', 'gaji.'] },
-  { trigger: 'gaji.', targets: ['gaji.', 'biaya.', 'shift.', 'laporan.', 'tutupBuku.'] },
+  { trigger: 'gaji.', targets: ['gaji.', 'kasbon.', 'biaya.', 'shift.', 'laporan.', 'tutupBuku.'] },
+  { trigger: 'kasbon.', targets: ['kasbon.', 'gaji.', 'shift.', 'penjualan.', 'laporan.', 'tutupBuku.'] },
   { trigger: 'kartuStok.', targets: ['kartuStok.', 'produk.', 'laporan.'] },
   { trigger: 'sistem.', targets: [''] },
   { trigger: 'pengaturan.', targets: ['pengaturan.'] },
