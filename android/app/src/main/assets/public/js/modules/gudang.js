@@ -35,6 +35,7 @@ export async function renderGudangModule(container) {
     filterRingkasan: 'semua',
     qRingkasan: '',
     dataRingkasan: null,
+    batasTampilRingkasan: 20,
     // Tab Transfer
     arahTransfer: 'gudang_ke_toko',
     keranjangTransfer: [],
@@ -53,12 +54,12 @@ export async function renderGudangModule(container) {
           <h2>Gudang &amp; Mutasi Stok</h2>
           <p>Pantau posisi stok Toko vs Gudang, migrasi barang antar lokasi, dan kelola laporan barang rusak</p>
         </div>
-        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-lapor-rusak" style="display: inline-flex; align-items: center; gap: 6px;">
+        <div class="gdg-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-quick-lapor-rusak">
             ${ICONS.alertTriangle}
             <span>Lapor Barang Rusak</span>
           </button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-quick-ke-transfer" style="display: inline-flex; align-items: center; gap: 6px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-quick-ke-transfer">
             ${ICONS.truck}
             <span>Transfer Gudang → Toko</span>
           </button>
@@ -66,7 +67,7 @@ export async function renderGudangModule(container) {
       </div>
 
       <!-- Segmented 3 Tabs -->
-      <div class="segmented" id="gudang-tabs" role="tablist">
+      <div class="segmented gdg-tabs-bar" id="gudang-tabs" role="tablist">
         <button type="button" class="segmented-btn active" data-tab="ringkasan" role="tab" aria-selected="true">
           ${ICONS.box}
           <span>Stok Toko vs Gudang</span>
@@ -142,14 +143,14 @@ export async function renderGudangModule(container) {
         </div>
 
         <div class="card card-body stack" style="gap: var(--sp-3);">
-          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
-            <div class="row" style="gap: 6px; flex-wrap: wrap;" id="ringkasan-filter-chips">
+          <div class="gdg-toolbar">
+            <div class="gdg-filter-chips" id="ringkasan-filter-chips">
               <button type="button" class="btn btn-sm ${state.filterRingkasan === 'semua' ? 'btn-primary' : 'btn-secondary'}" data-filter="semua">Semua Barang</button>
-              <button type="button" class="btn btn-sm ${state.filterRingkasan === 'perlu_isi' ? 'btn-primary' : 'btn-secondary'}" data-filter="perlu_isi">Perlu Isi Ulang Toko</button>
+              <button type="button" class="btn btn-sm ${state.filterRingkasan === 'perlu_isi' ? 'btn-primary' : 'btn-secondary'}" data-filter="perlu_isi">Perlu Isi Ulang</button>
               <button type="button" class="btn btn-sm ${state.filterRingkasan === 'ada_gudang' ? 'btn-primary' : 'btn-secondary'}" data-filter="ada_gudang">Ada di Gudang</button>
               <button type="button" class="btn btn-sm ${state.filterRingkasan === 'kosong' ? 'btn-primary' : 'btn-secondary'}" data-filter="kosong">Kosong Total</button>
             </div>
-            <div class="input-group" style="flex: 1 1 220px; max-width: 340px;">
+            <div class="input-group gdg-search-wrap">
               <span class="input-icon">${ICONS.search}</span>
               <input type="search" class="input" id="search-ringkasan-gudang" placeholder="Cari produk, SKU, atau kategori..." value="${escapeHtml(state.qRingkasan)}">
             </div>
@@ -165,6 +166,7 @@ export async function renderGudangModule(container) {
     tabContent.querySelectorAll('#ringkasan-filter-chips button').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.filterRingkasan = btn.getAttribute('data-filter') || 'semua';
+        state.batasTampilRingkasan = 20;
         tabContent.querySelectorAll('#ringkasan-filter-chips button').forEach((b) => {
           b.className = `btn btn-sm ${b.getAttribute('data-filter') === state.filterRingkasan ? 'btn-primary' : 'btn-secondary'}`;
         });
@@ -177,6 +179,7 @@ export async function renderGudangModule(container) {
       clearTimeout(tCari);
       tCari = setTimeout(() => {
         state.qRingkasan = e.target.value.trim();
+        state.batasTampilRingkasan = 20;
         muatDataRingkasan();
       }, 280);
     });
@@ -249,79 +252,112 @@ export async function renderGudangModule(container) {
         return;
       }
 
-      tblArea.innerHTML = `
-        <div class="table-wrap">
-          <table class="table table-card-2col">
-            <thead>
-              <tr>
-                <th>Produk &amp; SKU</th>
-                <th>Kategori</th>
-                <th style="text-align: right;">Stok Toko</th>
-                <th style="text-align: right;">Stok Gudang</th>
-                <th style="text-align: right;">Total Stok</th>
-                <th style="text-align: right; width: 140px;">Aksi Cepat</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${items.map((it) => {
-                const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
-                return `
-                  <tr>
-                    <td data-label="Produk">
-                      <div class="cell-stack" style="gap: 2px;">
-                        <div class="fw-semibold text-sm">${escapeHtml(it.nama)}</div>
-                        <div class="row" style="gap: 6px; align-items: center;">
-                          <span class="text-2xs text-muted font-mono">${escapeHtml(it.sku || '-')}</span>
-                          ${it.perlu_isi_toko ? '<span class="badge badge-warning badge-xs">Perlu Isi Toko</span>' : ''}
+      const renderTabelRingkasan = () => {
+        const tampil = items.slice(0, state.batasTampilRingkasan);
+        const sisa = Math.max(0, items.length - tampil.length);
+        tblArea.innerHTML = `
+          <div class="table-wrap">
+            <table class="table table-card-2col">
+              <thead>
+                <tr>
+                  <th>Produk &amp; SKU</th>
+                  <th>Kategori</th>
+                  <th style="text-align: right;">Stok Toko</th>
+                  <th style="text-align: right;">Stok Gudang</th>
+                  <th style="text-align: right;">Total Stok</th>
+                  <th style="text-align: right; width: 140px;">Aksi Cepat</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tampil.map((it) => {
+                  const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
+                  const adaDiGudang = Number(it.stok_gudang || 0) > 0;
+                  return `
+                    <tr>
+                      <td data-label="Produk">
+                        <div class="cell-stack" style="gap: 2px;">
+                          <div class="fw-semibold text-sm">${escapeHtml(it.nama)}</div>
+                          <div class="row" style="gap: 6px; align-items: center; flex-wrap: wrap;">
+                            <span class="text-2xs text-muted font-mono">${escapeHtml(it.sku || '-')}</span>
+                            ${it.perlu_isi_toko ? '<span class="badge badge-warning badge-xs">Perlu Isi Toko</span>' : ''}
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td data-label="Kategori"><span class="badge badge-info">${escapeHtml(it.kategori || 'Umum')}</span></td>
-                    <td data-label="Stok Toko" style="text-align: right;" class="tabular font-mono fw-bold ${tokoCls}">
-                      ${formatQty(it.stok_toko)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span>
-                    </td>
-                    <td data-label="Stok Gudang" style="text-align: right;" class="tabular font-mono fw-bold ${it.stok_gudang > 0 ? 'text-primary' : 'text-muted'}">
-                      ${formatQty(it.stok_gudang)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span>
-                    </td>
-                    <td data-label="Total Stok" style="text-align: right;" class="tabular font-mono fw-semibold">
-                      ${formatQty(it.stok)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span>
-                    </td>
-                    <td data-label="Aksi Cepat" style="text-align: right;">
-                      <div class="table-actions">
-                        ${it.stok_gudang > 0 ? `
-                          <button type="button" class="btn btn-primary btn-xs btn-isi-ke-toko"
-                            data-prod-id="${escapeHtml(it.produk_id)}"
-                            data-var-id="${escapeHtml(it.varian_id || '')}"
-                            data-nama="${escapeHtml(it.nama)}"
-                            data-satuan="${escapeHtml(it.satuan)}"
-                            data-toko="${it.stok_toko}"
-                            data-gudang="${it.stok_gudang}">
-                            ${ICONS.arrowRight}
-                            <span>Isi ke Toko</span>
-                          </button>
-                        ` : '<span class="text-xs text-muted">Gudang Kosong</span>'}
-                      </div>
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
+                      </td>
+                      <td data-label="Kategori"><span class="badge badge-info">${escapeHtml(it.kategori || 'Umum')}</span></td>
+                      <td data-label="Stok Toko" style="text-align: right;">
+                        <span class="table-cell-val tabular font-mono fw-bold ${tokoCls}">${formatQty(it.stok_toko)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span></span>
+                      </td>
+                      <td data-label="Stok Gudang" style="text-align: right;">
+                        <span class="table-cell-val tabular font-mono fw-bold ${adaDiGudang ? 'text-primary' : 'text-muted'}">${formatQty(it.stok_gudang)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span></span>
+                      </td>
+                      <td data-label="Total Stok" style="text-align: right;">
+                        <span class="table-cell-val tabular font-mono fw-semibold">${formatQty(it.stok)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span></span>
+                      </td>
+                      <td data-label="Aksi" class="${adaDiGudang ? '' : 'gdg-aksi-kosong'}" style="text-align: right;">
+                        <div class="table-actions">
+                          ${adaDiGudang ? `
+                            <button type="button" class="btn btn-primary btn-xs btn-isi-ke-toko"
+                              data-prod-id="${escapeHtml(it.produk_id)}"
+                              data-var-id="${escapeHtml(it.varian_id || '')}"
+                              data-nama="${escapeHtml(it.nama)}"
+                              data-satuan="${escapeHtml(it.satuan)}"
+                              data-toko="${it.stok_toko}"
+                              data-gudang="${it.stok_gudang}">
+                              ${ICONS.arrowRight}
+                              <span>Isi ke Toko</span>
+                            </button>
+                          ` : '<span class="text-xs text-muted">Gudang Kosong</span>'}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          ${items.length > 20 ? `
+            <div class="gdg-pagination-bar">
+              <span class="text-xs text-muted">Menampilkan <strong>${tampil.length}</strong> dari <strong>${items.length}</strong> barang</span>
+              <div class="gdg-pagination-btns">
+                ${sisa > 0 ? `
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-gdg-muat-lagi">Tampilkan ${Math.min(20, sisa)} Lagi</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-gdg-tampil-semua">Tampilkan Semua (${items.length})</button>
+                ` : `
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-gdg-ringkas">Ringkas (20 Teratas)</button>
+                `}
+              </div>
+            </div>
+          ` : ''}
+        `;
 
-      tblArea.querySelectorAll('.btn-isi-ke-toko').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          bukaModalTransferCepat({
-            produk_id: btn.getAttribute('data-prod-id'),
-            varian_id: btn.getAttribute('data-var-id') || '',
-            nama: btn.getAttribute('data-nama'),
-            satuan: btn.getAttribute('data-satuan') || 'PCS',
-            stok_toko: Number(btn.getAttribute('data-toko') || 0),
-            stok_gudang: Number(btn.getAttribute('data-gudang') || 0)
+        tblArea.querySelectorAll('.btn-isi-ke-toko').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            bukaModalTransferCepat({
+              produk_id: btn.getAttribute('data-prod-id'),
+              varian_id: btn.getAttribute('data-var-id') || '',
+              nama: btn.getAttribute('data-nama'),
+              satuan: btn.getAttribute('data-satuan') || 'PCS',
+              stok_toko: Number(btn.getAttribute('data-toko') || 0),
+              stok_gudang: Number(btn.getAttribute('data-gudang') || 0)
+            });
           });
         });
-      });
+
+        tblArea.querySelector('#btn-gdg-muat-lagi')?.addEventListener('click', () => {
+          state.batasTampilRingkasan += 20;
+          renderTabelRingkasan();
+        });
+        tblArea.querySelector('#btn-gdg-tampil-semua')?.addEventListener('click', () => {
+          state.batasTampilRingkasan = items.length;
+          renderTabelRingkasan();
+        });
+        tblArea.querySelector('#btn-gdg-ringkas')?.addEventListener('click', () => {
+          state.batasTampilRingkasan = 20;
+          renderTabelRingkasan();
+        });
+      };
+
+      renderTabelRingkasan();
     } catch (err) {
       tblArea.innerHTML = `
         <div class="alert alert-danger">
@@ -829,12 +865,16 @@ export async function renderGudangModule(container) {
                       <span class="badge ${m.arah === 'gudang_ke_toko' ? 'badge-primary' : 'badge-info'}">${labelArah}</span>
                     </td>
                     <td data-label="Ringkasan Barang" class="text-xs">
-                      <div class="fw-medium">${escapeHtml(barangPreview || '-')}${escapeHtml(sisaBarang)}</div>
-                      ${m.catatan ? `<div class="text-muted" style="margin-top: 2px;">${escapeHtml(m.catatan)}</div>` : ''}
+                      <div class="cell-stack" style="gap: 2px;">
+                        <div class="fw-medium">${escapeHtml(barangPreview || '-')}${escapeHtml(sisaBarang)}</div>
+                        ${m.catatan ? `<div class="text-muted">${escapeHtml(m.catatan)}</div>` : ''}
+                      </div>
                     </td>
                     <td data-label="Petugas" class="text-xs">
-                      <div>${escapeHtml(m.petugas_nama || '-')}</div>
-                      ${m.pembawa ? `<div class="text-muted">Pembawa: ${escapeHtml(m.pembawa)}</div>` : ''}
+                      <div class="cell-stack" style="gap: 2px;">
+                        <div>${escapeHtml(m.petugas_nama || '-')}</div>
+                        ${m.pembawa ? `<div class="text-muted">Pembawa: ${escapeHtml(m.pembawa)}</div>` : ''}
+                      </div>
                     </td>
                     <td data-label="Status" style="text-align: center;">
                       <span class="badge ${isVoid ? 'badge-danger' : 'badge-success'}">${isVoid ? 'Dibatalkan' : 'Selesai'}</span>
@@ -1180,8 +1220,10 @@ export async function renderGudangModule(container) {
                 return `
                   <tr>
                     <td data-label="No. Laporan">
-                      <div class="font-mono fw-bold text-sm">${escapeHtml(it.no_rusak)}</div>
-                      <div class="text-2xs text-muted">${formatTanggal(it.tanggal)}</div>
+                      <div class="cell-stack" style="gap: 2px;">
+                        <div class="font-mono fw-bold text-sm">${escapeHtml(it.no_rusak)}</div>
+                        <div class="text-2xs text-muted">${formatTanggal(it.tanggal)}</div>
+                      </div>
                     </td>
                     <td data-label="Barang">
                       <div class="cell-stack" style="gap: 2px;">
@@ -1193,8 +1235,8 @@ export async function renderGudangModule(container) {
                     <td data-label="Lokasi" style="text-align: center;">
                       <span class="badge ${it.lokasi === 'gudang' ? 'badge-primary' : 'badge-secondary'}">${it.lokasi === 'gudang' ? 'Gudang' : 'Toko'}</span>
                     </td>
-                    <td data-label="Qty Rusak" style="text-align: right;" class="tabular font-mono fw-bold text-danger">
-                      -${formatQty(it.qty)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span>
+                    <td data-label="Qty Rusak" style="text-align: right;">
+                      <span class="table-cell-val tabular font-mono fw-bold text-danger">-${formatQty(it.qty)} <span class="text-2xs fw-normal text-muted">${escapeHtml(it.satuan)}</span></span>
                     </td>
                     ${isOwner ? `
                       <td data-label="Kerugian" style="text-align: right;" class="tabular font-mono fw-semibold ${Number(it.nilai_kerugian || 0) > 0 ? 'text-danger' : 'text-muted'}">

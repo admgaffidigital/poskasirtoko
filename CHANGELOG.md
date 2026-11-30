@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.188] - 2026-11-30
+### Diperbaiki — Tata Letak Mobile & Paginasi Modul Gudang (`#/gudang`)
+- **[UI] Kartu Stok Lokasi Mobile Ringkas & Bebas Bertumpuk (`gudang.js`, `components.css`)**:
+  - Membungkus nilai angka + satuan (`Stok Toko`, `Stok Gudang`, `Total Stok`, `Qty Rusak`) ke dalam `.table-cell-val` agar tidak lagi terpecah ke dua baris di kartu 2-kolom mobile.
+  - Memperbaiki aturan garis putus-putus `td[data-label="Produk"]:not(:first-child)` agar header kartu tidak terpotong garis di atas judul produk.
+  - Menyeragamkan `data-label="Aksi"` dan meringkas baris `Gudang Kosong` serta membungkus sel multi-baris di tab *Riwayat Transfer* & *Barang Rusak* dengan `.cell-stack`.
+  - Menambahkan paginasi instan (*20 barang per tahap* + *Tampilkan Semua* / *Ringkas*) agar halaman mobile tidak menjuntai panjang saat memuat puluhan/ratusan produk.
+  - Merapikan tombol aksi header (50/50), 3 tab Gudang agar tab *Barang Rusak* tidak terpotong di tepi kanan mobile, serta 4 chip filter menjadi grid 2×2 simetris tanpa tombol yatim.
+
 ## [1.0.187] - 2026-11-30
 ### Diperbaiki — Sinkronisasi Jumlah Stok Kritis Dashboard & Tata Letak Mobile Modal Asisten Restock
 - **[BACKEND][DASHBOARD] Sinkronisasi Total Stok Kritis (`08_laporan_biaya.gs`, `laporan.js`)**:
