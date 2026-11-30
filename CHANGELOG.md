@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.193] - 2026-11-30
+### Diperbaiki — Perapihan Header, Tab Bar Simetris, & Toolbar Pencarian Riwayat Modul Loyalitas (`#/loyalti`)
+- **[UI] [MEMBER] Penataan Header, Tab Bar 3 Kolom, & Bar Cari Riwayat Sejajar (`loyalti.js`)**:
+  - Memisahkan bilah 3 tab navigasi (`Katalog Hadiah`, `Formulir Tukar Poin`, `Riwayat Penukaran`) menjadi bar penuh simetris `.segmented.pgw-tabs-bar` di bawah `.page-header`, sehingga judul halaman sejajar bersih 1 baris dengan tombol aksi (`Bonus / Koreksi Poin` & `+ Tambah Hadiah`).
+  - Memperbaiki kotak pencarian `Cari no bukti, member, hadiah...` dan tombol `Segarkan` di tab *Riwayat Penukaran* agar sejajar rapi dalam 1 baris horizontal (tidak lagi turun bertumpuk 2 baris).
+
 ## [1.0.192] - 2026-11-30
 ### Ditambahkan — Penyempurnaan 100% Sistem Poin Loyalitas Member (Bukti Cetak/WA, Riwayat Hadiah, Batal Tukar, Bonus Poin & Editor Level)
 - **[BACKEND] [MEMBER] 3 Endpoint Baru & Validasi Level Member (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `07_pelanggan_loyalti_deposit.gs`)**:

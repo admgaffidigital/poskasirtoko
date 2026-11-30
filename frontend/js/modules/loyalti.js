@@ -18,27 +18,13 @@ export async function renderLoyaltiModule(container) {
   const isOwnerOrAdmin = user && (user.role === 'owner' || user.role === 'admin');
 
   container.innerHTML = `
-    <div class="stack">
+    <div class="stack" style="gap: var(--sp-3);">
       <div class="page-header">
         <div>
           <h2>Poin &amp; Hadiah Loyalitas Member</h2>
           <p class="d-none-mobile">Katalog reward member, penukaran poin &amp; cetak bukti, riwayat klaim, serta bonus/koreksi poin</p>
         </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-          <div class="segmented" id="tabs-loyalti" role="tablist">
-            <button type="button" id="tab-btn-katalog" class="btn btn-sm" aria-pressed="true">
-              ${ICONS.award}
-              <span>Katalog <span class="d-none-mobile">Hadiah</span></span>
-            </button>
-            <button type="button" id="tab-btn-tukar" class="btn btn-sm" aria-pressed="false">
-              ${ICONS.rotateCcw}
-              <span><span class="d-none-mobile">Formulir </span>Tukar<span class="d-none-mobile"> Poin</span></span>
-            </button>
-            <button type="button" id="tab-btn-riwayat" class="btn btn-sm" aria-pressed="false">
-              ${ICONS.clipboard}
-              <span>Riwayat<span class="d-none-mobile"> Penukaran</span></span>
-            </button>
-          </div>
           ${isOwner ? `
             <button type="button" class="btn btn-secondary btn-sm" id="btn-koreksi-poin">
               ${ICONS.award}
@@ -52,6 +38,21 @@ export async function renderLoyaltiModule(container) {
             </button>
           ` : ''}
         </div>
+      </div>
+
+      <div class="segmented pgw-tabs-bar" id="tabs-loyalti" role="tablist">
+        <button type="button" id="tab-btn-katalog" class="pgw-tab-btn active" aria-pressed="true">
+          ${ICONS.award}
+          <span>Katalog Hadiah</span>
+        </button>
+        <button type="button" id="tab-btn-tukar" class="pgw-tab-btn" aria-pressed="false">
+          ${ICONS.rotateCcw}
+          <span>Formulir Tukar Poin</span>
+        </button>
+        <button type="button" id="tab-btn-riwayat" class="pgw-tab-btn" aria-pressed="false">
+          ${ICONS.clipboard}
+          <span>Riwayat Penukaran</span>
+        </button>
       </div>
 
       <!-- Panel 1: Katalog Hadiah -->
@@ -157,12 +158,12 @@ export async function renderLoyaltiModule(container) {
         <div class="card card-body stack">
           <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
             <h3 style="margin: 0;">Riwayat Klaim Hadiah Toko</h3>
-            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <div class="input-group" style="max-width: 260px;">
+            <div class="row" style="gap: var(--sp-2); align-items: center; flex: 1 1 280px; justify-content: flex-end; max-width: 400px;">
+              <div class="input-group grow" style="min-width: 160px;">
                 <span class="input-icon">${ICONS.search}</span>
                 <input type="search" class="input input-sm" id="search-riwayat-tukar" placeholder="Cari no bukti, member, hadiah...">
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-riwayat-tukar">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-riwayat-tukar" style="flex-shrink: 0;">
                 ${ICONS.refresh}
                 <span>Segarkan</span>
               </button>
@@ -190,6 +191,9 @@ export async function renderLoyaltiModule(container) {
     btnKatalog.setAttribute('aria-pressed', aktif === 'katalog');
     btnTukar.setAttribute('aria-pressed', aktif === 'tukar');
     btnRiwayat.setAttribute('aria-pressed', aktif === 'riwayat');
+    btnKatalog.classList.toggle('active', aktif === 'katalog');
+    btnTukar.classList.toggle('active', aktif === 'tukar');
+    btnRiwayat.classList.toggle('active', aktif === 'riwayat');
 
     panelKatalog.style.display = aktif === 'katalog' ? 'flex' : 'none';
     panelTukar.style.display = aktif === 'tukar' ? 'flex' : 'none';
@@ -335,9 +339,9 @@ async function muatDataHadiah(container) {
         const pRiw = $('#panel-riwayat', container);
 
         tabAktifLoyalti = 'tukar';
-        if (btnKat) btnKat.setAttribute('aria-pressed', 'false');
-        if (btnTukar) btnTukar.setAttribute('aria-pressed', 'true');
-        if (btnRiw) btnRiw.setAttribute('aria-pressed', 'false');
+        if (btnKat) { btnKat.setAttribute('aria-pressed', 'false'); btnKat.classList.remove('active'); }
+        if (btnTukar) { btnTukar.setAttribute('aria-pressed', 'true'); btnTukar.classList.add('active'); }
+        if (btnRiw) { btnRiw.setAttribute('aria-pressed', 'false'); btnRiw.classList.remove('active'); }
         if (pKat) pKat.style.display = 'none';
         if (pTuk) pTuk.style.display = 'flex';
         if (pRiw) pRiw.style.display = 'none';
