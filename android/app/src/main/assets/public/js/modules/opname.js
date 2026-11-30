@@ -108,15 +108,12 @@ async function muatDataOpname(container, canEdit) {
         <table class="table table-card-2col">
           <thead>
             <tr>
-              <th>No. Opname</th>
-              <th>Tanggal</th>
-              <th>Produk & Varian</th>
-              <th style="text-align: right;">Stok Sistem</th>
-              <th style="text-align: right;">Hasil Fisik</th>
-              <th style="text-align: right;">Selisih</th>
-              <th>Alasan Selisih</th>
-              <th style="text-align: center;">Status</th>
-              ${canEdit ? '<th style="width: 100px; text-align: center;">Aksi</th>' : ''}
+              <th style="white-space: nowrap;">No. Opname &amp; Tgl</th>
+              <th>Produk &amp; Varian</th>
+              <th style="text-align: right; white-space: nowrap;">Sistem / Fisik</th>
+              <th style="text-align: right; white-space: nowrap;">Selisih</th>
+              <th>Status &amp; Alasan</th>
+              ${canEdit ? '<th style="width: 96px; text-align: right; white-space: nowrap;">Aksi</th>' : ''}
             </tr>
           </thead>
           <tbody>
@@ -129,43 +126,37 @@ async function muatDataOpname(container, canEdit) {
 
       html += `
         <tr>
-          <td data-label="No. Opname">
-            <div class="tabular fw-bold text-sm">${escapeHtml(op.no_opname)}</div>
-          </td>
-          <td class="text-xs text-muted" data-label="Tanggal">
-            ${formatTanggal(op.tanggal)}
+          <td data-label="No. Opname & Tgl" style="white-space: nowrap;">
+            <div class="tabular fw-bold text-xs">${escapeHtml(op.no_opname)}</div>
+            <div class="text-2xs text-muted" style="margin-top: 2px;">${formatTanggal(op.tanggal)}</div>
           </td>
           <td data-label="Produk & Varian">
             <div class="cell-stack" style="gap: 2px;">
-              <div class="fw-semibold">${escapeHtml(op.produk_nama)}</div>
+              <div class="fw-semibold text-sm">${escapeHtml(op.produk_nama)}</div>
               <div class="row" style="gap: 6px; align-items: center;">
                 ${op.varian_nama ? `<span class="text-xs text-primary">${escapeHtml(op.varian_nama)}</span>` : ''}
                 <span class="badge ${op.lokasi === 'gudang' ? 'badge-primary' : 'badge-secondary'} badge-xs">${op.lokasi === 'gudang' ? 'Gudang' : 'Toko'}</span>
               </div>
             </div>
           </td>
-          <td style="text-align: right;" class="tabular" data-label="Stok Sistem">
-            ${formatQty(op.qty_sistem)} ${escapeHtml(op.satuan_dasar)}
+          <td style="text-align: right; white-space: nowrap;" class="tabular text-xs" data-label="Sistem / Fisik">
+            <div class="text-muted">Sis: ${formatQty(op.qty_sistem)} ${escapeHtml(op.satuan_dasar)}</div>
+            <div class="fw-semibold">Fis: ${formatQty(op.qty_fisik)} ${escapeHtml(op.satuan_dasar)}</div>
           </td>
-          <td style="text-align: right;" class="tabular fw-semibold" data-label="Hasil Fisik">
-            ${formatQty(op.qty_fisik)} ${escapeHtml(op.satuan_dasar)}
-          </td>
-          <td style="text-align: right;" class="tabular fw-bold ${isKurang ? 'text-danger' : (isLebih ? 'text-success' : 'text-muted')}" data-label="Selisih">
+          <td style="text-align: right; white-space: nowrap;" class="tabular fw-bold ${isKurang ? 'text-danger' : (isLebih ? 'text-success' : 'text-muted')}" data-label="Selisih">
             ${isLebih ? '+' : ''}${formatQty(op.selisih)}
           </td>
-          <td class="text-xs text-muted" style="max-width: 220px;" data-label="Alasan Selisih">
-            ${escapeHtml(op.alasan || '-')}
-          </td>
-          <td style="text-align: center;" data-label="Status">
-            <div class="cell-stack" style="align-items: center;">
-              <span class="badge ${badgeStatus}">
-                ${op.status === 'disetujui' ? 'Disetujui' : 'Draft'}
-              </span>
-              ${op.penyetuju_nama ? `<div class="text-xs text-muted" style="margin-top: 2px;">oleh ${escapeHtml(op.penyetuju_nama)}</div>` : ''}
+          <td data-label="Alasan Selisih" style="max-width: 240px;">
+            <div class="cell-stack" style="gap: 3px;">
+              <div class="row" style="gap: 6px; align-items: center; flex-wrap: wrap;">
+                <span class="badge ${badgeStatus} text-2xs">${op.status === 'disetujui' ? 'Disetujui' : 'Draft'}</span>
+                ${op.penyetuju_nama ? `<span class="text-2xs text-muted">oleh ${escapeHtml(op.penyetuju_nama)}</span>` : ''}
+              </div>
+              <div class="text-xs text-muted">${escapeHtml(op.alasan || '-')}</div>
             </div>
           </td>
           ${canEdit ? `
-            <td style="text-align: right;" data-label="Aksi">
+            <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
               <div class="table-actions">
                 ${op.status === 'draft' ? `
                   <button type="button" class="btn btn-primary btn-sm btn-approve-opname" data-id="${op.id}" data-no="${escapeHtml(op.no_opname)}" title="Setujui dan sesuaikan stok">

@@ -1522,15 +1522,17 @@ input[type="file"].input {
   }
 
   .table-supplier {
-    min-width: 860px;
+    min-width: 740px;
+    width: 100%;
   }
 
   .table-users {
-    min-width: 840px;
+    min-width: 740px;
+    width: 100%;
   }
 
   .table-kartu-stok {
-    min-width: 780px;
+    min-width: 740px;
     width: 100%;
   }
 

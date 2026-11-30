@@ -579,54 +579,50 @@ async function muatDataHutang(container) {
         <table class="table table-card-2col">
           <thead>
             <tr>
-              <th>No Faktur & Tgl</th>
+              <th style="white-space: nowrap;">No Faktur &amp; Tgl</th>
               <th>Supplier</th>
-              <th>No Faktur Vendor</th>
-              <th class="num">Total Faktur</th>
-              <th class="num">Sisa Hutang</th>
+              <th class="num" style="white-space: nowrap;">Sisa &amp; Total Hutang</th>
               <th>Status</th>
-              <th>Jatuh Tempo</th>
-              <th style="text-align: right;">Aksi</th>
+              <th style="white-space: nowrap;">Jatuh Tempo</th>
+              <th style="text-align: right; white-space: nowrap;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             ${items.map((it) => {
-      let badgeStatus = '<span class="badge badge-warning">Belum Lunas</span>';
-      if (it.status === 'sebagian') badgeStatus = '<span class="badge badge-info">Sebagian</span>';
-      if (it.status === 'lunas') badgeStatus = '<span class="badge badge-success">Lunas</span>';
+      let badgeStatus = '<span class="badge badge-warning text-2xs">Belum Lunas</span>';
+      if (it.status === 'sebagian') badgeStatus = '<span class="badge badge-info text-2xs">Sebagian</span>';
+      if (it.status === 'lunas') badgeStatus = '<span class="badge badge-success text-2xs">Lunas</span>';
 
       const isOverdue = it.jatuh_tempo_lewat && it.status !== 'lunas';
       const tglJatuhTempo = it.jatuh_tempo ? formatTanggal(it.jatuh_tempo) : '-';
 
       return `
                 <tr data-id="${escapeHtml(it.id)}">
-                  <td data-label="No Faktur & Tgl">
-                    <div class="fw-semibold">${escapeHtml(it.no_faktur || '-')}</div>
-                    <div class="text-xs text-muted">${formatTanggal(it.tanggal_faktur, true)}</div>
+                  <td data-label="No Faktur & Tgl" style="white-space: nowrap;">
+                    <div class="fw-semibold text-xs mono">${escapeHtml(it.no_faktur || '-')}</div>
+                    ${it.no_faktur_supplier ? `<div class="text-2xs font-mono text-muted">Ref: ${escapeHtml(it.no_faktur_supplier)}</div>` : ''}
+                    <div class="text-2xs text-muted">${formatTanggal(it.tanggal_faktur, true)}</div>
                   </td>
                   <td data-label="Supplier">
                     <div class="cell-stack">
-                      <div class="fw-semibold">${escapeHtml(it.nama_supplier || 'Supplier Umum')}</div>
-                      <div class="text-xs text-muted">${escapeHtml(it.hp_supplier || '-')}</div>
+                      <div class="fw-semibold text-xs">${escapeHtml(it.nama_supplier || 'Supplier Umum')}</div>
+                      <div class="text-2xs text-muted">${escapeHtml(it.hp_supplier || '-')}</div>
                     </div>
                   </td>
-                  <td data-label="No Faktur Vendor">
-                    <span class="text-xs font-mono">${escapeHtml(it.no_faktur_supplier || '-')}</span>
-                  </td>
-                  <td class="num fw-semibold" data-label="Total Faktur">${formatRupiah(it.total)}</td>
-                  <td class="num" data-label="Sisa Hutang">
-                    <span class="fw-bold ${it.sisa > 0 ? 'text-danger' : 'text-success'}">${formatRupiah(it.sisa)}</span>
+                  <td class="num" data-label="Sisa & Total Hutang" style="white-space: nowrap;">
+                    <div class="fw-bold mono text-xs ${it.sisa > 0 ? 'text-danger' : 'text-success'}">${formatRupiah(it.sisa)}</div>
+                    <div class="text-2xs text-muted mono">Total: ${formatRupiah(it.total)}</div>
                   </td>
                   <td data-label="Status">${badgeStatus}</td>
-                  <td data-label="Jatuh Tempo">
+                  <td data-label="Jatuh Tempo" style="white-space: nowrap;">
                     <div class="cell-stack">
-                      <div class="${isOverdue ? 'text-danger fw-bold' : ''}">
+                      <div class="text-xs ${isOverdue ? 'text-danger fw-bold' : ''}">
                         ${tglJatuhTempo}
                       </div>
-                      ${isOverdue ? '<span class="badge badge-danger text-xs">Lewat Tempo</span>' : ''}
+                      ${isOverdue ? '<span class="badge badge-danger text-2xs">Lewat Tempo</span>' : ''}
                     </div>
                   </td>
-                  <td style="text-align: right;" data-label="Aksi">
+                  <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
                     <div class="table-actions">
                       ${it.sisa > 0 ? `
                         <button type="button" class="btn btn-sm btn-primary btn-bayar-ht" data-id="${escapeHtml(it.id)}" title="Bayar Hutang Supplier">

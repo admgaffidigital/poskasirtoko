@@ -234,21 +234,19 @@ async function muatDataReturJual(container) {
         <table class="table table-card-2col">
           <thead>
             <tr>
-              <th>No Retur & Tgl</th>
-              <th>Nota Penjualan Asal</th>
+              <th style="white-space: nowrap;">No Retur &amp; Tgl</th>
+              <th>Nota Asal</th>
               <th>Pelanggan</th>
-              <th class="num">Nilai Retur</th>
-              <th>Refund</th>
-              <th>Status</th>
-              <th>Diajukan Oleh</th>
-              <th style="text-align: right;">Aksi</th>
+              <th class="num" style="white-space: nowrap;">Nilai &amp; Refund</th>
+              <th>Status &amp; Petugas</th>
+              <th style="text-align: right; white-space: nowrap;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             ${items.map((it) => {
-      let badgeStatus = '<span class="badge badge-warning">Diajukan</span>';
-      if (it.status === 'disetujui') badgeStatus = '<span class="badge badge-success">Disetujui</span>';
-      if (it.status === 'ditolak') badgeStatus = '<span class="badge badge-danger">Ditolak</span>';
+      let badgeStatus = '<span class="badge badge-warning text-2xs">Diajukan</span>';
+      if (it.status === 'disetujui') badgeStatus = '<span class="badge badge-success text-2xs">Disetujui</span>';
+      if (it.status === 'ditolak') badgeStatus = '<span class="badge badge-danger text-2xs">Ditolak</span>';
 
       const metodeRefund = it.metode_refund === 'potong_piutang'
         ? 'Potong Piutang'
@@ -256,24 +254,30 @@ async function muatDataReturJual(container) {
 
       return `
                 <tr data-id="${escapeHtml(it.id)}">
-                  <td data-label="No Retur & Tgl">
+                  <td data-label="No Retur & Tgl" style="white-space: nowrap;">
                     <div class="row items-center" style="gap: 6px; flex-wrap: wrap;">
-                      <span class="fw-semibold">${escapeHtml(it.no_retur || '-')}</span>
+                      <span class="fw-semibold text-xs">${escapeHtml(it.no_retur || '-')}</span>
                       <span class="badge ${it.lokasi === 'gudang' ? 'badge-primary' : 'badge-secondary'} badge-xs">${it.lokasi === 'gudang' ? 'Gudang' : 'Toko'}</span>
                     </div>
-                    <div class="text-xs text-muted">${formatTanggal(it.dibuat_at, true)}</div>
+                    <div class="text-2xs text-muted">${formatTanggal(it.dibuat_at, true)}</div>
                   </td>
-                  <td data-label="Nota Asal">
-                    <span class="font-mono fw-semibold">${escapeHtml(it.no_transaksi_asal || '-')}</span>
+                  <td data-label="Nota Asal" style="white-space: nowrap;">
+                    <span class="font-mono fw-semibold text-xs">${escapeHtml(it.no_transaksi_asal || '-')}</span>
                   </td>
                   <td data-label="Pelanggan">
-                    <div class="fw-semibold">${escapeHtml(it.nama_pihak || 'Pelanggan Umum')}</div>
+                    <div class="fw-semibold text-xs">${escapeHtml(it.nama_pihak || 'Pelanggan Umum')}</div>
                   </td>
-                  <td class="num fw-bold text-danger" data-label="Nilai Retur">${formatRupiah(it.total)}</td>
-                  <td data-label="Refund"><span class="badge badge-info">${escapeHtml(metodeRefund)}</span></td>
-                  <td data-label="Status">${badgeStatus}</td>
-                  <td class="text-xs text-muted" data-label="Petugas">${escapeHtml(it.nama_pembuat || '-')}</td>
-                  <td style="text-align: right;" data-label="Aksi">
+                  <td class="num" data-label="Nilai & Refund" style="white-space: nowrap;">
+                    <div class="fw-bold text-danger mono text-xs">${formatRupiah(it.total)}</div>
+                    <span class="badge badge-info text-2xs" style="margin-top: 2px;">${escapeHtml(metodeRefund)}</span>
+                  </td>
+                  <td data-label="Status & Petugas">
+                    <div class="cell-stack" style="gap: 2px;">
+                      <div>${badgeStatus}</div>
+                      <div class="text-2xs text-muted">oleh ${escapeHtml(it.nama_pembuat || '-')}</div>
+                    </div>
+                  </td>
+                  <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
                     <div class="table-actions">
                       <button type="button" class="btn btn-sm btn-secondary btn-detail-rt" data-id="${escapeHtml(it.id)}" title="Lihat Rincian Retur">
                         Rincian
@@ -377,44 +381,48 @@ async function muatDataReturBeli(container) {
         <table class="table table-card-2col">
           <thead>
             <tr>
-              <th>No Retur & Tgl</th>
-              <th>Faktur Pembelian Asal</th>
+              <th style="white-space: nowrap;">No Retur &amp; Tgl</th>
+              <th>Faktur Asal</th>
               <th>Supplier</th>
-              <th class="num">Nilai Retur</th>
-              <th>Metode Refund</th>
-              <th>Status</th>
-              <th>Petugas</th>
-              <th style="text-align: right;">Aksi</th>
+              <th class="num" style="white-space: nowrap;">Nilai &amp; Refund</th>
+              <th>Status &amp; Petugas</th>
+              <th style="text-align: right; white-space: nowrap;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             ${items.map((it) => {
-      let badgeStatus = '<span class="badge badge-warning">Diajukan</span>';
-      if (it.status === 'disetujui') badgeStatus = '<span class="badge badge-success">Disetujui</span>';
-      if (it.status === 'ditolak') badgeStatus = '<span class="badge badge-danger">Ditolak</span>';
+      let badgeStatus = '<span class="badge badge-warning text-2xs">Diajukan</span>';
+      if (it.status === 'disetujui') badgeStatus = '<span class="badge badge-success text-2xs">Disetujui</span>';
+      if (it.status === 'ditolak') badgeStatus = '<span class="badge badge-danger text-2xs">Ditolak</span>';
 
       const metodeRefund = it.metode_refund === 'potong_hutang' ? 'Potong Hutang' : 'Kas Masuk';
 
       return `
                 <tr data-id="${escapeHtml(it.id)}">
-                  <td data-label="No Retur & Tgl">
+                  <td data-label="No Retur & Tgl" style="white-space: nowrap;">
                     <div class="row items-center" style="gap: 6px; flex-wrap: wrap;">
-                      <span class="fw-semibold">${escapeHtml(it.no_retur || '-')}</span>
+                      <span class="fw-semibold text-xs">${escapeHtml(it.no_retur || '-')}</span>
                       <span class="badge ${it.lokasi === 'gudang' ? 'badge-primary' : 'badge-secondary'} badge-xs">${it.lokasi === 'gudang' ? 'Gudang' : 'Toko'}</span>
                     </div>
-                    <div class="text-xs text-muted">${formatTanggal(it.dibuat_at, true)}</div>
+                    <div class="text-2xs text-muted">${formatTanggal(it.dibuat_at, true)}</div>
                   </td>
-                  <td data-label="Faktur Asal">
-                    <span class="font-mono fw-semibold">${escapeHtml(it.no_transaksi_asal || '-')}</span>
+                  <td data-label="Faktur Asal" style="white-space: nowrap;">
+                    <span class="font-mono fw-semibold text-xs">${escapeHtml(it.no_transaksi_asal || '-')}</span>
                   </td>
                   <td data-label="Supplier">
-                    <div class="fw-semibold">${escapeHtml(it.nama_pihak || 'Supplier Umum')}</div>
+                    <div class="fw-semibold text-xs">${escapeHtml(it.nama_pihak || 'Supplier Umum')}</div>
                   </td>
-                  <td class="num fw-bold text-success" data-label="Nilai Retur">${formatRupiah(it.total)}</td>
-                  <td data-label="Refund"><span class="badge badge-info">${escapeHtml(metodeRefund)}</span></td>
-                  <td data-label="Status">${badgeStatus}</td>
-                  <td class="text-xs text-muted" data-label="Petugas">${escapeHtml(it.nama_pembuat || '-')}</td>
-                  <td style="text-align: right;" data-label="Aksi">
+                  <td class="num" data-label="Nilai & Refund" style="white-space: nowrap;">
+                    <div class="fw-bold text-success mono text-xs">${formatRupiah(it.total)}</div>
+                    <span class="badge badge-info text-2xs" style="margin-top: 2px;">${escapeHtml(metodeRefund)}</span>
+                  </td>
+                  <td data-label="Status & Petugas">
+                    <div class="cell-stack" style="gap: 2px;">
+                      <div>${badgeStatus}</div>
+                      <div class="text-2xs text-muted">oleh ${escapeHtml(it.nama_pembuat || '-')}</div>
+                    </div>
+                  </td>
+                  <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
                     <div class="table-actions">
                       <button type="button" class="btn btn-sm btn-secondary btn-detail-rb" data-id="${escapeHtml(it.id)}" title="Lihat Rincian Retur">
                         Rincian

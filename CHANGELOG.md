@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.181] - 2026-11-30
+### Diperbaiki — Audit & Perapihan Massal Tabel Lebar Lintas 6 Modul (Bebas Terpotong di Laptop/Desktop)
+- **[UI] Kompresi Proporsional Tabel Operasional (`biaya.js`, `kartu-stok.js`, `opname.js`, `hutang-piutang.js`, `retur.js`, `components.css`)**:
+  - **Biaya Operasional**: dirapikan dari 8 kolom (`min-width` 890px) → **6 kolom** (*Transaksi & Waktu*, *Kategori*, *Keterangan*, *Sumber & Petugas*, *Nominal*, *Aksi*).
+  - **Kartu Stok**: dirapikan dari 10 kolom → **7 kolom** (*Waktu & Ref*, *Produk & Varian*, *Jenis*, *Mutasi*, *Saldo & HPP*, *Keterangan & Petugas*, *Aksi*).
+  - **Stok Opname**: dirapikan dari 9 kolom → **6 kolom** (*No. Opname & Tgl*, *Produk & Varian*, *Sistem / Fisik*, *Selisih*, *Status & Alasan*, *Aksi*).
+  - **Hutang Supplier**: dirapikan dari 8 kolom → **6 kolom** (*No Faktur + Ref Vendor & Tgl*, *Supplier*, *Sisa & Total Hutang*, *Status*, *Jatuh Tempo*, *Aksi*).
+  - **Retur Jual & Retur Beli**: dirapikan dari 8 kolom → **6 kolom** (*No Retur & Tgl*, *Nota/Faktur Asal*, *Pelanggan/Supplier*, *Nilai & Refund*, *Status & Petugas*, *Aksi*).
+  - Menyesuaikan `min-width` desktop `.table-supplier`, `.table-users`, dan `.table-kartu-stok` ke `740px; width: 100%` agar seluruh layar tampil lega tanpa scrollbar horizontal.
+
 ## [1.0.180] - 2026-11-30
 ### Diperbaiki — Perapihan Visual Modul Absensi & Gaji Pegawai (`#/pegawai`)
 - **[UI] Polish Tampilan Modul Pegawai (`pegawai.js`)**:

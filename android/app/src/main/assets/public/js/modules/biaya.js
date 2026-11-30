@@ -341,40 +341,44 @@ export async function renderBiayaModule(container) {
         <table class="table table-card-2col" id="tabel-biaya">
           <thead>
             <tr>
-              <th style="min-width: 140px;">No Transaksi</th>
-              <th style="min-width: 130px;">Tanggal & Waktu</th>
-              <th style="min-width: 150px;">Kategori</th>
-              <th style="min-width: 200px;">Keterangan</th>
-              <th style="min-width: 110px;">Sumber Dana</th>
-              <th class="num text-right" style="min-width: 120px;">Nominal</th>
-              <th style="min-width: 100px;">Petugas</th>
-              <th style="text-align: right; min-width: 80px; width: 80px;">Aksi</th>
+              <th style="min-width: 155px;">Transaksi &amp; Waktu</th>
+              <th style="min-width: 130px;">Kategori</th>
+              <th style="min-width: 180px;">Keterangan</th>
+              <th style="min-width: 115px;">Sumber &amp; Petugas</th>
+              <th class="num text-right" style="white-space: nowrap;">Nominal</th>
+              <th style="text-align: right; width: 64px; white-space: nowrap;">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbody-biaya">
             ${items.map(item => {
               let badgeSumber = '';
               if (item.sumber_dana === 'kas_kasir') {
-                badgeSumber = '<span class="badge badge-warning">Kas Kasir</span>';
+                badgeSumber = '<span class="badge badge-warning text-2xs">Kas Kasir</span>';
               } else if (item.sumber_dana === 'bank') {
-                badgeSumber = '<span class="badge badge-info">Transfer Bank</span>';
+                badgeSumber = '<span class="badge badge-info text-2xs">Transfer Bank</span>';
               } else {
-                badgeSumber = '<span class="badge badge-primary">Kas Toko</span>';
+                badgeSumber = '<span class="badge badge-primary text-2xs">Kas Toko</span>';
               }
 
               return `
                 <tr>
-                  <td data-label="No Transaksi" class="mono fw-bold">${escapeHtml(item.no_transaksi)}</td>
-                  <td data-label="Tanggal & Waktu" class="mono text-xs">${formatTanggal(item.tanggal || item.created_at, true)}</td>
-                  <td data-label="Kategori"><span class="badge badge-secondary">${escapeHtml(item.kategori)}</span></td>
+                  <td data-label="Transaksi & Waktu" style="white-space: nowrap;">
+                    <div class="mono fw-bold text-xs">${escapeHtml(item.no_transaksi)}</div>
+                    <div class="mono text-2xs text-muted" style="margin-top: 2px;">${formatTanggal(item.tanggal || item.created_at, true)}</div>
+                  </td>
+                  <td data-label="Kategori"><span class="badge badge-secondary text-2xs">${escapeHtml(item.kategori)}</span></td>
                   <td data-label="Keterangan" style="max-width: 280px; word-break: break-word;">
-                    <div>${escapeHtml(item.keterangan || '-')}</div>
+                    <div class="text-xs">${escapeHtml(item.keterangan || '-')}</div>
                     ${item.bukti_url && /^https?:\/\//i.test(String(item.bukti_url).trim()) ? `<a href="${escapeHtml(item.bukti_url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-primary btn-bukti-biaya" data-url="${escapeHtml(item.bukti_url)}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;">Lihat Bukti Foto</a>` : ''}
                   </td>
-                  <td data-label="Sumber Dana">${badgeSumber}</td>
-                  <td data-label="Nominal" class="num text-right mono fw-bold text-danger">${formatRupiah(item.nominal)}</td>
-                  <td data-label="Petugas" class="text-xs text-muted">${escapeHtml(item.user_nama || '-')}</td>
-                  <td data-label="Aksi" style="text-align: right;">
+                  <td data-label="Sumber & Petugas">
+                    <div class="cell-stack" style="gap: 2px;">
+                      <div>${badgeSumber}</div>
+                      <div class="text-2xs text-muted">${escapeHtml(item.user_nama || '-')}</div>
+                    </div>
+                  </td>
+                  <td data-label="Nominal" class="num text-right mono fw-bold text-danger" style="white-space: nowrap;">${formatRupiah(item.nominal)}</td>
+                  <td data-label="Aksi" style="text-align: right; white-space: nowrap;">
                     ${isOwnerOrAdmin ? `
                       <button type="button" class="btn btn-ghost btn-xs text-danger btn-hapus-biaya" data-id="${item.id}" data-no="${escapeHtml(item.no_transaksi)}" title="Batalkan Biaya">
                         ${ICONS.trash}

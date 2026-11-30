@@ -223,16 +223,13 @@ async function muatDataKartuStok(container) {
         <table class="table table-kartu-stok">
           <thead>
             <tr>
-              <th style="width: 80px; min-width: 75px; white-space: nowrap;">Waktu</th>
-              <th style="min-width: 140px;">Nama Produk & Varian</th>
-              <th style="width: 80px; min-width: 75px; text-align: center; white-space: nowrap;">Jenis</th>
-              <th style="width: 110px; min-width: 95px; white-space: nowrap;">No. Referensi</th>
-              <th style="text-align: right; width: 75px; min-width: 70px; white-space: nowrap;">Mutasi</th>
-              <th style="text-align: right; width: 75px; min-width: 70px; white-space: nowrap;">Saldo</th>
-              <th style="text-align: right; width: 85px; min-width: 80px; white-space: nowrap;">HPP</th>
-              <th style="width: 85px; min-width: 75px; white-space: nowrap;">Petugas</th>
-              <th style="min-width: 110px; max-width: 180px;">Keterangan</th>
-              ${isOwner ? '<th style="width: 44px; min-width: 40px; text-align: center; white-space: nowrap;">Aksi</th>' : ''}
+              <th style="min-width: 135px; white-space: nowrap;">Waktu &amp; Ref</th>
+              <th style="min-width: 155px;">Produk &amp; Varian</th>
+              <th style="text-align: center; white-space: nowrap;">Jenis</th>
+              <th style="text-align: right; white-space: nowrap;">Mutasi</th>
+              <th style="text-align: right; white-space: nowrap;">Saldo &amp; HPP</th>
+              <th style="min-width: 140px;">Keterangan &amp; Petugas</th>
+              ${isOwner ? '<th style="width: 48px; text-align: center; white-space: nowrap;">Aksi</th>' : ''}
             </tr>
           </thead>
           <tbody>
@@ -297,9 +294,9 @@ async function muatDataKartuStok(container) {
 
       html += `
         <tr>
-          <td data-label="Waktu" style="white-space: nowrap;">
-            <div class="tabular font-mono text-xs fw-semibold" style="line-height: 1.2;">${escapeHtml(tglOnly)}</div>
-            ${jamOnly ? `<div class="tabular font-mono text-2xs text-muted" style="line-height: 1.2; margin-top: 2px;">${escapeHtml(jamOnly)}</div>` : ''}
+          <td data-label="Waktu & Ref" style="white-space: nowrap;">
+            <div class="tabular font-mono text-xs fw-semibold" style="line-height: 1.2;">${escapeHtml(tglOnly)}${jamOnly ? ` <span class="text-muted fw-normal">${escapeHtml(jamOnly)}</span>` : ''}</div>
+            <div style="margin-top: 3px;">${refHtml}</div>
           </td>
           <td data-label="Produk & Varian">
             <div class="cell-stack" style="gap: 2px;">
@@ -314,28 +311,18 @@ async function muatDataKartuStok(container) {
               ${lokBadge}
             </div>
           </td>
-          <td data-label="No. Referensi">
-            ${refHtml}
-          </td>
           <td style="text-align: right; white-space: nowrap;" class="tabular font-mono text-xs fw-bold ${isMasuk ? 'text-success' : 'text-danger'}" data-label="Mutasi">
             ${isMasuk ? '+' : ''}${formatQty(ks.qty)} <span class="text-2xs fw-normal text-muted">${escapeHtml(ks.satuan_dasar)}</span>
           </td>
-          <td style="text-align: right; white-space: nowrap;" class="tabular font-mono text-xs fw-semibold" data-label="Saldo Akhir">
+          <td style="text-align: right; white-space: nowrap;" class="tabular font-mono text-xs fw-semibold" data-label="Saldo & HPP">
             <div>${formatQty(ks.saldo)} <span class="text-2xs fw-normal text-muted">${escapeHtml(ks.satuan_dasar)}</span></div>
-            ${Number(ks.saldo_gudang || 0) > 0 || ks.lokasi === 'gudang' ? `<div class="text-2xs text-muted fw-normal">T:${formatQty(ks.saldo_toko || 0)} • G:${formatQty(ks.saldo_gudang || 0)}</div>` : ''}
+            <div class="text-2xs text-muted fw-normal">HPP ${formatRupiah(ks.hpp)}${Number(ks.saldo_gudang || 0) > 0 || ks.lokasi === 'gudang' ? ` • T:${formatQty(ks.saldo_toko || 0)}/G:${formatQty(ks.saldo_gudang || 0)}` : ''}</div>
           </td>
-          <td style="text-align: right; white-space: nowrap;" class="tabular font-mono text-xs" data-label="HPP Mutasi">
-            ${formatRupiah(ks.hpp)}
-          </td>
-          <td data-label="Petugas" style="white-space: nowrap;">
-            <div class="text-xs" style="max-width: 90px; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(ks.petugas_nama || '-')}">
-              ${escapeHtml(ks.petugas_nama || '-')}
-            </div>
-          </td>
-          <td data-label="Keterangan" style="min-width: 110px; max-width: 180px;">
+          <td data-label="Keterangan" style="max-width: 220px;">
             <div class="text-xs text-muted ks-cell-keterangan" title="${escapeHtml(ks.keterangan || '-')}">
               ${escapeHtml(ks.keterangan || '-')}
             </div>
+            <div class="text-2xs text-muted" style="margin-top: 2px;">oleh ${escapeHtml(ks.petugas_nama || '-')}</div>
           </td>
           ${isOwner ? `
             <td data-label="Aksi" style="text-align: center; white-space: nowrap;">
