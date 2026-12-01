@@ -5,7 +5,7 @@
 
 import { CONFIG, setApiUrl } from './config.js';
 import { ROUTES, cariRute } from './routes.js';
-import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, hydrateApiCacheFromIdb, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
+import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, hydrateApiCacheFromIdb, markOperationalCacheSoftStale, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
 import { store } from './state.js';
 import {
   ICONS,
@@ -103,6 +103,8 @@ class App {
     this._renderSeq = 0;
     this._navStack = ['#/pos'];
     this._isPoppingNav = false;
+    this._lastBootstrapAt = 0;
+    this._bootstrapPromise = null;
   }
 
   async init() {
@@ -126,6 +128,7 @@ class App {
     this.updateBrandUI();
     this.bindGlobalEvents();
     this.setupNavHoverPrefetch();
+    this.setupMultiDeviceAutoSync();
     // Hidrasi cache persisten IndexedDB sebelum rute pertama dirender (timeout aman maks 160ms)
     await hydrateApiCacheFromIdb(160);
     this.initRouter();
@@ -220,40 +223,103 @@ class App {
    */
   async jalankanBootstrap({ skipCache = false } = {}) {
     if (!store.get('token')) return null;
-    let res = null;
-    try {
-      res = await apiCall('sistem.bootstrap', {}, { skipCache });
-    } catch (err) {
-      const code = String(err?.code || '').toUpperCase();
-      if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHORIZED') {
-        throw err;
-      }
-      // Fallback aman bila server GAS belum terdeploy dengan endpoint sistem.bootstrap
-      res = await apiCall('auth.me', {}, { skipCache });
-    }
+    if (this._bootstrapPromise && !skipCache) return this._bootstrapPromise;
 
-    if (res && res.user) {
-      store.set('user', res.user);
-      if (res.pengaturan) {
-        store.set('pengaturan', res.pengaturan);
-        seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
-        if (res.pengaturan.tampilan_tema && res.pengaturan.tampilan_tema.updatedAt) {
-          const applied = applyThemeConfig(res.pengaturan.tampilan_tema);
-          syncStatusBarWithTheme(applied.theme);
-        }
-      }
-      if (res.toko) store.setToko(res.toko);
-      if (res.produk_aktif || res.kategori || res.pelanggan) {
-        seedBootstrapBundle(res);
-      }
-      this.updateUserUI(res.user);
-      this.updateBrandUI();
-      this.hangatkanCacheLatarBelakang();
+    const run = (async () => {
+      let res = null;
       try {
-        window.dispatchEvent(new CustomEvent('pos-bootstrap-ready', { detail: res }));
-      } catch (_) { }
+        res = await apiCall('sistem.bootstrap', {}, { skipCache });
+      } catch (err) {
+        const code = String(err?.code || '').toUpperCase();
+        if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHORIZED') {
+          throw err;
+        }
+        // Fallback aman bila server GAS belum terdeploy dengan endpoint sistem.bootstrap
+        res = await apiCall('auth.me', {}, { skipCache });
+      }
+
+      if (res && res.user) {
+        this._lastBootstrapAt = Date.now();
+        store.set('user', res.user);
+        if (res.pengaturan) {
+          store.set('pengaturan', res.pengaturan);
+          seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
+          if (res.pengaturan.tampilan_tema && res.pengaturan.tampilan_tema.updatedAt) {
+            const applied = applyThemeConfig(res.pengaturan.tampilan_tema);
+            syncStatusBarWithTheme(applied.theme);
+          }
+        }
+        if (res.toko) store.setToko(res.toko);
+        if (res.produk_aktif || res.kategori || res.pelanggan) {
+          seedBootstrapBundle(res);
+        }
+        this.updateUserUI(res.user);
+        this.updateBrandUI();
+        this.hangatkanCacheLatarBelakang();
+        try {
+          window.dispatchEvent(new CustomEvent('pos-bootstrap-ready', { detail: res }));
+        } catch (_) { }
+      }
+      return res;
+    })();
+
+    this._bootstrapPromise = run;
+    try {
+      return await run;
+    } finally {
+      if (this._bootstrapPromise === run) this._bootstrapPromise = null;
     }
-    return res;
+  }
+
+  /**
+   * Smart Multi-Device Auto-Sync:
+   * Saat Owner/Kasir kembali membuka tab browser/APK (atau saat koneksi internet pulih),
+   * otomatis menyegarkan data lintas perangkat secara senyap (jeda minimal 60 detik, tidak mengganggu form/modal/keranjang).
+   */
+  setupMultiDeviceAutoSync() {
+    const RUTE_AUTO_REFRESH = new Set([
+      'dashboard', 'laporan', 'biaya', 'hutang-piutang', 'gudang', 'pelanggan', 'loyalti', 'pegawai'
+    ]);
+
+    const jalankanSyncHalus = async (paksaSetelahPulih = false) => {
+      if (!store.get('token') || !navigator.onLine) return;
+      if (this._isSyncing || this._bootstrapPromise) return;
+      const selisihMs = Date.now() - (this._lastBootstrapAt || 0);
+      if (!paksaSetelahPulih && selisihMs < 60000) return;
+
+      markOperationalCacheSoftStale();
+      try {
+        await this.jalankanBootstrap({ skipCache: true });
+      } catch (_) {
+        return;
+      }
+
+      // Untuk layar pantau/laporan (bukan POS yang sudah ditangani event pos-bootstrap-ready),
+      // segarkan tampilan hanya jika TIDAK ada modal terbuka & pengguna TIDAK sedang mengetik di input
+      const ruteAktif = this.currentRoute;
+      if (!ruteAktif || !RUTE_AUTO_REFRESH.has(ruteAktif.id)) return;
+      if (document.querySelector('.overlay')) return;
+      const elFokus = document.activeElement;
+      const tagFokus = elFokus ? String(elFokus.tagName || '').toUpperCase() : '';
+      if (tagFokus === 'INPUT' || tagFokus === 'TEXTAREA' || tagFokus === 'SELECT') return;
+
+      this.renderPage(ruteAktif);
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        jalankanSyncHalus(false);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      jalankanSyncHalus(false);
+    });
+
+    window.addEventListener('online', () => {
+      // Beri jeda 2,2 detik agar antrean transaksi offline selesai dikirim dulu sebelum menarik kondisi terbaru
+      setTimeout(() => { jalankanSyncHalus(true); }, 2200);
+    });
   }
 
   async muatPengaturanToko() {
@@ -591,7 +657,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.195'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.196'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -886,7 +952,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.195'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.196'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2138,7 +2204,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.195'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.196'}</div>
         </div>
       `;
     };

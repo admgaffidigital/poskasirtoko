@@ -664,6 +664,19 @@ function tandaiCacheSoftStale(prefix) {
   }
 }
 
+/**
+ * Tandai cache operasional & laporan lintas perangkat sebagai soft-stale saat perangkat kembali aktif
+ * (tetap tampil 0ms bebas kedip SWR, sambil menarik angka terbaru dari perangkat lain di latar belakang)
+ */
+export function markOperationalCacheSoftStale() {
+  const prefixes = [
+    'laporan.', 'penjualan.', 'pembelian.', 'biaya.', 'piutang.', 'hutang.',
+    'kasbon.', 'absensi.', 'gaji.', 'gudang.', 'opname.', 'rusak.', 'retur.',
+    'pengiriman.', 'penawaran.', 'tutupBuku.', 'member.', 'deposit.'
+  ];
+  prefixes.forEach((p) => tandaiCacheSoftStale(p));
+}
+
 let forceFreshUntil = 0;
 
 /**

@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.196] - 2026-12-01
+### Ditambahkan — Smart Multi-Device Auto-Sync (`visibilitychange`, `focus`, & Reconnect Online)
+- **[PWA] [UI] Sinkronisasi Otomatis Lintas Perangkat (`api.js`, `app.js`)**:
+  - Menambahkan `markOperationalCacheSoftStale()` di `api.js` serta `setupMultiDeviceAutoSync()` + deduplikasi `_bootstrapPromise` di `app.js`.
+  - Setiap kali pengguna membuka kembali tab browser/APK dari background (`visibilitychange` / `focus`, ber-throttle aman minimal 60 detik) atau saat internet kembali pulih (`online` + jeda 2,2 detik pasca antrean offline), sistem otomatis menyegarkan paket `sistem.bootstrap` dan menandai cache laporan/operasional sebagai *soft-stale* (bebas kedip SWR).
+  - Pada layar pemantauan (`dashboard`, `laporan`, `biaya`, `hutang-piutang`, `gudang`, `pelanggan`, `loyalti`, `pegawai`), tampilan otomatis ikut tersegarkan secara senyap **hanya bila** tidak ada modal terbuka dan pengguna tidak sedang mengetik di kolom input; pada layar **POS**, katalog/shift/pending/pelanggan langsung terbarui tanpa mengganggu keranjang belanja.
+  - **File terdampak**: `frontend/js/api.js`, `frontend/js/app.js`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Multi-perangkat (PC Kasir + HP Owner + Tablet) tetap sinkron otomatis tanpa perlu sering menekan tombol Refresh manual.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.195] - 2026-12-01
 ### Ditambahkan — Mode Turbo Opsi A (IndexedDB Persisten 24 Jam, 1-Shot `sistem.bootstrap`, Pencarian Katalog Lokal `0 ms` & Smart Cache Patch)
 - **[BACKEND] Endpoint Gabungan 1-Shot `sistem.bootstrap` (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `03_kategori_produk.gs`)**:
