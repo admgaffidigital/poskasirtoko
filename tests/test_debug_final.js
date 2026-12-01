@@ -3111,6 +3111,60 @@ async function runAudit() {
     assert(rRiwAfter.ok === true && rRiwAfter.data.items.length === 0, 'Setelah dibatalkan, penukaran tidak boleh tampil di riwayat aktif');
   });
 
+  // =========================================================================
+  // TEST 33: MODE TURBO OPSI A — ENDPOINT GABUNGAN sistem.bootstrap (1-SHOT + RBAC HPP)
+  // =========================================================================
+  test('33. sistem.bootstrap (1-Shot Turbo Mode): Paket Lengkap Owner, Proteksi HPP & Supplier Kasir', () => {
+    const envBoot = setupMockEnv();
+    envBoot.setupDatabase();
+    const ownerRow = envBoot.bacaSemua_('Users').find((u) => u.role === 'owner');
+    const ownerSalt = 'salt_boot_own';
+    const kasirSalt = 'salt_boot_ksr';
+    envBoot.ubahBaris_('Users', [{ id: ownerRow.id, data: { salt: ownerSalt, pin_hash: envBoot.hashPin_('123456', ownerSalt), wajib_ganti_pin: false } }], ownerRow.id);
+    envBoot.tambahBaris_('Users', [{
+      username: 'kasir_boot', nama: 'Kasir Boot', role: 'kasir',
+      pin_hash: envBoot.hashPin_('654321', kasirSalt), salt: kasirSalt, aktif: true, wajib_ganti_pin: false
+    }], ownerRow.id);
+
+    const callApi = (action, token, payload) => {
+      const res = envBoot.doPost({ postData: { contents: JSON.stringify({ action, token, payload }) } });
+      return JSON.parse(res.content);
+    };
+
+    const tokOwner = callApi('auth.login', '', { username: ownerRow.username, pin: '123456' }).data.token;
+    const tokKasir = callApi('auth.login', '', { username: 'kasir_boot', pin: '654321' }).data.token;
+
+    // Tambah kategori, produk aktif (dengan HPP), pelanggan, supplier, & hadiah
+    const kat = callApi('kategori.create', tokOwner, { nama: 'Semen & Perekat' }).data;
+    callApi('produk.create', tokOwner, {
+      sku: 'SMN-50', nama: 'Semen Gresik 50kg', kategori_id: kat.id,
+      satuan_dasar: 'SAK', hpp: 54000, harga_ritel: 68000, stok: 25, aktif: true
+    });
+    callApi('pelanggan.create', tokOwner, { nama: 'Pak Budi', hp: '081111222333', tipe: 'member' });
+    callApi('supplier.create', tokOwner, { nama: 'PT Distributor Utama', hp: '081999888777' });
+    callApi('hadiah.create', tokOwner, { nama: 'Topi Proyek', poin_dibutuhkan: 20, stok: 10 });
+
+    // 33a. Owner menerima paket lengkap termasuk HPP & supplier
+    const rOwn = callApi('sistem.bootstrap', tokOwner, {});
+    assert(rOwn.ok === true && rOwn.data.user.role === 'owner', 'sistem.bootstrap Owner wajib sukses');
+    assert(rOwn.data.pengaturan && rOwn.data.toko, 'sistem.bootstrap wajib menyertakan pengaturan & toko');
+    assert(Array.isArray(rOwn.data.kategori.items) && rOwn.data.kategori.items.length >= 1, 'sistem.bootstrap wajib memuat kategori');
+    assert(Array.isArray(rOwn.data.produk_aktif.items) && rOwn.data.produk_aktif.items.length === 1 && rOwn.data.produk_aktif.items[0].hpp === 54000,
+      'sistem.bootstrap Owner wajib memuat produk aktif beserta HPP asli');
+    assert(Array.isArray(rOwn.data.pelanggan.items) && rOwn.data.pelanggan.items.length >= 1, 'sistem.bootstrap wajib memuat pelanggan');
+    assert(rOwn.data.supplier && Array.isArray(rOwn.data.supplier.items) && rOwn.data.supplier.items.length >= 1,
+      'sistem.bootstrap Owner wajib menyertakan supplier');
+    assert(Array.isArray(rOwn.data.hadiah.items) && rOwn.data.hadiah.items.length >= 1, 'sistem.bootstrap wajib memuat hadiah');
+    assert(rOwn.data.shift && typeof rOwn.data.shift === 'object' && Array.isArray(rOwn.data.pending.items),
+      'sistem.bootstrap wajib memuat status shift & pending');
+
+    // 33b. Kasir wajib tersembunyi HPP-nya (null) dan supplier = null
+    const rKsr = callApi('sistem.bootstrap', tokKasir, {});
+    assert(rKsr.ok === true && rKsr.data.user.role === 'kasir', 'sistem.bootstrap Kasir wajib sukses');
+    assert(rKsr.data.produk_aktif.items[0].hpp === null, `HPP produk untuk Kasir wajib null, aktual: ${rKsr.data.produk_aktif.items[0].hpp}`);
+    assert(rKsr.data.supplier === null, 'Data supplier tidak boleh dikirim pada sistem.bootstrap Kasir');
+  });
+
   console.log('\n=============================================');
   console.log(`TOTAL UJI AUDIT: ${passed + failed} | LULUS: ${passed} | GAGAL: ${failed}`);
   console.log('=============================================');

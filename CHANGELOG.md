@@ -16,6 +16,23 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.195] - 2026-12-01
+### Ditambahkan — Mode Turbo Opsi A (IndexedDB Persisten 24 Jam, 1-Shot `sistem.bootstrap`, Pencarian Katalog Lokal `0 ms` & Smart Cache Patch)
+- **[BACKEND] Endpoint Gabungan 1-Shot `sistem.bootstrap` (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `03_kategori_produk.gs`)**:
+  - Menambahkan endpoint `sistem.bootstrap` yang menggabungkan `user`, `pengaturan`, `toko`, `kategori`, seluruh `produk_aktif` (hingga 2.500 item via flag `semua_aktif`), `pelanggan`, `shift`, `pending`, `hadiah`, dan `supplier` (khusus Owner/Admin) dalam 1 kali eksekusi GAS untuk memangkas 4–6× overhead redirect & cold-start.
+  - Proteksi peran tetap 100% terjaga (`hpp: null` & `supplier: null` untuk peran Kasir).
+- **[UI] [PWA] [POS-JUAL] Mesin Cache Persisten IndexedDB, Indeks Katalog Lokal `0 ms`, & Smart Cache Patch (`idb-cache.js`, `api.js`, `app.js`, `pos.js`, `sw.js`)**:
+  - Membuat modul baru `frontend/js/utils/idb-cache.js` untuk penyimpanan cache API non-blocking di **IndexedDB** (kapasitas puluhan MB, masa tahan SWR **24 jam** untuk data master & katalog agar buka aplikasi pagi hari langsung tampil `0 ms`).
+  - Menambahkan `hydrateApiCacheFromIdb`, `seedBootstrapBundle`, `queryLocalCatalog`, `findLocalProductByCode`, dan `patchLocalCacheAfterSale` di `api.js` (serta menambahkan `.bootstrap` dan `.riwayatTukar` ke `READ_SUFFIXES`).
+  - Memperbarui `pos.js` agar pencarian nama/SKU, pindah kategori, scan barcode, dan *Load More* berjalan **100% lokal di RAM (`0 ms`, debounce 50ms)**, dan stok produk + saldo poin/deposit pelanggan langsung ter-patch lokal `0 ms` pasca transaksi tanpa menunggu reload katalog 1–2 detik dari GAS.
+  - Memperbarui `app.js` agar startup & tombol Sinkronisasi Global memakai 1-shot `sistem.bootstrap` (dengan fallback aman ke `auth.me`), serta menampilkan metrik **Turbo Cache (IndexedDB)** & status **Indeks Katalog 0ms** di halaman **Sistem (`#/sistem`)**.
+  - Mendaftarkan `./js/utils/idb-cache.js` ke daftar precache offline di `frontend/sw.js`.
+- **[DOCS] Pengujian Otomatis (`test_debug_final.js`)**:
+  - Menambahkan **Test 33** untuk memverifikasi kelengkapan paket `sistem.bootstrap` (Owner vs proteksi HPP & supplier Kasir).
+  - **File terdampak**: `backend/src/00_konfig_skema_router.gs`, `backend/src/02_auth_user_pengaturan.gs`, `backend/src/03_kategori_produk.gs`, `frontend/js/utils/idb-cache.js`, `frontend/js/api.js`, `frontend/js/app.js`, `frontend/js/modules/pos.js`, `frontend/sw.js`, `tests/test_debug_final.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Seluruh modul baca mendapat cache IndexedDB 24 jam & pemuatan awal 1-shot; kompatibel mundur penuh dengan fallback `auth.me` dan `produk.list`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.194] - 2026-11-30
 ### Diubah — Pembaruan Lengkap Halaman Tentang (`#/tentang`) & Sinkronisasi Dokumentasi `README.md`
 - **[UI] [DOCS] Perluasan & Pendetailan Halaman Tentang Aplikasi (`tentang.js`, `components.css`)**:

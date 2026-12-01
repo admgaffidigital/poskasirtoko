@@ -135,6 +135,60 @@ function aksiAuthMe_(ctx) {
   };
 }
 
+/**
+ * sistem.bootstrap — Paket pemuatan awal 1-shot untuk mode Turbo Frontend (IndexedDB + Indeks Katalog Lokal).
+ * Menggabungkan auth.me + kategori + produk aktif + pelanggan + shift aktif + pending + hadiah (+ supplier Owner/Admin)
+ * dalam 1 kali eksekusi GAS agar hemat 4–6 kali overhead jaringan & cold-start.
+ */
+function aksiSistemBootstrap_(ctx) {
+  const p = ctx.payload || {};
+  const peng = ambilPengaturan_();
+  const isOwnerOrAdmin = ctx.user.role === ROLE.OWNER || ctx.user.role === ROLE.ADMIN;
+  const limitProduk = Math.min(Math.max(parseInt(p.limit_produk, 10) || 1500, 30), 2500);
+
+  const kategori = aksiKategoriList_();
+  const produkAktif = aksiProdukList_({
+    user: ctx.user,
+    payload: { aktif_saja: true, semua_aktif: true, page: 1, limit: limitProduk }
+  });
+  const pelanggan = aksiPelangganList_({
+    user: ctx.user,
+    payload: { semua: true }
+  });
+  const shift = aksiShiftAktif_({
+    user: ctx.user,
+    payload: {}
+  });
+  const pending = aksiPenjualanPendingList_();
+  const hadiah = aksiHadiahList_({
+    user: ctx.user,
+    payload: {}
+  });
+  const supplier = isOwnerOrAdmin
+    ? aksiSupplierList_({ user: ctx.user, payload: { aktif_saja: true, limit: 200 } })
+    : null;
+
+  return {
+    user: ctx.user,
+    pengaturan: peng,
+    toko: {
+      nama: peng.toko_nama || 'Toko',
+      alamat: peng.toko_alamat || '',
+      hp: peng.toko_hp || '',
+      logo: peng.toko_logo_url || '',
+      nota_footer: peng.nota_footer || ''
+    },
+    kategori: kategori,
+    produk_aktif: produkAktif,
+    pelanggan: pelanggan,
+    shift: shift,
+    pending: pending,
+    hadiah: hadiah,
+    supplier: supplier,
+    waktu_server: sekarang_()
+  };
+}
+
 /** auth.gantiPin — Mengganti PIN user sendiri. */
 function aksiAuthGantiPin_(ctx) {
   const p = ctx.payload || {};

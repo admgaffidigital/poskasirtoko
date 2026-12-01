@@ -8,6 +8,7 @@
  */
 
 import { CONFIG } from './config.js';
+import { isIdbSupported, idbLoadAllValid, idbPutEntries, idbDeleteKeys, idbClearAll } from './utils/idb-cache.js';
 
 export class ApiError extends Error {
   constructor(message, code = 'SERVER', detail = null) {
@@ -105,6 +106,29 @@ const PERSISTABLE_ACTIONS = new Set([
   'laporan.arusKas'
 ]);
 
+// Aksi master/katalog dengan masa tahan cache SWR panjang (24 jam) di IndexedDB agar buka pagi hari instan 0ms
+const LONG_STALE_ACTIONS = new Set([
+  'kategori.list',
+  'pengaturan.get',
+  'produk.list',
+  'pelanggan.list',
+  'supplier.list',
+  'hadiah.list',
+  'pegawai.list'
+]);
+
+const FULL_CATALOG_PAYLOAD = { aktif_saja: true, semua_aktif: true, page: 1, limit: 1500 };
+
+function hitungStaleExpiry(action, ttl, now = Date.now()) {
+  if (LONG_STALE_ACTIONS.has(action)) {
+    return now + 86400000; // 24 jam di IndexedDB (tetap revalidasi latar belakang saat TTL segar habis)
+  }
+  return now + Math.max(ttl * 6, 900000);
+}
+
+let idbHydrationPromise = null;
+let idbStatsSnapshot = { supported: isIdbSupported(), entries: 0, approxKB: 0 };
+
 // Pola mutasi data yang otomatis mengosongkan cache terkait secara instan
 const MUTATION_PATTERNS = [
   { trigger: 'kategori.', targets: ['kategori.', 'produk.', 'laporan.'] },
@@ -181,28 +205,89 @@ function muatCachePersisten() {
 }
 
 function jadwalkanSimpanCachePersisten() {
-  if (typeof localStorage === 'undefined') return;
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
     try {
       pangkasCacheMemori();
-      const obj = {};
+      const objLs = {};
+      const idbBatch = [];
       const now = Date.now();
-      let count = 0;
-      let estBytes = 2;
+      let lsCount = 0;
+      let lsEstBytes = 2;
+      let idbEstBytes = 0;
+
       for (const [k, v] of memoryApiCache.entries()) {
         const act = k.split('::')[0] || '';
-        if (PERSISTABLE_ACTIONS.has(act) && v && now < v.staleExpiry && count < 40) {
-          const entryJson = JSON.stringify(v);
-          if (estBytes + k.length + entryJson.length > MAX_PERSIST_BYTES) continue;
-          obj[k] = v;
-          estBytes += k.length + entryJson.length + 6;
-          count++;
+        if (PERSISTABLE_ACTIONS.has(act) && v && now < v.staleExpiry) {
+          if (idbBatch.length < 120) {
+            idbBatch.push({ key: k, value: v });
+          }
+          // Simpan subset ringkas di localStorage untuk first-paint sinkron 0ms
+          if (typeof localStorage !== 'undefined' && lsCount < 40) {
+            const entryJson = JSON.stringify(v);
+            idbEstBytes += k.length + entryJson.length;
+            if (lsEstBytes + k.length + entryJson.length <= MAX_PERSIST_BYTES) {
+              objLs[k] = v;
+              lsEstBytes += k.length + entryJson.length + 6;
+              lsCount++;
+            }
+          }
         }
       }
-      localStorage.setItem(PERSISTENT_CACHE_KEY, JSON.stringify(obj));
+
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem(PERSISTENT_CACHE_KEY, JSON.stringify(objLs));
+        } catch (_) { }
+      }
+
+      if (isIdbSupported() && idbBatch.length > 0) {
+        idbStatsSnapshot = {
+          supported: true,
+          entries: idbBatch.length,
+          approxKB: Number((idbEstBytes / 1024).toFixed(1))
+        };
+        idbPutEntries(idbBatch).catch(() => { });
+      }
     } catch (_) { }
-  }, 150);
+  }, 180);
+}
+
+/**
+ * Hidrasi penuh cache API dari IndexedDB saat startup aplikasi (timeout aman max 160ms)
+ */
+export function hydrateApiCacheFromIdb(timeoutMs = 160) {
+  if (!isIdbSupported()) return Promise.resolve({ hydrated: 0 });
+  if (idbHydrationPromise) return idbHydrationPromise;
+
+  const loadPromise = idbLoadAllValid(Date.now())
+    .then(({ entries, approxBytes }) => {
+      let hydrated = 0;
+      const now = Date.now();
+      for (let i = 0; i < entries.length; i++) {
+        const { key, value } = entries[i];
+        if (!key || !value || !value.staleExpiry || now >= value.staleExpiry) continue;
+        const existing = memoryApiCache.get(key);
+        if (!existing || (value.expiry || 0) > (existing.expiry || 0)) {
+          memoryApiCache.set(key, value);
+          hydrated++;
+        }
+      }
+      idbStatsSnapshot = {
+        supported: true,
+        entries: entries.length,
+        approxKB: Number((approxBytes / 1024).toFixed(1))
+      };
+      return { hydrated, totalIdb: entries.length };
+    })
+    .catch(() => ({ hydrated: 0, totalIdb: 0 }));
+
+  idbHydrationPromise = Promise.race([
+    loadPromise,
+    new Promise((resolve) => setTimeout(() => resolve({ hydrated: 0, timedOut: true }), timeoutMs))
+  ]);
+
+  return idbHydrationPromise;
 }
 
 /**
@@ -259,7 +344,11 @@ export function getApiCacheStats() {
     staleEntries: staleCount,
     inFlightCount: inFlightRequests.size,
     persistedKB: Number((persistedBytes / 1024).toFixed(1)),
-    totalStorageKB: Number((totalStorageBytes / 1024).toFixed(1))
+    totalStorageKB: Number((totalStorageBytes / 1024).toFixed(1)),
+    idbSupported: idbStatsSnapshot.supported,
+    idbEntries: idbStatsSnapshot.entries,
+    idbKB: idbStatsSnapshot.approxKB,
+    hasLocalCatalog: hasFullLocalCatalog()
   };
 }
 
@@ -292,10 +381,286 @@ export function seedApiCache(action, payload = {}, data, explicitToken = null) {
   memoryApiCache.set(cacheKey, {
     data,
     expiry: now + ttl,
-    staleExpiry: now + Math.max(ttl * 6, 900000)
+    staleExpiry: hitungStaleExpiry(action, ttl, now)
   });
   if (PERSISTABLE_ACTIONS.has(action)) {
     jadwalkanSimpanCachePersisten();
+  }
+}
+
+/**
+ * Semai seluruh paket hasil endpoint gabungan sistem.bootstrap ke cache lokal (RAM + IndexedDB)
+ * sehingga seluruh modul langsung terbuka 0ms tanpa waterfall request.
+ */
+export function seedBootstrapBundle(bundle, explicitToken = null) {
+  if (!bundle || typeof bundle !== 'object') return;
+  const token = ambilTokenAktif(explicitToken);
+
+  if (bundle.pengaturan) {
+    seedApiCache('pengaturan.get', {}, { pengaturan: bundle.pengaturan }, token);
+  }
+  if (bundle.kategori && Array.isArray(bundle.kategori.items)) {
+    seedApiCache('kategori.list', {}, bundle.kategori, token);
+    seedApiCache('kategori.list', { aktif_saja: true }, bundle.kategori, token);
+  }
+  if (bundle.produk_aktif && Array.isArray(bundle.produk_aktif.items)) {
+    const items = bundle.produk_aktif.items;
+    const total = bundle.produk_aktif.total ?? items.length;
+    const hasMore = Boolean(bundle.produk_aktif.has_more);
+    seedApiCache('produk.list', FULL_CATALOG_PAYLOAD, {
+      items,
+      total,
+      page: 1,
+      limit: FULL_CATALOG_PAYLOAD.limit,
+      has_more: hasMore
+    }, token);
+    // Semai juga halaman pertama POS default (limit 30) agar langsung 0ms
+    const page1Items = items.slice(0, 30);
+    seedApiCache('produk.list', { aktif_saja: true, page: 1, limit: 30 }, {
+      items: page1Items,
+      total,
+      page: 1,
+      limit: 30,
+      has_more: total > 30
+    }, token);
+  }
+  if (bundle.pelanggan && Array.isArray(bundle.pelanggan.items)) {
+    const allItems = bundle.pelanggan.items;
+    const activeItems = allItems.filter((it) => it.aktif !== false);
+    const activeMembers = activeItems.filter((it) => it.tipe === 'member');
+    seedApiCache('pelanggan.list', { semua: true }, { items: activeItems, total: activeItems.length, page: 1, limit: activeItems.length }, token);
+    seedApiCache('pelanggan.list', { cari: '', tipe: '', level: '', aktif_saja: false, limit: 100 }, { items: allItems, total: allItems.length, page: 1, limit: 100 }, token);
+    seedApiCache('pelanggan.list', { tipe: 'member', aktif_saja: true, limit: 100 }, { items: activeMembers, total: activeMembers.length, page: 1, limit: 100 }, token);
+    seedApiCache('pelanggan.list', { tipe: 'member', limit: 100 }, { items: activeMembers, total: activeMembers.length, page: 1, limit: 100 }, token);
+    seedApiCache('pelanggan.list', { tipe: 'member', aktif_saja: true, limit: 500 }, { items: activeMembers, total: activeMembers.length, page: 1, limit: 500 }, token);
+  }
+  if (bundle.shift && typeof bundle.shift === 'object') {
+    seedApiCache('shift.aktif', {}, bundle.shift, token);
+  }
+  if (bundle.pending && Array.isArray(bundle.pending.items)) {
+    seedApiCache('penjualan.pending.list', {}, bundle.pending, token);
+  }
+  if (bundle.hadiah && Array.isArray(bundle.hadiah.items)) {
+    seedApiCache('hadiah.list', {}, bundle.hadiah, token);
+  }
+  if (bundle.supplier && Array.isArray(bundle.supplier.items)) {
+    seedApiCache('supplier.list', { aktif_saja: true, limit: 100 }, bundle.supplier, token);
+    seedApiCache('supplier.list', { aktif_saja: true, limit: 200 }, bundle.supplier, token);
+  }
+}
+
+function ambilEntriKatalogLokal(explicitToken = null) {
+  if (Date.now() < forceFreshUntil) return null;
+  const token = ambilTokenAktif(explicitToken);
+  const key = `produk.list::${token}::${JSON.stringify(FULL_CATALOG_PAYLOAD)}`;
+  const entry = memoryApiCache.get(key);
+  if (!entry || !entry.data || !Array.isArray(entry.data.items)) return null;
+  if (entry.data.has_more) return null; // Katalog > 1500 produk aktif, fallback ke query server
+  if (entry.staleExpiry && Date.now() >= entry.staleExpiry) return null;
+  return entry;
+}
+
+/**
+ * Cek apakah indeks katalog produk aktif lengkap sudah tersedia di memori/IndexedDB (0ms search)
+ */
+export function hasFullLocalCatalog(explicitToken = null) {
+  return Boolean(ambilEntriKatalogLokal(explicitToken));
+}
+
+/**
+ * Query katalog produk aktif 100% lokal di RAM (< 5ms, tanpa request ke GAS).
+ * Mengembalikan null bila indeks lokal belum siap agar pemanggil otomatis fallback ke server.
+ */
+export function queryLocalCatalog(payload = {}, explicitToken = null) {
+  const entry = ambilEntriKatalogLokal(explicitToken);
+  if (!entry) return null;
+
+  const p = payload || {};
+  let list = entry.data.items;
+
+  if (p.kategori_id && p.kategori_id !== 'semua') {
+    const token = ambilTokenAktif(explicitToken);
+    const katEntry = memoryApiCache.get(`kategori.list::${token}::`) ||
+      memoryApiCache.get(`kategori.list::${token}::${JSON.stringify({ aktif_saja: true })}`);
+    const targetKatIds = new Set([p.kategori_id]);
+    const katItems = katEntry?.data?.items || [];
+    for (let i = 0; i < katItems.length; i++) {
+      if (katItems[i] && katItems[i].parent_id === p.kategori_id) {
+        targetKatIds.add(katItems[i].id);
+      }
+    }
+    list = list.filter((pr) => targetKatIds.has(pr.kategori_id));
+  }
+
+  const q = String(p.q || '').trim().toLowerCase();
+  if (q) {
+    list = list.filter((pr) => {
+      if (String(pr.nama || '').toLowerCase().includes(q)) return true;
+      if (String(pr.sku || '').toLowerCase().includes(q)) return true;
+      if (String(pr.barcode || '').toLowerCase().includes(q)) return true;
+      if (Array.isArray(pr.varian)) {
+        for (let i = 0; i < pr.varian.length; i++) {
+          const v = pr.varian[i];
+          if (
+            String(v.nama_varian || '').toLowerCase().includes(q) ||
+            String(v.sku || '').toLowerCase().includes(q) ||
+            String(v.barcode || '').toLowerCase().includes(q)
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    });
+  }
+
+  const page = Math.max(parseInt(p.page, 10) || 1, 1);
+  const limit = Math.max(parseInt(p.limit, 10) || 30, 1);
+  const mulai = (page - 1) * limit;
+  const total = list.length;
+
+  return {
+    items: list.slice(mulai, mulai + limit),
+    total,
+    page,
+    limit,
+    has_more: (mulai + limit) < total,
+    fromLocalIndex: true,
+    isStale: Date.now() >= (entry.expiry || 0)
+  };
+}
+
+/**
+ * Pencarian instan barcode / SKU eksak di seluruh katalog produk aktif lokal (0ms)
+ */
+export function findLocalProductByCode(code, explicitToken = null) {
+  const clean = String(code || '').trim().toLowerCase();
+  if (!clean) return null;
+  const entry = ambilEntriKatalogLokal(explicitToken);
+  if (!entry) return null;
+
+  const items = entry.data.items;
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i];
+    if (String(p.barcode || '').toLowerCase() === clean || String(p.sku || '').toLowerCase() === clean) {
+      return { produk: p, varian: null };
+    }
+    if (Array.isArray(p.varian)) {
+      for (let j = 0; j < p.varian.length; j++) {
+        const v = p.varian[j];
+        if (String(v.barcode || '').toLowerCase() === clean || String(v.sku || '').toLowerCase() === clean) {
+          return { produk: p, varian: v };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Smart Cache Patch pasca penjualan sukses: langsung kurangi stok produk/varian & perbarui poin/deposit
+ * pelanggan di cache lokal (0ms) sehingga kasir langsung siap transaksi berikutnya tanpa reload katalog!
+ */
+export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicitToken = null) {
+  const token = ambilTokenAktif(explicitToken);
+  const items = Array.isArray(txPayload.items) ? txPayload.items : [];
+  const bulat = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+
+  if (items.length > 0) {
+    // Hitung total pengurangan qty dasar per produk & varian
+    const deltaProduk = new Map();
+    const deltaVarian = new Map();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it || !it.produk_id) continue;
+      const qtyDasar = bulat(Number(it.qty || 0) * (Number(it.faktor_konversi || 1) || 1));
+      if (qtyDasar <= 0) continue;
+      deltaProduk.set(it.produk_id, bulat((deltaProduk.get(it.produk_id) || 0) + qtyDasar));
+      if (it.varian_id) {
+        deltaVarian.set(it.varian_id, bulat((deltaVarian.get(it.varian_id) || 0) + qtyDasar));
+      }
+    }
+
+    const patchedProdukObjs = new WeakSet();
+    const patchedVarianObjs = new WeakSet();
+    const patchList = (arr) => {
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) {
+        const pr = arr[i];
+        if (!pr || !deltaProduk.has(pr.id) || patchedProdukObjs.has(pr)) continue;
+        patchedProdukObjs.add(pr);
+        const kurangiPr = deltaProduk.get(pr.id);
+        pr.stok = Math.max(0, bulat(Number(pr.stok || 0) - kurangiPr));
+        if (pr.stok_toko !== undefined && pr.stok_toko !== null) {
+          pr.stok_toko = Math.max(0, bulat(Number(pr.stok_toko || 0) - kurangiPr));
+        }
+        if (Array.isArray(pr.varian)) {
+          for (let j = 0; j < pr.varian.length; j++) {
+            const v = pr.varian[j];
+            if (v && deltaVarian.has(v.id) && !patchedVarianObjs.has(v)) {
+              patchedVarianObjs.add(v);
+              const kurangiV = deltaVarian.get(v.id);
+              v.stok = Math.max(0, bulat(Number(v.stok || 0) - kurangiV));
+              if (v.stok_toko !== undefined && v.stok_toko !== null) {
+                v.stok_toko = Math.max(0, bulat(Number(v.stok_toko || 0) - kurangiV));
+              }
+            }
+          }
+        }
+      }
+    };
+
+    for (const [k, v] of memoryApiCache.entries()) {
+      if (k.startsWith(`produk.list::${token}::`) && v?.data?.items) {
+        patchList(v.data.items);
+      }
+    }
+  }
+
+  // Patch data pelanggan (poin, level, deposit, sisa_limit) bila transaksi milik pelanggan/member
+  const pelBaru = txResult?.pelanggan || null;
+  const pelId = pelBaru?.id || txPayload?.pelanggan_id || '';
+  if (pelId) {
+    const totalTempo = Array.isArray(txPayload.pembayaran)
+      ? txPayload.pembayaran.filter((b) => b.metode === 'tempo').reduce((a, b) => a + Number(b.jumlah || 0), 0)
+      : 0;
+    const saldoDepBaru = txResult?.penjualan?.saldo_deposit_setelah;
+
+    const patchedPelObjs = new WeakSet();
+    for (const [k, v] of memoryApiCache.entries()) {
+      if (k.startsWith(`pelanggan.list::${token}::`) && Array.isArray(v?.data?.items)) {
+        for (let i = 0; i < v.data.items.length; i++) {
+          const c = v.data.items[i];
+          if (!c || c.id !== pelId || patchedPelObjs.has(c)) continue;
+          patchedPelObjs.add(c);
+          if (pelBaru) {
+            if (pelBaru.poin !== undefined) c.poin = pelBaru.poin;
+            if (pelBaru.level !== undefined) c.level = pelBaru.level;
+            if (pelBaru.total_belanja !== undefined) c.total_belanja = pelBaru.total_belanja;
+          }
+          if (saldoDepBaru !== undefined && saldoDepBaru !== null) {
+            c.saldo_deposit = Number(saldoDepBaru);
+          }
+          if (totalTempo > 0 && c.sisa_limit !== undefined) {
+            c.sisa_limit = Math.max(0, Number(c.sisa_limit || 0) - totalTempo);
+          }
+        }
+      }
+    }
+  }
+
+  jadwalkanSimpanCachePersisten();
+}
+
+/**
+ * Tandai cache prefix sebagai soft-stale (tetap instan 0ms saat dibaca, lalu revalidasi di latar belakang)
+ */
+function tandaiCacheSoftStale(prefix) {
+  for (const [key, val] of memoryApiCache.entries()) {
+    const act = key.split('::')[0] || '';
+    if ((act.startsWith(prefix) || key.startsWith(prefix)) && val) {
+      val.expiry = 0;
+    }
   }
 }
 
@@ -317,16 +682,25 @@ export function forceNextApiCallsFresh(durationMs = 2000) {
 export function invalidateApiCache(prefix = null) {
   if (!prefix) {
     memoryApiCache.clear();
+    idbStatsSnapshot = { supported: isIdbSupported(), entries: 0, approxKB: 0 };
     if (typeof localStorage !== 'undefined') {
       try { localStorage.removeItem(PERSISTENT_CACHE_KEY); } catch (_) { }
     }
+    if (isIdbSupported()) {
+      idbClearAll().catch(() => { });
+    }
     return;
   }
+  const deletedKeys = [];
   for (const key of memoryApiCache.keys()) {
     const act = key.split('::')[0] || '';
     if (act.startsWith(prefix) || key.startsWith(prefix)) {
       memoryApiCache.delete(key);
+      deletedKeys.push(key);
     }
+  }
+  if (deletedKeys.length > 0 && isIdbSupported()) {
+    idbDeleteKeys(deletedKeys).catch(() => { });
   }
   jadwalkanSimpanCachePersisten();
 }
@@ -358,8 +732,8 @@ if (typeof document !== 'undefined') {
 }
 
 const READ_SUFFIXES = [
-  '.list', '.transferList', '.get', '.detail', '.me', '.status', '.ping', '.aktif', '.backup',
-  '.kartu', '.shift', '.shiftKasir', '.riwayat', '.riwayatPoin',
+  '.list', '.transferList', '.get', '.detail', '.me', '.status', '.ping', '.bootstrap', '.aktif', '.backup',
+  '.kartu', '.shift', '.shiftKasir', '.riwayat', '.riwayatPoin', '.riwayatTukar',
   '.dashboard', '.ringkasan', '.penjualan', '.pembelian',
   '.kas', '.arusKas', '.labaRugi', '.laba_rugi', '.stokValuasi',
   '.rekapHarian', '.evaluasiBulanan',
@@ -387,12 +761,20 @@ export async function apiCall(action, payload = {}, options = {}) {
   }
 
   // Jika ini aksi mutasi (create/update/delete/bayar/void), hapus cache terkait seketika
+  // Khusus penjualan.create: gunakan soft-stale untuk produk & pelanggan agar Smart Cache Patch 0ms dapat bekerja tanpa kedip
   if (adalahAksiMutasi(action)) {
+    const softTargets = action === 'penjualan.create' ? new Set(['produk.', 'pelanggan.']) : null;
     let matched = false;
     MUTATION_PATTERNS.forEach(({ trigger, targets }) => {
       if (action.startsWith(trigger)) {
         matched = true;
-        targets.forEach((t) => invalidateApiCache(t));
+        targets.forEach((t) => {
+          if (softTargets && softTargets.has(t)) {
+            tandaiCacheSoftStale(t);
+          } else {
+            invalidateApiCache(t);
+          }
+        });
       }
     });
     if (!matched) {
@@ -485,7 +867,7 @@ export async function apiCall(action, payload = {}, options = {}) {
               memoryApiCache.set(targetKey, {
                 data: data.data,
                 expiry: now + ttl,
-                staleExpiry: now + Math.max(ttl * 6, 900000)
+                staleExpiry: hitungStaleExpiry(action, ttl, now)
               });
               // Cross-seed varian cache kategori.list ({} <-> { aktif_saja: true }) agar tidak ada panggilan ganda
               if (action === 'kategori.list' && data.data && Array.isArray(data.data.items)) {

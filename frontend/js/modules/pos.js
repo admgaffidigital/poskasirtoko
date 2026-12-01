@@ -19,7 +19,15 @@
  * - Keyboard shortcuts: F2 (Cari), F4 (Bayar), F7 (Tahan), F8 (Daftar Tahan)
  */
 
-import { api, apiCall } from '../api.js';
+import {
+  api,
+  apiCall,
+  hasFullLocalCatalog,
+  queryLocalCatalog,
+  findLocalProductByCode,
+  patchLocalCacheAfterSale,
+  hasFreshApiCache
+} from '../api.js';
 import { store } from '../state.js';
 import { formatRupiah, parseRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
 import { showToast, showModal, showConfirm, ICONS } from '../utils/ui.js';
@@ -514,6 +522,33 @@ export function renderPosModule(container) {
   let katalogReqSeq = 0;
   let initialPosMetaLoaded = false;
 
+  let bgCatalogSyncing = false;
+  function segarkanIndeksKatalogLatarBelakang() {
+    if (bgCatalogSyncing || !navigator.onLine) return;
+    bgCatalogSyncing = true;
+    api.post('produk.list', { aktif_saja: true, semua_aktif: true, page: 1, limit: 1500 }, { skipCache: true })
+      .then((resBg) => {
+        if (resBg && resBg.ok) {
+          // Perbarui tampilan secara halus bila kasir tidak sedang mengetik ulang
+          const refreshed = queryLocalCatalog({
+            aktif_saja: true,
+            page: 1,
+            limit: state.page * state.pageSize,
+            ...(state.kategoriAktif && state.kategoriAktif !== 'semua' ? { kategori_id: state.kategoriAktif } : {}),
+            ...(state.kataKunci ? { q: state.kataKunci } : {})
+          });
+          if (refreshed) {
+            state.katalog = refreshed.items;
+            state.totalProduk = refreshed.total;
+            state.hasMore = refreshed.has_more;
+            renderKatalog();
+          }
+        }
+      })
+      .catch(() => { })
+      .finally(() => { bgCatalogSyncing = false; });
+  }
+
   async function muatDataKatalog(reset = true) {
     const reqSeq = ++katalogReqSeq;
     if (reset) {
@@ -533,13 +568,77 @@ export function renderPosModule(container) {
         payloadPrd.q = state.kataKunci;
       }
 
+      // Jalur Turbo 0ms: Jika indeks katalog aktif lengkap tersedia di RAM/IndexedDB, filter & paginasi 100% lokal!
+      const localRes = queryLocalCatalog(payloadPrd);
+      if (localRes) {
+        if (reset) {
+          if (state.kategori.length === 0) {
+            const resKat = await api.post('kategori.list', { aktif_saja: true });
+            if (reqSeq !== katalogReqSeq) return;
+            if (resKat && resKat.ok) state.kategori = resKat.data.items || [];
+          }
+          state.katalog = localRes.items;
+          state.totalProduk = localRes.total;
+          state.hasMore = localRes.has_more;
+          renderKategoriBar();
+          renderKatalog();
+        } else {
+          const existingIds = new Set(state.katalog.map((x) => x.id));
+          localRes.items.forEach((p) => {
+            if (!existingIds.has(p.id)) {
+              state.katalog.push(p);
+              existingIds.add(p.id);
+            }
+          });
+          state.totalProduk = localRes.total;
+          state.hasMore = localRes.has_more;
+          renderKategoriBar();
+          renderKatalog();
+        }
+
+        if (localRes.isStale) {
+          segarkanIndeksKatalogLatarBelakang();
+        }
+
+        if (reset && !initialPosMetaLoaded) {
+          initialPosMetaLoaded = true;
+          api.post('pengaturan.get').then((resPeng) => {
+            if (resPeng.ok) {
+              state.pengaturan = resPeng.data.pengaturan || resPeng.data || {};
+              store.set('pengaturan', state.pengaturan);
+              store.setToko({
+                nama: state.pengaturan.toko_nama,
+                alamat: state.pengaturan.toko_alamat,
+                hp: state.pengaturan.toko_hp,
+                logo: state.pengaturan.toko_logo_url || '',
+                nota_footer: state.pengaturan.nota_footer
+              });
+            }
+          }).catch(() => { });
+
+          api.post('penjualan.pending.list').then((resPending) => {
+            if (resPending.ok) {
+              state.pendingCount = (resPending.data.items || []).length;
+              perbaruiBadgePending();
+            }
+          }).catch(() => { });
+
+          api.post('pelanggan.list', { semua: true }).then((resPel) => {
+            if (resPel.ok && resPel.data) {
+              state.daftarPelanggan = resPel.data.items || [];
+            }
+          }).catch(() => { });
+        }
+        return;
+      }
+
       if (reset) {
         const perluKategori = state.kategori.length === 0;
         const [resKat, resProd] = perluKategori
           ? await Promise.all([
-              api.post('kategori.list', { aktif_saja: true }),
-              api.post('produk.list', payloadPrd)
-            ])
+            api.post('kategori.list', { aktif_saja: true }),
+            api.post('produk.list', payloadPrd)
+          ])
           : [null, await api.post('produk.list', payloadPrd)];
 
         if (reqSeq !== katalogReqSeq) return; // Abaikan respons lama bila kasir sudah mengetik ulang / pindah kategori
@@ -3172,7 +3271,10 @@ export function renderPosModule(container) {
         renderKeranjang();
         if (typeof window !== 'undefined' && window.innerWidth < 992) setMobileView('catalog');
 
-        // Refresh katalog produk untuk update stok lokal
+        // Smart Cache Patch 0ms: langsung perbarui stok produk & saldo poin/deposit pelanggan di cache lokal
+        patchLocalCacheAfterSale(payload, res.data);
+
+        // Refresh katalog produk instan (0ms dari indeks lokal yang sudah di-patch!)
         muatDataKatalog();
       } catch (err) {
         const errMsgRaw = String(err?.message || '');
@@ -3400,9 +3502,10 @@ export function renderPosModule(container) {
   };
 
   let promptShiftAwalTampil = false;
-  async function muatStatusShiftAktif() {
+  async function muatStatusShiftAktif(paksaSegar = false) {
     try {
-      const res = await apiCall('shift.aktif', {}, { skipCache: true });
+      const skipCache = paksaSegar || !hasFreshApiCache('shift.aktif', {});
+      const res = await apiCall('shift.aktif', {}, { skipCache });
       const sh = res && res.shift ? res.shift : null;
       perbaruiIndikatorShift(sh, {
         wajib_buka_shift: res && res.wajib_buka_shift !== undefined ? res.wajib_buka_shift : true,
@@ -4861,6 +4964,18 @@ export function renderPosModule(container) {
       }
     }
 
+    // 1b. Cek indeks katalog aktif lengkap di RAM/IndexedDB (0ms tanpa tunggu GAS)
+    if (!matchProd) {
+      const localMatch = findLocalProductByCode(codeClean);
+      if (localMatch && localMatch.produk) {
+        matchProd = localMatch.produk;
+        matchVar = localMatch.varian || null;
+        if (!state.katalog.some((x) => x.id === matchProd.id)) {
+          state.katalog.push(matchProd);
+        }
+      }
+    }
+
     // 2. Jika belum ditemukan di memori lokal, cari ke server database
     if (!matchProd) {
       try {
@@ -4936,12 +5051,13 @@ export function renderPosModule(container) {
     // 1. Filter instan memori lokal (respons 0ms)
     renderKatalog();
 
-    // 2. Jika ada query pencarian, cari ke database server dengan debounce
+    // 2. Jika indeks katalog lokal penuh aktif → filter super cepat 50ms (0 request GAS); selain itu debounce server 320ms
     clearTimeout(searchDebounceTimer);
+    const delayMs = hasFullLocalCatalog() ? 50 : 320;
     searchDebounceTimer = setTimeout(() => {
       state.page = 1;
       muatDataKatalog(true);
-    }, 320);
+    }, delayMs);
   });
 
   elSearchClear?.addEventListener('click', () => {
@@ -4998,6 +5114,37 @@ export function renderPosModule(container) {
 
   window.addEventListener('keydown', handleKeyShortcuts);
 
+  // Saat paket 1-shot sistem.bootstrap selesai menyegarkan cache di latar belakang, perbarui katalog & metadata secara halus
+  const handleBootstrapReady = (ev) => {
+    const b = ev?.detail;
+    if (!b) return;
+    if (b.kategori && Array.isArray(b.kategori.items)) {
+      state.kategori = b.kategori.items;
+    }
+    if (b.pelanggan && Array.isArray(b.pelanggan.items)) {
+      state.daftarPelanggan = b.pelanggan.items.filter((it) => it.aktif !== false);
+    }
+    if (b.pending && Array.isArray(b.pending.items)) {
+      state.pendingCount = b.pending.items.length;
+      perbaruiBadgePending();
+    }
+    if (b.pengaturan) {
+      state.pengaturan = b.pengaturan;
+    }
+    if (b.shift && typeof b.shift === 'object') {
+      const sh = b.shift.shift || null;
+      perbaruiIndikatorShift(sh, {
+        wajib_buka_shift: b.shift.wajib_buka_shift !== undefined ? b.shift.wajib_buka_shift : true,
+        shift_kemarin_belum_tutup: Boolean(b.shift.shift_kemarin_belum_tutup),
+        saran_modal_awal: Number(b.shift.saran_modal_awal || 0)
+      });
+    }
+    if (b.produk_aktif && Array.isArray(b.produk_aktif.items)) {
+      muatDataKatalog(true);
+    }
+  };
+  window.addEventListener('pos-bootstrap-ready', handleBootstrapReady);
+
   // Inisialisasi awal
   muatDataKatalog();
   muatStatusShiftAktif();
@@ -5007,6 +5154,7 @@ export function renderPosModule(container) {
     clearTimeout(searchDebounceTimer);
     window.removeEventListener('keydown', handleKeyShortcuts);
     window.removeEventListener('resize', handleResize);
+    window.removeEventListener('pos-bootstrap-ready', handleBootstrapReady);
     if (window.__posCancelSelectMode) window.__posCancelSelectMode = null;
     lepasScannerFisik();
   };

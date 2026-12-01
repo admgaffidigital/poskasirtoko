@@ -5,7 +5,7 @@
 
 import { CONFIG, setApiUrl } from './config.js';
 import { ROUTES, cariRute } from './routes.js';
-import { apiCall, invalidateApiCache, seedApiCache, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
+import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, hydrateApiCacheFromIdb, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
 import { store } from './state.js';
 import {
   ICONS,
@@ -105,7 +105,7 @@ class App {
     this._isPoppingNav = false;
   }
 
-  init() {
+  async init() {
     initTheme();
     syncStatusBarWithTheme();
     setCloudThemeSyncHandler(async (temaPayload) => {
@@ -126,6 +126,8 @@ class App {
     this.updateBrandUI();
     this.bindGlobalEvents();
     this.setupNavHoverPrefetch();
+    // Hidrasi cache persisten IndexedDB sebelum rute pertama dirender (timeout aman maks 160ms)
+    await hydrateApiCacheFromIdb(160);
     this.initRouter();
     setupHardwareBackButton(this.getBackNavController());
     window.__posNavigate = (path) => this.goTo(path);
@@ -171,24 +173,12 @@ class App {
       }
     }
 
-    // Verifikasi sesi & sinkronkan pengaturan toko dalam 1 request paralel saat aplikasi dimuat
+    // Verifikasi sesi & sinkronkan paket operasional inti dalam 1 request gabungan (sistem.bootstrap)
     const token = store.get('token');
     if (token) {
-      apiCall('auth.me', {})
+      this.jalankanBootstrap({ skipCache: false })
         .then((res) => {
-          store.set('user', res.user);
-          if (res.pengaturan) {
-            store.set('pengaturan', res.pengaturan);
-            seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
-            if (res.pengaturan.tampilan_tema && res.pengaturan.tampilan_tema.updatedAt) {
-              const applied = applyThemeConfig(res.pengaturan.tampilan_tema);
-              syncStatusBarWithTheme(applied.theme);
-            }
-          }
-          if (res.toko) store.setToko(res.toko);
-          this.updateUserUI(res.user);
-          this.updateBrandUI();
-          this.hangatkanCacheLatarBelakang();
+          if (!res || !res.user) return;
           if (res.user.wajib_ganti_pin) {
             tampilkanDialogWajibGantiPin(token, (u) => {
               this.cekIzinDanRender(this.currentRoute, u);
@@ -213,6 +203,7 @@ class App {
           const rutePublik = ['sistem', 'desainsistem', 'tentang'];
           if (this.currentRoute && !rutePublik.includes(this.currentRoute.id)) {
             pastikanLogin((u) => {
+              this.jalankanBootstrap({ skipCache: true }).catch(() => { });
               this.cekIzinDanRender(this.currentRoute, u);
             });
           }
@@ -221,6 +212,48 @@ class App {
       this.updateUserUI(null);
       this.muatPengaturanToko();
     }
+  }
+
+  /**
+   * Pemuatan awal 1-shot gabungan (sistem.bootstrap) dengan fallback aman ke auth.me
+   * Langsung menyemai cache IndexedDB & indeks katalog lokal (0ms search) dalam 1 kali request GAS.
+   */
+  async jalankanBootstrap({ skipCache = false } = {}) {
+    if (!store.get('token')) return null;
+    let res = null;
+    try {
+      res = await apiCall('sistem.bootstrap', {}, { skipCache });
+    } catch (err) {
+      const code = String(err?.code || '').toUpperCase();
+      if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHORIZED') {
+        throw err;
+      }
+      // Fallback aman bila server GAS belum terdeploy dengan endpoint sistem.bootstrap
+      res = await apiCall('auth.me', {}, { skipCache });
+    }
+
+    if (res && res.user) {
+      store.set('user', res.user);
+      if (res.pengaturan) {
+        store.set('pengaturan', res.pengaturan);
+        seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
+        if (res.pengaturan.tampilan_tema && res.pengaturan.tampilan_tema.updatedAt) {
+          const applied = applyThemeConfig(res.pengaturan.tampilan_tema);
+          syncStatusBarWithTheme(applied.theme);
+        }
+      }
+      if (res.toko) store.setToko(res.toko);
+      if (res.produk_aktif || res.kategori || res.pelanggan) {
+        seedBootstrapBundle(res);
+      }
+      this.updateUserUI(res.user);
+      this.updateBrandUI();
+      this.hangatkanCacheLatarBelakang();
+      try {
+        window.dispatchEvent(new CustomEvent('pos-bootstrap-ready', { detail: res }));
+      } catch (_) { }
+    }
+    return res;
   }
 
   async muatPengaturanToko() {
@@ -393,23 +426,10 @@ class App {
         navigator.serviceWorker.getRegistration().then((reg) => reg?.update()).catch(() => { });
       }
 
-      // 2. Jalankan sinkronisasi sesi/pengaturan DAN render ulang halaman aktif secara PARALEL
+      // 2. Jalankan sinkronisasi 1-shot sistem.bootstrap DAN render ulang halaman aktif secara PARALEL
       const token = store.get('token');
       const syncSessionPromise = token
-        ? apiCall('auth.me', {}, { skipCache: true })
-          .then((res) => {
-            if (res && res.user) {
-              store.set('user', res.user);
-              if (res.pengaturan) {
-                store.set('pengaturan', res.pengaturan);
-                seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
-              }
-              if (res.toko) store.setToko(res.toko);
-              this.updateUserUI(res.user);
-              this.updateBrandUI();
-            }
-          })
-          .catch(() => this.muatPengaturanToko())
+        ? this.jalankanBootstrap({ skipCache: true }).catch(() => this.muatPengaturanToko())
         : this.muatPengaturanToko();
 
       // Render ulang halaman aktif bersamaan dengan sinkronisasi sesi
@@ -420,16 +440,7 @@ class App {
       // Pastikan tombol yang baru di-render ulang (seperti #btn-sync-tile / #btn-sync-sistem) tetap berputar
       setSpinning(true);
 
-      // Jika berada di halaman Lainnya atau Sistem, muat juga data master di latar depan agar sinkronisasi nyata
-      const isStaticMenuRoute = this.currentRoute && (this.currentRoute.id === 'lainnya' || this.currentRoute.id === 'sistem');
-      const syncCloudMasterPromise = (isStaticMenuRoute && token)
-        ? Promise.allSettled([
-          apiCall('kategori.list', {}, { skipCache: true }),
-          apiCall('produk.list', { aktif_saja: true, page: 1, limit: 30 }, { skipCache: true })
-        ])
-        : Promise.resolve();
-
-      await Promise.all([renderPromise, syncSessionPromise, syncCloudMasterPromise]);
+      await Promise.all([renderPromise, syncSessionPromise]);
       this.hangatkanCacheLatarBelakang();
 
       haptic.success();
@@ -580,7 +591,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.194'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.195'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -875,7 +886,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.194'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.195'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1895,6 +1906,7 @@ class App {
     const rutePublik = ['sistem', 'desainsistem', 'tentang'];
     if (!rutePublik.includes(rute.id)) {
       pastikanLogin((user) => {
+        this.jalankanBootstrap({ skipCache: true }).catch(() => { });
         this.cekIzinDanRender(rute, user);
       });
       return;
@@ -2114,19 +2126,19 @@ class App {
       const swAktif = Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller);
       statsPerawatanEl.innerHTML = `
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
-          <div class="text-xs text-muted">Cache API Aktif</div>
+          <div class="text-xs text-muted">Turbo Cache (RAM &amp; IndexedDB)</div>
           <div class="fw-bold mono" style="font-size: var(--fs-md); margin-top: 2px;">${st.freshEntries} segar / ${st.totalEntries} entri</div>
-          <div class="text-xs text-muted">Ukuran cache: ${st.persistedKB} KB</div>
+          <div class="text-xs text-muted">${st.idbSupported ? `IndexedDB: ${st.idbEntries} entri (${st.idbKB} KB)` : `LocalStorage: ${st.persistedKB} KB`}</div>
         </div>
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
-          <div class="text-xs text-muted">Penyimpanan Lokal</div>
-          <div class="fw-bold mono" style="font-size: var(--fs-md); margin-top: 2px;">${st.totalStorageKB} KB</div>
-          <div class="text-xs text-muted">Modul dimuat: ${loadedRouteModules.size} / ${Object.keys(ROUTE_MODULE_LOADERS).length}</div>
+          <div class="text-xs text-muted">Indeks Katalog 0ms &amp; Modul</div>
+          <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${st.hasLocalCatalog ? 'var(--success-text)' : 'var(--text-muted)'};">${st.hasLocalCatalog ? 'Turbo Aktif (0ms)' : 'Menunggu Sync'}</div>
+          <div class="text-xs text-muted">Modul dimuat: ${loadedRouteModules.size} / ${Object.keys(ROUTE_MODULE_LOADERS).length} • LS ${st.totalStorageKB} KB</div>
         </div>
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.194'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.195'}</div>
         </div>
       `;
     };

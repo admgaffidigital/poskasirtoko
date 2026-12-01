@@ -390,8 +390,9 @@ function aksiProdukList_(ctx) {
     delete pr._idx;
   });
 
-  // Paginasi
-  const limit = Math.min(Math.max(parseInt(p.limit, 10) || APP.PAGE_LIMIT_DEFAULT, 1), APP.PAGE_LIMIT_MAKS);
+  // Paginasi (mode semua_aktif khusus bootstrap/indeks lokal mendukung hingga 2500 produk aktif)
+  const maksLimit = p.semua_aktif ? 2500 : APP.PAGE_LIMIT_MAKS;
+  const limit = Math.min(Math.max(parseInt(p.limit, 10) || APP.PAGE_LIMIT_DEFAULT, 1), maksLimit);
   const page = Math.max(parseInt(p.page, 10) || 1, 1);
   const mulai = (page - 1) * limit;
 
