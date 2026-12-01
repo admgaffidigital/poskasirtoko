@@ -825,18 +825,22 @@ function aksiProdukUploadFoto_(ctx) {
     propFolderId = ekstrakIdFolderDrive_(PropertiesService.getScriptProperties().getProperty('GDRIVE_FOLDER_FOTO_ID'));
   } catch (_) { }
 
-  const folderId = ekstrakIdFolderDrive_(p.folder_id) ||
-    ekstrakIdFolderDrive_(peng.gdrive_folder_foto_id) ||
-    propFolderId ||
-    FOLDER_DEFAULT_ID;
+  const userFolderId = ekstrakIdFolderDrive_(p.folder_id) || ekstrakIdFolderDrive_(peng.gdrive_folder_foto_id);
+  const folderId = userFolderId || propFolderId || FOLDER_DEFAULT_ID;
 
   let folder = null;
   try {
     folder = DriveApp.getFolderById(folderId);
-    if (folder.isTrashed()) folder = null;
+    if (folder.isTrashed()) {
+      if (userFolderId) {
+        gagal_(KODE.VALIDATION, 'Folder Google Drive yang diatur sedang berada di Sampah (Trash). Pulihkan folder atau ganti ID foldernya di Pengaturan.');
+      }
+      folder = null;
+    }
   } catch (err) {
+    if (err && err.kode) throw err;
     // Jika user mengisi folder khusus di payload/pengaturan namun tidak valid, tolak dengan pesan jelas
-    if (ekstrakIdFolderDrive_(p.folder_id) || ekstrakIdFolderDrive_(peng.gdrive_folder_foto_id)) {
+    if (userFolderId) {
       gagal_(KODE.VALIDATION, 'Folder Google Drive tidak ditemukan atau izin akses belum diberikan: ' + err.message);
     }
   }
@@ -875,7 +879,12 @@ function aksiProdukUploadFoto_(ctx) {
   const namaFileBersih = (p.nama_file ? String(p.nama_file).replace(/[^a-zA-Z0-9_\-\.]/g, '_') : 'produk_' + timestamp) + '.' + ext;
 
   const blob = Utilities.newBlob(decodedBytes, mimeType, namaFileBersih);
-  const file = folder.createFile(blob);
+  let file;
+  try {
+    file = folder.createFile(blob);
+  } catch (errCreate) {
+    gagal_(KODE.FORBIDDEN, 'Gagal menyimpan foto ke Folder Google Drive (pastikan akun Google pemilik Web App punya izin Editor pada folder tersebut): ' + errCreate.message);
+  }
 
   // Buat file dapat dilihat publik dengan tautan
   try {
@@ -919,6 +928,7 @@ function aksiProdukImportMassal_(ctx) {
   const perbaruiInfo = opsi.perbarui_info !== false;
   const perbaruiStok = opsi.perbarui_stok === true;
   const buatKategoriOtomatis = opsi.buat_kategori_otomatis !== false;
+  if (perbaruiStok) cekPeriodeTerkunci_(sekarang_());
 
   // Muat seluruh master eksisting sekali di awal untuk lookup cepat
   const semuaKat = bacaSemua_('Kategori');
@@ -1054,18 +1064,33 @@ function aksiProdukImportMassal_(ctx) {
             patch.harga_grosir = grosirFinal;
           }
           if (perbaruiStok && stokIn !== null) {
-            const stokLama = bulatQty_(Number(targetVar.stok || 0));
+            const lokVar = bacaStokLokasi_(targetVar);
+            const stokLama = lokVar.stok;
             const stokBaru = bulatQty_(Math.max(0, stokIn));
             if (stokBaru !== stokLama) {
+              const deltaSt = bulatQty_(stokBaru - stokLama);
+              let stGudangBaru = lokVar.stok_gudang;
+              let stTokoBaru = bulatQty_(lokVar.stok_toko + deltaSt);
+              if (stTokoBaru < 0) {
+                stGudangBaru = bulatQty_(Math.max(0, stGudangBaru + stTokoBaru));
+                stTokoBaru = 0;
+              }
               patch.stok = stokBaru;
+              patch.stok_toko = stTokoBaru;
+              patch.stok_gudang = stGudangBaru;
               targetVar.stok = stokBaru;
+              targetVar.stok_toko = stTokoBaru;
+              targetVar.stok_gudang = stGudangBaru;
               indukRekalkulasiSet[targetVar.produk_id] = true;
               kartuStokQueue.push({
                 produk_id: targetVar.produk_id,
                 varian_id: targetVar.id,
                 tipe: 'koreksi',
-                qty: bulatQty_(stokBaru - stokLama),
+                lokasi: 'toko',
+                qty: deltaSt,
                 saldo: stokBaru,
+                saldo_toko: stTokoBaru,
+                saldo_gudang: stGudangBaru,
                 hpp: hppFinal,
                 ref_id: 'IMPORT-VAR-' + targetVar.sku,
                 user_id: ctx.user.id,
@@ -1109,6 +1134,8 @@ function aksiProdukImportMassal_(ctx) {
             harga_ritel: vRitel,
             harga_grosir: vGrosir,
             stok: vStok,
+            stok_toko: vStok,
+            stok_gudang: 0,
             stok_min: Math.max(0, parseAngkaOpsional_(raw.stok_min) || 0),
             aktif: raw.aktif !== false
           };
@@ -1316,8 +1343,19 @@ function aksiProdukImportMassal_(ctx) {
     const rekalUpdates = [];
     daftarIndukRekal.forEach(function (pId) {
       const varInduk = semuaVarTerbaru.filter(function (v) { return v.produk_id === pId && v.aktif !== false; });
-      const sumStok = varInduk.reduce(function (acc, v) { return acc + (Number(v.stok) || 0); }, 0);
-      rekalUpdates.push({ id: pId, data: { punya_varian: true, stok: sumStok } });
+      let sumToko = 0;
+      let sumGudang = 0;
+      varInduk.forEach(function (v) {
+        const lv = bacaStokLokasi_(v);
+        sumToko += lv.stok_toko;
+        sumGudang += lv.stok_gudang;
+      });
+      sumToko = bulatQty_(sumToko);
+      sumGudang = bulatQty_(sumGudang);
+      rekalUpdates.push({
+        id: pId,
+        data: { punya_varian: true, stok: bulatQty_(sumToko + sumGudang), stok_toko: sumToko, stok_gudang: sumGudang }
+      });
     });
     if (rekalUpdates.length > 0) {
       ubahBaris_('Produk', rekalUpdates, ctx.user.id);

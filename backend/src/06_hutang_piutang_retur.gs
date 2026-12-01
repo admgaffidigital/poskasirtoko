@@ -30,9 +30,10 @@ function aksiPiutangList_(ctx) {
     const sisa = Number(pt.sisa) || 0;
     const totTagihan = Number(pt.total) || 0;
     const totNotaPj = Number(pj.total) || totTagihan;
+    const batasReturPt = pj && pj.total ? batasBarangNota_(pj) : totTagihan;
     const infoRet = returByJualPt[pt.penjualan_id] || { total_retur: 0, no_retur_list: [] };
     const retNota = Math.min(totNotaPj, Math.round(infoRet.total_retur || 0));
-    const statusRetur = retNota <= 0 ? '' : (totNotaPj > 0 && retNota >= totNotaPj ? 'penuh' : 'sebagian');
+    const statusRetur = retNota <= 0 ? '' : (batasReturPt > 0 && retNota >= batasReturPt ? 'penuh' : 'sebagian');
 
     if (pt.status !== 'lunas') {
       totalPiutangBerjalan += sisa;
@@ -668,7 +669,11 @@ function aksiReturCreate_(ctx) {
   if (!refId) gagal_(KODE.VALIDATION, 'ID transaksi asal (ref_id) wajib diberikan.');
 
   const alasan = V_.teks(p.alasan, 'Alasan Retur', { wajib: true, maks: 300 });
-  const metodeRefund = String(p.metode_refund || 'kas').trim();
+  const metodeValid = tipe === 'jual'
+    ? ['kas', 'transfer', 'potong_piutang', 'deposit']
+    : ['kas', 'transfer', 'potong_hutang'];
+  const rawMetodeRefund = String(p.metode_refund || 'kas').trim().toLowerCase();
+  const metodeRefund = V_.pilihan(rawMetodeRefund === 'tunai' ? 'kas' : rawMetodeRefund, 'Metode Refund', metodeValid);
   const rawItems = p.items;
 
   if (!rawItems || !Array.isArray(rawItems) || rawItems.length === 0) {
@@ -713,7 +718,7 @@ function aksiReturCreate_(ctx) {
   const qtyAsalById = {};
   const qtyAsalByProd = {};
   itemAsalList.forEach(function (it) {
-    const qd = Number(it.qty_dasar) || (Number(it.qty || 0) * Math.max(1, Number(it.faktor) || 1));
+    const qd = Number(it.qty_dasar) || (Number(it.qty || 0) * Math.max(0.001, Number(it.faktor) || 1));
     if (it.id) qtyAsalById[it.id] = (qtyAsalById[it.id] || 0) + qd;
     const pk = String(it.produk_id || '') + '::' + String(it.varian_id || '');
     qtyAsalByProd[pk] = (qtyAsalByProd[pk] || 0) + qd;
@@ -730,7 +735,7 @@ function aksiReturCreate_(ctx) {
   const qtySudahReturByProd = {};
   bacaSemua_('Retur_Item').forEach(function (ri) {
     if (ri.deleted || !returAktifIds[ri.retur_id]) return;
-    const qd = Number(ri.qty_dasar) || (Number(ri.qty || 0) * Math.max(1, Number(ri.faktor) || 1));
+    const qd = Number(ri.qty_dasar) || (Number(ri.qty || 0) * Math.max(0.001, Number(ri.faktor) || 1));
     if (ri.ref_item_id) qtySudahReturById[ri.ref_item_id] = (qtySudahReturById[ri.ref_item_id] || 0) + qd;
     const pk = String(ri.produk_id || '') + '::' + String(ri.varian_id || '');
     qtySudahReturByProd[pk] = (qtySudahReturByProd[pk] || 0) + qd;
@@ -758,7 +763,7 @@ function aksiReturCreate_(ctx) {
     let sumSubAsal = 0;
     itemAsalList.forEach(function (ai) {
       const pkA = String(ai.produk_id || '') + '::' + String(ai.varian_id || '');
-      const qdA = Number(ai.qty_dasar) || (Number(ai.qty || 0) * Math.max(1, Number(ai.faktor) || 1));
+      const qdA = Number(ai.qty_dasar) || (Number(ai.qty || 0) * Math.max(0.001, Number(ai.faktor) || 1));
       if (!asalAgg[pkA]) asalAgg[pkA] = { sub: 0, qd: 0, hppTotal: 0 };
       asalAgg[pkA].sub += Number(ai.subtotal) || 0;
       asalAgg[pkA].qd += qdA;
@@ -772,7 +777,7 @@ function aksiReturCreate_(ctx) {
   for (let i = 0; i < rawItems.length; i++) {
     const it = rawItems[i];
     const qty = V_.qty(it.qty, 'Qty Retur Item ' + (i + 1));
-    const faktor = Math.max(1, Number(it.faktor) || 1);
+    const faktor = Math.max(0.001, Number(it.faktor) || 1);
     const qtyDasar = Math.round(qty * faktor * 1000) / 1000;
     let harga = V_.rupiah(it.harga, 'Harga Item ' + (i + 1), { wajib: true, min: 0 });
     let hpp = Number(it.hpp) || 0;
@@ -876,6 +881,30 @@ function aksiReturCreate_(ctx) {
     }
   }
 
+  // Validasi kecocokan metode potong_piutang / potong_hutang agar nilai refund tidak pernah hilang diam-diam
+  if (tipe === 'jual' && metodeRefund === 'potong_piutang') {
+    const ptCek = bacaSemua_('Piutang').filter(function (pt) {
+      return pt.penjualan_id === refId && !pt.deleted && pt.status !== 'lunas';
+    })[0];
+    if (!ptCek || (Number(ptCek.sisa) || 0) <= 0) {
+      gagal_(KODE.VALIDATION, 'Nota penjualan ini tidak memiliki sisa piutang aktif. Pilih metode refund Kas, Transfer, atau Saldo Deposit.');
+    }
+    if (totalRetur > Math.round(Number(ptCek.sisa) || 0)) {
+      gagal_(KODE.VALIDATION, 'Nilai retur (' + formatRupiah_(totalRetur) + ') melebihi sisa piutang aktif (' + formatRupiah_(ptCek.sisa) + '). Gunakan metode Kas/Transfer/Deposit atau pecah retur.');
+    }
+  }
+  if (tipe === 'beli' && metodeRefund === 'potong_hutang') {
+    const htCek = bacaSemua_('Hutang').filter(function (ht) {
+      return ht.pembelian_id === refId && !ht.deleted && ht.status !== 'lunas';
+    })[0];
+    if (!htCek || (Number(htCek.sisa) || 0) <= 0) {
+      gagal_(KODE.VALIDATION, 'Faktur pembelian ini tidak memiliki sisa hutang aktif. Pilih metode refund Kas atau Transfer.');
+    }
+    if (totalRetur > Math.round(Number(htCek.sisa) || 0)) {
+      gagal_(KODE.VALIDATION, 'Nilai retur (' + formatRupiah_(totalRetur) + ') melebihi sisa hutang aktif (' + formatRupiah_(htCek.sisa) + '). Gunakan metode Kas/Transfer atau pecah retur.');
+    }
+  }
+
   // Simpan Dokumen Retur
   const resRetur = tambahBaris_('Retur', [{
     no_retur: noRetur,
@@ -941,6 +970,16 @@ function aksiReturApprove_(ctx) {
 
   const waktuSetuju = sekarang_();
   cekPeriodeTerkunci_(waktuSetuju);
+  if (retur.tanggal) cekPeriodeTerkunci_(retur.tanggal);
+
+  // Terapkan seluruh validasi & efek stok/finansial SEBELUM menulis status 'disetujui' agar tidak pernah nyangkut jika stok kurang
+  const returUntukEfek = Object.assign({}, retur, {
+    status: 'disetujui',
+    disetujui_oleh: ctx.user.id,
+    disetujui_at: waktuSetuju
+  });
+  terapkanEfekRetur_(returUntukEfek, items, transaksiAsal, ctx);
+
   ubahBaris_('Retur', [{
     id: retur.id,
     data: {
@@ -949,12 +988,6 @@ function aksiReturApprove_(ctx) {
       disetujui_at: waktuSetuju
     }
   }], ctx.user.id);
-
-  retur.status = 'disetujui';
-  retur.disetujui_oleh = ctx.user.id;
-  retur.disetujui_at = waktuSetuju;
-
-  terapkanEfekRetur_(retur, items, transaksiAsal, ctx);
 
   return {
     pesan: 'Dokumen retur ' + retur.no_retur + ' berhasil disetujui dan efek stok/finansial telah diterapkan.',
@@ -1213,9 +1246,9 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
         let poinPotong = 0;
 
         if (poinNotaTersisa > 0) {
-          const totalNotaAsal = pjAsal ? Number(pjAsal.total || 0) : 0;
+          const batasNotaAsal = pjAsal ? batasBarangNota_(pjAsal) : 0;
           const nominalPerPoin = Number(pengaturan.poin_per_rupiah) || 0;
-          if (totalNotaAsal > 0 && Number(retur.total) >= totalNotaAsal) {
+          if (batasNotaAsal > 0 && Number(retur.total) >= batasNotaAsal) {
             // Retur penuh dari nota yang mendapat poin -> potong seluruh sisa poin nota tersebut
             poinPotong = poinNotaTersisa;
           } else if (nominalPerPoin > 0) {
@@ -1314,13 +1347,17 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
       }
     }
 
-    // Jika total retur disetujui sudah mencapai 100% nilai nota pengiriman, batalkan status antrean pengiriman secara otomatis
+    // Jika total retur disetujui sudah mencapai 100% nilai barang bersih nota pengiriman, batalkan status antrean pengiriman secara otomatis
     if (pjAsal && Number(pjAsal.total || 0) > 0 && pjAsal.pengiriman === 'dikirim') {
+      const batasBarangPj = batasBarangNota_(pjAsal);
       const akumulasiReturPj = bacaSemua_('Retur').reduce(function (acc, r) {
-        return (!r.deleted && r.tipe === 'jual' && r.status === 'disetujui' && r.ref_id === pjAsal.id)
-          ? acc + (Number(r.total) || 0) : acc;
+        if (r.deleted || r.tipe !== 'jual' || r.ref_id !== pjAsal.id) return acc;
+        if (r.status === 'disetujui' || r.id === retur.id) {
+          return acc + (Number(r.total) || 0);
+        }
+        return acc;
       }, 0);
-      if (akumulasiReturPj >= Number(pjAsal.total || 0)) {
+      if (batasBarangPj > 0 && akumulasiReturPj >= batasBarangPj) {
         ubahBaris_('Penjualan', [{
           id: pjAsal.id,
           data: { status_antar: 'diretur' }

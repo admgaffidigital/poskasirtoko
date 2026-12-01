@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v1.0.206';
+const CACHE_NAME = 'pos-kasir-static-v1.0.207';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -154,7 +154,7 @@ self.addEventListener('fetch', (event) => {
                   await imgCache.delete(keys[i]);
                 }
               }
-            }).catch(() => {});
+            }).catch(() => { });
           }
           return netRes;
         } catch (err) {
@@ -182,14 +182,14 @@ self.addEventListener('fetch', (event) => {
 
   // Penanganan khusus request navigasi halaman (SPA / index.html, Etalase Publik /katalog, & Halaman Promo /promo)
   if (req.mode === 'navigate') {
-    const isKatalogPublik = url.pathname === '/katalog' || url.pathname === '/katalog/' || url.pathname.endsWith('/katalog.html');
-    const isPromoPublik = url.pathname === '/promo' || url.pathname === '/promo/' || url.pathname.endsWith('/promo.html');
+    const isKatalogPublik = url.pathname === '/katalog' || url.pathname.startsWith('/katalog/') || url.pathname.endsWith('/katalog.html');
+    const isPromoPublik = url.pathname === '/promo' || url.pathname.startsWith('/promo/') || url.pathname.endsWith('/promo.html');
     if (isKatalogPublik || isPromoPublik) {
       const targetHtml = isPromoPublik ? './promo.html' : './katalog.html';
       event.respondWith(
         (async () => {
           try {
-            const netRes = await fetch(req.url, { credentials: 'same-origin', redirect: 'follow' });
+            const netRes = await fetch(targetHtml, { credentials: 'same-origin', redirect: 'follow' });
             const cleanRes = await bersihkanRedirect(netRes);
             if (cleanRes && cleanRes.status === 200) {
               const cache = await caches.open(CACHE_NAME);
@@ -208,10 +208,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          const cached = (await caches.match(req)) || (await caches.match('./')) || (await caches.match('./index.html'));
+          const cached = (await caches.match('./index.html')) || (await caches.match('./'));
 
-          // Ambil versi terbaru di latar belakang untuk memperbarui cache
-          fetch(req.url, { credentials: 'same-origin', redirect: 'follow' })
+          // Ambil versi terbaru ./index.html secara eksplisit di latar belakang (anti keracunan cache dari subpath asing)
+          fetch('./index.html', { credentials: 'same-origin', redirect: 'follow' })
             .then(async (netRes) => {
               if (netRes && netRes.status === 200) {
                 const cleanNet = await bersihkanRedirect(netRes);
@@ -226,7 +226,7 @@ self.addEventListener('fetch', (event) => {
             return await bersihkanRedirect(cached);
           }
 
-          const networkResponse = await fetch(req.url, { credentials: 'same-origin', redirect: 'follow' });
+          const networkResponse = await fetch('./index.html', { credentials: 'same-origin', redirect: 'follow' });
           const cleanResponse = await bersihkanRedirect(networkResponse);
           if (cleanResponse && cleanResponse.status === 200) {
             const cache = await caches.open(CACHE_NAME);
@@ -235,7 +235,7 @@ self.addEventListener('fetch', (event) => {
           }
           return cleanResponse;
         } catch (err) {
-          const fallback = (await caches.match('./')) || (await caches.match('./index.html'));
+          const fallback = (await caches.match('./index.html')) || (await caches.match('./'));
           return fallback ? await bersihkanRedirect(fallback) : Response.error();
         }
       })()

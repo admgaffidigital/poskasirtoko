@@ -681,7 +681,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.206'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.207'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -786,7 +786,7 @@ class App {
         const lastReload = Number(sessionStorage.getItem('pos_chunk_reload_at') || 0);
         if (Date.now() - lastReload < 20000) return false;
         sessionStorage.setItem('pos_chunk_reload_at', String(Date.now()));
-      } catch (_) {}
+      } catch (_) { }
       showToast('Versi baru terdeteksi — memuat ulang halaman secara otomatis...', 'info', 2500);
       setTimeout(() => window.location.reload(), 650);
       return true;
@@ -938,11 +938,10 @@ class App {
                   <span class="fw-bold" style="font-size: var(--fs-md);">Pembaruan Sistem ${latestVerText} Tersedia!</span>
                   <span class="badge badge-warning badge-sm">${needsNativeApk ? 'Update APK' : 'Update Siap'}</span>
                 </div>
-                <div class="text-xs text-muted" style="margin-top: 2px;">${
-                  needsNativeApk
-                    ? 'Pembaruan inti Android tersedia (Auto-Update OTA aktif setelah pasang versi ini). Unduh & pasang langsung menimpa tanpa hapus data.'
-                    : 'Versi terbaru siap diterapkan langsung di dalam aplikasi tanpa perlu unduh atau instal ulang APK.'
-                }</div>
+                <div class="text-xs text-muted" style="margin-top: 2px;">${needsNativeApk
+          ? 'Pembaruan inti Android tersedia (Auto-Update OTA aktif setelah pasang versi ini). Unduh & pasang langsung menimpa tanpa hapus data.'
+          : 'Versi terbaru siap diterapkan langsung di dalam aplikasi tanpa perlu unduh atau instal ulang APK.'
+        }</div>
               </div>
             </div>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -976,7 +975,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.206'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.207'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1330,6 +1329,10 @@ class App {
 
     // Keyboard shortcut global: F5/Ctrl+R sinkronisasi; Ctrl+B sidebar; Ctrl+K Quick Command Palette
     window.addEventListener('keydown', (e) => {
+      const stLis = ambilStatusLisensiAktif();
+      if (stLis && !stLis.diizinkan && String(window.location.hash || '').split('?')[0] !== '#/lisensi-admin') {
+        return;
+      }
       if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) {
         e.preventDefault();
         this.sinkronkanDataGlobal();
@@ -1734,7 +1737,9 @@ class App {
    * Paket 6: Quick Command Palette (Ctrl+K) — Lompat cepat modul & aksi sistem
    */
   bukaCommandPalette() {
-    // Abaikan jika belum login atau palette sudah terbuka
+    // Abaikan jika lisensi terkunci, belum login, atau palette sudah terbuka
+    const stLis = ambilStatusLisensiAktif();
+    if (stLis && !stLis.diizinkan) return;
     if (!store.get('token') || document.getElementById('cmd-palette-input')) return;
 
     const user = store.get('user');
@@ -1956,6 +1961,13 @@ class App {
   navigate(hash) {
     const rute = cariRute(hash);
 
+    // Proteksi keras: bila lisensi terkunci, blokir seluruh rute selain Panel Super Admin (#/lisensi-admin)
+    const statusLis = ambilStatusLisensiAktif();
+    if (statusLis && !statusLis.diizinkan && rute.id !== 'lisensi-admin') {
+      tampilkanLayarKunciLisensi(statusLis, () => window.location.reload());
+      return;
+    }
+
     // Kelola stack navigasi deterministik & bebas loop (ala aplikasi native profesional)
     if (!this._isPoppingNav) {
       const BOTTOM_TABS = new Set(['#/pos', '#/dashboard', '#/produk', '#/pembelian', '#/lainnya']);
@@ -2144,17 +2156,17 @@ class App {
         </div>
 
         ${(() => {
-          const stLis = ambilStatusLisensiAktif();
-          const isTenant = stLis && stLis.mode === 'tenant';
-          return `
+        const stLis = ambilStatusLisensiAktif();
+        const isTenant = stLis && stLis.mode === 'tenant';
+        return `
             <div class="card card-body stack" style="gap: var(--sp-3);">
               <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
                 <div>
                   <div class="fw-bold" style="font-size: var(--fs-md);">Status Lisensi &amp; Kode Toko</div>
                   <div class="text-xs text-muted">
                     ${isTenant
-                      ? `Mode Klien Langganan • Kode: <strong class="mono">${escapeHtml(stLis.kode_toko)}</strong>${stLis.berakhir_pada ? ` • Aktif s/d <strong class="mono">${escapeHtml(stLis.berakhir_pada)}</strong>` : ' • Lifetime'}`
-                      : 'Mode Toko Utama (Default — TB. PUTRI UTAMA TEKNIK)'}
+            ? `Mode Klien Langganan • Kode: <strong class="mono">${escapeHtml(stLis.kode_toko)}</strong>${stLis.berakhir_pada ? ` • Aktif s/d <strong class="mono">${escapeHtml(stLis.berakhir_pada)}</strong>` : ' • Lifetime'}`
+            : 'Mode Toko Utama (Default — TB. PUTRI UTAMA TEKNIK)'}
                   </div>
                 </div>
                 <span class="badge ${stLis.fase === 'tenggang' ? 'badge-danger' : (stLis.fase === 'peringatan' ? 'badge-warning' : 'badge-success')}">
@@ -2188,7 +2200,7 @@ class App {
               </div>
             ` : ''}
           `;
-        })()}
+      })()}
 
         <div id="hasil-diagnostik" class="stack">
           <div class="card card-body">
@@ -2270,7 +2282,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.206'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.207'}</div>
         </div>
       `;
     };

@@ -279,13 +279,15 @@ function aksiPembelianCreate_(ctx) {
     let varian = null;
     if (it.varian_id) {
       varian = cariById_('Varian', it.varian_id);
-      if (!varian || varian.deleted) {
-        gagal_(KODE.NOT_FOUND, 'Varian produk item ke-' + (i + 1) + ' tidak ditemukan.');
+      if (!varian || varian.deleted || varian.produk_id !== produk.id) {
+        gagal_(KODE.NOT_FOUND, 'Varian produk item ke-' + (i + 1) + ' tidak valid atau bukan milik produk tersebut.');
       }
+    } else if (produk.punya_varian) {
+      gagal_(KODE.VALIDATION, 'Produk "' + produk.nama + '" memiliki varian — wajib memilih varian yang dibeli.');
     }
 
     const qty = V_.qty(it.qty, 'Qty Beli (' + (it.nama || produk.nama) + ')');
-    const faktor = Math.max(1, Number(it.faktor) || 1);
+    const faktor = Math.max(0.001, Number(it.faktor) || 1);
     const qtyDasar = Math.round(qty * faktor * 1000) / 1000;
     const hargaBeli = V_.rupiah(it.harga_beli, 'Harga Beli (' + (it.nama || produk.nama) + ')', { wajib: true, min: 0 });
     // Diskon persen dari supplier per produk (0-100, maks 2 desimal)
@@ -574,14 +576,14 @@ function aksiPembelianCreate_(ctx) {
     }], ctx.user.id);
   }
 
-  // 4. Catat Pembayaran awal / DP bila ada bayar > 0
+  // 4. Catat Pembayaran awal / DP bila ada bayar > 0 (ikuti tanggal faktur pembelian agar arus kas backdate akurat)
   if (bayarEfektif > 0) {
     tambahBaris_('Pembayaran', [{
       tipe: 'hutang',
       ref_id: pembelianBaru.id,
       jumlah: bayarEfektif,
       metode: payload.metode_bayar || 'tunai',
-      tanggal: sekarang_(),
+      tanggal: tanggalBeli,
       catatan: 'Pembayaran faktur ' + noFaktur
     }], ctx.user.id);
   }
@@ -593,7 +595,7 @@ function aksiPembelianCreate_(ctx) {
       ref_id: pembelianBaru.id,
       jumlah: totalBiayaTambahan,
       metode: 'tunai',
-      tanggal: sekarang_(),
+      tanggal: tanggalBeli,
       catatan: 'Ongkir/bongkar tunai terpisah faktur ' + noFaktur
     }], ctx.user.id);
   }
@@ -874,7 +876,11 @@ function aksiOpnameCreate_(ctx) {
   let varian = null;
   if (p.varian_id) {
     varian = cariById_('Varian', p.varian_id);
-    if (!varian || varian.deleted) gagal_(KODE.NOT_FOUND, 'Varian produk tidak ditemukan.');
+    if (!varian || varian.deleted || varian.produk_id !== produk.id) {
+      gagal_(KODE.NOT_FOUND, 'Varian produk tidak ditemukan atau bukan milik produk tersebut.');
+    }
+  } else if (produk.punya_varian) {
+    gagal_(KODE.VALIDATION, 'Produk "' + produk.nama + '" memiliki varian — wajib memilih varian yang akan di-opname.');
   }
 
   const lokasiOpname = normalisasiLokasi_(p.lokasi, 'toko');
@@ -1769,11 +1775,15 @@ function aksiRusakCreate_(ctx) {
     nilai_kerugian: nilaiKerugian
   });
 
+  const itemRespon = ctx.user.role === ROLE.OWNER
+    ? rec
+    : Object.assign({}, rec, { hpp: null, nilai_kerugian: null });
+
   return {
     pesan: isOwnerAdmin
       ? 'Laporan barang rusak ' + noRusak + ' disetujui & stok ' + (lokasi === 'gudang' ? 'Gudang' : 'Toko') + ' telah dipotong.'
       : 'Laporan barang rusak ' + noRusak + ' berhasil diajukan untuk persetujuan Owner/Admin.',
-    item: rec
+    item: itemRespon
   };
 }
 
@@ -1787,6 +1797,7 @@ function aksiRusakApprove_(ctx) {
 
   const waktu = sekarang_();
   cekPeriodeTerkunci_(waktu);
+  if (rec.tanggal) cekPeriodeTerkunci_(rec.tanggal);
 
   terapkanEfekBarangRusak_(rec, ctx);
 
@@ -1850,6 +1861,7 @@ function aksiRusakSelesaikanKlaim_(ctx) {
 
   const waktu = sekarang_();
   cekPeriodeTerkunci_(waktu);
+  if (rec.tanggal) cekPeriodeTerkunci_(rec.tanggal);
 
   if (hasil === 'diganti_barang') {
     const lokTujuan = normalisasiLokasi_(p.lokasi_tujuan || rec.lokasi, 'gudang');

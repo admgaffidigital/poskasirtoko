@@ -64,9 +64,10 @@ function aksiPelangganDetail_(ctx) {
     .map(function (pj) {
       const copy = Object.assign({}, pj);
       const tot = Number(pj.total) || 0;
+      const batasPj = batasBarangNota_(pj);
       const infoR = returByJualPel[pj.id] || { total_retur: 0, no_retur_list: [] };
       const totRet = pj.status === 'void' ? 0 : Math.min(tot, Math.round(infoR.total_retur || 0));
-      const statusRet = totRet <= 0 ? '' : (tot > 0 && totRet >= tot ? 'penuh' : 'sebagian');
+      const statusRet = totRet <= 0 ? '' : (batasPj > 0 && totRet >= batasPj ? 'penuh' : 'sebagian');
       const pt = piutangByJual[pj.id];
       const sisaTagihan = (pj.status === 'void' || statusRet === 'penuh' || !pt || pt.status === 'lunas')
         ? 0
@@ -163,9 +164,11 @@ function aksiPelangganCreate_(ctx) {
     kode = nomorBerikut_('PLG');
   }
 
-  const limitKredit = V_.nonNegatif(p.limit_kredit, 'Limit Kredit') || 0;
-  const tempoHari = V_.nonNegatif(p.tempo_hari, 'Tempo Hari') || 30;
-  const level = V_.teks(p.level, 'Level Member', { maks: 30 }) || 'Reguler';
+  const isKasir = ctx.user && ctx.user.role === ROLE.KASIR;
+  const pengDefault = ambilPengaturan_();
+  const limitKredit = isKasir ? 0 : (V_.nonNegatif(p.limit_kredit, 'Limit Kredit') || 0);
+  const tempoHari = isKasir ? (Number(pengDefault.tempo_default_hari) || 30) : (V_.nonNegatif(p.tempo_hari, 'Tempo Hari') || 30);
+  const level = isKasir ? 'Reguler' : (V_.teks(p.level, 'Level Member', { maks: 30 }) || 'Reguler');
 
   const barisBaru = {
     kode: kode,

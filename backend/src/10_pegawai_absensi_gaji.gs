@@ -1545,8 +1545,10 @@ function aksiKasbonCreate_(ctx) {
   }
 
   let sumberDana = String(p.sumber_dana || (ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko')).trim().toLowerCase();
-  if (sumberDana !== 'kas_kasir' && sumberDana !== 'bank' && sumberDana !== 'kas_toko') {
-    sumberDana = ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko';
+  if (ctx.user.role === ROLE.KASIR) {
+    sumberDana = 'kas_kasir';
+  } else if (sumberDana !== 'kas_kasir' && sumberDana !== 'bank' && sumberDana !== 'kas_toko') {
+    sumberDana = 'kas_toko';
   }
 
   const waktuSkrg = sekarang_();
@@ -1637,8 +1639,10 @@ function aksiKasbonBayar_(ctx) {
   let tujuanKas = String(p.tujuan_kas || (metode === 'transfer' ? 'bank' : (ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko'))).trim().toLowerCase();
   if (metode === 'transfer') {
     tujuanKas = 'bank';
+  } else if (ctx.user.role === ROLE.KASIR) {
+    tujuanKas = 'kas_kasir';
   } else if (tujuanKas !== 'kas_kasir' && tujuanKas !== 'kas_toko') {
-    tujuanKas = ctx.user.role === ROLE.KASIR ? 'kas_kasir' : 'kas_toko';
+    tujuanKas = 'kas_toko';
   }
 
   const waktuSkrg = sekarang_();

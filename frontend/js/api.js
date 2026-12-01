@@ -28,6 +28,32 @@ const memoryApiCache = new Map();
 // Koleksi request yang sedang berjalan untuk deduplikasi request identik (In-Flight Request Coalescing)
 const inFlightRequests = new Map();
 
+// Generasi cache untuk mencegah request lama/hydrasi IDB menimpa cache setelah invalidate / ganti toko
+let cacheGeneration = 0;
+
+// Pengunci keras di level API ketika lisensi klien tidak diizinkan (expired / suspend / not_found)
+let apiLockedByLicense = false;
+
+export function setApiLicenseLocked(locked) {
+  apiLockedByLicense = Boolean(locked);
+}
+
+function ambilTenantScope() {
+  if (typeof localStorage !== 'undefined') {
+    const kode = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
+    if (kode) return kode;
+  }
+  return 'DEFAULT';
+}
+
+function buatCacheKey(action, token, payloadStr) {
+  return `${action}::${ambilTenantScope()}::${token}::${payloadStr}`;
+}
+
+function buatCachePrefix(action, token) {
+  return `${action}::${ambilTenantScope()}::${token}::`;
+}
+
 // Aksi yang dapat di-cache dengan aman (TTL segar dalam milidetik; SWR stale window = 6x TTL hingga 15 menit)
 const CACHE_CONFIG = {
   'kategori.list': 300000,         // 5 menit
@@ -192,8 +218,14 @@ function muatCachePersisten() {
     if (!raw) return;
     const obj = JSON.parse(raw);
     const now = Date.now();
+    const scope = ambilTenantScope();
     let expiredFound = false;
     for (const [k, v] of Object.entries(obj)) {
+      const parts = k.split('::');
+      if (parts.length < 4 || parts[1] !== scope) {
+        expiredFound = true;
+        continue;
+      }
       if (v && v.staleExpiry && now < v.staleExpiry) {
         memoryApiCache.set(k, v);
       } else {
@@ -260,13 +292,18 @@ export function hydrateApiCacheFromIdb(timeoutMs = 160) {
   if (!isIdbSupported()) return Promise.resolve({ hydrated: 0 });
   if (idbHydrationPromise) return idbHydrationPromise;
 
+  const startGen = cacheGeneration;
+  const scope = ambilTenantScope();
   const loadPromise = idbLoadAllValid(Date.now())
     .then(({ entries, approxBytes }) => {
+      if (startGen !== cacheGeneration) return { hydrated: 0, aborted: true };
       let hydrated = 0;
       const now = Date.now();
       for (let i = 0; i < entries.length; i++) {
         const { key, value } = entries[i];
         if (!key || !value || !value.staleExpiry || now >= value.staleExpiry) continue;
+        const parts = key.split('::');
+        if (parts.length < 4 || parts[1] !== scope) continue;
         const existing = memoryApiCache.get(key);
         if (!existing || (value.expiry || 0) > (existing.expiry || 0)) {
           memoryApiCache.set(key, value);
@@ -275,7 +312,7 @@ export function hydrateApiCacheFromIdb(timeoutMs = 160) {
       }
       idbStatsSnapshot = {
         supported: true,
-        entries: entries.length,
+        entries: hydrated,
         approxKB: Number((approxBytes / 1024).toFixed(1))
       };
       return { hydrated, totalIdb: entries.length };
@@ -297,7 +334,7 @@ export function hasFreshApiCache(action, payload = {}, explicitToken = null) {
   if (!CACHE_CONFIG[action]) return false;
   const token = ambilTokenAktif(explicitToken);
   const payloadStr = payload && Object.keys(payload).length > 0 ? JSON.stringify(payload) : '';
-  const cacheKey = `${action}::${token}::${payloadStr}`;
+  const cacheKey = buatCacheKey(action, token, payloadStr);
   const entry = memoryApiCache.get(cacheKey);
   return Boolean(entry && Date.now() < entry.expiry);
 }
@@ -310,7 +347,7 @@ export function hasUsableApiCache(action, payload = {}, explicitToken = null) {
   if (!CACHE_CONFIG[action] || Date.now() < forceFreshUntil) return false;
   const token = ambilTokenAktif(explicitToken);
   const payloadStr = payload && Object.keys(payload).length > 0 ? JSON.stringify(payload) : '';
-  const cacheKey = `${action}::${token}::${payloadStr}`;
+  const cacheKey = buatCacheKey(action, token, payloadStr);
   const entry = memoryApiCache.get(cacheKey);
   return Boolean(entry && entry.staleExpiry && Date.now() < entry.staleExpiry);
 }
@@ -376,7 +413,7 @@ export function seedApiCache(action, payload = {}, data, explicitToken = null) {
   if (!ttl || data === undefined) return;
   const token = ambilTokenAktif(explicitToken);
   const payloadStr = payload && Object.keys(payload).length > 0 ? JSON.stringify(payload) : '';
-  const cacheKey = `${action}::${token}::${payloadStr}`;
+  const cacheKey = buatCacheKey(action, token, payloadStr);
   const now = Date.now();
   memoryApiCache.set(cacheKey, {
     data,
@@ -452,7 +489,7 @@ export function seedBootstrapBundle(bundle, explicitToken = null) {
 function ambilEntriKatalogLokal(explicitToken = null) {
   if (Date.now() < forceFreshUntil) return null;
   const token = ambilTokenAktif(explicitToken);
-  const key = `produk.list::${token}::${JSON.stringify(FULL_CATALOG_PAYLOAD)}`;
+  const key = buatCacheKey('produk.list', token, JSON.stringify(FULL_CATALOG_PAYLOAD));
   const entry = memoryApiCache.get(key);
   if (!entry || !entry.data || !Array.isArray(entry.data.items)) return null;
   if (entry.data.has_more) return null; // Katalog > 1500 produk aktif, fallback ke query server
@@ -480,8 +517,8 @@ export function queryLocalCatalog(payload = {}, explicitToken = null) {
 
   if (p.kategori_id && p.kategori_id !== 'semua') {
     const token = ambilTokenAktif(explicitToken);
-    const katEntry = memoryApiCache.get(`kategori.list::${token}::`) ||
-      memoryApiCache.get(`kategori.list::${token}::${JSON.stringify({ aktif_saja: true })}`);
+    const katEntry = memoryApiCache.get(buatCacheKey('kategori.list', token, '')) ||
+      memoryApiCache.get(buatCacheKey('kategori.list', token, JSON.stringify({ aktif_saja: true })));
     const targetKatIds = new Set([p.kategori_id]);
     const katItems = katEntry?.data?.items || [];
     for (let i = 0; i < katItems.length; i++) {
@@ -610,8 +647,9 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
       }
     };
 
+    const prodPrefix = buatCachePrefix('produk.list', token);
     for (const [k, v] of memoryApiCache.entries()) {
-      if (k.startsWith(`produk.list::${token}::`) && v?.data?.items) {
+      if (k.startsWith(prodPrefix) && v?.data?.items) {
         patchList(v.data.items);
       }
     }
@@ -627,8 +665,9 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
     const saldoDepBaru = txResult?.penjualan?.saldo_deposit_setelah;
 
     const patchedPelObjs = new WeakSet();
+    const pelPrefix = buatCachePrefix('pelanggan.list', token);
     for (const [k, v] of memoryApiCache.entries()) {
-      if (k.startsWith(`pelanggan.list::${token}::`) && Array.isArray(v?.data?.items)) {
+      if (k.startsWith(pelPrefix) && Array.isArray(v?.data?.items)) {
         for (let i = 0; i < v.data.items.length; i++) {
           const c = v.data.items[i];
           if (!c || c.id !== pelId || patchedPelObjs.has(c)) continue;
@@ -694,6 +733,9 @@ export function forceNextApiCallsFresh(durationMs = 2000) {
  */
 export function invalidateApiCache(prefix = null) {
   if (!prefix) {
+    cacheGeneration++;
+    idbHydrationPromise = null;
+    inFlightRequests.clear();
     if (persistTimer) {
       clearTimeout(persistTimer);
       persistTimer = null;
@@ -704,9 +746,9 @@ export function invalidateApiCache(prefix = null) {
       try { localStorage.removeItem(PERSISTENT_CACHE_KEY); } catch (_) { }
     }
     if (isIdbSupported()) {
-      idbClearAll().catch(() => { });
+      return idbClearAll().catch(() => false);
     }
-    return;
+    return Promise.resolve(true);
   }
   const deletedKeys = [];
   for (const key of memoryApiCache.keys()) {
@@ -720,6 +762,7 @@ export function invalidateApiCache(prefix = null) {
     idbDeleteKeys(deletedKeys).catch(() => { });
   }
   jadwalkanSimpanCachePersisten();
+  return Promise.resolve(true);
 }
 
 // Interceptor global (Capture Phase) agar seluruh tombol refresh/sinkronisasi di semua modul
@@ -730,6 +773,9 @@ if (typeof document !== 'undefined') {
       ? e.target.closest('[id^="btn-refresh"], [id^="btn-segarkan"], [id^="btn-sync"], #btn-pos-refresh, .btn-refresh, .btn-sync, #btn-menu-sync')
       : null;
     if (!btn || btn.disabled) return;
+    // Jangan hapus cache offline saat perangkat offline atau saat klik sinkron antrean offline
+    if (btn.id === 'btn-sync-semua-offline') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     invalidateApiCache();
     forceNextApiCallsFresh(2500);
@@ -769,6 +815,12 @@ function adalahAksiMutasi(action) {
  * @returns {Promise<any>} Data hasil dari respons backend
  */
 export async function apiCall(action, payload = {}, options = {}) {
+  if (apiLockedByLicense) {
+    throw new ApiError(
+      'Akses toko terkunci karena status langganan belum aktif. Hubungi Admin untuk perpanjangan.',
+      'LICENSE_LOCKED'
+    );
+  }
   const apiUrl = CONFIG.API_URL;
   if (!apiUrl) {
     throw new ApiError(
@@ -805,7 +857,8 @@ export async function apiCall(action, payload = {}, options = {}) {
   const bypassCacheRead = Boolean(options.skipCache) || Date.now() < forceFreshUntil;
   const isCacheable = !bypassCacheRead && !!CACHE_CONFIG[action];
   const payloadStr = payload && Object.keys(payload).length > 0 ? JSON.stringify(payload) : '';
-  const cacheKey = CACHE_CONFIG[action] ? `${action}::${token}::${payloadStr}` : null;
+  const cacheKey = CACHE_CONFIG[action] ? buatCacheKey(action, token, payloadStr) : null;
+  const reqGen = cacheGeneration;
 
   if (!navigator.onLine) {
     // Saat offline, kembalikan data dari cache bila tersedia
@@ -877,10 +930,10 @@ export async function apiCall(action, payload = {}, options = {}) {
           }
 
           if (data.ok === true) {
-            if (CACHE_CONFIG[action]) {
+            if (CACHE_CONFIG[action] && reqGen === cacheGeneration) {
               const ttl = CACHE_CONFIG[action];
               const now = Date.now();
-              const targetKey = `${action}::${token}::${payloadStr}`;
+              const targetKey = buatCacheKey(action, token, payloadStr);
               memoryApiCache.set(targetKey, {
                 data: data.data,
                 expiry: now + ttl,
@@ -894,9 +947,11 @@ export async function apiCall(action, payload = {}, options = {}) {
                   seedApiCache('kategori.list', {}, data.data, token);
                 }
               }
-              // Cross-seed varian cache pelanggan.list agar POS Kasir, Modul Pelanggan, & Loyalti berbagi cache 0ms
+              // Cross-seed varian cache pelanggan.list hanya bila hasil lengkap (tidak terpotong paginasi)
               if (action === 'pelanggan.list' && data.data && Array.isArray(data.data.items)) {
-                const isUnfilteredAll = (!payload.cari && !payload.q && !payload.tipe && !payload.level) &&
+                const isComplete = data.data.has_more !== true &&
+                  (data.data.total == null || data.data.items.length >= Number(data.data.total));
+                const isUnfilteredAll = isComplete && (!payload.cari && !payload.q && !payload.tipe && !payload.level) &&
                   (payload.semua === true || payload.aktif_saja === false || Object.keys(payload).length === 0);
                 if (isUnfilteredAll) {
                   const allItems = data.data.items;

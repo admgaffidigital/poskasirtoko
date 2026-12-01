@@ -153,13 +153,13 @@ function aksiSistemBootstrap_(ctx) {
   });
   const pelanggan = aksiPelangganList_({
     user: ctx.user,
-    payload: { semua: true }
+    payload: { semua: true, aktif_saja: false }
   });
   const shift = aksiShiftAktif_({
     user: ctx.user,
     payload: {}
   });
-  const pending = aksiPenjualanPendingList_();
+  const pending = aksiPenjualanPendingList_(ctx);
   const hadiah = aksiHadiahList_({
     user: ctx.user,
     payload: {}
@@ -281,7 +281,12 @@ function aksiPengaturanSet_(ctx) {
       if (k === 'printer_ukuran') val = val === '80' ? '80' : '58';
       if (k === 'printer_jalur') val = ['otomatis', 'usb_direct', 'rawbt', 'webbluetooth', 'browser'].indexOf(val) !== -1 ? val : 'otomatis';
       if (k === 'gdrive_folder_foto_id') {
-        val = ekstrakIdFolderDrive_(val);
+        const rawGdrive = String(val || '').trim();
+        const extracted = ekstrakIdFolderDrive_(rawGdrive);
+        if (rawGdrive && !extracted) {
+          gagal_(KODE.VALIDATION, 'Link atau ID Folder Google Drive Foto Produk tidak valid. Tempel link folder Google Drive atau ID foldernya (minimal 10 karakter).');
+        }
+        val = extracted;
       }
       if (k === 'toko_logo_url') {
         const sLogo = String(val || '').trim();
@@ -518,10 +523,21 @@ function aksiUserUpdate_(ctx) {
     gagal_(KODE.VALIDATION, 'Anda tidak dapat mengubah role akun Anda sendiri saat sedang login.');
   }
 
+  const userLama = cariById_('Users', id);
+  if (!userLama || userLama.deleted) gagal_(KODE.NOT_FOUND, 'Pengguna tidak ditemukan.');
+
   const diubah = ubahBaris_('Users', [{
     id: id,
     data: { nama: nama, role: role, aktif: aktif }
   }], ctx.user.id)[0];
+
+  // Cabut sesi / hapus cache sesi aktif segera ketika akun dinonaktifkan atau role diubah
+  if (!aktif || role !== userLama.role) {
+    bacaSemua_('Sesi').filter(function (s) { return s.user_id === id && !s.deleted; }).forEach(function (s) {
+      hapusLunak_('Sesi', s.id, ctx.user.id);
+      cacheHapus_('sesi_' + s.token_hash);
+    });
+  }
 
   catatAudit_(ctx.user.id, 'user_ubah', 'USER', id, { role: role, aktif: aktif });
 

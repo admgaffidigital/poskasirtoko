@@ -51,11 +51,26 @@ function lisHariIniWib_() {
 }
 
 function lisTambahHari_(ymdStr, jumlahHari) {
-  const base = ymdStr && /^\d{4}-\d{2}-\d{2}$/.test(ymdStr)
-    ? new Date(ymdStr + 'T00:00:00+07:00')
-    : new Date(lisHariIniWib_() + 'T00:00:00+07:00');
-  base.setDate(base.getDate() + Number(jumlahHari || 0));
-  return Utilities.formatDate(base, 'Asia/Jakarta', 'yyyy-MM-dd');
+  const baseStr = ymdStr && /^\d{4}-\d{2}-\d{2}$/.test(ymdStr) ? ymdStr : lisHariIniWib_();
+  const base = new Date(baseStr + 'T12:00:00+07:00');
+  const hasil = new Date(base.getTime() + Math.round(Number(jumlahHari || 0)) * 86400000);
+  return Utilities.formatDate(hasil, 'Asia/Jakarta', 'yyyy-MM-dd');
+}
+
+function lisFormatYmd_(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const s = String(val === undefined || val === null ? '' : val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  return s;
+}
+
+function lisFormatIso_(val) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', "yyyy-MM-dd'T'HH:mm:ss'+07:00'");
+  }
+  return String(val === undefined || val === null ? '' : val).trim();
 }
 
 function lisSelisihHari_(ymdTarget, ymdSekarang) {
@@ -170,6 +185,17 @@ function setupMasterLisensi() {
   return { ok: true, pesan: pesan, pin_awal: pinBaru };
 }
 
+/**
+ * Jalankan manual di editor Apps Script bila perlu membuka kunci lockout brute-force Super Admin.
+ */
+function resetAdminLockout() {
+  const cache = CacheService.getScriptCache();
+  cache.remove('lis_adm_lock');
+  cache.remove('lis_adm_fail');
+  Logger.log('Lockout Super Admin berhasil direset.');
+  return { ok: true };
+}
+
 function lisNormalisasiKode_(kode) {
   return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 }
@@ -198,7 +224,7 @@ function lisHitungStatusKlien_(klien, konfig) {
     };
   }
 
-  if (paket === 'lifetime' || !berakhirPada) {
+  if (paket === 'lifetime') {
     return {
       paket: 'lifetime',
       status: 'aktif',
@@ -209,6 +235,20 @@ function lisHitungStatusKlien_(klien, konfig) {
       grace_hari: graceHari,
       sisa_tenggang: graceHari,
       pesan: 'Lisensi aktif selamanya (Lifetime).'
+    };
+  }
+
+  if (!berakhirPada || !/^\d{4}-\d{2}-\d{2}$/.test(berakhirPada)) {
+    return {
+      paket: paket,
+      status: 'aktif',
+      fase: 'expired',
+      diizinkan: false,
+      berakhir_pada: '',
+      sisa_hari: -999,
+      grace_hari: graceHari,
+      sisa_tenggang: 0,
+      pesan: 'Tanggal masa aktif belum ditetapkan oleh Admin. Hubungi Admin untuk mengaktifkan langganan.'
     };
   }
 
@@ -315,7 +355,13 @@ function doPost(e) {
     }
 
     if (action === 'admin.login') {
-      return lisRespon_({ ok: true, data: lisAksiAdminLogin_(p) });
+      const loginLock = LockService.getScriptLock();
+      loginLock.waitLock(10000);
+      try {
+        return lisRespon_({ ok: true, data: lisAksiAdminLogin_(p) });
+      } finally {
+        loginLock.releaseLock();
+      }
     }
 
     // Semua aksi admin.* di bawah ini wajib token Super Admin valid
@@ -391,15 +437,27 @@ function lisAksiCek_(p) {
 
   const st = lisHitungStatusKlien_(klien, konfig);
 
-  // Perbarui kolom terakhir_cek maksimal 1× per jam agar tidak boros tulis sheet
+  // Perbarui kolom terakhir_cek maksimal 1× per jam dengan lock & verifikasi ulang baris agar aman dari hapus paralel
   try {
     const cache = CacheService.getScriptCache();
     const touchKey = 'lis_chk_' + kode;
     if (!cache.get(touchKey)) {
-      const sh = lisPastikanSheet_('Klien_Lisensi');
-      const colIdx = LIS_SKEMA.Klien_Lisensi.indexOf('terakhir_cek') + 1;
-      sh.getRange(klien._row, colIdx).setValue(lisSekarangIso_());
-      cache.put(touchKey, '1', 3600);
+      const touchLock = LockService.getScriptLock();
+      if (touchLock.tryLock(3000)) {
+        try {
+          if (!cache.get(touchKey)) {
+            const sh = lisPastikanSheet_('Klien_Lisensi');
+            const colKode = LIS_SKEMA.Klien_Lisensi.indexOf('kode_toko') + 1;
+            const colIdx = LIS_SKEMA.Klien_Lisensi.indexOf('terakhir_cek') + 1;
+            if (klien._row <= sh.getLastRow() && lisNormalisasiKode_(sh.getRange(klien._row, colKode).getValue()) === kode) {
+              sh.getRange(klien._row, colIdx).setValue(lisSekarangIso_());
+              cache.put(touchKey, '1', 3600);
+            }
+          }
+        } finally {
+          touchLock.releaseLock();
+        }
+      }
     }
   } catch (_) { }
 
@@ -499,7 +557,7 @@ function lisAksiAdminGantiPin_(p) {
   }
   const konfig = lisBacaKonfig_();
   if (lisHash_(pinLama, konfig.admin_pin_salt) !== konfig.admin_pin_hash) {
-    lisGagal_('AUTH_INVALID', 'PIN lama tidak cocok.');
+    lisGagal_('WRONG_PIN', 'PIN lama tidak cocok.');
   }
   const saltBaru = lisUuid_().replace(/-/g, '').slice(0, 16);
   lisSetKonfig_({
@@ -517,7 +575,7 @@ function lisAksiAdminListKlien_(p) {
 
   let omzetBulanIni = 0;
   riwayat.forEach(function (r) {
-    if (String(r.created_at || '').slice(0, 7) === bulanIni) {
+    if (lisFormatIso_(r.created_at).slice(0, 7) === bulanIni) {
       omzetBulanIni += Number(r.nominal || 0);
     }
   });
@@ -545,15 +603,15 @@ function lisAksiAdminListKlien_(p) {
       status: st.status,
       fase: st.fase,
       diizinkan: st.diizinkan,
-      mulai_pada: k.mulai_pada instanceof Date ? Utilities.formatDate(k.mulai_pada, 'Asia/Jakarta', 'yyyy-MM-dd') : String(k.mulai_pada || '').slice(0, 10),
+      mulai_pada: lisFormatYmd_(k.mulai_pada),
       berakhir_pada: st.berakhir_pada,
       sisa_hari: st.sisa_hari,
       grace_hari: st.grace_hari,
       sisa_tenggang: st.sisa_tenggang,
       maks_user: Math.max(0, parseInt(k.maks_user, 10) || 0),
       catatan: String(k.catatan || ''),
-      terakhir_cek: String(k.terakhir_cek || ''),
-      created_at: String(k.created_at || '')
+      terakhir_cek: lisFormatIso_(k.terakhir_cek),
+      created_at: lisFormatIso_(k.created_at)
     };
   });
 
@@ -589,12 +647,14 @@ function lisAksiAdminSimpanKlien_(p) {
     lisGagal_('VALIDATION', 'URL Web App Apps Script klien harus valid (diawali https://script.google.com/macros/s/.../exec).');
   }
 
+  const konfig = lisBacaKonfig_();
+  const defaultGrace = lisParseNonNegatif_(konfig.default_grace_hari, 3);
   const paket = ['trial', 'bulanan', 'tahunan', 'lifetime'].indexOf(String(p.paket || '').toLowerCase()) !== -1
     ? String(p.paket).toLowerCase()
     : 'bulanan';
   const status = String(p.status || 'aktif').toLowerCase() === 'suspend' ? 'suspend' : 'aktif';
-  const graceHari = lisParseNonNegatif_(p.grace_hari, 3);
-  const maksUser = Math.max(0, parseInt(p.maks_user || '0', 10) || 0);
+  const graceHari = lisParseNonNegatif_(p.grace_hari, defaultGrace);
+  const maksUserInput = p.maks_user !== undefined ? Math.max(0, parseInt(p.maks_user || '0', 10) || 0) : null;
   const hariIni = lisHariIniWib_();
   let berakhirPada = paket === 'lifetime' ? '' : String(p.berakhir_pada || '').trim().slice(0, 10);
   if (paket !== 'lifetime' && !/^\d{4}-\d{2}-\d{2}$/.test(berakhirPada)) {
@@ -621,19 +681,19 @@ function lisAksiAdminSimpanKlien_(p) {
       id: target.id,
       kode_toko: kode,
       nama_toko: namaToko,
-      nama_owner: String(p.nama_owner || '').trim(),
-      hp_owner: String(p.hp_owner || '').trim(),
-      alamat: String(p.alamat || '').trim(),
+      nama_owner: p.nama_owner !== undefined ? String(p.nama_owner || '').trim() : String(target.nama_owner || ''),
+      hp_owner: p.hp_owner !== undefined ? String(p.hp_owner || '').trim() : String(target.hp_owner || ''),
+      alamat: p.alamat !== undefined ? String(p.alamat || '').trim() : String(target.alamat || ''),
       api_url: apiUrl,
       paket: paket,
       status: status,
-      mulai_pada: target.mulai_pada || hariIni,
+      mulai_pada: lisFormatYmd_(target.mulai_pada) || hariIni,
       berakhir_pada: berakhirPada,
       grace_hari: graceHari,
-      maks_user: maksUser,
-      catatan: String(p.catatan || '').trim(),
-      terakhir_cek: target.terakhir_cek || '',
-      created_at: target.created_at || now,
+      maks_user: maksUserInput !== null ? maksUserInput : Math.max(0, parseInt(target.maks_user, 10) || 0),
+      catatan: p.catatan !== undefined ? String(p.catatan || '').trim() : String(target.catatan || ''),
+      terakhir_cek: lisFormatIso_(target.terakhir_cek),
+      created_at: lisFormatIso_(target.created_at) || now,
       updated_at: now
     };
     sh.getRange(target._row, 1, 1, cols.length).setValues([cols.map(function (c) { return updated[c]; })]);
@@ -653,7 +713,7 @@ function lisAksiAdminSimpanKlien_(p) {
     mulai_pada: hariIni,
     berakhir_pada: berakhirPada,
     grace_hari: graceHari,
-    maks_user: maksUser,
+    maks_user: maksUserInput !== null ? maksUserInput : 0,
     catatan: String(p.catatan || '').trim(),
     terakhir_cek: '',
     created_at: now,
@@ -672,7 +732,14 @@ function lisAksiAdminPerpanjang_(p) {
   const paket = ['trial', 'bulanan', 'tahunan', 'lifetime'].indexOf(String(p.paket || '').toLowerCase()) !== -1
     ? String(p.paket).toLowerCase()
     : 'bulanan';
-  const durasiHari = paket === 'lifetime' ? 0 : Math.max(1, parseInt(p.durasi_hari, 10) || 30);
+  let durasiHari = 0;
+  if (paket !== 'lifetime') {
+    const rawDurasi = p.durasi_hari === '' || p.durasi_hari === undefined || p.durasi_hari === null ? 30 : parseInt(p.durasi_hari, 10);
+    if (isNaN(rawDurasi) || rawDurasi < 1) {
+      lisGagal_('VALIDATION', 'Durasi perpanjangan minimal 1 hari untuk paket non-lifetime.');
+    }
+    durasiHari = rawDurasi;
+  }
   const nominal = Math.max(0, Number(p.nominal || 0));
   const metode = String(p.metode || 'transfer').trim();
   const catatan = String(p.catatan || '').trim();
@@ -754,8 +821,22 @@ function lisAksiAdminRiwayatBayar_(p) {
   const items = semua.filter(function (r) {
     if (kode && lisNormalisasiKode_(r.kode_toko) !== kode) return false;
     return true;
+  }).map(function (r) {
+    return {
+      id: String(r.id || ''),
+      kode_toko: lisNormalisasiKode_(r.kode_toko),
+      nama_toko: String(r.nama_toko || ''),
+      paket: String(r.paket || ''),
+      durasi_hari: Number(r.durasi_hari || 0),
+      nominal: Number(r.nominal || 0),
+      metode: String(r.metode || ''),
+      catatan: String(r.catatan || ''),
+      berakhir_sebelum: lisFormatYmd_(r.berakhir_sebelum),
+      berakhir_sesudah: String(r.berakhir_sesudah || '').toUpperCase() === 'LIFETIME' ? 'LIFETIME' : lisFormatYmd_(r.berakhir_sesudah),
+      created_at: lisFormatIso_(r.created_at)
+    };
   }).sort(function (a, b) {
-    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    return b.created_at.localeCompare(a.created_at);
   });
   return { items: items.slice(0, 200) };
 }

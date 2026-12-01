@@ -686,11 +686,19 @@ function hitungTotalHppItem_(it) {
   return Math.round(hppSatuanJual * qtyJual);
 }
 
-/** HPP per satuan dasar untuk Kartu_Stok & kalkulasi ulang moving-average HPP pada retur multi-satuan. */
+/** HPP per satuan dasar untuk Kartu_Stok & kalkulasi ulang moving-average HPP pada retur multi-satuan (dukung faktor pecahan >= 0.001). */
 function hitungHppDasarItem_(it) {
   const hppSatuanJual = Number(it && it.hpp) || 0;
-  const faktor = Math.max(1, Number(it && it.faktor) || 1);
-  return faktor > 1 ? Math.round(hppSatuanJual / faktor) : Math.round(hppSatuanJual);
+  const faktor = Math.max(0.001, Number(it && it.faktor) || 1);
+  return Math.abs(faktor - 1) > 0.0001 ? Math.round(hppSatuanJual / faktor) : Math.round(hppSatuanJual);
+}
+
+/** Batas nominal barang bersih nota (total dikurangi ongkir) sebagai acuan status retur penuh 100%. */
+function batasBarangNota_(pj) {
+  const tot = Math.max(0, Number(pj && pj.total) || 0);
+  const ong = Math.max(0, Number(pj && pj.ongkir) || 0);
+  const batas = Math.round(tot - ong);
+  return batas > 0 ? batas : Math.round(tot);
 }
 
 /** Normalisasi nama lokasi stok: hanya 'toko' atau 'gudang'. */
@@ -730,6 +738,9 @@ const V_ = {
     opsi = opsi || {};
     const t = nilai === undefined || nilai === null ? '' : String(nilai).trim();
     if (opsi.wajib && !t) gagal_(KODE.VALIDATION, label + ' wajib diisi.');
+    if (opsi.min !== undefined && t.length < opsi.min) {
+      gagal_(KODE.VALIDATION, label + ' minimal ' + opsi.min + ' karakter.');
+    }
     const maks = opsi.maks || 200;
     if (t.length > maks) gagal_(KODE.VALIDATION, label + ' maksimal ' + maks + ' karakter.');
     if (opsi.pola && t && !opsi.pola.test(t)) gagal_(KODE.VALIDATION, label + ' tidak valid.');
@@ -876,7 +887,8 @@ function sinkronkanDataHistorisPenjualan_(userId) {
     const patch = {};
     const pt = piutangByPj[pj.id];
     const retTot = Math.round(returByPj[pj.id] || 0);
-    const isReturPenuh = tot > 0 && retTot >= tot;
+    const batasReturPenuh = batasBarangNota_(pj);
+    const isReturPenuh = batasReturPenuh > 0 && retTot >= batasReturPenuh;
 
     if (pt) {
       const dpAwal = Math.max(0, tot - (Number(pt.total) || 0));
@@ -1114,7 +1126,8 @@ function aksiSistemResetGoLive_(ctx) {
     const semuaCounter = bacaSemua_('Counter', { lewatCache: true });
     const counterMaster = semuaCounter.filter(function (c) {
       const k = String(c.key || '').toUpperCase();
-      return k.indexOf('SKU') === 0 || k.indexOf('BARCODE') === 0 || k.indexOf('PLG') === 0 || k.indexOf('PGW') === 0;
+      return k.indexOf('SKU') === 0 || k.indexOf('BC-') === 0 || k.indexOf('BARCODE') === 0 ||
+        k.indexOf('PLG') === 0 || k.indexOf('MBR') === 0 || k.indexOf('PGW') === 0;
     });
     kosongkanIsiSheet_('Counter');
     if (counterMaster.length > 0) {

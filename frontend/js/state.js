@@ -150,6 +150,11 @@ class Store {
       localStorage.removeItem(STORAGE_KEYS.PENGATURAN);
       localStorage.removeItem(STORAGE_KEYS.TOKO);
       localStorage.removeItem(STORAGE_KEYS.CART);
+      localStorage.removeItem('pos_last_receipt');
+      localStorage.removeItem('pos_katalog_pdf_presets_v1');
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('pos_pricetag_preselect');
+      }
     } catch (_) { }
   }
 

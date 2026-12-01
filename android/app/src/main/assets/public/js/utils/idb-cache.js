@@ -43,6 +43,7 @@ function openDb() {
         resolve(null);
       };
       req.onblocked = () => {
+        dbPromise = null;
         resolve(null);
       };
     } catch (_) {
@@ -90,6 +91,8 @@ export async function idbLoadAllValid(now = Date.now()) {
         resolve({ entries: valid, approxBytes });
       };
       req.onerror = () => resolve({ entries: [], approxBytes: 0 });
+      tx.onerror = () => resolve({ entries: [], approxBytes: 0 });
+      tx.onabort = () => resolve({ entries: [], approxBytes: 0 });
     } catch (_) {
       resolve({ entries: [], approxBytes: 0 });
     }
@@ -145,6 +148,7 @@ export async function idbDeleteKeys(keys) {
       }
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch (_) {
       resolve(false);
     }
@@ -164,6 +168,7 @@ export async function idbClearAll() {
       tx.objectStore(STORE_NAME).clear();
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch (_) {
       resolve(false);
     }

@@ -195,31 +195,37 @@ function aksiPenjualanCreate_(ctx) {
     const subtotalBarangKotor = Math.round(hargaJual * qty);
 
     // Diskon per item
+    const maksDiskonKasir = (pengaturan.diskon_maks_kasir_persen !== undefined && pengaturan.diskon_maks_kasir_persen !== '' && pengaturan.diskon_maks_kasir_persen !== null)
+      ? Math.max(0, Number(pengaturan.diskon_maks_kasir_persen))
+      : 10;
     let diskonItemNilai = 0;
     const diskonTipe = it.diskon_tipe === 'persen' ? 'persen' : (it.diskon_tipe === 'nominal' ? 'nominal' : '');
     const diskonInput = Number(it.diskon_nilai || 0);
 
     if (diskonTipe === 'persen') {
       if (diskonInput < 0 || diskonInput > 100) gagal_(KODE.VALIDATION, 'Diskon persen harus antara 0 - 100%.');
-      if (isKasir && diskonInput > (pengaturan.diskon_maks_kasir_persen || 10)) {
-        gagal_(KODE.FORBIDDEN, 'Diskon item ' + pr.nama + ' (' + diskonInput + '%) melebihi batas maksimal kasir (' + pengaturan.diskon_maks_kasir_persen + '%).');
+      if (isKasir && diskonInput > maksDiskonKasir) {
+        gagal_(KODE.FORBIDDEN, 'Diskon item ' + pr.nama + ' (' + diskonInput + '%) melebihi batas maksimal kasir (' + maksDiskonKasir + '%).');
       }
       diskonItemNilai = Math.round(subtotalBarangKotor * (diskonInput / 100));
     } else if (diskonTipe === 'nominal') {
       if (diskonInput < 0) gagal_(KODE.VALIDATION, 'Diskon nominal tidak boleh minus.');
       const persenEfektif = subtotalBarangKotor > 0 ? (diskonInput / subtotalBarangKotor) * 100 : 0;
-      if (isKasir && persenEfektif > (pengaturan.diskon_maks_kasir_persen || 10)) {
-        gagal_(KODE.FORBIDDEN, 'Diskon item ' + pr.nama + ' melebihi batas maksimal kasir (' + pengaturan.diskon_maks_kasir_persen + '%).');
+      if (isKasir && persenEfektif > maksDiskonKasir) {
+        gagal_(KODE.FORBIDDEN, 'Diskon item ' + pr.nama + ' melebihi batas maksimal kasir (' + maksDiskonKasir + '%).');
       }
       diskonItemNilai = Math.min(Math.round(diskonInput), subtotalBarangKotor);
     }
 
     const subtotalItemBersih = Math.max(0, subtotalBarangKotor - diskonItemNilai);
 
-    // Aturan Bisnis #1: Harga jual tidak boleh < HPP per item setelah diskon
+    // Aturan Bisnis #1: Harga jual tidak boleh < HPP per item setelah diskon (jangan bocorkan angka HPP ke Kasir)
     if (subtotalItemBersih < totalHppItem) {
       const labelNama = varObj ? pr.nama + ' (' + varObj.nama_varian + ')' : pr.nama;
-      gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga jual setelah diskon untuk ' + labelNama + ' (' + formatRupiah_(Math.round(subtotalItemBersih / qty)) + ') berada di bawah HPP (' + formatRupiah_(hppSnapshot) + ').');
+      const pesanHpp = isKasir
+        ? 'Harga jual setelah diskon untuk ' + labelNama + ' terlalu rendah (di bawah batas modal). Hubungi Owner/Admin.'
+        : 'Harga jual setelah diskon untuk ' + labelNama + ' (' + formatRupiah_(Math.round(subtotalItemBersih / qty)) + ') berada di bawah HPP (' + formatRupiah_(hppSnapshot) + ').';
+      gagal_(KODE.HARGA_DI_BAWAH_HPP, pesanHpp);
     }
 
     subtotalKotor += subtotalBarangKotor;
@@ -252,36 +258,52 @@ function aksiPenjualanCreate_(ctx) {
   const subtotalSetelahDiskonItem = subtotalKotor - totalDiskonItem;
 
   // Diskon Transaksi (Global)
+  const maksDiskonKasirTrans = (pengaturan.diskon_maks_kasir_persen !== undefined && pengaturan.diskon_maks_kasir_persen !== '' && pengaturan.diskon_maks_kasir_persen !== null)
+    ? Math.max(0, Number(pengaturan.diskon_maks_kasir_persen))
+    : 10;
   let diskonTransaksiNilai = 0;
   const diskonTransTipe = payload.diskon_tipe === 'persen' ? 'persen' : (payload.diskon_tipe === 'nominal' ? 'nominal' : '');
   const diskonTransInput = Number(payload.diskon_nilai || 0);
 
   if (diskonTransTipe === 'persen') {
     if (diskonTransInput < 0 || diskonTransInput > 100) gagal_(KODE.VALIDATION, 'Diskon transaksi persen harus antara 0 - 100%.');
-    if (isKasir && diskonTransInput > (pengaturan.diskon_maks_kasir_persen || 10)) {
-      gagal_(KODE.FORBIDDEN, 'Diskon transaksi (' + diskonTransInput + '%) melebihi batas maksimal kasir (' + pengaturan.diskon_maks_kasir_persen + '%).');
+    if (isKasir && diskonTransInput > maksDiskonKasirTrans) {
+      gagal_(KODE.FORBIDDEN, 'Diskon transaksi (' + diskonTransInput + '%) melebihi batas maksimal kasir (' + maksDiskonKasirTrans + '%).');
     }
     diskonTransaksiNilai = Math.round(subtotalSetelahDiskonItem * (diskonTransInput / 100));
   } else if (diskonTransTipe === 'nominal') {
     if (diskonTransInput < 0) gagal_(KODE.VALIDATION, 'Diskon transaksi tidak boleh minus.');
     const persenEfektifTrans = subtotalSetelahDiskonItem > 0 ? (diskonTransInput / subtotalSetelahDiskonItem) * 100 : 0;
-    if (isKasir && persenEfektifTrans > (pengaturan.diskon_maks_kasir_persen || 10)) {
-      gagal_(KODE.FORBIDDEN, 'Diskon transaksi melebihi batas maksimal kasir (' + pengaturan.diskon_maks_kasir_persen + '%).');
+    if (isKasir && persenEfektifTrans > maksDiskonKasirTrans) {
+      gagal_(KODE.FORBIDDEN, 'Diskon transaksi melebihi batas maksimal kasir (' + maksDiskonKasirTrans + '%).');
     }
     diskonTransaksiNilai = Math.min(Math.round(diskonTransInput), subtotalSetelahDiskonItem);
+  }
+
+  // Proteksi penumpukan diskon item + diskon nota untuk Kasir
+  if (isKasir && subtotalKotor > 0) {
+    const persenGabunganKasir = ((totalDiskonItem + diskonTransaksiNilai) / subtotalKotor) * 100;
+    if (persenGabunganKasir > maksDiskonKasirTrans + 0.01) {
+      gagal_(KODE.FORBIDDEN, 'Total gabungan diskon item & nota (' + (Math.round(persenGabunganKasir * 10) / 10) + '%) melebihi batas maksimal kasir (' + maksDiskonKasirTrans + '%).');
+    }
   }
 
   const totalSetelahSemuaDiskon = subtotalSetelahDiskonItem - diskonTransaksiNilai;
 
   // Aturan Bisnis #1: Total penjualan setelah diskon transaksi tidak boleh di bawah total HPP transaksi
   if (totalSetelahSemuaDiskon < totalHppTransaksi) {
-    gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Total transaksi setelah diskon (' + formatRupiah_(totalSetelahSemuaDiskon) + ') berada di bawah total HPP transaksi (' + formatRupiah_(totalHppTransaksi) + ').');
+    const pesanTotalHpp = isKasir
+      ? 'Total transaksi setelah diskon terlalu rendah (di bawah batas modal). Hubungi Owner/Admin.'
+      : 'Total transaksi setelah diskon (' + formatRupiah_(totalSetelahSemuaDiskon) + ') berada di bawah total HPP transaksi (' + formatRupiah_(totalHppTransaksi) + ').';
+    gagal_(KODE.HARGA_DI_BAWAH_HPP, pesanTotalHpp);
   }
 
   // Pajak (PPN)
   let pajakNilai = 0;
   if (pengaturan.pajak_aktif) {
-    const persenPajak = Number(pengaturan.pajak_persen) || 11;
+    const persenPajak = (pengaturan.pajak_persen !== undefined && pengaturan.pajak_persen !== '' && pengaturan.pajak_persen !== null)
+      ? Math.max(0, Number(pengaturan.pajak_persen))
+      : 11;
     pajakNilai = Math.round(totalSetelahSemuaDiskon * (persenPajak / 100));
   }
 
@@ -687,7 +709,10 @@ function aksiPenjualanCreate_(ctx) {
   // 8. Catat Audit Log (dan tandai bila diskon tinggi)
   const totalSemuaDiskon = totalDiskonItem + diskonTransaksiNilai;
   const persenTotalDiskon = subtotalKotor > 0 ? (totalSemuaDiskon / subtotalKotor) * 100 : 0;
-  const auditDiskonPerlu = persenTotalDiskon >= (pengaturan.audit_diskon_persen || 10);
+  const batasAuditDiskon = (pengaturan.audit_diskon_persen !== undefined && pengaturan.audit_diskon_persen !== '' && pengaturan.audit_diskon_persen !== null)
+    ? Math.max(0, Number(pengaturan.audit_diskon_persen))
+    : 10;
+  const auditDiskonPerlu = totalSemuaDiskon > 0 && persenTotalDiskon >= batasAuditDiskon;
 
   catatAudit_(ctx.user.id, 'penjualan_create', 'PENJUALAN', noNota, {
     total: grandTotal,
@@ -817,8 +842,9 @@ function aksiPenjualanPendingSave_(ctx) {
   };
 }
 
-/** penjualan.pending.list — Daftar transaksi yang sedang ditahan. */
-function aksiPenjualanPendingList_() {
+/** penjualan.pending.list — Daftar transaksi yang sedang ditahan (HPP disamarkan untuk Kasir). */
+function aksiPenjualanPendingList_(ctx) {
+  const isKasir = ctx && ctx.user && ctx.user.role === ROLE.KASIR;
   const semuaPenjualan = bacaSemua_('Penjualan');
   const semuaPelanggan = bacaSemua_('Pelanggan');
   const pelPeta = {};
@@ -829,7 +855,13 @@ function aksiPenjualanPendingList_() {
   semuaItems.forEach(function (it) {
     if (it.deleted) return;
     if (!itemPeta[it.penjualan_id]) itemPeta[it.penjualan_id] = [];
-    itemPeta[it.penjualan_id].push(it);
+    if (isKasir) {
+      const bersih = Object.assign({}, it);
+      delete bersih.hpp;
+      itemPeta[it.penjualan_id].push(bersih);
+    } else {
+      itemPeta[it.penjualan_id].push(it);
+    }
   });
 
   const pending = semuaPenjualan
@@ -886,9 +918,10 @@ function aksiPenjualanList_(ctx) {
     copy.pelanggan_nama = pelangganPeta[pj.pelanggan_id] || (pj.pelanggan_id ? 'Pelanggan' : 'Umum (Non-Member)');
     const tot = Number(pj.total) || 0;
     const totRet = Math.min(tot, Math.round(returMap[pj.id] || 0));
+    const batasRet = batasBarangNota_(pj);
     copy.total_retur = totRet;
     copy.total_bersih = Math.max(0, tot - totRet);
-    copy.status_retur = totRet <= 0 ? '' : (totRet >= tot && tot > 0 ? 'penuh' : 'sebagian');
+    copy.status_retur = totRet <= 0 ? '' : (batasRet > 0 && totRet >= batasRet ? 'penuh' : 'sebagian');
     return copy;
   });
 
@@ -1000,7 +1033,8 @@ function aksiPenjualanDetail_(ctx) {
     .filter(function (rt) { return rt.status === 'disetujui'; })
     .reduce(function (s, rt) { return s + rt.total; }, 0);
   const totNota = Number(penjualan.total) || 0;
-  const statusRetur = totalReturDisetujui <= 0 ? '' : (totalReturDisetujui >= totNota && totNota > 0 ? 'penuh' : 'sebagian');
+  const batasNota = batasBarangNota_(penjualan);
+  const statusRetur = totalReturDisetujui <= 0 ? '' : (batasNota > 0 && totalReturDisetujui >= batasNota ? 'penuh' : 'sebagian');
 
   // Ambil data Piutang & riwayat cicilan terkait nota ini agar bayar & sisa tagihan 100% akurat (self-healing nota historis)
   const piutangTerkait = bacaSemua_('Piutang').filter(function (pt) {
@@ -1134,7 +1168,8 @@ function hitungRekapShiftKasir_(targetKasirId, opsi) {
   penjualanShift.forEach(function (pj) {
     const tot = Number(pj.total) || 0;
     const retNota = Math.min(tot, Math.round(returByJualShift[pj.id] || 0));
-    const isReturPenuh = tot > 0 && retNota >= tot;
+    const batasRet = batasBarangNota_(pj);
+    const isReturPenuh = batasRet > 0 && retNota >= batasRet;
     totalPenjualanKotor += tot;
     totalReturPenjualan += retNota;
     if (!isReturPenuh) {
@@ -1326,12 +1361,17 @@ function aksiPenjualanShiftKasir_(ctx) {
   const isOwnerOrAdmin = user.role === ROLE.OWNER || user.role === ROLE.ADMIN;
 
   const targetTgl = p.tanggal || formatWaktu_(new Date()).substring(0, 10);
-  const targetKasirId = p.kasir_id || (isOwnerOrAdmin && p.semua_kasir ? '' : user.id);
+  const targetKasirId = isOwnerOrAdmin
+    ? (p.kasir_id || (p.semua_kasir ? '' : user.id))
+    : user.id;
 
-  // Cek apakah ada shift aktif yang relevan (kecuali user secara eksplisit meminta tanggal berbeda atau semua kasir)
+  // Cek apakah ada shift aktif yang relevan (Kasir hanya boleh melihat shift miliknya sendiri)
   let shiftAktif = null;
   if (p.shift_id) {
     shiftAktif = cariById_('Shift_Kasir', p.shift_id);
+    if (shiftAktif && !isOwnerOrAdmin && shiftAktif.kasir_id !== user.id) {
+      gagal_(KODE.FORBIDDEN, 'Anda tidak memiliki izin melihat shift kasir lain.');
+    }
   } else if (targetKasirId && (!p.tanggal || p.tanggal === formatWaktu_(new Date()).substring(0, 10))) {
     shiftAktif = cariShiftAktifKasir_(targetKasirId);
   }
@@ -1717,9 +1757,10 @@ function aksiShiftList_(ctx) {
         notaHist.forEach(function (pj) {
           const t = Number(pj.total) || 0;
           const r = Math.min(t, Math.round(returJualByNota[pj.id] || 0));
+          const b = batasBarangNota_(pj);
           sumKotor += t;
           sumRet += r;
-          if (!(t > 0 && r >= t)) cntAktif++;
+          if (!(b > 0 && r >= b)) cntAktif++;
         });
         item.total_penjualan_kotor = Math.round(sumKotor);
         item.total_retur_penjualan = Math.round(sumRet);
@@ -1831,9 +1872,10 @@ function aksiPengirimanList_(ctx) {
 
   const lengkap = semua.map(function (pj) {
     const totPj = Number(pj.total || 0);
+    const batasPj = batasBarangNota_(pj);
     const infoR = returInfoByPj[pj.id] || { total_retur: 0, no_retur_list: [] };
     const returNota = Math.min(totPj, Math.round(infoR.total_retur || 0));
-    const statusRetur = returNota <= 0 ? '' : (totPj > 0 && returNota >= totPj ? 'penuh' : 'sebagian');
+    const statusRetur = returNota <= 0 ? '' : (batasPj > 0 && returNota >= batasPj ? 'penuh' : 'sebagian');
     let st = String(pj.status_antar || 'belum_dikirim').toLowerCase();
     const isDireturPenuh = statusRetur === 'penuh' || st === 'diretur';
 
@@ -1951,7 +1993,8 @@ function aksiPengirimanUpdateStatus_(ctx) {
     return (!rt.deleted && rt.tipe === 'jual' && rt.status === 'disetujui' && rt.ref_id === pj.id)
       ? acc + (Number(rt.total) || 0) : acc;
   }, 0);
-  if (String(pj.status_antar || '').toLowerCase() === 'diretur' || (Number(pj.total || 0) > 0 && totalReturPj >= Number(pj.total || 0))) {
+  const batasReturKirim = batasBarangNota_(pj);
+  if (String(pj.status_antar || '').toLowerCase() === 'diretur' || (batasReturKirim > 0 && totalReturPj >= batasReturKirim)) {
     gagal_(KODE.CONFLICT, 'Transaksi ' + pj.no_nota + ' sudah diretur penuh sehingga pengiriman otomatis dibatalkan.');
   }
 
@@ -2152,6 +2195,7 @@ function aksiPenawaranCreate_(ctx) {
 /** penawaran.list — Daftar Penawaran Harga / RAB. */
 function aksiPenawaranList_(ctx) {
   const p = ctx.payload || {};
+  const isKasir = ctx && ctx.user && ctx.user.role === ROLE.KASIR;
   const statusFilter = String(p.status || '').trim().toLowerCase();
   const tglSkrg = sekarang_();
 
@@ -2161,7 +2205,16 @@ function aksiPenawaranList_(ctx) {
     return true;
   }).map(function (q) {
     const copy = Object.assign({}, q);
-    copy.items = Array.isArray(q.items_json) ? q.items_json : [];
+    const rawItems = Array.isArray(q.items_json) ? q.items_json : [];
+    const safeItems = isKasir
+      ? rawItems.map(function (it) {
+        const c = Object.assign({}, it);
+        delete c.hpp;
+        return c;
+      })
+      : rawItems;
+    copy.items = safeItems;
+    if (isKasir) copy.items_json = safeItems;
     copy.item_count = copy.items.length;
     copy.kedaluwarsa = copy.status === 'aktif' && copy.berlaku_sampai && String(copy.berlaku_sampai) < tglSkrg;
     return copy;

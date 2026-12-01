@@ -16,6 +16,25 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.207] - 2026-12-01
+### Diperbaiki — Audit Bug Total: 40 Perbaikan Kritis, Keamanan Multi-Tenant, RBAC, Akuntansi & PWA
+- **[AUTH] [PWA] [UI] Penguatan Isolasi Multi-Tenant, Lisensi & Service Worker (`lisensi.js`, `lisensi-admin.js`, `app.js`, `api.js`, `state.js`, `idb-cache.js`, `offline-queue.js`, `katalog-publik.js`, `sw.js`, `promo.html`, `katalog.html`, `promo.js`, `tools/lisensi-server/Code.gs`)**:
+  - Memisahkan antrean transaksi offline per `kode_toko` & verifikasi kecocokan `tenantKode`/`apiUrl` sebelum sinkronisasi + lock `inFlightLocalIds` anti-submit ganda & auto-refresh modal saat auto-sync.
+  - Menutup celah bypass lisensi saat offline >24 jam (fail-closed + cek lokal `berakhir_pada + grace_hari`), blokir navigasi rute & `Ctrl+K`/`F5` saat terkunci, kunci level `apiCall`, serta strip `?kode=` dari hash URL.
+  - Menambahkan namespace tenant + `cacheGeneration` pada cache API & IndexedDB, `await idbClearAll()` sebelum reload, pembersihan `pos_last_receipt`/preset PDF saat ganti toko, serta mencegah tombol Sync menghapus cache saat offline.
+  - Mencegah keracunan cache & kebocoran data lintas-toko di `/katalog` (tanpa fallback ke toko lain bila verifikasi gagal) serta memperbarui logo/WA/footer setelah SWR refresh.
+  - Memperbaiki routing subpath `/promo/*` & `/katalog/*` di `sw.js` agar tidak pernah menimpa cache `index.html`, dan mengubah aset `promo.html`/`katalog.html`/`promo.js` ke path absolut `/` agar URL berakhiran `/` tidak crash MIME.
+  - Memperkuat Server Master Lisensi (`tools/lisensi-server/Code.gs`): lock atomik pada `admin.login` & `terakhir_cek` + fungsi manual `resetAdminLockout()`, kode `WRONG_PIN` pada ganti PIN, pertahankan `alamat`/`maks_user` saat edit klien, format tanggal WIB anti-geser UTC, fail-closed bila `berakhir_pada` kosong pada non-lifetime, validasi `durasi_hari >= 1`, & guard `reqSeq` anti-race di `lisensi-admin.js`.
+- **[BACKEND] [POS-JUAL] [HUTANG-PIUTANG] [RETUR] [OPNAME] [PRODUK] [SETTING] Perbaikan Akuntansi, RBAC & Integritas Data (11 Modul `.gs`)**:
+  - Memperbaiki mismatch status `Shift_Kasir` (`'ditutup'` vs `'tutup'`) di `08_laporan_biaya.gs` agar rekap Tutup Harian (EOD) & Tutup Buku Bulanan menampilkan jumlah shift selesai, kas fisik, & selisih shift yang akurat.
+  - Menambahkan helper `batasBarangNota_(pj)` (`total - ongkir`) pada seluruh 12 titik pengecekan retur penuh agar nota pengiriman berongkir yang diretur 100% otomatis berubah `status_antar = 'diretur'` dan keluar dari antrean kirim.
+  - Menyelaraskan `laporan.dashboard` dengan `laporan.labaRugi` (menambahkan beban `kasbon_potong_total` slip gaji lunas) dan menyimpan `total_hpp_bersih` pada arsip `Tutup_Buku`.
+  - Menutup seluruh celah RBAC & privasi HPP/gaji (`penjualan.pending.list`, `penawaran.list`, `rusak.create`, pesan error HPP `penjualan.create`, `biaya.list`, `biaya.delete` slip gaji, `laporan.stokValuasi`, `pelanggan.create`, `penjualan.shiftKasir`, `kasbon.create`/`bayar`).
+  - Memperbaiki celah Kunci Periode (`retur.approve`, `rusak.approve`, `rusak.selesaikanKlaim`, `produk.importMassal`), urutan atomik `retur.approve`, validasi `metode_refund` + sisa piutang/hutang, falsy-zero `diskon_maks_kasir_persen`/`pajak_persen` + anti-tumpuk diskon Kasir, counter `BC-`/`MBR-` saat `resetGoLive`, pencabutan sesi di `user.update`, wajib `varian_id` & faktor pecahan `>= 0.001` & tanggal bayar faktur di `pembelian.create`/`opname.create`, multi-lokasi `produk.importMassal`, validasi folder Drive, `sistem.bootstrap` pelanggan non-aktif, `V_.teks` opsi `min`, format kolom `jalankanPercantikSpreadsheet_`, serta lock `tulis: true` pada `sistem.backup`.
+  - **File terdampak**: `tools/lisensi-server/Code.gs`, 13 file frontend/PWA, 10 file `backend/src/*.gs`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Seluruh 19 skrip uji otomatis (`npm run test:all`, 33/33 audit final) lulus 100%.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.206] - 2026-12-01
 ### Diperbaiki — Tata Letak Mobile Panel Super Admin Lisensi (`#/lisensi-admin`)
 - **[UI] Tab 3 Kolom Sejajar 1 Baris & KPI 2×2 Mobile (`frontend/js/modules/lisensi-admin.js`, `frontend/css/components.css`)**:

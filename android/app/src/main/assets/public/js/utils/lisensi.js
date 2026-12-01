@@ -9,7 +9,7 @@
  */
 
 import { CONFIG, setApiUrl, getLicenseServerUrl } from '../config.js';
-import { invalidateApiCache } from '../api.js';
+import { invalidateApiCache, setApiLicenseLocked } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal } from './ui.js';
 import { escapeHtml } from './format.js';
@@ -137,10 +137,133 @@ function bersihkanParameterKodeDariUrl() {
     let changed = false;
     if (u.searchParams.has('kode')) { u.searchParams.delete('kode'); changed = true; }
     if (u.searchParams.has('toko')) { u.searchParams.delete('toko'); changed = true; }
+    if (u.hash && u.hash.includes('?')) {
+      const idxQ = u.hash.indexOf('?');
+      const baseHash = u.hash.slice(0, idxQ);
+      const spHash = new URLSearchParams(u.hash.slice(idxQ + 1));
+      if (spHash.has('kode') || spHash.has('toko')) {
+        spHash.delete('kode');
+        spHash.delete('toko');
+        const qRest = spHash.toString();
+        u.hash = qRest ? `${baseHash}?${qRest}` : baseHash;
+        changed = true;
+      }
+    }
     if (changed) {
       window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
     }
   } catch (_) { }
+}
+
+function kunciApiUrlSementara() {
+  setApiLicenseLocked(true);
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem('pos_override_api_url'); } catch (_) { }
+  }
+  CONFIG.API_URL = '';
+}
+
+function apakahCacheLokalSudahExpired(cached) {
+  if (!cached || cached.paket === 'lifetime') return false;
+  if (cached.status === 'suspend' || cached.diizinkan === false) return true;
+  const exp = String(cached.berakhir_pada || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(exp)) return true;
+  const grace = Math.max(0, parseInt(cached.grace_hari, 10) || 0);
+  const batasMs = new Date(`${exp}T23:59:59+07:00`).getTime() + grace * 86400000;
+  return Date.now() > batasMs;
+}
+
+async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {}) {
+  const serverUrl = getLicenseServerUrl();
+  const cached = ambilInfoTenantLokal();
+  const cacheCocok = Boolean(cached && cached.kode_toko === kodeAktif);
+
+  if (!serverUrl) {
+    if (cacheCocok && cached.api_url && !apakahCacheLokalSudahExpired(cached)) {
+      setApiUrl(cached.api_url);
+      setApiLicenseLocked(false);
+      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      return statusLisensiMemori;
+    }
+    kunciApiUrlSementara();
+    statusLisensiMemori = {
+      mode: 'tenant',
+      kode_toko: kodeAktif,
+      nama_toko: cacheCocok ? (cached.nama_toko || kodeAktif) : kodeAktif,
+      fase: 'offline_check',
+      diizinkan: false,
+      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+      pesan: 'Server Master Lisensi belum dikonfigurasi.'
+    };
+    return statusLisensiMemori;
+  }
+
+  try {
+    const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kodeAktif }, { timeoutMs: 8500 });
+    // Simpan kode dari URL hanya setelah terverifikasi valid di server agar link salah ketik tidak mengunci browser permanen
+    if (dariUrlBaru) {
+      try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
+      await invalidateApiCache();
+      simpanInfoTenantLokal(null);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(KEY_TENANT_KODE, kodeAktif);
+      }
+    }
+    const statusObj = { ...data, mode: 'tenant' };
+    if (statusObj.diizinkan && statusObj.api_url) {
+      setApiUrl(statusObj.api_url);
+      setApiLicenseLocked(false);
+    } else {
+      kunciApiUrlSementara();
+    }
+    terakhirCekLisensiAt = Date.now();
+    simpanInfoTenantLokal(statusObj);
+    statusLisensiMemori = statusObj;
+    return statusObj;
+  } catch (err) {
+    // Jika kode benar-benar tidak terdaftar di server, kunci rapi (tanpa menimpa localStorage jika hanya berasal dari URL)
+    if (err && err.code === 'NOT_FOUND') {
+      kunciApiUrlSementara();
+      statusLisensiMemori = {
+        mode: 'tenant',
+        kode_toko: kodeAktif,
+        nama_toko: cacheCocok ? (cached.nama_toko || kodeAktif) : kodeAktif,
+        fase: 'not_found',
+        diizinkan: false,
+        wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+        pesan: err.message || `Kode Toko "${kodeAktif}" tidak terdaftar.`
+      };
+      return statusLisensiMemori;
+    }
+
+    // Jika offline/timeout sementara, izinkan fallback dari cache maksimal 24 jam HANYA bila cocok kode_toko & belum melewati berakhir_pada + grace_hari
+    if (
+      cacheCocok &&
+      cached._cachedAt &&
+      (Date.now() - cached._cachedAt) < CACHE_OFFLINE_MAX_MS &&
+      cached.diizinkan &&
+      cached.api_url &&
+      !apakahCacheLokalSudahExpired(cached)
+    ) {
+      setApiUrl(cached.api_url);
+      setApiLicenseLocked(false);
+      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      return statusLisensiMemori;
+    }
+
+    // Fail-closed setelah >24 jam offline atau tanpa cache valid
+    kunciApiUrlSementara();
+    statusLisensiMemori = {
+      mode: 'tenant',
+      kode_toko: kodeAktif,
+      nama_toko: cacheCocok ? (cached.nama_toko || kodeAktif) : kodeAktif,
+      fase: 'offline_check',
+      diizinkan: false,
+      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+      pesan: 'Tidak dapat memverifikasi lisensi saat ini (toleransi offline habis atau belum terverifikasi). Sambungkan internet lalu klik Cek Status Langganan Ulang.'
+    };
+    return statusLisensiMemori;
+  }
 }
 
 /**
@@ -155,7 +278,7 @@ export async function inisialisasiLisensiStartup() {
 
   // Jalur darurat 1-klik via URL (?kode=default atau ?kode=reset) untuk kembali ke Toko Utama
   if (kodeUrl === 'DEFAULT' || kodeUrl === 'RESET') {
-    resetKeTokoUtama();
+    await resetKeTokoUtama();
     bersihkanParameterKodeDariUrl();
     return statusLisensiMemori;
   }
@@ -168,6 +291,7 @@ export async function inisialisasiLisensiStartup() {
 
   // Mode Default (Toko Utama Owner)
   if (!kodeAktif) {
+    setApiLicenseLocked(false);
     statusLisensiMemori = {
       mode: 'default',
       kode_toko: '',
@@ -181,84 +305,7 @@ export async function inisialisasiLisensiStartup() {
     return statusLisensiMemori;
   }
 
-  // Mode Klien Langganan (Tenant)
-  const serverUrl = getLicenseServerUrl();
-  const cached = ambilInfoTenantLokal();
-
-  if (!serverUrl) {
-    // Jika URL Server Lisensi belum diisi tapi cache masih ada, pakai cache dulu
-    if (cached && cached.kode_toko === kodeAktif && cached.api_url) {
-      setApiUrl(cached.api_url);
-      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
-      return statusLisensiMemori;
-    }
-    statusLisensiMemori = {
-      mode: 'tenant',
-      kode_toko: kodeAktif,
-      nama_toko: cached?.nama_toko || kodeAktif,
-      fase: 'aktif',
-      diizinkan: true,
-      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
-      pesan: 'Server Master Lisensi belum diatur.'
-    };
-    return statusLisensiMemori;
-  }
-
-  try {
-    const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kodeAktif }, { timeoutMs: 8500 });
-    // Simpan kode dari URL hanya setelah terverifikasi valid di server agar link salah ketik tidak mengunci browser permanen
-    if (dariUrlBaru) {
-      try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
-      invalidateApiCache();
-      simpanInfoTenantLokal(null);
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(KEY_TENANT_KODE, kodeAktif);
-      }
-    }
-    const statusObj = { ...data, mode: 'tenant' };
-    if (statusObj.diizinkan && statusObj.api_url) {
-      setApiUrl(statusObj.api_url);
-    }
-    terakhirCekLisensiAt = Date.now();
-    simpanInfoTenantLokal(statusObj);
-    statusLisensiMemori = statusObj;
-    return statusObj;
-  } catch (err) {
-    // Jika kode benar-benar tidak terdaftar di server, kunci rapi (tanpa menimpa localStorage jika hanya berasal dari URL)
-    if (err && err.code === 'NOT_FOUND') {
-      statusLisensiMemori = {
-        mode: 'tenant',
-        kode_toko: kodeAktif,
-        nama_toko: cached?.nama_toko || kodeAktif,
-        fase: 'not_found',
-        diizinkan: false,
-        wa_support: CONFIG.SUPPORT_WA || '6285733242474',
-        pesan: err.message || `Kode Toko "${kodeAktif}" tidak terdaftar.`
-      };
-      return statusLisensiMemori;
-    }
-
-    // Jika offline/timeout sementara, izinkan fallback dari cache maksimal 24 jam agar kasir tidak macet
-    if (cached && cached.kode_toko === kodeAktif && cached._cachedAt && (Date.now() - cached._cachedAt) < CACHE_OFFLINE_MAX_MS) {
-      if (cached.diizinkan && cached.api_url) {
-        setApiUrl(cached.api_url);
-      }
-      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
-      return statusLisensiMemori;
-    }
-
-    // Fallback aman tanpa cache
-    statusLisensiMemori = {
-      mode: 'tenant',
-      kode_toko: kodeAktif,
-      nama_toko: cached?.nama_toko || kodeAktif,
-      fase: 'offline_check',
-      diizinkan: Boolean(cached && cached.diizinkan),
-      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
-      pesan: 'Tidak dapat memverifikasi lisensi saat ini. Periksa koneksi internet Anda lalu klik Cek Status Ulang.'
-    };
-    return statusLisensiMemori;
-  }
+  return verifikasiTenantKeServer(kodeAktif, { dariUrlBaru });
 }
 
 /**
@@ -271,7 +318,7 @@ export async function cekUlangLisensiLatarBelakang(minIntervalMs = 30 * 60 * 100
   if (Date.now() - terakhirCekLisensiAt < minIntervalMs) return null;
 
   try {
-    const fresh = await inisialisasiLisensiStartup();
+    const fresh = await verifikasiTenantKeServer(kode, { dariUrlBaru: false });
     if (!fresh) return null;
     const hashSekarang = String(window.location.hash || '').split('?')[0];
     if (!fresh.diizinkan && hashSekarang !== '#/lisensi-admin') {
@@ -299,7 +346,7 @@ export async function aktivasiKodeToko(kodeInput) {
   const prevKode = ambilKodeTokoAktif();
   if (prevKode !== kode) {
     try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
-    invalidateApiCache();
+    await invalidateApiCache();
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(KEY_TENANT_KODE, kode);
@@ -307,6 +354,9 @@ export async function aktivasiKodeToko(kodeInput) {
   const statusObj = { ...data, mode: 'tenant' };
   if (statusObj.diizinkan && statusObj.api_url) {
     setApiUrl(statusObj.api_url);
+    setApiLicenseLocked(false);
+  } else {
+    kunciApiUrlSementara();
   }
   terakhirCekLisensiAt = Date.now();
   simpanInfoTenantLokal(statusObj);
@@ -318,14 +368,15 @@ export async function aktivasiKodeToko(kodeInput) {
 /**
  * Kembalikan perangkat ke Mode Toko Utama (Default)
  */
-export function resetKeTokoUtama() {
+export async function resetKeTokoUtama() {
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(KEY_TENANT_KODE);
     localStorage.removeItem(KEY_TENANT_CACHE);
   }
   setApiUrl('');
+  setApiLicenseLocked(false);
   try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
-  invalidateApiCache();
+  await invalidateApiCache();
   statusLisensiMemori = {
     mode: 'default',
     kode_toko: '',
@@ -417,6 +468,10 @@ export function sembunyikanLayarKunciLisensi() {
 export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
   const st = statusInput || ambilStatusLisensiAktif();
   sembunyikanLayarKunciLisensi();
+  // Tutup modal lama yang mungkin sedang terbuka agar tidak menutupi layar kunci
+  try {
+    document.querySelectorAll('#modal-root .overlay').forEach((el) => el.remove());
+  } catch (_) { }
 
   const judul = st.fase === 'suspend'
     ? 'Akses Langganan Ditangguhkan'
@@ -500,8 +555,8 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
     }
   });
 
-  wrap.querySelector('#btn-lock-default')?.addEventListener('click', () => {
-    resetKeTokoUtama();
+  wrap.querySelector('#btn-lock-default')?.addEventListener('click', async () => {
+    await resetKeTokoUtama();
     showToast('Dikembalikan ke Mode Toko Utama (Default).', 'success', 2500);
     if (typeof onUnlocked === 'function') {
       onUnlocked(ambilStatusLisensiAktif());
@@ -611,8 +666,8 @@ export function bukaModalAktivasiKodeToko(onChanged) {
     }
   });
 
-  modal.el.querySelector('#btn-reset-toko-utama')?.addEventListener('click', () => {
-    resetKeTokoUtama();
+  modal.el.querySelector('#btn-reset-toko-utama')?.addEventListener('click', async () => {
+    await resetKeTokoUtama();
     modal.close();
     showToast('Perangkat dikembalikan ke Mode Toko Utama (Default).', 'success', 2500);
     if (typeof onChanged === 'function') {

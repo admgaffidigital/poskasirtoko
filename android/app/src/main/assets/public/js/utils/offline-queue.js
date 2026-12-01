@@ -8,14 +8,27 @@
  */
 
 import { apiCall } from '../api.js';
+import { CONFIG } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showModal, showToast, showConfirm } from './ui.js';
 import { formatRupiah, formatTanggal, escapeHtml } from './format.js';
 import { bukaModalPilihanCetakPenjualan } from './printer.js';
 
-const KEY_OFFLINE_QUEUE = 'pos_offline_tx_queue_v1';
+const KEY_OFFLINE_QUEUE_BASE = 'pos_offline_tx_queue_v1';
 let sedangSinkron = false;
 let autoSyncTerpasang = false;
+const inFlightLocalIds = new Set();
+
+function ambilKodeTenantSaatIni() {
+  if (typeof localStorage === 'undefined') return 'DEFAULT';
+  const raw = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
+  return raw || 'DEFAULT';
+}
+
+function ambilKeyAntreanAktif() {
+  const kode = ambilKodeTenantSaatIni();
+  return kode === 'DEFAULT' ? KEY_OFFLINE_QUEUE_BASE : `${KEY_OFFLINE_QUEUE_BASE}__${kode}`;
+}
 
 function broadcastQueueChange() {
   try {
@@ -24,7 +37,7 @@ function broadcastQueueChange() {
         detail: { count: jumlahAntreanOffline() }
       }));
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 /** Cek apakah error berasal dari offline / gangguan koneksi jaringan (bukan error validasi bisnis) */
@@ -44,11 +57,11 @@ export function adalahErrorJaringanOffline(errOrRes) {
   );
 }
 
-/** Ambil daftar antrean transaksi offline yang belum terkirim ke server */
+/** Ambil daftar antrean transaksi offline yang belum terkirim ke server (terisolasi per Kode Toko) */
 export function ambilAntreanOffline() {
   try {
     if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(KEY_OFFLINE_QUEUE);
+    const raw = localStorage.getItem(ambilKeyAntreanAktif());
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr : [];
   } catch (_) {
@@ -59,9 +72,9 @@ export function ambilAntreanOffline() {
 function simpanAntreanOffline(list) {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(KEY_OFFLINE_QUEUE, JSON.stringify(list || []));
+      localStorage.setItem(ambilKeyAntreanAktif(), JSON.stringify(list || []));
     }
-  } catch (_) {}
+  } catch (_) { }
   broadcastQueueChange();
 }
 
@@ -155,6 +168,8 @@ export function tambahKeAntreanOffline(payload, info = {}) {
     localId,
     noNotaSementara,
     waktuDibuat: waktuSekarang,
+    tenantKode: ambilKodeTenantSaatIni(),
+    apiUrl: String(CONFIG.API_URL || '').trim(),
     pelangganNama: info.pelangganNama || 'Pelanggan Umum',
     kasirNama: user.nama || user.username || 'Kasir',
     total: grandTotal,
@@ -177,12 +192,23 @@ export function hapusDariAntreanOffline(localId) {
   return sisa;
 }
 
-/** Kirim 1 transaksi antrean offline ke server */
+/** Kirim 1 transaksi antrean offline ke server (aman dari submit ganda & lintas-toko) */
 export async function kirimSatuAntreanOffline(localId) {
+  if (inFlightLocalIds.has(localId)) {
+    return { ok: false, skipped: true, error: 'Transaksi ini sedang dikirim ke server...' };
+  }
   const awal = ambilAntreanOffline();
   const target = awal.find((it) => it.localId === localId);
   if (!target) return { ok: false, error: 'Item antrean tidak ditemukan.' };
 
+  // Proteksi isolasi multi-tenant: tolak kirim bila entri milik toko/API berbeda
+  const kodeAktif = ambilKodeTenantSaatIni();
+  const urlAktif = String(CONFIG.API_URL || '').trim();
+  if ((target.tenantKode && target.tenantKode !== kodeAktif) || (target.apiUrl && urlAktif && target.apiUrl !== urlAktif)) {
+    return { ok: false, error: 'Transaksi ini milik Kode Toko berbeda. Pindah ke toko asalnya terlebih dahulu sebelum sinkronisasi.' };
+  }
+
+  inFlightLocalIds.add(localId);
   try {
     const res = await apiCall('penjualan.create', target.payload);
     // Baca ulang antrean terbaru agar tidak menimpa transaksi baru yang masuk saat request berjalan
@@ -198,6 +224,8 @@ export async function kirimSatuAntreanOffline(localId) {
     ));
     simpanAntreanOffline(terbaru);
     return { ok: false, error: errMsg, isNetwork: adalahErrorJaringanOffline(err) };
+  } finally {
+    inFlightLocalIds.delete(localId);
   }
 }
 
@@ -257,7 +285,7 @@ export function inisialisasiAutoSyncAntreanOffline() {
     if (jumlahAntreanOffline() <= 0 || navigator.onLine === false) return;
     setTimeout(() => {
       if (jumlahAntreanOffline() > 0 && navigator.onLine !== false) {
-        sinkronkanAntreanOffline({ senyap: true }).catch(() => {});
+        sinkronkanAntreanOffline({ senyap: true }).catch(() => { });
       }
     }, delayMs);
   };
@@ -274,9 +302,15 @@ export function inisialisasiAutoSyncAntreanOffline() {
 
 /** Buka Modal Manajemen Antrean Transaksi Offline */
 export function bukaModalAntreanOffline({ onSelesai = null } = {}) {
+  let onQueueChanged = null;
   const modal = showModal({
     title: 'Antrean Transaksi Offline',
     size: 'lg',
+    onClose: () => {
+      if (onQueueChanged && typeof window !== 'undefined') {
+        window.removeEventListener('pos-offline-queue-changed', onQueueChanged);
+      }
+    },
     body: `
       <div class="stack">
         <div class="alert alert-info text-xs">
@@ -394,6 +428,11 @@ export function bukaModalAntreanOffline({ onSelesai = null } = {}) {
     renderList();
     if (res.berhasil > 0 && typeof onSelesai === 'function') onSelesai();
   });
+
+  onQueueChanged = () => renderList();
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pos-offline-queue-changed', onQueueChanged);
+  }
 
   renderList();
 }

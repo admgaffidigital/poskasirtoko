@@ -4,7 +4,7 @@
  * cepat (SWR cache localStorage + cache server GAS), dan responsif HP/Desktop.
  */
 
-import { CONFIG, getLicenseServerUrl } from './config.js';
+import { CONFIG, DEFAULT_API_URL, getLicenseServerUrl } from './config.js';
 import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah, formatQty, optimalkanUrlFoto } from './utils/format.js';
 import { panggilServerLisensi, normalisasiKodeToko } from './utils/lisensi.js';
@@ -22,7 +22,7 @@ const KODE_TOKO_URL = bacaKodeKatalogUrl();
 const CACHE_KEY = KODE_TOKO_URL ? `pos_katalog_publik_v1__${KODE_TOKO_URL}` : 'pos_katalog_publik_v1';
 const CART_KEY = KODE_TOKO_URL ? `pos_katalog_cart_v1__${KODE_TOKO_URL}` : 'pos_katalog_cart_v1';
 const THEME_KEY = 'katalog_publik_theme';
-let activeKatalogApiUrl = CONFIG.API_URL;
+let activeKatalogApiUrl = KODE_TOKO_URL ? '' : DEFAULT_API_URL;
 
 const state = {
   toko: { nama: 'Toko Bangunan', alamat: '', hp: '', logo: '', nota_footer: '' },
@@ -51,7 +51,7 @@ function muatCartLokal() {
 function simpanCartLokal() {
   try {
     localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function formatNomorWa(hp) {
@@ -108,14 +108,14 @@ function ambilDataKatalogCache() {
     if (!raw) return null;
     const obj = JSON.parse(raw);
     if (obj && obj.data && Array.isArray(obj.data.produk)) return obj.data;
-  } catch (_) {}
+  } catch (_) { }
   return null;
 }
 
 function simpanDataKatalogCache(data) {
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 async function fetchKatalogPublik() {
@@ -212,7 +212,8 @@ function ambilProdukTersaring() {
   // Urutkan
   const getMinHarga = (p) => {
     if (p.punya_varian && Array.isArray(p.varian) && p.varian.length > 0) {
-      return Math.min(...p.varian.map((v) => Number(v.harga_ritel || 0)));
+      const valid = p.varian.map((v) => Number(v.harga_ritel || 0)).filter((n) => n > 0);
+      if (valid.length > 0) return Math.min(...valid);
     }
     return Number(p.harga_ritel || 0);
   };
@@ -235,7 +236,7 @@ function toggleTemaPublik() {
   const cur = document.documentElement.getAttribute('data-theme') || 'warm';
   const next = urutan[(urutan.indexOf(cur) + 1) % urutan.length];
   document.documentElement.setAttribute('data-theme', next);
-  try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+  try { localStorage.setItem(THEME_KEY, next); } catch (_) { }
   const label = next === 'warm' ? 'Terang Hangat' : (next === 'dark' ? 'Gelap Malam' : 'Terang Sejuk');
   showToast(`Tampilan: ${label}`, 'info', 1500);
 }
@@ -268,8 +269,8 @@ function bukaModalPilihOpsiProduk(produk) {
         <div class="row" style="gap: var(--sp-3); align-items: center;">
           <div style="width: 78px; height: 78px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
             ${fotoUrl
-              ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: cover;">`
-              : `<span style="color: var(--text-muted);">${ICONS.box}</span>`}
+        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: cover;">`
+        : `<span style="color: var(--text-muted);">${ICONS.box}</span>`}
           </div>
           <div class="grow" style="min-width: 0;">
             <div class="text-xs text-muted">${escapeHtml(getNamaKategoriLengkap(produk.kategori_id, katMap))}</div>
@@ -736,8 +737,8 @@ function renderGridProduk() {
       <article class="kp-card" data-prd-id="${escapeHtml(p.id)}">
         <div class="kp-card-media btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">
           ${foto
-            ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-            : `<div class="kp-card-placeholder">${ICONS.box}<span>Foto belum tersedia</span></div>`}
+        ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+        : `<div class="kp-card-placeholder">${ICONS.box}<span>Foto belum tersedia</span></div>`}
           <div class="kp-card-badges">
             ${statusPill}
             ${grosirPill}
@@ -751,13 +752,13 @@ function renderGridProduk() {
             <span class="kp-card-unit">/ ${escapeHtml(p.satuan_dasar || 'PCS')}</span>
           </div>
           ${!hasVar && Number(p.harga_grosir || 0) > 0 && Number(p.min_grosir_qty || 0) > 0
-            ? `<div class="kp-card-grosir">Grosir ${formatRupiah(p.harga_grosir)} (min ${formatQty(p.min_grosir_qty)})</div>`
-            : ''}
+        ? `<div class="kp-card-grosir">Grosir ${formatRupiah(p.harga_grosir)} (min ${formatQty(p.min_grosir_qty)})</div>`
+        : ''}
         </div>
         <div class="kp-card-foot">
           ${hasVar || hasMultiSat
-            ? `<button type="button" class="btn btn-secondary btn-sm btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">${ICONS.grid}<span>Pilih ${hasVar ? 'Varian' : 'Satuan'}</span></button>`
-            : `<button type="button" class="btn btn-primary btn-sm btn-kp-add" data-prd-id="${escapeHtml(p.id)}">${ICONS.plus}<span>Keranjang</span></button>`}
+        ? `<button type="button" class="btn btn-secondary btn-sm btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">${ICONS.grid}<span>Pilih ${hasVar ? 'Varian' : 'Satuan'}</span></button>`
+        : `<button type="button" class="btn btn-primary btn-sm btn-kp-add" data-prd-id="${escapeHtml(p.id)}">${ICONS.plus}<span>Keranjang</span></button>`}
         </div>
       </article>
     `;
@@ -849,8 +850,8 @@ function renderShellUtama() {
         <div class="kp-brand">
           <div class="kp-logo ${state.toko.logo ? 'has-img' : ''}">
             ${state.toko.logo
-              ? `<img src="${escapeHtml(state.toko.logo)}" alt="${escapeHtml(state.toko.nama)}">`
-              : ICONS.store}
+      ? `<img src="${escapeHtml(state.toko.logo)}" alt="${escapeHtml(state.toko.nama)}">`
+      : ICONS.store}
           </div>
           <div class="kp-brand-info">
             <div class="kp-store-name">${escapeHtml(state.toko.nama || 'Toko Bangunan')}</div>
@@ -858,12 +859,10 @@ function renderShellUtama() {
           </div>
         </div>
         <div class="kp-header-actions">
-          ${waHref ? `
-            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" title="Chat WhatsApp Toko" style="display: inline-flex; align-items: center; gap: 6px;">
-              ${ICONS.messageCircle}
-              <span class="kp-hide-sm">Chat WA</span>
-            </a>
-          ` : ''}
+          <a href="${waHref || '#'}" target="_blank" rel="noopener noreferrer" id="kp-btn-wa-top" class="btn btn-secondary btn-sm" title="Chat WhatsApp Toko" style="display: ${waHref ? 'inline-flex' : 'none'}; align-items: center; gap: 6px;">
+            ${ICONS.messageCircle}
+            <span class="kp-hide-sm">Chat WA</span>
+          </a>
           <button type="button" class="btn btn-secondary btn-sm btn-icon" id="kp-btn-theme" title="Ganti Tema Tampilan" aria-label="Ganti Tema">
             ${ICONS.palette}
           </button>
@@ -974,8 +973,32 @@ function renderShellUtama() {
 async function initKatalogPublik() {
   state.cart = muatCartLokal();
 
+  const cached = ambilDataKatalogCache();
+
   // Jika link katalog memakai ?kode=KODE_TOKO, selesaikan API URL & status lisensi klien dari Server Master Lisensi
-  if (KODE_TOKO_URL && getLicenseServerUrl()) {
+  // Penting: jangan pernah fallback ke DEFAULT_API_URL bila ?kode= gagal diverifikasi agar data antar-toko tidak bocor!
+  if (KODE_TOKO_URL) {
+    if (!getLicenseServerUrl()) {
+      if (cached) {
+        terapkanDataKatalog(cached);
+        renderShellUtama();
+      } else {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">Server Lisensi Belum Dikonfigurasi</div>
+                <div class="text-xs text-muted" style="margin-top: 6px;">Tidak dapat memuat katalog untuk kode toko ${escapeHtml(KODE_TOKO_URL)}.</div>
+              </div>
+            </div>
+          `;
+        }
+      }
+      return;
+    }
+
     try {
       const st = await panggilServerLisensi('lisensi.cek', { kode_toko: KODE_TOKO_URL }, { timeoutMs: 8500 });
       if (!st.diizinkan || !st.api_url) {
@@ -1010,10 +1033,30 @@ async function initKatalogPublik() {
         }
         return;
       }
+      // Error jaringan/timeout: tampilkan cache khusus KODE_TOKO_URL bila ada, jangan pernah fetch ke toko lain!
+      if (cached) {
+        terapkanDataKatalog(cached);
+        renderShellUtama();
+      } else {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">Gagal Memverifikasi Katalog Toko</div>
+                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(err?.message || 'Periksa koneksi internet Anda lalu coba lagi.')}</div>
+                <button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
+        }
+      }
+      return;
     }
   }
 
-  const cached = ambilDataKatalogCache();
   if (cached) {
     terapkanDataKatalog(cached);
     renderShellUtama();
@@ -1026,8 +1069,34 @@ async function initKatalogPublik() {
     if (document.getElementById('kp-grid')) {
       const elNama = document.querySelector('.kp-store-name');
       const elAddr = document.querySelector('.kp-store-addr');
+      const elLogo = document.querySelector('.kp-logo');
+      const elWaTop = document.getElementById('kp-btn-wa-top');
+      const elFooter = document.querySelector('.kp-footer-note');
       if (elNama) elNama.textContent = state.toko.nama || 'Toko Bangunan';
       if (elAddr) elAddr.textContent = state.toko.alamat || 'Katalog Produk & Pemesanan Online';
+      if (elLogo) {
+        elLogo.classList.toggle('has-img', Boolean(state.toko.logo));
+        elLogo.innerHTML = state.toko.logo
+          ? `<img src="${escapeHtml(state.toko.logo)}" alt="${escapeHtml(state.toko.nama)}">`
+          : ICONS.store;
+      }
+      if (elWaTop) {
+        const waNumFresh = formatNomorWa(state.toko.hp);
+        const waHrefFresh = waNumFresh ? `https://wa.me/${waNumFresh}?text=${encodeURIComponent(`Halo ${state.toko.nama}, saya ingin bertanya mengenai stok & harga barang.`)}` : '';
+        if (waHrefFresh) {
+          elWaTop.href = waHrefFresh;
+          elWaTop.style.display = 'inline-flex';
+        } else {
+          elWaTop.style.display = 'none';
+        }
+      }
+      if (elFooter) {
+        elFooter.innerHTML = `
+          <div class="fw-semibold" style="color: var(--text);">${escapeHtml(state.toko.nama || 'Toko Bangunan')}</div>
+          ${state.toko.alamat ? `<div style="margin-top: 2px;">${escapeHtml(state.toko.alamat)}</div>` : ''}
+          <div style="margin-top: 4px;">Harga dapat berubah sewaktu-waktu. Konfirmasi ketersediaan &amp; ongkir langsung melalui WhatsApp toko.</div>
+        `;
+      }
       renderKategoriChips();
       renderGridProduk();
       perbaruiRingkasanCartUI();

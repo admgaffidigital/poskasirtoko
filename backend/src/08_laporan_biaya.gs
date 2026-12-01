@@ -417,9 +417,9 @@ function aksiLaporanDashboard_(ctx) {
   let countDireturPenuh = 0;
   const notaDireturPenuhSet = {};
   penjualanFinal.forEach(function (j) {
-    const tot = Number(j.total) || 0;
+    const batasJ = batasBarangNota_(j);
     const rTot = efekRetur.retur_by_jual[j.id] || 0;
-    if (tot > 0 && rTot >= tot) {
+    if (batasJ > 0 && rTot >= batasJ) {
       countDireturPenuh += 1;
       notaDireturPenuhSet[j.id] = true;
       if (j.pelanggan_id && memberAgg[j.pelanggan_id]) {
@@ -478,6 +478,18 @@ function aksiLaporanDashboard_(ctx) {
       totalBiayaOperasional += (Number(b.nominal) || 0);
     }
   });
+  // Selaraskan dengan laporan.labaRugi: tambahkan beban gaji yang diselesaikan via potong kasbon
+  try {
+    bacaSemua_('Penggajian_Pegawai').forEach(function (g) {
+      if (g.deleted || g.status !== 'lunas') return;
+      const pot = Math.max(0, Number(g.kasbon_potong_total) || 0);
+      if (pot <= 0) return;
+      const tglG = String(g.tanggal_bayar || g.created_at || '').substring(0, 10);
+      if (tglG >= rentang.dari && tglG <= rentang.sampai) {
+        totalBiayaOperasional += pot;
+      }
+    });
+  } catch (_) {}
 
   let totalKerugianRusak = 0;
   try {
@@ -602,7 +614,8 @@ function aksiLaporanPenjualan_(ctx) {
     } else if (p.status_bayar === 'aktif_bersih') {
       const infoR = returByJual[j.id];
       const totR = infoR ? infoR.total_retur : 0;
-      if (j.status === 'void' || (Number(j.total || 0) > 0 && totR >= Number(j.total || 0))) return false;
+      const batasJ = batasBarangNota_(j);
+      if (j.status === 'void' || (batasJ > 0 && totR >= batasJ)) return false;
     } else if (p.status_bayar && j.status_bayar !== p.status_bayar) {
       return false;
     }
@@ -635,7 +648,8 @@ function aksiLaporanPenjualan_(ctx) {
     const infoR = returByJual[j.id] || { total_retur: 0, retur_hpp: 0, no_retur_list: [] };
     const returNota = isAktif ? Math.min(total, Math.round(infoR.total_retur || 0)) : 0;
     const totalBersih = isAktif ? Math.max(0, total - returNota) : 0;
-    const statusRetur = returNota <= 0 ? '' : (returNota >= total && total > 0 ? 'penuh' : 'sebagian');
+    const batasNota = batasBarangNota_(j);
+    const statusRetur = returNota <= 0 ? '' : (batasNota > 0 && returNota >= batasNota ? 'penuh' : 'sebagian');
 
     if (isAktif) {
       totalOmsetKotor += total;
@@ -1336,8 +1350,8 @@ function aksiLaporanStokValuasi_(ctx) {
           stok_toko: lv.stok_toko,
           stok_gudang: lv.stok_gudang,
           stok_min: sMin,
-          hpp: h,
-          nilai_aset: nilai,
+          hpp: isOwner ? h : null,
+          nilai_aset: isOwner ? nilai : null,
           status: status
         });
       });
@@ -1370,8 +1384,8 @@ function aksiLaporanStokValuasi_(ctx) {
         stok_toko: lp.stok_toko,
         stok_gudang: lp.stok_gudang,
         stok_min: sMin,
-        hpp: h,
-        nilai_aset: nilai,
+        hpp: isOwner ? h : null,
+        nilai_aset: isOwner ? nilai : null,
         status: status
       });
     }
@@ -1431,10 +1445,22 @@ function aksiLaporanStokValuasi_(ctx) {
  */
 function aksiBiayaList_(ctx) {
   const p = ctx.payload || {};
+  const isOwner = ctx.user && ctx.user.role === ROLE.OWNER;
+  const isKasir = ctx.user && ctx.user.role === ROLE.KASIR;
   const rentang = hitungRentangTanggal_(p.dari, p.sampai, p.periode);
   const targetKategori = p.kategori ? String(p.kategori).trim().toLowerCase() : null;
   const targetSumber = p.sumber_dana ? String(p.sumber_dana).trim().toLowerCase() : null;
   const targetQ = p.q ? String(p.q).trim().toLowerCase() : null;
+
+  // Kumpulkan biaya_id yang terkait slip gaji agar tidak bocor ke non-Owner
+  const biayaGajiIdSet = {};
+  if (!isOwner) {
+    try {
+      bacaSemua_('Penggajian_Pegawai').forEach(function (g) {
+        if (!g.deleted && g.biaya_id) biayaGajiIdSet[g.biaya_id] = true;
+      });
+    } catch (_) {}
+  }
 
   const semuaBiaya = bacaSemua_('Biaya');
   let totalNominal = 0;
@@ -1453,6 +1479,10 @@ function aksiBiayaList_(ctx) {
     const kat = b.kategori || 'Lain-lain';
     const sumber = String(b.sumber_dana || 'kas_toko').toLowerCase();
     const nom = Number(b.nominal) || 0;
+
+    // Privasi RBAC: non-Owner tidak boleh melihat pengeluaran slip gaji; Kasir hanya melihat kas_kasir miliknya sendiri
+    if (!isOwner && (biayaGajiIdSet[b.id] || kat.toLowerCase().indexOf('gaji') === 0)) return;
+    if (isKasir && (sumber !== 'kas_kasir' || (b.user_id && b.user_id !== ctx.user.id))) return;
 
     // Filter kategori jika diberikan
     if (targetKategori && kat.toLowerCase() !== targetKategori) return;
@@ -1596,6 +1626,18 @@ function aksiBiayaDelete_(ctx) {
     if (!item || item.deleted) gagal_(KODE.NOT_FOUND, 'Data biaya tidak ditemukan.');
     cekPeriodeTerkunci_(item.tanggal || item.created_at || sekarang_());
 
+    // Cegah penghapusan biaya yang tertaut ke slip gaji aktif (harus dibatalkan melalui menu Penggajian oleh Owner)
+    try {
+      const slipTerkait = bacaSemua_('Penggajian_Pegawai').filter(function (g) {
+        return !g.deleted && g.biaya_id === item.id;
+      })[0];
+      if (slipTerkait) {
+        gagal_(KODE.CONFLICT, 'Biaya ini terhubung langsung dengan Slip Gaji ' + (slipTerkait.no_slip || slipTerkait.id) + '. Batalkan melalui menu Pegawai & Gaji (khusus Owner).');
+      }
+    } catch (errGaji) {
+      if (errGaji && errGaji.kode) throw errGaji;
+    }
+
     // Soft delete menggunakan hapusLunak_
     hapusLunak_('Biaya', item.id, ctx.user.id);
 
@@ -1706,7 +1748,7 @@ function bangunRekapHarian_(ctx) {
   });
 
   const shiftAktifHariIni = semuaShift.filter(function (s) { return s.status === 'aktif'; });
-  const shiftSelesaiHariIni = semuaShift.filter(function (s) { return s.status === 'tutup'; });
+  const shiftSelesaiHariIni = semuaShift.filter(function (s) { return s.status === 'ditutup' || s.status === 'tutup'; });
 
   const semuaPending = bacaSemua_('Penjualan').filter(function (j) {
     return !j.deleted && j.status === 'pending';
@@ -1731,7 +1773,7 @@ function bangunRekapHarian_(ctx) {
 
   semuaShift.forEach(function (s) {
     totalModalAwal += Number(s.modal_awal || 0);
-    if (s.status === 'tutup') {
+    if (s.status === 'ditutup' || s.status === 'tutup') {
       totalKasSistem += Number(s.kas_sistem || 0);
       totalKasFisik += Number(s.kas_fisik || 0);
       totalSelisih += Number(s.selisih || 0);
@@ -1778,7 +1820,7 @@ function bangunRekapHarian_(ctx) {
       omset_kotor: lr.ringkasan.omset_kotor,
       total_diskon: lr.ringkasan.total_diskon,
       omset_bersih: lr.ringkasan.omset_bersih,
-      total_hpp: lr.ringkasan.total_hpp,
+      total_hpp: lr.ringkasan.total_hpp_bersih,
       laba_kotor: lr.ringkasan.laba_kotor_bersih,
       total_biaya: lr.ringkasan.total_biaya_operasional,
       total_kerugian_rusak: lr.ringkasan.total_kerugian_rusak || 0,
@@ -1922,7 +1964,7 @@ function hitungMetrikSatuBulan_(ctx, ymStr) {
     return t >= rBln.dari && t <= rBln.sampai;
   });
   const shiftAktifCount = semuaShift.filter(function (s) { return s.status === 'aktif'; }).length;
-  const totalSelisihShift = semuaShift.reduce(function (acc, s) { return acc + (s.status === 'tutup' ? (Number(s.selisih) || 0) : 0); }, 0);
+  const totalSelisihShift = semuaShift.reduce(function (acc, s) { return acc + ((s.status === 'ditutup' || s.status === 'tutup') ? (Number(s.selisih) || 0) : 0); }, 0);
 
   // Hitung produk terjual di bulan ini (bersih setelah retur penjualan, untuk Top 10 & Slow-Moving/Dead Stock)
   const terjualPerProdukId = {};
@@ -2027,7 +2069,7 @@ function hitungMetrikSatuBulan_(ctx, ymStr) {
       omset_kotor: lr.ringkasan.omset_kotor,
       total_diskon: lr.ringkasan.total_diskon,
       omset_bersih: lr.ringkasan.omset_bersih,
-      total_hpp: lr.ringkasan.total_hpp,
+      total_hpp: lr.ringkasan.total_hpp_bersih,
       laba_kotor: lr.ringkasan.laba_kotor_bersih,
       margin_persen: lr.ringkasan.margin_persen,
       total_biaya: lr.ringkasan.total_biaya_operasional,

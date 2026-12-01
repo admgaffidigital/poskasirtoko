@@ -63,6 +63,7 @@ export function renderLisensiAdminModule(container) {
     tab: 'klien', // 'klien' | 'riwayat' | 'konfig'
     q: '',
     filterStatus: 'semua',
+    reqSeq: 0,
     items: [],
     ringkasan: { total: 0, aktif: 0, peringatan: 0, tenggang: 0, terkunci: 0, lifetime: 0, omzet_bulan_ini: 0 },
     konfig: { wa_support: CONFIG.SUPPORT_WA || '6285733242474', nama_penyedia: '', default_grace_hari: 3 },
@@ -531,6 +532,8 @@ export function renderLisensiAdminModule(container) {
           nama_toko: String(fd.get('nama_toko') || '').trim(),
           nama_owner: String(fd.get('nama_owner') || '').trim(),
           hp_owner: String(fd.get('hp_owner') || '').trim(),
+          alamat: klien?.alamat || '',
+          maks_user: klien?.maks_user ?? 0,
           api_url: String(fd.get('api_url') || '').trim(),
           paket: String(fd.get('paket') || 'bulanan'),
           status: klien?.status || 'aktif',
@@ -582,7 +585,7 @@ export function renderLisensiAdminModule(container) {
             </div>
             <div class="field">
               <label class="field-label">Tambah Durasi (Hari)</label>
-              <input type="number" min="0" class="input mono" name="durasi_hari" id="inp-ext-hari" value="30">
+              <input type="number" min="1" class="input mono" name="durasi_hari" id="inp-ext-hari" value="30">
             </div>
           </div>
 
@@ -621,7 +624,9 @@ export function renderLisensiAdminModule(container) {
       if (!inpExtHari) return;
       const isLife = selExtPaket?.value === 'lifetime';
       inpExtHari.disabled = isLife;
+      inpExtHari.min = isLife ? '0' : '1';
       if (isLife) inpExtHari.value = '0';
+      else if (Number(inpExtHari.value) < 1) inpExtHari.value = '30';
     };
     selExtPaket?.addEventListener('change', syncExtState);
     syncExtState();
@@ -646,12 +651,17 @@ export function renderLisensiAdminModule(container) {
       const fd = new FormData(e.currentTarget);
       const btn = modal.el.querySelector('#btn-submit-ext');
       const paketDipilih = String(fd.get('paket') || 'bulanan');
+      const durasiDipilih = paketDipilih === 'lifetime' ? 0 : parseNonNegInt(fd.get('durasi_hari'), 0);
+      if (paketDipilih !== 'lifetime' && durasiDipilih < 1) {
+        showToast('Durasi perpanjangan minimal 1 hari untuk paket non-lifetime.', 'warning');
+        return;
+      }
       btn.disabled = true;
       try {
         const res = await panggilServerLisensi('admin.perpanjang', {
           id: klien.id,
           paket: paketDipilih,
-          durasi_hari: paketDipilih === 'lifetime' ? 0 : parseNonNegInt(fd.get('durasi_hari'), 30),
+          durasi_hari: durasiDipilih,
           nominal: parseNonNegInt(fd.get('nominal'), 0),
           metode: String(fd.get('metode') || 'transfer'),
           catatan: String(fd.get('catatan') || '').trim()
@@ -853,7 +863,11 @@ export function renderLisensiAdminModule(container) {
         e.currentTarget.reset();
         showToast('PIN Super Admin berhasil diubah!', 'success');
       } catch (err) {
-        tanganiErrAdmin(err);
+        if (err && (err.code === 'WRONG_PIN' || String(err.message || '').toLowerCase().includes('pin lama'))) {
+          showToast(err.message || 'PIN lama tidak cocok.', 'error', 4000);
+        } else {
+          tanganiErrAdmin(err);
+        }
       } finally {
         btn.disabled = false;
       }
@@ -871,6 +885,7 @@ export function renderLisensiAdminModule(container) {
   }
 
   async function muatDataKlien(keepSearchFocus = false) {
+    const seq = ++state.reqSeq;
     state.loading = !keepSearchFocus;
     if (!keepSearchFocus) renderTabKlien();
     try {
@@ -878,10 +893,12 @@ export function renderLisensiAdminModule(container) {
         q: state.q,
         filter_status: state.filterStatus
       }, { adminToken: getAdminToken() });
+      if (seq !== state.reqSeq) return;
       state.items = res.items || [];
       state.ringkasan = res.ringkasan || state.ringkasan;
       if (res.konfig) state.konfig = res.konfig;
       state.loading = false;
+      if (state.tab !== 'klien') return;
       if (keepSearchFocus) {
         const wrap = container.querySelector('#lis-klien-table-wrap');
         if (wrap) {
@@ -892,20 +909,25 @@ export function renderLisensiAdminModule(container) {
         renderDashboardSuperAdmin();
       }
     } catch (err) {
+      if (seq !== state.reqSeq) return;
       state.loading = false;
       tanganiErrAdmin(err);
     }
   }
 
   async function muatRiwayatBayar() {
+    const seq = ++state.reqSeq;
     state.loading = true;
     renderTabRiwayat();
     try {
       const res = await panggilServerLisensi('admin.riwayatBayar', {}, { adminToken: getAdminToken() });
+      if (seq !== state.reqSeq) return;
       state.riwayat = res.items || [];
       state.loading = false;
+      if (state.tab !== 'riwayat') return;
       renderTabRiwayat();
     } catch (err) {
+      if (seq !== state.reqSeq) return;
       state.loading = false;
       tanganiErrAdmin(err);
     }

@@ -222,7 +222,7 @@ function initPromoPage() {
       <div class="promo-nav-inner">
         <a href="#top" class="promo-brand">
           <span class="promo-brand-logo">
-            <img src="./assets/icon-192.png" alt="POS Kasir Toko Bangunan">
+            <img src="/assets/icon-192.png" alt="POS Kasir Toko Bangunan">
           </span>
           <div class="promo-brand-text">
             <div class="promo-brand-title">
@@ -248,7 +248,7 @@ function initPromoPage() {
             ${ICONS.sun}
             <span class="promo-theme-label">Tema</span>
           </button>
-          <a href="./" class="btn btn-secondary btn-xs promo-nav-login" style="text-decoration: none;">Masuk</a>
+          <a href="/" class="btn btn-secondary btn-xs promo-nav-login" style="text-decoration: none;">Masuk</a>
           <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-xs promo-nav-wa" style="text-decoration: none;">
             ${ICONS.messageCircle}
             <span>Daftar WA</span>
@@ -281,7 +281,7 @@ function initPromoPage() {
             ${ICONS.messageCircle}
             <span>Coba Trial Gratis 14 Hari (via WA)</span>
           </a>
-          <a href="./" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.cashier}
             <span>Buka Aplikasi POS</span>
           </a>
@@ -421,7 +421,7 @@ function initPromoPage() {
       <section class="card card-body about-founder-card">
         <div class="about-founder-head">
           <div class="about-founder-avatar has-img">
-            <img src="./assets/icon-192.png" alt="${escapeHtml(DEV_INFO.toko)}">
+            <img src="/assets/icon-192.png" alt="${escapeHtml(DEV_INFO.toko)}">
           </div>
           <div class="grow" style="min-width: 0;">
             <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
@@ -468,7 +468,7 @@ function initPromoPage() {
             ${ICONS.messageCircle}
             <span>Chat WhatsApp Pengembang Sekarang</span>
           </a>
-          <a href="./" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.store}
             <span>Masuk / Aktivasi Kode Toko</span>
           </a>

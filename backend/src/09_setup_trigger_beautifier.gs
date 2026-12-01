@@ -497,17 +497,6 @@ function jalankanPercantikSpreadsheet_(ss, opsi) {
           (nama === 'Kartu_Stok' && /^(saldo|saldo_toko|saldo_gudang)$/.test(colName)) ||
           (nama === 'Opname' && colName === 'selisih')
         );
-        const isPersen = /persen$/.test(colName);
-        const isCounterBulat = (
-          /^(total_item|total_transaksi|poin|poin_didapat|poin_dibutuhkan|tempo_hari|gagal_login|urutan)$/.test(colName) ||
-          (nama === 'Poin_Log' && /^(jumlah|saldo)$/.test(colName)) ||
-          (nama === 'Counter' && colName === 'nilai')
-        );
-        const isRupiahMerah = (nama === 'Biaya' && colName === 'nominal') || (nama === 'Barang_Rusak' && colName === 'nilai_kerugian');
-        const isRupiah = !isQtyStok && !isPersen && !isCounterBulat && (
-          /harga|hpp|subtotal|bayar|terbayar|sisa|kembalian|nominal|diskon|ongkir|biaya|pajak|pembulatan|limit_kredit|nilai_aset|nilai_kerugian|omset|laba|arus_kas|valuasi|setoran|modal_awal|kas_sistem|kas_fisik|selisih|saldo_deposit|saldo_piutang|saldo_hutang|total_belanja|total_penjualan|total_pembelian|total_tunai|total_transfer|total_tempo|total_deposit|total_tarik|total_refund|total_piutang|total_hpp|total_kasbon|kasbon_potong_total|^total$/.test(colName) ||
-          ((nama === 'Deposit_Log' || nama === 'Penjualan_Bayar' || nama === 'Pembayaran' || nama === 'Kasbon_Pegawai' || nama === 'Kasbon_Bayar') && /^(jumlah|saldo)$/.test(colName))
-        );
         const isTanggal = /tanggal|jatuh_tempo|berlaku_sampai|created_at|updated_at|waktu|disetujui_at|void_at|klaim_at|last_login|kunci_sampai|kedaluwarsa|terakhir_aktif|expired/.test(colName);
         const isJsonOrUrl = /_json$|foto_url|bukti_url|^value$/.test(colName);
         const isKeterangan = /keterangan|catatan|deskripsi|alamat|alasan/.test(colName);
@@ -515,18 +504,32 @@ function jalankanPercantikSpreadsheet_(ss, opsi) {
         const isStatusCol = /^(status|status_bayar|status_antar|klaim_status)$/.test(colName);
         const isLokasiCol = /^(lokasi|lokasi_stok|lokasi_masuk|asal|tujuan)$/.test(colName);
         const isArahCol = colName === 'arah';
+        const isEnumAtauBool = /^(sumber_dana|metode|metode_bayar|metode_refund|tipe|tipe_harga|diskon_tipe|jenis|role|pengiriman|level|tindak_lanjut|aktif|deleted|punya_varian|wajib_ganti_pin|biaya_masuk_hutang|metode_alokasi_biaya)$/.test(colName);
+        const tipeSkema = typeof tipeKolom_ === 'function' ? (tipeKolom_(nama)[colName] || '') : '';
+        const isNumerikSkema = !tipeSkema || tipeSkema === 'n';
+        const isPersen = isNumerikSkema && /persen$/.test(colName);
+        const isCounterBulat = isNumerikSkema && (
+          /^(total_item|total_transaksi|poin|poin_didapat|poin_dibutuhkan|tempo_hari|gagal_login|urutan)$/.test(colName) ||
+          (nama === 'Poin_Log' && /^(jumlah|saldo)$/.test(colName)) ||
+          (nama === 'Counter' && colName === 'nilai')
+        );
+        const isRupiahMerah = isNumerikSkema && ((nama === 'Biaya' && colName === 'nominal') || (nama === 'Barang_Rusak' && colName === 'nilai_kerugian'));
+        const isRupiah = isNumerikSkema && !isTanggal && !isJsonOrUrl && !isKeterangan && !isKode && !isStatusCol && !isLokasiCol && !isArahCol && !isEnumAtauBool && !isQtyStok && !isPersen && !isCounterBulat && (
+          /harga|hpp|subtotal|bayar|terbayar|sisa|kembalian|nominal|diskon|ongkir|biaya|pajak|pembulatan|limit_kredit|nilai_aset|nilai_kerugian|omset|laba|arus_kas|valuasi|setoran|modal_awal|kas_sistem|kas_fisik|selisih|saldo_deposit|saldo_piutang|saldo_hutang|total_belanja|total_penjualan|total_pembelian|total_tunai|total_transfer|total_tempo|total_deposit|total_tarik|total_refund|total_piutang|total_hpp|total_kasbon|kasbon_potong_total|^total$/.test(colName) ||
+          ((nama === 'Deposit_Log' || nama === 'Penjualan_Bayar' || nama === 'Pembayaran' || nama === 'Kasbon_Pegawai' || nama === 'Kasbon_Bayar') && /^(jumlah|saldo)$/.test(colName))
+        );
 
-        if (isRupiahMerah) { a1RupiahMerah.push(a1); a1Right.push(a1); }
-        else if (isPersen) { a1Persen.push(a1); a1Right.push(a1); }
-        else if (isQtyStok) { a1Qty.push(a1); a1Right.push(a1); }
-        else if (isCounterBulat) { a1Count.push(a1); a1Right.push(a1); }
-        else if (isRupiah) { a1Rupiah.push(a1); a1Right.push(a1); }
-        else if (isTanggal) { a1Tanggal.push(a1); a1Center.push(a1); }
+        if (isTanggal) { a1Tanggal.push(a1); a1Center.push(a1); }
         else if (isJsonOrUrl) { a1Left.push(a1); a1Clip.push(a1); }
         else if (isKeterangan) { a1Left.push(a1); a1Wrap.push(a1); }
-        else if (isKode || isStatusCol || isLokasiCol || isArahCol || /^(sumber_dana|metode|metode_bayar|metode_refund|tipe|jenis|role|pengiriman|level|tindak_lanjut|aktif|deleted|punya_varian|wajib_ganti_pin)$/.test(colName)) {
+        else if (isKode || isStatusCol || isLokasiCol || isArahCol || isEnumAtauBool) {
           a1Center.push(a1);
         }
+        else if (isRupiahMerah) { a1RupiahMerah.push(a1); a1Right.push(a1); }
+        else if (isPersen) { a1Persen.push(a1); a1Right.push(a1); }
+        else if (isQtyStok && isNumerikSkema) { a1Qty.push(a1); a1Right.push(a1); }
+        else if (isCounterBulat) { a1Count.push(a1); a1Right.push(a1); }
+        else if (isRupiah) { a1Rupiah.push(a1); a1Right.push(a1); }
 
         // Badge Warna Bersyarat (Status, Lokasi Toko/Gudang, Arah Transfer, Deleted)
         if (isStatusCol || isLokasiCol || isArahCol || colName === 'deleted') {
@@ -556,7 +559,7 @@ function jalankanPercantikSpreadsheet_(ss, opsi) {
       try { if (a1Qty.length) sh.getRangeList(a1Qty).setNumberFormat('#,##0.###'); } catch (e) {}
       try { if (a1Count.length) sh.getRangeList(a1Count).setNumberFormat('#,##0'); } catch (e) {}
       try { if (a1Persen.length) sh.getRangeList(a1Persen).setNumberFormat('0.0"%"'); } catch (e) {}
-      try { if (a1Tanggal.length) sh.getRangeList(a1Tanggal).setNumberFormat('yyyy-mm-dd hh:mm'); } catch (e) {}
+      try { if (a1Tanggal.length) sh.getRangeList(a1Tanggal).setNumberFormat('@'); } catch (e) {}
       try { if (a1Right.length) sh.getRangeList(a1Right).setHorizontalAlignment('right'); } catch (e) {}
       try { if (a1Center.length) sh.getRangeList(a1Center).setHorizontalAlignment('center'); } catch (e) {}
       try { if (a1Left.length) sh.getRangeList(a1Left).setHorizontalAlignment('left'); } catch (e) {}
