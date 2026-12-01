@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v1.0.196';
+const CACHE_NAME = 'pos-kasir-static-v1.0.197';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -44,6 +44,7 @@ const ASSETS = [
   './js/modules/biaya.js',
   './js/modules/pegawai.js',
   './js/modules/tentang.js',
+  './js/modules/lisensi-admin.js',
   './js/utils/format.js',
   './js/utils/ui.js',
   './js/utils/dom.js',
@@ -56,6 +57,7 @@ const ASSETS = [
   './js/utils/produk-import.js',
   './js/utils/offline-queue.js',
   './js/utils/idb-cache.js',
+  './js/utils/lisensi.js',
   './js/utils/evaluasi-pdf.js',
   './js/utils/charts.js',
   './js/utils/restock-assistant.js',

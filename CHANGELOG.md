@@ -16,6 +16,22 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.197] - 2026-12-01
+### Ditambahkan — Sistem Langganan Multi-Toko, Server Master Lisensi & Panel Super Admin (`#/lisensi-admin`)
+- **[BACKEND] [DEPLOY] Server Master Lisensi Terpisah (`tools/lisensi-server/Code.gs`, `tools/lisensi-server/README.md`)**:
+  - Menyediakan proyek Google Apps Script & 3 sheet khusus Super Admin (`Klien_Lisensi`, `Riwayat_Bayar_Lisensi`, `Konfig_Lisensi`) terpisah 100% dari database transaksi toko.
+  - Mendukung aktivasi klien via **Kode Toko** (cth. `TB-BERKAH01`), kontrol masa aktif otomatis (**Aktif**, **Peringatan H-7**, **Masa Tenggang 3 Hari H+0..H+3**, **Terkunci H+4+**, **Suspend Instan**, & **Lifetime**), autentikasi PIN 6 digit Super Admin terenkripsi (`SHA-256 + salt`), perpanjangan cepat, serta pencatatan histori & omzet pembayaran langganan.
+- **[UI] [AUTH] [SETTING] [PWA] Aktivasi Kode Toko, Banner H-7/Tenggang, Layar Kunci, Multi-Tenant `/katalog`, & Panel Super Admin (`config.js`, `lisensi.js`, `lisensi-admin.js`, `app.js`, `auth.js`, `routes.js`, `katalog-publik.js`, `components.css`, `sw.js`)**:
+  - **Toko Utama tetap default (100% aman bagi perangkat toko Anda yang sudah jalan)** saat dibuka tanpa `?kode=...`; klien langganan cukup membuka link undangan `/?kode=KODE_TOKO` atau klik **Aktivasi Kode Toko** di layar Login / Sistem.
+  - Banner pengingat kuning (H-7) & merah (Masa Tenggang 3 hari) + layar kunci penuh solid-flat (H+4 / Suspend) lengkap dengan jaminan keamanan data, tombol **Perpanjang via WhatsApp**, dan **Cek Status Ulang** + toleransi cache offline 24 jam.
+  - Menambahkan **Panel Super Admin (`#/lisensi-admin`)** ber-PIN Super Admin untuk mengelola daftar klien, perpanjang cepat (`+7h Trial`, `+1 Bln`, `+3 Bln`, `+1 Thn`, `Lifetime`), salin link POS & link Katalog Online (`/katalog?kode=...`), kirim undangan WA 1-klik, suspend/aktifkan, riwayat pembayaran, & pengaturan Master Lisensi.
+  - Menambahkan dukungan multi-toko `?kode=KODE_TOKO` pada etalase Katalog Online Publik (`/katalog`) dengan isolasi cache & keranjang per toko.
+- **[DOCS] Pengujian Otomatis (`tests/test_lisensi_server.js`)**:
+  - Menambahkan skrip uji otomatis 7 skenario penuh untuk Server Master Lisensi (setup PIN, login, anti-duplikat kode, semua 5 fase masa aktif, perpanjang + omzet, suspend, & ganti PIN).
+  - **File terdampak**: `tools/lisensi-server/Code.gs`, `tools/lisensi-server/README.md`, `frontend/js/config.js`, `frontend/js/utils/lisensi.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/app.js`, `frontend/js/modules/auth.js`, `frontend/js/routes.js`, `frontend/js/katalog-publik.js`, `frontend/css/components.css`, `frontend/sw.js`, `tests/test_lisensi_server.js`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Mode Default Toko Utama tidak berubah sama sekali; perangkat klien terisolasi otomatis berdasarkan Kode Toko.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.196] - 2026-12-01
 ### Ditambahkan — Smart Multi-Device Auto-Sync (`visibilitychange`, `focus`, & Reconnect Online)
 - **[PWA] [UI] Sinkronisasi Otomatis Lintas Perangkat (`api.js`, `app.js`)**:

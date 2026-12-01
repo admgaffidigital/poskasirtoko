@@ -4,13 +4,25 @@
  * cepat (SWR cache localStorage + cache server GAS), dan responsif HP/Desktop.
  */
 
-import { CONFIG } from './config.js';
+import { CONFIG, getLicenseServerUrl } from './config.js';
 import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah, formatQty, optimalkanUrlFoto } from './utils/format.js';
+import { panggilServerLisensi, normalisasiKodeToko } from './utils/lisensi.js';
 
-const CACHE_KEY = 'pos_katalog_publik_v1';
-const CART_KEY = 'pos_katalog_cart_v1';
+function bacaKodeKatalogUrl() {
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    return normalisasiKodeToko(sp.get('kode') || sp.get('toko') || '');
+  } catch (_) {
+    return '';
+  }
+}
+
+const KODE_TOKO_URL = bacaKodeKatalogUrl();
+const CACHE_KEY = KODE_TOKO_URL ? `pos_katalog_publik_v1__${KODE_TOKO_URL}` : 'pos_katalog_publik_v1';
+const CART_KEY = KODE_TOKO_URL ? `pos_katalog_cart_v1__${KODE_TOKO_URL}` : 'pos_katalog_cart_v1';
 const THEME_KEY = 'katalog_publik_theme';
+let activeKatalogApiUrl = CONFIG.API_URL;
 
 const state = {
   toko: { nama: 'Toko Bangunan', alamat: '', hp: '', logo: '', nota_footer: '' },
@@ -107,7 +119,7 @@ function simpanDataKatalogCache(data) {
 }
 
 async function fetchKatalogPublik() {
-  const apiUrl = CONFIG.API_URL;
+  const apiUrl = activeKatalogApiUrl || CONFIG.API_URL;
   if (!apiUrl) throw new Error('Alamat server katalog belum dikonfigurasi.');
 
   const controller = new AbortController();
@@ -961,6 +973,46 @@ function renderShellUtama() {
 
 async function initKatalogPublik() {
   state.cart = muatCartLokal();
+
+  // Jika link katalog memakai ?kode=KODE_TOKO, selesaikan API URL & status lisensi klien dari Server Master Lisensi
+  if (KODE_TOKO_URL && getLicenseServerUrl()) {
+    try {
+      const st = await panggilServerLisensi('lisensi.cek', { kode_toko: KODE_TOKO_URL }, { timeoutMs: 8500 });
+      if (!st.diizinkan || !st.api_url) {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">Katalog Toko Sementara Tidak Aktif</div>
+                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(st.pesan || 'Hubungi pengelola toko untuk informasi lebih lanjut.')}</div>
+              </div>
+            </div>
+          `;
+        }
+        return;
+      }
+      activeKatalogApiUrl = st.api_url;
+    } catch (err) {
+      if (err && err.code === 'NOT_FOUND') {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">Kode Toko Tidak Ditemukan</div>
+                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(err.message)}</div>
+              </div>
+            </div>
+          `;
+        }
+        return;
+      }
+    }
+  }
+
   const cached = ambilDataKatalogCache();
   if (cached) {
     terapkanDataKatalog(cached);

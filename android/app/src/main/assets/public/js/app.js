@@ -32,6 +32,13 @@ import { escapeHtml } from './utils/format.js';
 import { pastikanLogin, konfirmasiLogout, tampilkanModalLogin, tampilkanDialogWajibGantiPin, tutupModalAuth } from './modules/auth.js';
 import { haptic, syncStatusBarWithTheme, hideNativeSplashScreen, setupHardwareBackButton, tampilkanDialogKeluarAplikasi, bukaTautanEksternal } from './utils/native.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, inisialisasiAutoSyncAntreanOffline, sinkronkanAntreanOffline } from './utils/offline-queue.js';
+import {
+  inisialisasiLisensiStartup,
+  ambilStatusLisensiAktif,
+  renderBannerLisensi,
+  tampilkanLayarKunciLisensi,
+  bukaModalAktivasiKodeToko
+} from './utils/lisensi.js';
 
 // Lazy-Loader per Rute (Code Splitting Native ES Modules — memangkas >600 KB JS saat boot awal)
 const ROUTE_MODULE_LOADERS = {
@@ -53,7 +60,8 @@ const ROUTE_MODULE_LOADERS = {
   pengaturan: () => import('./modules/pengaturan.js').then((m) => m.renderPengaturanModule),
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
   pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
-  tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule)
+  tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule),
+  'lisensi-admin': () => import('./modules/lisensi-admin.js').then((m) => m.renderLisensiAdminModule)
 };
 
 const loadedRouteModules = new Map();
@@ -129,6 +137,17 @@ class App {
     this.bindGlobalEvents();
     this.setupNavHoverPrefetch();
     this.setupMultiDeviceAutoSync();
+    // Verifikasi lisensi / Kode Toko multi-tenant (Mode Default = Toko Utama 0ms tanpa gangguan)
+    const statusLisensi = await inisialisasiLisensiStartup();
+    const hashAwal = String(window.location.hash || '').split('?')[0];
+    if (statusLisensi && !statusLisensi.diizinkan && hashAwal !== '#/lisensi-admin') {
+      hideNativeSplashScreen();
+      tampilkanLayarKunciLisensi(statusLisensi, () => window.location.reload());
+      return;
+    }
+    if (statusLisensi && statusLisensi.diizinkan) {
+      renderBannerLisensi(statusLisensi);
+    }
     // Hidrasi cache persisten IndexedDB sebelum rute pertama dirender (timeout aman maks 160ms)
     await hydrateApiCacheFromIdb(160);
     this.initRouter();
@@ -657,7 +676,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.196'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.197'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -952,7 +971,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.196'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.197'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1969,7 +1988,7 @@ class App {
     });
 
     // Validasi Sesi & Hak Akses Rute
-    const rutePublik = ['sistem', 'desainsistem', 'tentang'];
+    const rutePublik = ['sistem', 'desainsistem', 'tentang', 'lisensi-admin'];
     if (!rutePublik.includes(rute.id)) {
       pastikanLogin((user) => {
         this.jalankanBootstrap({ skipCache: true }).catch(() => { });
@@ -2119,16 +2138,52 @@ class App {
           </div>
         </div>
 
-        <div class="card card-body stack">
-          <div class="field">
-            <label class="field-label" for="cfg-api-url">URL Google Apps Script Web App (/exec)</label>
-            <div class="row">
-              <input type="url" class="input grow" id="cfg-api-url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(CONFIG.API_URL || '')}">
-              <button type="button" class="btn btn-secondary" id="btn-simpan-api-url">Simpan URL</button>
+        ${(() => {
+          const stLis = ambilStatusLisensiAktif();
+          const isTenant = stLis && stLis.mode === 'tenant';
+          return `
+            <div class="card card-body stack" style="gap: var(--sp-3);">
+              <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
+                <div>
+                  <div class="fw-bold" style="font-size: var(--fs-md);">Status Lisensi &amp; Kode Toko</div>
+                  <div class="text-xs text-muted">
+                    ${isTenant
+                      ? `Mode Klien Langganan • Kode: <strong class="mono">${escapeHtml(stLis.kode_toko)}</strong>${stLis.berakhir_pada ? ` • Aktif s/d <strong class="mono">${escapeHtml(stLis.berakhir_pada)}</strong>` : ' • Lifetime'}`
+                      : 'Mode Toko Utama (Default — TB. PUTRI UTAMA TEKNIK)'}
+                  </div>
+                </div>
+                <span class="badge ${stLis.fase === 'tenggang' ? 'badge-danger' : (stLis.fase === 'peringatan' ? 'badge-warning' : 'badge-success')}">
+                  ${isTenant ? (stLis.paket ? String(stLis.paket).toUpperCase() : 'AKTIF') : 'TOKO UTAMA'}
+                </span>
+              </div>
+              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sistem-aktivasi-kode">
+                  ${ICONS.store}
+                  <span>${isTenant ? 'Ganti Kode Toko' : 'Aktivasi Kode Toko Klien'}</span>
+                </button>
+                ${!isTenant ? `
+                  <a href="#/lisensi-admin" class="btn btn-primary btn-sm" style="text-decoration: none;">
+                    ${ICONS.award}
+                    <span>Panel Super Admin Lisensi</span>
+                  </a>
+                ` : ''}
+              </div>
             </div>
-            <div class="field-hint">URL deployment Web App aktif di Google Apps Script.</div>
-          </div>
-        </div>
+
+            ${!isTenant ? `
+              <div class="card card-body stack">
+                <div class="field">
+                  <label class="field-label" for="cfg-api-url">URL Google Apps Script Web App (/exec)</label>
+                  <div class="row">
+                    <input type="url" class="input grow" id="cfg-api-url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(CONFIG.API_URL || '')}">
+                    <button type="button" class="btn btn-secondary" id="btn-simpan-api-url">Simpan URL</button>
+                  </div>
+                  <div class="field-hint">URL deployment Web App aktif di Google Apps Script.</div>
+                </div>
+              </div>
+            ` : ''}
+          `;
+        })()}
 
         <div id="hasil-diagnostik" class="stack">
           <div class="card card-body">
@@ -2185,6 +2240,12 @@ class App {
 
     this.pasangEventBanner(container.querySelector('#banner-app-install-update'));
 
+    $('#btn-sistem-aktivasi-kode', container)?.addEventListener('click', () => {
+      bukaModalAktivasiKodeToko(() => {
+        window.location.reload();
+      });
+    });
+
     const statsPerawatanEl = $('#stats-perawatan-lokal', container);
     const renderStatsPerawatan = () => {
       if (!statsPerawatanEl) return;
@@ -2204,7 +2265,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.196'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.197'}</div>
         </div>
       `;
     };

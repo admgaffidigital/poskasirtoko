@@ -12,6 +12,7 @@ import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $ } from '../utils/dom.js';
 import { escapeHtml } from '../utils/format.js';
+import { ambilKodeTokoAktif, bukaModalAktivasiKodeToko } from '../utils/lisensi.js';
 
 function navigasiAman(path) {
   if (typeof window !== 'undefined' && typeof window.__posNavigate === 'function') {
@@ -104,6 +105,16 @@ export function tampilkanModalLogin(onSuccess) {
       <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-login" style="margin-top: var(--sp-2)">
         <span>Masuk ke Sistem</span>
       </button>
+
+      <div class="text-center" style="margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--border);">
+        ${ambilKodeTokoAktif()
+          ? `<div class="text-2xs text-muted" style="margin-bottom: 4px;">Terhubung ke Kode Toko: <strong class="mono" style="color: var(--primary);">${escapeHtml(ambilKodeTokoAktif())}</strong></div>`
+          : ''}
+        <button type="button" class="btn btn-ghost btn-xs" id="btn-login-aktivasi-kode" style="color: var(--primary);">
+          ${ICONS.store}
+          <span>${ambilKodeTokoAktif() ? 'Ganti Kode Toko / Mode Toko' : 'Aktivasi Kode Toko (Klien Langganan)'}</span>
+        </button>
+      </div>
     </form>
   `;
 
@@ -115,6 +126,12 @@ export function tampilkanModalLogin(onSuccess) {
     onClose: () => {
       modalLoginRef = null;
     }
+  });
+
+  modalLoginRef.el.querySelector('#btn-login-aktivasi-kode')?.addEventListener('click', () => {
+    bukaModalAktivasiKodeToko(() => {
+      window.location.reload();
+    });
   });
 
   const form = $('#form-login', modalLoginRef.el);

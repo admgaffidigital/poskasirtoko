@@ -1,0 +1,556 @@
+/**
+ * lisensi.js — Sistem Aktivasi Kode Toko, Verifikasi Masa Aktif, Banner H-7 / Masa Tenggang 3 Hari,
+ * dan Layar Kunci Langganan Multi-Toko.
+ *
+ * Prinsip Keamanan & Kenyamanan:
+ * - Jika tidak ada Kode Toko aktif, perangkat otomatis berjalan di Mode Default (Toko Utama Owner).
+ * - Klien langganan cukup membuka link `?kode=KODE_TOKO` atau klik "Aktivasi Kode Toko" di layar Login/Sistem.
+ * - Status lisensi terakhir di-cache 24 jam agar kasir klien yang sah tetap bisa kerja saat sinyal putus sementara.
+ */
+
+import { CONFIG, setApiUrl, getLicenseServerUrl } from '../config.js';
+import { invalidateApiCache } from '../api.js';
+import { store } from '../state.js';
+import { ICONS, showToast, showModal } from './ui.js';
+import { escapeHtml } from './format.js';
+import { bukaTautanEksternal } from './native.js';
+
+const KEY_TENANT_KODE = 'pos_tenant_kode';
+const KEY_TENANT_CACHE = 'pos_tenant_cache_v1';
+const CACHE_OFFLINE_MAX_MS = 24 * 60 * 60 * 1000; // 24 jam toleransi offline
+
+let statusLisensiMemori = null;
+let bannerDitutupSesiIni = false;
+
+export function normalisasiKodeToko(kode) {
+  return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+}
+
+export function ambilKodeTokoAktif() {
+  if (typeof localStorage === 'undefined') return '';
+  return normalisasiKodeToko(localStorage.getItem(KEY_TENANT_KODE) || '');
+}
+
+export function ambilInfoTenantLokal() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(KEY_TENANT_CACHE);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function simpanInfoTenantLokal(data) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (!data) {
+      localStorage.removeItem(KEY_TENANT_CACHE);
+    } else {
+      localStorage.setItem(KEY_TENANT_CACHE, JSON.stringify({
+        ...data,
+        _cachedAt: Date.now()
+      }));
+    }
+  } catch (_) { }
+}
+
+export function ambilStatusLisensiAktif() {
+  return statusLisensiMemori || {
+    mode: ambilKodeTokoAktif() ? 'tenant' : 'default',
+    kode_toko: ambilKodeTokoAktif(),
+    nama_toko: '',
+    fase: 'aktif',
+    diizinkan: true,
+    wa_support: CONFIG.SUPPORT_WA || '6285733242474'
+  };
+}
+
+/**
+ * Panggil Server Master Lisensi GAS (tanpa CORS preflight)
+ */
+export async function panggilServerLisensi(action, payload = {}, { adminToken = '', serverUrl = '', timeoutMs = 12000 } = {}) {
+  const url = String(serverUrl || getLicenseServerUrl() || '').trim();
+  if (!url) {
+    const err = new Error('URL Server Master Lisensi belum dikonfigurasi. Atur dulu di Panel Super Admin (#/lisensi-admin).');
+    err.code = 'LICENSE_URL_MISSING';
+    throw err;
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, admin_token: adminToken, payload }),
+      signal: controller ? controller.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) {
+      const err = new Error(`Server Lisensi HTTP ${res.status}`);
+      err.code = 'HTTP_ERROR';
+      throw err;
+    }
+    const json = await res.json();
+    if (!json || json.ok !== true) {
+      const err = new Error((json && json.error) || 'Permintaan ke Server Lisensi gagal.');
+      err.code = (json && json.code) || 'SERVER';
+      throw err;
+    }
+    return json.data;
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    if (err && err.name === 'AbortError') {
+      const e = new Error('Server Lisensi tidak merespons (timeout).');
+      e.code = 'TIMEOUT';
+      throw e;
+    }
+    throw err;
+  }
+}
+
+function bacaKodeDariUrl() {
+  if (typeof window === 'undefined') return '';
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    const q1 = sp.get('kode') || sp.get('toko') || '';
+    if (q1) return normalisasiKodeToko(q1);
+
+    const hash = String(window.location.hash || '');
+    const idxQ = hash.indexOf('?');
+    if (idxQ !== -1) {
+      const spHash = new URLSearchParams(hash.slice(idxQ + 1));
+      const q2 = spHash.get('kode') || spHash.get('toko') || '';
+      if (q2) return normalisasiKodeToko(q2);
+    }
+  } catch (_) { }
+  return '';
+}
+
+function bersihkanParameterKodeDariUrl() {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.replaceState !== 'function') return;
+  try {
+    const u = new URL(window.location.href);
+    let changed = false;
+    if (u.searchParams.has('kode')) { u.searchParams.delete('kode'); changed = true; }
+    if (u.searchParams.has('toko')) { u.searchParams.delete('toko'); changed = true; }
+    if (changed) {
+      window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+    }
+  } catch (_) { }
+}
+
+/**
+ * Jalankan verifikasi lisensi saat startup aplikasi.
+ * - Jika tanpa kode toko: Mode Default (Toko Utama Owner — 100% bebas gangguan).
+ * - Jika ada `?kode=` di URL atau tersimpan di localStorage: verifikasi ke Server Master Lisensi.
+ */
+export async function inisialisasiLisensiStartup() {
+  const kodeUrl = bacaKodeDariUrl();
+  let kodeAktif = ambilKodeTokoAktif();
+
+  if (kodeUrl) {
+    if (kodeUrl !== kodeAktif) {
+      // Beralih ke toko lain: bersihkan sesi & cache lama agar data antar toko tidak pernah bercampur
+      try { store.clearUserSession(); } catch (_) { }
+      invalidateApiCache();
+      simpanInfoTenantLokal(null);
+    }
+    kodeAktif = kodeUrl;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(KEY_TENANT_KODE, kodeAktif);
+    }
+    bersihkanParameterKodeDariUrl();
+  }
+
+  // Mode Default (Toko Utama Owner)
+  if (!kodeAktif) {
+    statusLisensiMemori = {
+      mode: 'default',
+      kode_toko: '',
+      nama_toko: '',
+      paket: 'lifetime',
+      fase: 'aktif',
+      diizinkan: true,
+      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+      pesan: 'Mode Toko Utama'
+    };
+    return statusLisensiMemori;
+  }
+
+  // Mode Klien Langganan (Tenant)
+  const serverUrl = getLicenseServerUrl();
+  const cached = ambilInfoTenantLokal();
+
+  if (!serverUrl) {
+    // Jika URL Server Lisensi belum diisi tapi cache masih ada, pakai cache dulu
+    if (cached && cached.kode_toko === kodeAktif && cached.api_url) {
+      setApiUrl(cached.api_url);
+      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      return statusLisensiMemori;
+    }
+    statusLisensiMemori = {
+      mode: 'tenant',
+      kode_toko: kodeAktif,
+      nama_toko: cached?.nama_toko || kodeAktif,
+      fase: 'aktif',
+      diizinkan: true,
+      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+      pesan: 'Server Master Lisensi belum diatur.'
+    };
+    return statusLisensiMemori;
+  }
+
+  try {
+    const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kodeAktif }, { timeoutMs: 8500 });
+    const statusObj = { ...data, mode: 'tenant' };
+    if (statusObj.diizinkan && statusObj.api_url) {
+      setApiUrl(statusObj.api_url);
+    }
+    simpanInfoTenantLokal(statusObj);
+    statusLisensiMemori = statusObj;
+    return statusObj;
+  } catch (err) {
+    // Jika kode benar-benar tidak terdaftar di server, kunci rapi
+    if (err && err.code === 'NOT_FOUND') {
+      statusLisensiMemori = {
+        mode: 'tenant',
+        kode_toko: kodeAktif,
+        nama_toko: cached?.nama_toko || kodeAktif,
+        fase: 'not_found',
+        diizinkan: false,
+        wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+        pesan: err.message || `Kode Toko "${kodeAktif}" tidak terdaftar.`
+      };
+      return statusLisensiMemori;
+    }
+
+    // Jika offline/timeout sementara, izinkan fallback dari cache maksimal 24 jam agar kasir tidak macet
+    if (cached && cached.kode_toko === kodeAktif && cached._cachedAt && (Date.now() - cached._cachedAt) < CACHE_OFFLINE_MAX_MS) {
+      if (cached.diizinkan && cached.api_url) {
+        setApiUrl(cached.api_url);
+      }
+      statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      return statusLisensiMemori;
+    }
+
+    // Fallback aman tanpa cache
+    statusLisensiMemori = {
+      mode: 'tenant',
+      kode_toko: kodeAktif,
+      nama_toko: cached?.nama_toko || kodeAktif,
+      fase: 'offline_check',
+      diizinkan: Boolean(cached && cached.diizinkan),
+      wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+      pesan: 'Tidak dapat memverifikasi lisensi saat ini. Periksa koneksi internet Anda lalu klik Cek Status Ulang.'
+    };
+    return statusLisensiMemori;
+  }
+}
+
+/**
+ * Aktivasi perangkat ke Kode Toko tertentu
+ */
+export async function aktivasiKodeToko(kodeInput) {
+  const kode = normalisasiKodeToko(kodeInput);
+  if (!kode || kode.length < 3) {
+    throw new Error('Kode Toko minimal 3 karakter (cth: TB-BERKAH01).');
+  }
+  const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 12000 });
+  const prevKode = ambilKodeTokoAktif();
+  if (prevKode !== kode) {
+    try { store.clearUserSession(); } catch (_) { }
+    invalidateApiCache();
+  }
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(KEY_TENANT_KODE, kode);
+  }
+  const statusObj = { ...data, mode: 'tenant' };
+  if (statusObj.diizinkan && statusObj.api_url) {
+    setApiUrl(statusObj.api_url);
+  }
+  simpanInfoTenantLokal(statusObj);
+  statusLisensiMemori = statusObj;
+  bannerDitutupSesiIni = false;
+  return statusObj;
+}
+
+/**
+ * Kembalikan perangkat ke Mode Toko Utama (Default)
+ */
+export function resetKeTokoUtama() {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(KEY_TENANT_KODE);
+    localStorage.removeItem(KEY_TENANT_CACHE);
+  }
+  setApiUrl('');
+  try { store.clearUserSession(); } catch (_) { }
+  invalidateApiCache();
+  statusLisensiMemori = {
+    mode: 'default',
+    kode_toko: '',
+    nama_toko: '',
+    paket: 'lifetime',
+    fase: 'aktif',
+    diizinkan: true,
+    wa_support: CONFIG.SUPPORT_WA || '6285733242474',
+    pesan: 'Mode Toko Utama'
+  };
+  sembunyikanLayarKunciLisensi();
+  hapusBannerLisensi();
+}
+
+function formatTautanWaPerpanjang(st) {
+  const wa = String(st?.wa_support || CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
+  const teks = [
+    `Halo Admin POS Kasir Toko Bangunan, saya ingin perpanjang / aktivasi langganan:`,
+    `• Kode Toko: ${st?.kode_toko || '-'}`,
+    `• Nama Toko: ${st?.nama_toko || '-'}`,
+    st?.berakhir_pada ? `• Berakhir Pada: ${st.berakhir_pada}` : '',
+    `Mohon info pembayarannya. Terima kasih!`
+  ].filter(Boolean).join('\n');
+  return `https://wa.me/${wa}?text=${encodeURIComponent(teks)}`;
+}
+
+export function hapusBannerLisensi() {
+  document.getElementById('pos-license-banner')?.remove();
+}
+
+/**
+ * Render banner pengingat H-7 (peringatan) atau H+0..H+3 (masa tenggang) di atas area konten
+ */
+export function renderBannerLisensi(statusInput) {
+  const st = statusInput || ambilStatusLisensiAktif();
+  hapusBannerLisensi();
+  if (!st || st.mode !== 'tenant' || !st.diizinkan || bannerDitutupSesiIni) return;
+  if (st.fase !== 'peringatan' && st.fase !== 'tenggang') return;
+
+  const isTenggang = st.fase === 'tenggang';
+  const mainEl = document.querySelector('.main') || document.body;
+  if (!mainEl) return;
+
+  const bar = document.createElement('div');
+  bar.id = 'pos-license-banner';
+  bar.className = `license-banner ${isTenggang ? 'is-grace' : 'is-warning'} no-print`;
+  bar.innerHTML = `
+    <div class="license-banner-body">
+      <span class="license-banner-icon">${ICONS.alertTriangle}</span>
+      <div class="license-banner-text">
+        <strong>${isTenggang ? 'Masa Tenggang Langganan' : 'Pengingat Masa Aktif'}:</strong>
+        <span>${escapeHtml(st.pesan || '')}</span>
+      </div>
+    </div>
+    <div class="license-banner-actions">
+      <button type="button" class="btn btn-xs ${isTenggang ? 'btn-danger' : 'btn-primary'}" id="btn-lis-banner-wa">
+        ${ICONS.messageCircle}
+        <span>Perpanjang WA</span>
+      </button>
+      <button type="button" class="btn btn-ghost btn-xs btn-icon" id="btn-lis-banner-close" aria-label="Tutup sementara">
+        ${ICONS.x}
+      </button>
+    </div>
+  `;
+
+  const topbar = mainEl.querySelector('.topbar');
+  if (topbar && topbar.nextSibling) {
+    mainEl.insertBefore(bar, topbar.nextSibling);
+  } else {
+    mainEl.prepend(bar);
+  }
+
+  bar.querySelector('#btn-lis-banner-wa')?.addEventListener('click', () => {
+    bukaTautanEksternal(formatTautanWaPerpanjang(st));
+  });
+  bar.querySelector('#btn-lis-banner-close')?.addEventListener('click', () => {
+    bannerDitutupSesiIni = true;
+    bar.remove();
+  });
+}
+
+export function sembunyikanLayarKunciLisensi() {
+  document.getElementById('pos-license-lock-screen')?.remove();
+}
+
+/**
+ * Tampilkan layar kunci penuh (solid flat) ketika langganan expired (H+4+) atau suspend
+ */
+export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
+  const st = statusInput || ambilStatusLisensiAktif();
+  sembunyikanLayarKunciLisensi();
+
+  const judul = st.fase === 'suspend'
+    ? 'Akses Langganan Ditangguhkan'
+    : (st.fase === 'not_found' ? 'Kode Toko Tidak Terdaftar' : 'Masa Aktif Langganan Berakhir');
+
+  const wrap = document.createElement('div');
+  wrap.id = 'pos-license-lock-screen';
+  wrap.className = 'license-lock-overlay';
+  wrap.innerHTML = `
+    <div class="card card-body license-lock-card">
+      <div class="license-lock-icon">${ICONS.alertTriangle}</div>
+      <div class="badge badge-danger" style="margin: 0 auto;">${escapeHtml(st.kode_toko || 'LISENSI')}</div>
+      <h2 class="license-lock-title">${escapeHtml(judul)}</h2>
+      ${st.nama_toko ? `<div class="fw-semibold text-sm" style="color: var(--text);">${escapeHtml(st.nama_toko)}</div>` : ''}
+      <p class="text-sm text-muted" style="line-height: 1.6; margin: 0;">${escapeHtml(st.pesan || 'Hubungi Admin untuk perpanjangan langganan.')}</p>
+
+      <div class="license-lock-safe-box">
+        <span style="color: var(--success); display: inline-flex;">${ICONS.checkCircle}</span>
+        <span><strong>Data 100% Aman:</strong> Seluruh produk, stok, piutang, dan laporan toko Anda tetap tersimpan utuh di Google Sheets.</span>
+      </div>
+
+      <div class="stack" style="gap: var(--sp-2); width: 100%; margin-top: var(--sp-2);">
+        <button type="button" class="btn btn-primary btn-block" id="btn-lock-wa">
+          ${ICONS.messageCircle}
+          <span>Perpanjang via WhatsApp Admin</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-block" id="btn-lock-recheck">
+          ${ICONS.refresh}
+          <span>Cek Status Langganan Ulang</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm btn-block" id="btn-lock-switch">
+          <span>Ganti Kode Toko / Kembali ke Toko Utama</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(wrap);
+
+  wrap.querySelector('#btn-lock-wa')?.addEventListener('click', () => {
+    bukaTautanEksternal(formatTautanWaPerpanjang(st));
+  });
+
+  wrap.querySelector('#btn-lock-recheck')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const fresh = await inisialisasiLisensiStartup();
+      if (fresh && fresh.diizinkan) {
+        sembunyikanLayarKunciLisensi();
+        renderBannerLisensi(fresh);
+        showToast('Langganan sudah aktif kembali! Selamat bekerja.', 'success', 3500);
+        if (typeof onUnlocked === 'function') onUnlocked(fresh);
+      } else {
+        showToast(fresh?.pesan || 'Status langganan masih belum aktif.', 'warning', 4000);
+      }
+    } catch (err) {
+      showToast(err.message || 'Gagal memeriksa status lisensi.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  wrap.querySelector('#btn-lock-switch')?.addEventListener('click', () => {
+    bukaModalAktivasiKodeToko((fresh) => {
+      if (fresh && fresh.diizinkan) {
+        sembunyikanLayarKunciLisensi();
+        if (typeof onUnlocked === 'function') onUnlocked(fresh);
+      }
+    });
+  });
+}
+
+/**
+ * Modal Aktivasi / Ganti Kode Toko (dipanggil dari layar Login, menu Sistem, atau Layar Kunci)
+ */
+export function bukaModalAktivasiKodeToko(onChanged) {
+  const kodeSekarang = ambilKodeTokoAktif();
+  const infoLokal = ambilInfoTenantLokal();
+  const serverUrlAda = Boolean(getLicenseServerUrl());
+
+  const modal = showModal({
+    title: 'Aktivasi Kode Toko & Langganan',
+    size: 'md',
+    body: `
+      <form id="form-aktivasi-kode-toko" class="stack" style="gap: var(--sp-3);">
+        <div class="card card-body" style="background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
+          <div class="text-xs text-muted">Status Perangkat Saat Ini</div>
+          <div class="fw-bold text-sm" style="margin-top: 2px;">
+            ${kodeSekarang
+              ? `Mode Klien: <span class="mono" style="color: var(--primary);">${escapeHtml(kodeSekarang)}</span> ${infoLokal?.nama_toko ? `(${escapeHtml(infoLokal.nama_toko)})` : ''}`
+              : 'Mode Toko Utama (Default)'}
+          </div>
+          ${kodeSekarang && infoLokal?.berakhir_pada
+            ? `<div class="text-xs text-muted" style="margin-top: 2px;">Masa aktif s/d: <strong class="mono">${escapeHtml(infoLokal.berakhir_pada)}</strong></div>`
+            : ''}
+        </div>
+
+        ${!serverUrlAda ? `
+          <div class="card card-body" style="background: var(--warning-soft); border: 1px solid var(--warning); padding: var(--sp-3); color: var(--text);">
+            <div class="text-xs fw-bold">Server Master Lisensi Belum Diatur</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">Untuk mengaktifkan Kode Toko klien, Admin perlu mengisi URL Server Master Lisensi di menu Panel Super Admin (<code>#/lisensi-admin</code>) terlebih dahulu.</div>
+          </div>
+        ` : ''}
+
+        <div class="field">
+          <label class="field-label" for="inp-kode-toko-aktivasi">Masukkan Kode Toko <span class="wajib">*</span></label>
+          <div class="input-group">
+            <span class="input-icon">${ICONS.store}</span>
+            <input type="text" class="input mono uppercase" id="inp-kode-toko-aktivasi" placeholder="Contoh: TB-BERKAH01" value="${escapeHtml(kodeSekarang)}" required autocomplete="off">
+          </div>
+          <div class="field-hint">Minta Kode Toko resmi kepada Admin penyedia POS Kasir setelah pendaftaran.</div>
+        </div>
+
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="submit" class="btn btn-primary grow" id="btn-submit-aktivasi-kode" ${!serverUrlAda ? 'disabled' : ''}>
+            ${ICONS.check}
+            <span>Aktifkan Kode Toko</span>
+          </button>
+          ${kodeSekarang ? `
+            <button type="button" class="btn btn-secondary" id="btn-reset-toko-utama">
+              <span>Kembali ke Default</span>
+            </button>
+          ` : ''}
+        </div>
+      </form>
+    `
+  });
+
+  modal.el.querySelector('#form-aktivasi-kode-toko')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = modal.el.querySelector('#inp-kode-toko-aktivasi');
+    const btn = modal.el.querySelector('#btn-submit-aktivasi-kode');
+    const kode = normalisasiKodeToko(inp?.value || '');
+    if (!kode || kode.length < 3) {
+      showToast('Masukkan Kode Toko minimal 3 karakter.', 'warning');
+      return;
+    }
+
+    btn.disabled = true;
+    const orig = btn.innerHTML;
+    btn.innerHTML = `<span class="spinner-sm"></span><span>Memverifikasi...</span>`;
+
+    try {
+      const st = await aktivasiKodeToko(kode);
+      modal.close();
+      if (st.diizinkan) {
+        showToast(`Berhasil terhubung ke ${st.nama_toko || kode}! Silakan login dengan akun toko Anda.`, 'success', 4000);
+        renderBannerLisensi(st);
+        if (typeof onChanged === 'function') {
+          onChanged(st);
+        } else {
+          window.location.reload();
+        }
+      } else {
+        tampilkanLayarKunciLisensi(st, onChanged);
+      }
+    } catch (err) {
+      showToast(err.message || 'Kode Toko tidak valid atau gagal terhubung.', 'error', 4500);
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  });
+
+  modal.el.querySelector('#btn-reset-toko-utama')?.addEventListener('click', () => {
+    resetKeTokoUtama();
+    modal.close();
+    showToast('Perangkat dikembalikan ke Mode Toko Utama (Default).', 'success', 2500);
+    if (typeof onChanged === 'function') {
+      onChanged(ambilStatusLisensiAktif());
+    } else {
+      window.location.reload();
+    }
+  });
+}

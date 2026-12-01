@@ -247,6 +247,18 @@ export const ROUTES = [
     group: 'Sistem'
   },
   {
+    path: '#/lisensi-admin',
+    id: 'lisensi-admin',
+    title: 'Panel Super Admin Lisensi',
+    shortTitle: 'Lisensi',
+    icon: ICONS.award,
+    roles: ['owner', 'admin', 'kasir'],
+    fase: 'Fase 8',
+    inBottomNav: false,
+    hiddenInMenu: true,
+    group: 'Sistem'
+  },
+  {
     path: '#/desainsistem',
     id: 'desainsistem',
     title: 'Design System & Galeri Komponen',
