@@ -188,7 +188,15 @@ export function renderLisensiAdminModule(container) {
             <h1 class="page-title">Panel Super Admin Lisensi</h1>
             <p class="page-subtitle">Kontrol langganan multi-toko, perpanjangan cepat, &amp; link undangan klien</p>
           </div>
-          <div class="page-header-actions">
+          <div class="row page-header-actions" style="flex-wrap: wrap; gap: var(--sp-2);">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-landing-page" title="Buka Halaman Promo / Landing Page Publik (/promo)">
+              ${ICONS.arrowUpRight}
+              <span>Landing Page</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-copy-promo" title="Salin Link Landing Page (/promo)">
+              ${ICONS.copy}
+              <span>Salin Link</span>
+            </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-adm-logout">
               ${ICONS.logout}
               <span>Keluar Admin</span>
@@ -256,6 +264,21 @@ export function renderLisensiAdminModule(container) {
         <div id="lis-adm-tab-body"></div>
       </div>
     `;
+
+    container.querySelector('#btn-lis-landing-page')?.addEventListener('click', () => {
+      const urlPromo = `${ambilOriginPublik()}/promo`;
+      bukaTautanEksternal(urlPromo);
+    });
+
+    container.querySelector('#btn-lis-copy-promo')?.addEventListener('click', async () => {
+      const urlPromo = `${ambilOriginPublik()}/promo`;
+      try {
+        await navigator.clipboard.writeText(urlPromo);
+        showToast('Link Landing Page (/promo) berhasil disalin!', 'success', 2600);
+      } catch (_) {
+        showToast(`Link Promo: ${urlPromo}`, 'info', 4500);
+      }
+    });
 
     container.querySelector('#btn-lis-adm-logout')?.addEventListener('click', () => {
       setAdminToken('');

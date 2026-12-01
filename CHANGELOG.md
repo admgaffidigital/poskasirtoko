@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.211] - 2026-12-02
+### Ditambahkan — Tombol Akses Cepat Landing Page (`/promo`) & Salin Link di Panel Super Admin Lisensi
+- **[UI] [SETTING] Akses Landing Page Promosi di `#/lisensi-admin` (`frontend/js/modules/lisensi-admin.js`)**:
+  - Menambahkan tombol **Landing Page** (buka `/promo` di tab baru lewat `bukaTautanEksternal`) dan tombol **Salin Link** (salin URL live `/promo` 1-klik ke clipboard) pada header **Panel Super Admin Lisensi**, menggunakan layout responsif `.row.page-header-actions` agar tetap rapi di desktop maupun mobile tanpa tampil di toko klien biasa.
+  - **File terdampak**: `frontend/js/modules/lisensi-admin.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Hanya tampil di Panel Super Admin Lisensi (`#/lisensi-admin`), tidak mengubah tampilan kasir/klien.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.210] - 2026-12-02
 ### Diperbaiki — Isolasi Sesi Per-Tab (`sessionStorage`) untuk Akun Demo & Parameter `?kode=` Tetap Tampil di URL
 - **[AUTH] [PWA] Isolasi Multi-Tab Akun Demo & URL Identitas Toko (`config.js`, `state.js`, `api.js`, `lisensi.js`, `offline-queue.js`, `index.html`)**:
