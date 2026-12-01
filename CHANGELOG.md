@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.202] - 2026-12-01
+### Diperbaiki — Intercept Navigasi `/promo` di Service Worker (`sw.js`) & Smooth Scroll (`promo.js`)
+- **[PWA] [UI] Perbaikan Routing Service Worker untuk `/promo` (`frontend/sw.js`, `frontend/js/promo.js`)**:
+  - Menambahkan deteksi khusus `isPromoPublik` (`/promo`, `/promo/`, `/promo.html`) pada handler `req.mode === 'navigate'` di `frontend/sw.js` (sejajar dengan `/katalog`) agar membuka `/promo` di perangkat yang sudah memasang PWA tidak lagi jatuh ke cache `./index.html` atau menimpa cache SPA utama.
+  - Menambahkan *smooth scroll* pada tautan navigasi internal `#banding`, `#fitur`, `#harga`, `#faq` di `promo.js` sehingga URL tetap bersih di `/promo`.
+  - **File terdampak**: `frontend/sw.js`, `frontend/js/promo.js`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Halaman `/promo` langsung tampil benar bahkan pada perangkat yang sudah memasang PWA POS Kasir.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.201] - 2026-12-01
 ### Ditambahkan — Landing Page Promosi Publik (`/promo`) & Perbaikan WA Pengembang Multi-Klien (`tentang.js`)
 - **[UI] [DOCS] Landing Page Promosi Publik Tanpa Login (`promo.html`, `promo.css`, `promo.js`, `vercel.json`, `sw.js`)**:

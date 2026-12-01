@@ -494,6 +494,17 @@ function initPromoPage() {
     }
   });
 
+  // Smooth scroll tautan seksi internal agar URL tetap bersih di /promo
+  root.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const targetId = (link.getAttribute('href') || '').slice(1);
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (!targetEl) return;
+      e.preventDefault();
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   // Accordion FAQ
   root.querySelectorAll('.promo-faq-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

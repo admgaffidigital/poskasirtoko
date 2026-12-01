@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v1.0.201';
+const CACHE_NAME = 'pos-kasir-static-v1.0.202';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -181,10 +181,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Penanganan khusus request navigasi halaman (SPA / index.html & Etalase Publik /katalog) agar bebas error redirect
+  // Penanganan khusus request navigasi halaman (SPA / index.html, Etalase Publik /katalog, & Halaman Promo /promo)
   if (req.mode === 'navigate') {
     const isKatalogPublik = url.pathname === '/katalog' || url.pathname === '/katalog/' || url.pathname.endsWith('/katalog.html');
-    if (isKatalogPublik) {
+    const isPromoPublik = url.pathname === '/promo' || url.pathname === '/promo/' || url.pathname.endsWith('/promo.html');
+    if (isKatalogPublik || isPromoPublik) {
+      const targetHtml = isPromoPublik ? './promo.html' : './katalog.html';
       event.respondWith(
         (async () => {
           try {
@@ -192,11 +194,11 @@ self.addEventListener('fetch', (event) => {
             const cleanRes = await bersihkanRedirect(netRes);
             if (cleanRes && cleanRes.status === 200) {
               const cache = await caches.open(CACHE_NAME);
-              await cache.put('./katalog.html', cleanRes.clone());
+              await cache.put(targetHtml, cleanRes.clone());
             }
             return cleanRes;
           } catch (err) {
-            const fallback = await caches.match('./katalog.html');
+            const fallback = await caches.match(targetHtml);
             return fallback ? await bersihkanRedirect(fallback) : Response.error();
           }
         })()
