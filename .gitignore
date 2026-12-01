@@ -25,5 +25,6 @@ android/app/src/main/assets/public/download/
 .env.local
 .env.*.local
 .clasp.json
+tools/lisensi-server/klien-deployments.local.json
 scratch/
 

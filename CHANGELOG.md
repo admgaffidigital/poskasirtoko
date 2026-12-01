@@ -15,6 +15,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Ditambahkan — Skrip 1-Klik Deploy & Update Massal 11 File GAS Klien (`scripts/deploy-klien-gas.js`)
+- **[DEPLOY] [DOCS] Otomasi Onboarding & Update Massal Backend Klien (`scripts/deploy-klien-gas.js`, `package.json`, `.gitignore`, `tools/lisensi-server/README.md`)**:
+  - Menambahkan perintah `npm run gas:deploy-klien` yang otomatis memvalidasi 11 modul `backend/src/*.gs`, mengunggah via `clasp` ke `scriptId` klien baru, menerbitkan Web App deployment (serta mencatat ke daftar lokal ter-gitignore `tools/lisensi-server/klien-deployments.local.json`), dan mendukung update massal `--all` dengan pemulihan wajib `.clasp.json` Toko Utama pada blok `finally`.
+  - **File terdampak**: `scripts/deploy-klien-gas.js`, `package.json`, `.gitignore`, `tools/lisensi-server/README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Tidak mengubah kode Web/APK maupun backend produksi (alat CLI developer).
+  - **Cara undo**: `git revert <commit_hash>`.
 
 ## [1.0.200] - 2026-12-01
 ### Diubah — Aktivasi Permanen URL Server Master Lisensi Multi-Toko Live (`config.js`)

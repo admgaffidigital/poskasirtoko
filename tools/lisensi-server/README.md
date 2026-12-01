@@ -15,11 +15,21 @@ Server Google Apps Script ringan **khusus Super Admin** untuk mengelola seluruh 
    - Klik **Deploy**, lalu salin URL Web App (`https://script.google.com/macros/s/.../exec`).
 7. Tempel URL tersebut ke **`LICENSE_SERVER_URL`** di `frontend/js/config.js` (atau langsung tempel di halaman Panel Super Admin **`#/lisensi-admin`** pada aplikasi POS).
 
-## Cara Menambah Klien Langganan Baru (~5 Menit per Klien)
-1. Buat Google Spreadsheet baru untuk klien + deploy 11 file `backend/src/*.gs` (jalankan `setupDatabase` & `setupTriggers`) → dapatkan `API_URL` klien.
-2. Buka **`#/lisensi-admin`** di aplikasi POS → masuk pakai PIN Super Admin → klik **+ Tambah Klien**.
-3. Isi **Kode Toko** (cth. `TB-BERKAH01`), Nama Toko, Nama & HP Owner, `API_URL` klien, Paket (`Trial / Bulanan / Tahunan / Lifetime`), dan masa berlaku (masa tenggang default **3 hari**).
-4. Klik tombol **Salin Link / Kirim WA** pada baris klien → kirim langsung link aktivasi (`https://pos-anda.vercel.app/?kode=TB-BERKAH01`) + link katalog online (`https://pos-anda.vercel.app/katalog?kode=TB-BERKAH01`) ke WhatsApp klien!
+## Cara Menambah Klien Langganan Baru (~2 Menit per Klien via 1 Perintah)
+1. Buat **Google Spreadsheet** baru untuk klien → klik **Extensions → Apps Script** → klik **Project Settings** → set zona waktu **`Asia/Jakarta`** dan salin **Script ID**.
+2. Jalankan 1 perintah di terminal VS Code untuk mengunggah seluruh 11 modul `backend/src/*.gs` & langsung menerbitkan Web App klien (aman — `.clasp.json` Toko Utama otomatis dipulihkan):
+   ```bash
+   npm run gas:deploy-klien -- --kode TB-BERKAH01 --script <SCRIPT_ID_KLIEN>
+   ```
+3. Buka editor Apps Script klien → pilih **`setupDatabase`** → klik **Run** (catat PIN Owner 6 digit), lalu **`setupTriggers`** → klik **Run**.
+4. Buka **`#/lisensi-admin`** di aplikasi POS → masuk pakai PIN Super Admin → klik **+ Tambah Klien** → tempel **URL Web App Klien** hasil langkah #2.
+5. Klik tombol **Link / WA** pada baris klien → kirim langsung link aktivasi (`https://pos-anda.vercel.app/?kode=TB-BERKAH01`) + link katalog online (`https://pos-anda.vercel.app/katalog?kode=TB-BERKAH01`) ke WhatsApp klien!
+
+## Update Massal Backend Semua Klien Sekaligus
+Setiap kali Anda memperbarui fitur di `backend/src/*.gs`, cukup jalankan 1 perintah ini untuk memperbarui seluruh klien yang terdaftar tanpa mengubah URL Web App mereka:
+```bash
+npm run gas:deploy-klien -- --all
+```
 
 ## Alur Masa Aktif & Masa Tenggang (Default 3 Hari)
 - **H-8 ke atas (`aktif`):** Normal tanpa banner.

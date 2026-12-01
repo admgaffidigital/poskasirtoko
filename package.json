@@ -7,6 +7,7 @@
     "check:gas": "node scripts/check-gas.js",
     "gas:login": "npx @google/clasp login",
     "gas:push": "node scripts/check-gas.js && npx @google/clasp push",
+    "gas:deploy-klien": "node scripts/deploy-klien-gas.js",
     "gas:open": "npx @google/clasp open",
     "test": "node scripts/check-gas.js && node tests/check_syntax.js && node tests/check_imports.js && node tests/check_globals.js && node tests/check_ui_consistency.js && node tests/audit_api_parity.js && node tests/test_shift_kasir.js && node tests/test_biaya_operasional.js && node tests/test_kategori_search_antiduplikat.js && node tests/test_duplikat_quickedit.js && node tests/test_kartu_stok_optimasi.js && node tests/test_kalkulator_hpp.js && node tests/test_debug_final.js && node tests/audit_finalisasi.js",
     "test:syntax": "node scripts/check-gas.js && node tests/check_syntax.js && node tests/check_imports.js && node tests/check_globals.js && node tests/check_ui_consistency.js",
