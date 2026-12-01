@@ -4538,27 +4538,23 @@ a.list-item:hover {
 
 /* Quickbar Tombol Operasional POS (Shift, Kas Keluar, Struk, Printer, Pending) */
 .pos-cart-quickbar {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
   width: 100%;
 }
 
-@media (max-width: 480px) {
-  .pos-cart-quickbar {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
 .pos-quick-btn {
+  flex: 1 1 auto;
+  min-width: 0;
   height: 32px;
   min-height: 32px;
-  padding: 0 4px;
+  padding: 0 7px;
   font-size: var(--fs-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -4567,6 +4563,22 @@ a.list-item:hover {
   font-weight: var(--fw-medium);
   transition: all var(--dur-fast) var(--ease);
   cursor: pointer;
+}
+
+@media (max-width: 1520px) {
+  .pos-cart-quickbar .pos-kbd-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .pos-cart-quickbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pos-quick-btn {
+    padding: 0 4px;
+  }
 }
 
 .pos-quick-btn:hover {

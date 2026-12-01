@@ -900,14 +900,15 @@ export function renderPosModule(container) {
       .map((v) => Number(v.harga_grosir));
     const grosirMin = daftarGrosir.length > 0 ? Math.min(...daftarGrosir) : 0;
 
-    const labelHarga = hargaMax > hargaMin
+    const isHargaRentang = hargaMax > hargaMin;
+    const labelHarga = isHargaRentang
       ? `Mulai ${formatRupiah(hargaMin)}`
       : formatRupiah(hargaMin);
     const labelHpp = hppMin > 0
       ? (hppMax > hppMin ? `HPP ${formatRupiah(hppMin)}+` : `HPP ${formatRupiah(hppMin)}`)
       : '';
 
-    return { punyaVarian: true, hargaMin, hargaMax, hppMin, hppMax, grosirMin, labelHarga, labelHpp };
+    return { punyaVarian: true, isHargaRentang, hargaMin, hargaMax, hppMin, hppMax, grosirMin, labelHarga, labelHpp };
   }
 
   function renderKatalogGrid(items) {
@@ -984,8 +985,9 @@ export function renderPosModule(container) {
 
             <div class="pos-card-bottom">
               <div class="pos-card-pricing">
+                ${infoHarga.isHargaRentang ? `<div class="text-2xs text-muted" style="line-height: 1.1; margin-bottom: 1px;">Mulai dari</div>` : ''}
                 <div class="pos-card-price-main">
-                  <span class="pos-card-price-val">${infoHarga.labelHarga}</span>
+                  <span class="pos-card-price-val">${formatRupiah(infoHarga.hargaMin)}</span>
                   <span class="pos-card-price-unit">/${escapeHtml(p.satuan_dasar)}</span>
                 </div>
                 ${infoHarga.grosirMin > 0 && infoHarga.grosirMin < infoHarga.hargaMin ? `

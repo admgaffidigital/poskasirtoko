@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.212] - 2026-12-02
+### Diperbaiki — Tombol Quickbar Keranjang POS Terpotong & Kerapian Harga Kartu Multi-Varian
+- **[POS-JUAL] [UI] Quickbar Operasional Keranjang Anti-Terpotong (`frontend/css/components.css`)**:
+  - Mengubah `.pos-cart-quickbar` dari grid kaku `repeat(5, 1fr)` (yang membuat tombol ke-5 `Pending/RAB (F8)` terpotong di tepi kanan pada layar laptop/desktop 1280–1440px) menjadi `display: flex; flex-wrap: wrap` dengan `.pos-quick-btn` fleksibel dan menyembunyikan hint shortcut `(F3)/(F9)/(F8)` di bawah `1520px` (tetap tampil di tooltip & keyboard shortcut tetap aktif) sehingga kelima tombol muat utuh 1 baris rapi.
+- **[POS-JUAL] [UI] Harga Kartu Produk Multi-Varian Sejajar 1 Baris (`frontend/js/modules/pos.js`)**:
+  - Memisahkan teks `Mulai dari` ke label kecil di atas angka harga pada kartu grid multi-varian agar `Rp 70.000/LMB` dan `Rp 20.000/KG` tampil 1 baris sejajar tanpa menjatuhkan satuan ke baris kedua.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Hanya mempercantik tampilan POS Kasir (`#/pos`), tanpa mengubah logika transaksi.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.211] - 2026-12-02
 ### Ditambahkan — Tombol Akses Cepat Landing Page (`/promo`) & Salin Link di Panel Super Admin Lisensi
 - **[UI] [SETTING] Akses Landing Page Promosi di `#/lisensi-admin` (`frontend/js/modules/lisensi-admin.js`)**:
