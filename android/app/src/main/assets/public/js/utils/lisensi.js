@@ -470,7 +470,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
   sembunyikanLayarKunciLisensi();
   // Tutup modal lama yang mungkin sedang terbuka agar tidak menutupi layar kunci
   try {
-    document.querySelectorAll('#modal-root .overlay').forEach((el) => el.remove());
+    document.querySelectorAll('.overlay').forEach((el) => el.remove());
   } catch (_) { }
 
   const judul = st.fase === 'suspend'

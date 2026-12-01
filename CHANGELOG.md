@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.208] - 2026-12-01
+### Diperbaiki — Harga & HPP Kartu Produk Bervarian POS Kasir + Backdrop Bottom Sheet Penuh
+- **[POS-JUAL] [UI] Sinkronisasi Harga & HPP Produk Bervarian (`frontend/js/modules/pos.js`)**:
+  - Menampilkan harga & HPP aktual dari varian aktif (`Mulai Rp ...` / `HPP ...+`) pada kartu Grid dan List POS Kasir (tidak lagi menampilkan harga/HPP induk lama yang berbeda dengan varian aslinya).
+  - Otomatis memilih varian pertama yang stoknya > 0 pada modal Pilih Varian & Satuan, menampilkan info HPP varian (khusus Owner/Admin), serta peringatan jelas bila stok varian terpilih sedang `0 (Habis)`.
+- **[UI] [AUTH] Backdrop Bottom Sheet Penuh & Pembersihan Modal Layar Kunci (`frontend/css/components.css`, `frontend/js/utils/lisensi.js`)**:
+  - Menghapus `transform: translate3d(0,0,0)` pada `.overlay` agar backdrop gelap menutup penuh seluruh layar mobile (hingga atas topbar) tanpa terpotong saat scroll.
+  - Memperbaiki selector penutupan modal pada layar kunci lisensi menjadi `.overlay`.
+  - **File terdampak**: `frontend/js/modules/pos.js`, `frontend/css/components.css`, `frontend/js/utils/lisensi.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Katalog POS & bottom sheet mobile jauh lebih akurat dan rapi.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.207] - 2026-12-01
 ### Diperbaiki — Audit Bug Total: 40 Perbaikan Kritis, Keamanan Multi-Tenant, RBAC, Akuntansi & PWA
 - **[AUTH] [PWA] [UI] Penguatan Isolasi Multi-Tenant, Lisensi & Service Worker (`lisensi.js`, `lisensi-admin.js`, `app.js`, `api.js`, `state.js`, `idb-cache.js`, `offline-queue.js`, `katalog-publik.js`, `sw.js`, `promo.html`, `katalog.html`, `promo.js`, `tools/lisensi-server/Code.gs`)**:

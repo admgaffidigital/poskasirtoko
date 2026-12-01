@@ -869,11 +869,53 @@ export function renderPosModule(container) {
     }
   }
 
+  function hitungInfoHargaVarian(p) {
+    const punyaVarian = p.punya_varian && Array.isArray(p.varian) && p.varian.length > 0;
+    const varAktif = punyaVarian ? p.varian.filter((v) => !v.deleted && v.aktif !== false) : [];
+    const sumberVar = varAktif.length > 0 ? varAktif : (punyaVarian ? p.varian.filter((v) => !v.deleted) : []);
+
+    if (sumberVar.length === 0) {
+      return {
+        punyaVarian: false,
+        hargaMin: Number(p.harga_ritel || 0),
+        hargaMax: Number(p.harga_ritel || 0),
+        hppMin: Number(p.hpp || 0),
+        hppMax: Number(p.hpp || 0),
+        grosirMin: Number(p.harga_grosir || 0),
+        labelHarga: formatRupiah(p.harga_ritel || 0),
+        labelHpp: p.hpp ? `HPP ${formatRupiah(p.hpp)}` : ''
+      };
+    }
+
+    const daftarHarga = sumberVar.map((v) => Number(v.harga_ritel || 0)).filter((n) => n > 0);
+    const hargaMin = daftarHarga.length > 0 ? Math.min(...daftarHarga) : Number(p.harga_ritel || 0);
+    const hargaMax = daftarHarga.length > 0 ? Math.max(...daftarHarga) : hargaMin;
+
+    const daftarHpp = sumberVar.map((v) => Number(v.hpp || 0)).filter((n) => n > 0);
+    const hppMin = daftarHpp.length > 0 ? Math.min(...daftarHpp) : Number(p.hpp || 0);
+    const hppMax = daftarHpp.length > 0 ? Math.max(...daftarHpp) : hppMin;
+
+    const daftarGrosir = sumberVar
+      .filter((v) => Number(v.harga_grosir || 0) > 0 && Number(v.harga_grosir) < Number(v.harga_ritel || 0))
+      .map((v) => Number(v.harga_grosir));
+    const grosirMin = daftarGrosir.length > 0 ? Math.min(...daftarGrosir) : 0;
+
+    const labelHarga = hargaMax > hargaMin
+      ? `Mulai ${formatRupiah(hargaMin)}`
+      : formatRupiah(hargaMin);
+    const labelHpp = hppMin > 0
+      ? (hppMax > hppMin ? `HPP ${formatRupiah(hppMin)}+` : `HPP ${formatRupiah(hppMin)}`)
+      : '';
+
+    return { punyaVarian: true, hargaMin, hargaMax, hppMin, hppMax, grosirMin, labelHarga, labelHpp };
+  }
+
   function renderKatalogGrid(items) {
     let html = `<div class="pos-grid-container">`;
 
     items.forEach((p, idx) => {
-      const punyaVarian = p.punya_varian && (p.varian || []).length > 0;
+      const infoHarga = hitungInfoHargaVarian(p);
+      const punyaVarian = infoHarga.punyaVarian;
       const punyaSatuanKonversi = (p.satuan_konversi || []).length > 0;
 
       let badgeStok = '';
@@ -895,8 +937,8 @@ export function renderPosModule(container) {
       }
 
       let hppTag = '';
-      if (isOwnerAtauAdmin && p.hpp) {
-        hppTag = `<span class="badge badge-info badge-sm">HPP ${formatRupiah(p.hpp)}</span>`;
+      if (isOwnerAtauAdmin && infoHarga.labelHpp) {
+        hppTag = `<span class="badge badge-info badge-sm">${infoHarga.labelHpp}</span>`;
       }
 
       let infoOpsi = '';
@@ -943,12 +985,12 @@ export function renderPosModule(container) {
             <div class="pos-card-bottom">
               <div class="pos-card-pricing">
                 <div class="pos-card-price-main">
-                  <span class="pos-card-price-val">${formatRupiah(p.harga_ritel)}</span>
+                  <span class="pos-card-price-val">${infoHarga.labelHarga}</span>
                   <span class="pos-card-price-unit">/${escapeHtml(p.satuan_dasar)}</span>
                 </div>
-                ${p.harga_grosir && p.harga_grosir < p.harga_ritel ? `
+                ${infoHarga.grosirMin > 0 && infoHarga.grosirMin < infoHarga.hargaMin ? `
                   <div class="pos-card-grosir-tag">
-                    Grosir: ${formatRupiah(p.harga_grosir)} (≥${formatQty(p.min_grosir_qty || 1)})
+                    Grosir: ${formatRupiah(infoHarga.grosirMin)} (≥${formatQty(p.min_grosir_qty || 1)})
                   </div>
                 ` : ''}
               </div>
@@ -991,7 +1033,8 @@ export function renderPosModule(container) {
     let html = `<div class="pos-list-container">`;
 
     items.forEach((p, idx) => {
-      const punyaVarian = p.punya_varian && (p.varian || []).length > 0;
+      const infoHarga = hitungInfoHargaVarian(p);
+      const punyaVarian = infoHarga.punyaVarian;
       const punyaSatuanKonversi = (p.satuan_konversi || []).length > 0;
       const stok = Number(p.stok || 0);
       const stokToko = p.stok_toko !== undefined ? Number(p.stok_toko || 0) : stok;
@@ -1012,8 +1055,8 @@ export function renderPosModule(container) {
       }
 
       let hppTag = '';
-      if (isOwnerAtauAdmin && p.hpp) {
-        hppTag = `<span class="badge badge-info badge-sm">HPP ${formatRupiah(p.hpp)}</span>`;
+      if (isOwnerAtauAdmin && infoHarga.labelHpp) {
+        hppTag = `<span class="badge badge-info badge-sm">${infoHarga.labelHpp}</span>`;
       }
 
       let infoOpsi = '';
@@ -1049,16 +1092,16 @@ export function renderPosModule(container) {
               ${infoOpsi}
               ${hppTag}
             </div>
-            ${p.harga_grosir && p.harga_grosir < p.harga_ritel ? `
+            ${infoHarga.grosirMin > 0 && infoHarga.grosirMin < infoHarga.hargaMin ? `
               <div class="pos-list-grosir-tag">
-                Grosir: ${formatRupiah(p.harga_grosir)} (≥${formatQty(p.min_grosir_qty || 1)})
+                Grosir: ${formatRupiah(infoHarga.grosirMin)} (≥${formatQty(p.min_grosir_qty || 1)})
               </div>
             ` : ''}
           </div>
 
           <div class="pos-list-action-col">
             <div class="pos-list-price-block">
-              <span class="pos-list-price-val">${formatRupiah(p.harga_ritel)}</span>
+              <span class="pos-list-price-val">${infoHarga.labelHarga}</span>
               <span class="pos-list-unit">/${escapeHtml(p.satuan_dasar)}</span>
             </div>
             <button type="button" class="btn btn-primary btn-sm pos-btn-tambah-pill" data-id="${p.id}">
@@ -1252,12 +1295,13 @@ export function renderPosModule(container) {
 
   function bukaModalPilihVarianSatuan(p) {
     const punyaVarian = p.punya_varian && (p.varian || []).length > 0;
-    const varianList = punyaVarian ? p.varian.filter((v) => !v.deleted) : [];
+    const varianList = punyaVarian ? p.varian.filter((v) => !v.deleted && v.aktif !== false) : [];
     const satuanList = [{ satuan: p.satuan_dasar, faktor: 1, harga_ritel: p.harga_ritel, harga_grosir: p.harga_grosir }].concat(
       (p.satuan_konversi || []).filter((s) => !s.deleted)
     );
 
-    let selectedVarian = varianList.length > 0 ? varianList[0] : null;
+    const varTersediaAwal = varianList.find((v) => Number(v.stok || 0) > 0);
+    let selectedVarian = varTersediaAwal || (varianList.length > 0 ? varianList[0] : null);
     let selectedSatuan = satuanList[0];
 
     const modal = showModal({
@@ -1269,12 +1313,13 @@ export function renderPosModule(container) {
             <div>
               <label class="form-label fw-bold">Pilih Varian:</label>
               <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-varian-container">
-                ${varianList.map((v, i) => {
+                ${varianList.map((v) => {
         const vt = v.stok_toko !== undefined ? Number(v.stok_toko) : Number(v.stok || 0);
         const vg = Number(v.stok_gudang || 0);
         const stokInfo = vg > 0 ? ` • T:${formatQty(vt)}/G:${formatQty(vg)}` : ` • Stok:${formatQty(v.stok || 0)}`;
+        const isDipilih = selectedVarian && selectedVarian.id === v.id;
         return `
-                    <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-var" data-vid="${v.id}">
+                    <button type="button" class="btn btn-sm ${isDipilih ? 'btn-primary' : 'btn-secondary'} btn-opt-var" data-vid="${v.id}">
                       ${escapeHtml(v.nama_varian)} (${formatRupiah(v.harga_ritel)}${stokInfo})
                     </button>
                   `;
@@ -1308,7 +1353,11 @@ export function renderPosModule(container) {
               <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
                 Rp 0
               </div>
+              <div class="text-2xs text-muted mono" id="modal-varian-meta" style="margin-top: 2px;"></div>
             </div>
+          </div>
+          <div id="modal-stok-habis-warn" class="text-xs fw-semibold" style="display: none; color: var(--danger); background: var(--danger-soft); padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--danger);">
+            Stok varian/produk terpilih saat ini 0 (Habis). Pastikan stok fisik tersedia atau lakukan pembelian/opname terlebih dahulu.
           </div>
         </div>
       `,
@@ -1324,15 +1373,29 @@ export function renderPosModule(container) {
 
     const elInputQty = modal.el.querySelector('#input-modal-qty');
     const elSubtotalEst = modal.el.querySelector('#modal-subtotal-est');
+    const elVarianMeta = modal.el.querySelector('#modal-varian-meta');
+    const elStokWarn = modal.el.querySelector('#modal-stok-habis-warn');
 
     const updateModalEst = () => {
       const q = parseQty(elInputQty.value) || 1;
+      const faktorAktif = selectedSatuan.faktor || 1;
       let hSat = selectedSatuan.harga_ritel;
       if (selectedVarian) {
-        hSat = selectedVarian.harga_ritel * (selectedSatuan.faktor || 1);
+        hSat = selectedVarian.harga_ritel * faktorAktif;
       }
       const total = Math.round(hSat * q);
       elSubtotalEst.textContent = formatRupiah(total);
+
+      if (elVarianMeta) {
+        const baseHpp = selectedVarian ? Number(selectedVarian.hpp || 0) : Number(p.hpp || 0);
+        elVarianMeta.textContent = (isOwnerAtauAdmin && baseHpp > 0)
+          ? `HPP: ${formatRupiah(Math.round(baseHpp * faktorAktif))}/${selectedSatuan.satuan}`
+          : '';
+      }
+      if (elStokWarn) {
+        const stokPilih = selectedVarian ? Number(selectedVarian.stok || 0) : Number(p.stok || 0);
+        elStokWarn.style.display = stokPilih <= 0 ? 'block' : 'none';
+      }
     };
 
     updateModalEst();
