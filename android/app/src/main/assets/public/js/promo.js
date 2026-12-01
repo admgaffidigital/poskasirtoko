@@ -15,6 +15,12 @@ const DEV_INFO = {
   toko: 'TB. PUTRI UTAMA TEKNIK',
   alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri'
 };
+const DEMO_INFO = {
+  kode: 'TB-AKUNDEMO',
+  namaToko: 'TB. DEMO POS KASIR',
+  username: 'demo',
+  pin: '123456'
+};
 
 const KPI_PROMO = [
   { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
@@ -211,6 +217,8 @@ function initPromoPage() {
   const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
   const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
   const urlPromo = `${origin}/promo`;
+  const urlDemoPos = `/?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
+  const urlDemoKatalog = `/katalog?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
 
   const waTanyaUmum = buatLinkWa(
     `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan aplikasi *POS Kasir Toko Bangunan* (lihat dari halaman ${urlPromo}). Boleh minta info Trial Gratis 14 Hari & cara daftarnya?`
@@ -237,6 +245,7 @@ function initPromoPage() {
         </a>
 
         <nav class="promo-nav-links" aria-label="Navigasi Halaman Promo">
+          <a href="#demo">Coba Demo</a>
           <a href="#banding">Kenapa Kami</a>
           <a href="#fitur">8 Pilar Fitur</a>
           <a href="#harga">Paket Harga</a>
@@ -281,9 +290,9 @@ function initPromoPage() {
             ${ICONS.messageCircle}
             <span>Coba Trial Gratis 14 Hari (via WA)</span>
           </a>
-          <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="#demo" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.cashier}
-            <span>Buka Aplikasi POS</span>
+            <span>Coba Akun Demo Gratis</span>
           </a>
           <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.download}
@@ -308,6 +317,80 @@ function initPromoPage() {
             <div class="stat-card-desc">${escapeHtml(k.ket)}</div>
           </div>
         `).join('')}
+      </section>
+
+      <!-- 2B. COBA AKUN DEMO LANGSUNG -->
+      <section id="demo" class="promo-demo-card" aria-label="Coba Akun Demo Langsung">
+        <div class="stack" style="gap: var(--sp-3); min-width: 0;">
+          <div>
+            <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.zap}
+              <span>Coba Langsung Tanpa Daftar</span>
+            </span>
+          </div>
+          <h2 style="margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.25;">
+            Tes Sendiri POS Kasir &amp; Katalog Online di Akun Demo
+          </h2>
+          <p class="text-sm text-muted" style="margin: 0; line-height: 1.65;">
+            Ingin lihat kecepatan kasir 0 ms, pilih varian barang, cetak struk, dan Etalase Katalog WA sebelum berlangganan? Langsung masuk ke toko simulasi <strong>${escapeHtml(DEMO_INFO.namaToko)}</strong> menggunakan akses demo di samping.
+          </p>
+          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1);">
+            <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.cashier}
+              <span>Buka Demo POS Kasir</span>
+            </a>
+            <a href="${urlDemoKatalog}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.store}
+              <span>Lihat Katalog Online Demo</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="promo-demo-creds">
+          <div class="row-between items-center" style="gap: 8px;">
+            <span class="text-xs fw-bold uppercase" style="letter-spacing: 0.05em; color: var(--primary);">Akses Login Akun Demo</span>
+            <span class="badge badge-success text-2xs">Aktif 24 Jam</span>
+          </div>
+
+          <div class="promo-cred-list">
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">Kode Toko (Web otomatis / untuk APK)</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.kode)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.kode)}" data-label="Kode Toko">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">Username Login</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.username)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.username)}" data-label="Username">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">PIN Login (6 Digit)</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.pin)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.pin)}" data-label="PIN Demo">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-2xs text-muted" style="line-height: 1.5;">
+            Di Web Browser cukup klik <strong>Buka Demo POS Kasir</strong> lalu masukkan Username &amp; PIN di atas. Di APK Android, klik <em>Aktivasi Kode Toko</em> lalu ketik <strong class="mono">${escapeHtml(DEMO_INFO.kode)}</strong>.
+          </div>
+        </div>
       </section>
 
       <!-- 3. PERBANDINGAN MASALAH VS SOLUSI -->
@@ -468,9 +551,9 @@ function initPromoPage() {
             ${ICONS.messageCircle}
             <span>Chat WhatsApp Pengembang Sekarang</span>
           </a>
-          <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.store}
-            <span>Masuk / Aktivasi Kode Toko</span>
+            <span>Coba Demo POS (${escapeHtml(DEMO_INFO.kode)})</span>
           </a>
         </div>
       </section>
@@ -499,6 +582,21 @@ function initPromoPage() {
     } catch (_) {
       showToast(`Link: ${urlPromo}`, 'info', 4000);
     }
+  });
+
+  // Tombol salin cepat kredensial Akun Demo (Kode Toko, Username, PIN)
+  root.querySelectorAll('.btn-copy-demo').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const val = btn.getAttribute('data-copy') || '';
+      const label = btn.getAttribute('data-label') || 'Teks';
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast(`${label} "${val}" berhasil disalin!`, 'success');
+      } catch (_) {
+        showToast(`${label}: ${val}`, 'info', 3500);
+      }
+    });
   });
 
   // Smooth scroll tautan seksi internal agar URL tetap bersih di /promo

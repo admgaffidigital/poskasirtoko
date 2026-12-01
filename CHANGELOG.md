@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.209] - 2026-12-02
+### Ditambahkan — Bagian Coba Akun Demo Langsung (`TB-AKUNDEMO`) di Halaman Promosi (`/promo`)
+- **[UI] [DOCS] Kartu Akses Demo Interaktif (`frontend/js/promo.js`, `frontend/css/promo.css`)**:
+  - Menambahkan seksi khusus **`#demo`** di `/promo` lengkap dengan tombol 1-klik **"Buka Demo POS Kasir"** (`/?kode=TB-AKUNDEMO`), **"Lihat Katalog Online Demo"** (`/katalog?kode=TB-AKUNDEMO`), serta kotak kredensial siap salin (`Kode Toko: TB-AKUNDEMO`, `Username: demo`, `PIN: 123456`).
+  - Menambahkan tautan navigasi **"Coba Demo"** pada topbar dan tombol **"Coba Akun Demo Gratis"** pada Hero & CTA penutup.
+  - **File terdampak**: `frontend/js/promo.js`, `frontend/css/promo.css`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Hanya memperkaya halaman promosi publik `/promo` agar calon klien dapat langsung mencoba aplikasi tanpa daftar.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.208] - 2026-12-01
 ### Diperbaiki — Harga & HPP Kartu Produk Bervarian POS Kasir + Backdrop Bottom Sheet Penuh
 - **[POS-JUAL] [UI] Sinkronisasi Harga & HPP Produk Bervarian (`frontend/js/modules/pos.js`)**:
