@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.200] - 2026-12-01
+### Diubah — Aktivasi Permanen URL Server Master Lisensi Multi-Toko Live (`config.js`)
+- **[DEPLOY] [SETTING] Koneksi Permanen Server Master Lisensi (`frontend/js/config.js`)**:
+  - Menanam permanen URL Web App live Server Master Lisensi (`pos-kasir-master-lisensi`, terverifikasi HTTP 200 live) ke `DEFAULT_LICENSE_SERVER_URL` agar seluruh perangkat Web PWA, Katalog Publik (`/katalog?kode=...`), dan APK Android langsung mendukung aktivasi Kode Toko tanpa setup URL manual.
+  - **File terdampak**: `frontend/js/config.js`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Aktivasi `?kode=KODE_TOKO`, Panel Super Admin (`#/lisensi-admin`), dan Katalog Online multi-toko langsung aktif di seluruh perangkat Web & APK.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.199] - 2026-12-01
 ### Ditambahkan — Konfigurasi Folder Foto Google Drive Per-Toko (`gdrive_folder_foto_id`, Siap Multi-Klien)
 - **[BACKEND] [SETTING] [PRODUK] Pemilihan Folder Foto Drive Dinamis Per-Toko (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `03_kategori_produk.gs`, `pengaturan.js`)**:

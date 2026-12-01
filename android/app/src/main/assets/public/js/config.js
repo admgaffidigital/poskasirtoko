@@ -4,7 +4,7 @@
  */
 
 export const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbydBAAmucD6mVuVjt8ZPB5YJSXd_Wj1R-WIa-MshGGAfQvVNXgASj_fWXiSkS55W2U45g/exec';
-const DEFAULT_LICENSE_SERVER_URL = '';
+const DEFAULT_LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbzcWMCPUNyPkN3Ik_EnW4c5HHdEzTLgMxSH234PwlQDh_02ggH8VFkMYWFIt53X2fNIJg/exec';
 
 const LOCAL_OVERRIDE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_override_api_url') : null;
 const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_license_server_url') : null;
@@ -12,7 +12,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.get
 export const CONFIG = {
   APP_NAME: 'POS Kasir Toko Bangunan',
   APP_SHORT_NAME: 'POS Toko',
-  VERSION: '1.0.199',
+  VERSION: '1.0.200',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',
