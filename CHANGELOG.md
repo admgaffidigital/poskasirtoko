@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.206] - 2026-12-01
+### Diperbaiki — Tata Letak Mobile Panel Super Admin Lisensi (`#/lisensi-admin`)
+- **[UI] Tab 3 Kolom Sejajar 1 Baris & KPI 2×2 Mobile (`frontend/js/modules/lisensi-admin.js`, `frontend/css/components.css`)**:
+  - Menambahkan modifier `.pgw-tabs-bar.is-3col` agar 3 tab Panel Super Admin Lisensi (*Klien*, *Riwayat*, *Master* di HP; nama lengkap di desktop) tampil sejajar rapi dalam 1 baris horizontal tanpa turun menjadi 2 baris.
+  - Mengubah grid 4 kartu KPI Panel Super Admin menjadi `.card-grid.stat-grid` (4 kolom desktop, 2×2 ringkas di HP) sehingga tab & tabel klien langsung terlihat tanpa gulir terlalu panjang.
+  - **File terdampak**: `frontend/js/modules/lisensi-admin.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Tidak mengubah tampilan tab modul Pegawai (`pegawai.js`) maupun halaman `/promo`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.205] - 2026-12-01
 ### Dihapus — Menu & Modul Duplikat Tentang (`#/tentang`, `tentang.js`)
 - **[UI] [PWA] Penghapusan Halaman Tentang Internal (`frontend/js/modules/tentang.js`, `routes.js`, `app.js`, `sw.js`)**:

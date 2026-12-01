@@ -199,7 +199,7 @@ export function renderLisensiAdminModule(container) {
           </div>
         </div>
 
-        <div class="about-kpi-grid">
+        <div class="card-grid stat-grid">
           <div class="stat-card-pro">
             <div class="stat-card-header">
               <span class="stat-card-title">Total Klien</span>
@@ -234,18 +234,21 @@ export function renderLisensiAdminModule(container) {
           </div>
         </div>
 
-        <div class="segmented pgw-tabs-bar" role="tablist">
+        <div class="segmented pgw-tabs-bar is-3col" role="tablist">
           <button type="button" class="pgw-tab-btn ${state.tab === 'klien' ? 'active' : ''}" data-lis-tab="klien">
             ${ICONS.store}
-            <span>Daftar Klien</span>
+            <span class="lis-tab-desktop">Daftar Klien</span>
+            <span class="lis-tab-mobile">Klien</span>
           </button>
           <button type="button" class="pgw-tab-btn ${state.tab === 'riwayat' ? 'active' : ''}" data-lis-tab="riwayat">
             ${ICONS.clipboard}
-            <span>Riwayat Bayar</span>
+            <span class="lis-tab-desktop">Riwayat Bayar</span>
+            <span class="lis-tab-mobile">Riwayat</span>
           </button>
           <button type="button" class="pgw-tab-btn ${state.tab === 'konfig' ? 'active' : ''}" data-lis-tab="konfig">
             ${ICONS.settings}
-            <span>Pengaturan Master</span>
+            <span class="lis-tab-desktop">Pengaturan Master</span>
+            <span class="lis-tab-mobile">Master</span>
           </button>
         </div>
 

@@ -5516,6 +5516,10 @@ a.list-item:hover {
   padding: 0 var(--sp-2);
 }
 
+.lis-tab-mobile {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .pgw-tabs-bar {
     grid-auto-flow: row;
@@ -5527,6 +5531,18 @@ a.list-item:hover {
   }
   .pgw-tabs-bar .pgw-tab-btn:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+  .pgw-tabs-bar.is-3col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pgw-tabs-bar.is-3col .pgw-tab-btn:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .pgw-tabs-bar.is-3col .lis-tab-desktop {
+    display: none;
+  }
+  .pgw-tabs-bar.is-3col .lis-tab-mobile {
+    display: inline;
   }
 }
 
