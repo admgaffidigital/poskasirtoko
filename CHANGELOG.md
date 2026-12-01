@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.203] - 2026-12-01
+### Diperbaiki — Z-Index Layar Kunci Lisensi, Tombol 1-Klik Kembali ke Toko Utama & Proteksi Kode URL Invalid
+- **[AUTH] [UI] [PWA] Perbaikan Layar Kunci Lisensi Multi-Tenant (`frontend/css/components.css`, `frontend/js/utils/lisensi.js`, `frontend/js/app.js`)**:
+  - Menurunkan `z-index` `.license-lock-overlay` dari `9500` ke `var(--z-overlay)` (`40`) agar Modal Aktivasi Kode Toko (`--z-modal: 50`) dan Toast (`--z-toast: 60`) tampil di atas layar kunci saat tombol "Ganti Kode Toko" diklik.
+  - Menambahkan tombol 1-klik **"Kembali ke Toko Utama (Default)"** langsung pada layar kunci (menjadi tombol utama ketika status `NOT_FOUND` seperti kode demo/salah ketik), serta jalur cepat URL `?kode=default` / `?kode=reset`.
+  - Memperbaiki alur `?kode=` di `inisialisasiLisensiStartup()` agar kode dari URL baru disimpan ke `localStorage` hanya setelah terverifikasi ada di Server Master Lisensi (tautan salah ketik tidak akan mengunci browser permanen).
+  - Tetap mendaftarkan `registerServiceWorker()` pada layar kunci di `app.js` agar browser yang terkunci tetap otomatis menerima pembaruan PWA terbaru.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/utils/lisensi.js`, `frontend/js/app.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Perangkat yang sempat tertahan kode demo/tidak terdaftar dapat langsung kembali ke Mode Toko Utama dalam 1 klik.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.202] - 2026-12-01
 ### Diperbaiki — Intercept Navigasi `/promo` di Service Worker (`sw.js`) & Smooth Scroll (`promo.js`)
 - **[PWA] [UI] Perbaikan Routing Service Worker untuk `/promo` (`frontend/sw.js`, `frontend/js/promo.js`)**:

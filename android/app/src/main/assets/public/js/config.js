@@ -12,7 +12,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.get
 export const CONFIG = {
   APP_NAME: 'POS Kasir Toko Bangunan',
   APP_SHORT_NAME: 'POS Toko',
-  VERSION: '1.0.202',
+  VERSION: '1.0.203',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',

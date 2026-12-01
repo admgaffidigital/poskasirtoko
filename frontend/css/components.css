@@ -5815,7 +5815,7 @@ a.list-item:hover {
 .license-lock-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9500;
+  z-index: var(--z-overlay);
   background: var(--bg);
   display: flex;
   align-items: center;
