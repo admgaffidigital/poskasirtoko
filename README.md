@@ -2,7 +2,7 @@
 
 Aplikasi Point of Sale (POS) untuk toko bangunan: penjualan, pembelian, stok, membership, hutang-piutang, dan laporan dalam satu sistem. Berjalan di **Web** dan **Android (APK)** dengan tampilan ala aplikasi native, responsif, dan ramah mobile.
 
-> **Status:** Produksi (Seluruh Modul Aktif + Modular GAS 11 File & `clasp` + Hybrid OTA APK) · **Versi:** 1.0.198 · **Versi skema DB:** 1 (38 sheet) · **Dokumen wajib dibaca agent:** `README.md` → `CHANGELOG.md` → `PROMPT_ANTIGRAVITY.md`
+> **Status:** Produksi (Seluruh Modul Aktif + Modular GAS 11 File & `clasp` + Hybrid OTA APK) · **Versi:** 1.0.199 · **Versi skema DB:** 1 (38 sheet) · **Dokumen wajib dibaca agent:** `README.md` → `CHANGELOG.md` → `PROMPT_ANTIGRAVITY.md`
 
 ---
 
@@ -417,7 +417,7 @@ Backup data tidak disimpan di repo; backup ada di Google Drive (lihat bagian 14)
 
 - **Git**: commit kecil dan bermakna, satu fitur satu branch, merge ke `main` setelah diuji.
 - Format commit: `feat(pos): …`, `fix(stok): …`, `refactor:`, `docs:`, `chore:`.
-- **Tag rilis** di Git setiap versi (`v1.0.198`) agar mudah rollback.
+- **Tag rilis** di Git setiap versi (`v1.0.199`) agar mudah rollback.
 - **`CHANGELOG.md`** wajib diperbarui pada setiap perubahan.
 - **Backup data**: trigger Apps Script harian (jendela 23:00–24:00 WIB, sesuai perilaku trigger Apps Script) menyalin Spreadsheet ke folder Drive `Backup POS`, simpan 30 salinan terakhir; fungsi `setupTriggers()` dan `backupSekarang()` tersedia di `backend/src/09_setup_trigger_beautifier.gs`.
 - **Rollback**: Vercel → redeploy deployment sebelumnya; Apps Script → pilih versi deployment lama; data → pulihkan dari salinan backup.
@@ -459,7 +459,7 @@ Sebuah modul dianggap selesai jika:
 - [x] **Fase 4 – Keuangan**: hutang & piutang, retur, biaya operasional, shift kasir, tutup buku harian/bulanan & laporan lengkap *(Selesai & diuji)*
 - [x] **Fase 5 – Loyalitas & Katalog**: pelanggan, deposit, membership level kustom, poin & hadiah + cetak bukti/batal/bonus, price tag, katalog publik `/katalog` *(Selesai & diuji)*
 - [x] **Fase 6 – Operasional & SDM**: pengiriman/surat jalan, penawaran/RAB, pegawai, absensi harian, kasbon pegawai + potong otomatis slip gaji *(Selesai & diuji)*
-- [x] **Fase 7 – Finalisasi & Modularisasi**: APK Hybrid OTA Capacitor, modularisasi 11 file GAS via `clasp`, 38 sheet Spreadsheet, bridge Direct USB PC, backup otomatis, & 32 skenario audit otomatis *(Selesai & Dirilis v1.0.198)*
+- [x] **Fase 7 – Finalisasi & Modularisasi**: APK Hybrid OTA Capacitor, modularisasi 11 file GAS via `clasp`, 38 sheet Spreadsheet, bridge Direct USB PC, backup otomatis, & 32 skenario audit otomatis *(Selesai & Dirilis v1.0.199)*
 
 ## 18. Ide Inovasi
 

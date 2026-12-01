@@ -231,6 +231,7 @@ const PENGATURAN_DEFAULT = {
   toko_alamat: '',
   toko_hp: '',
   toko_logo_url: '',
+  gdrive_folder_foto_id: '',
   nota_footer: 'Terima kasih atas kunjungan Anda.\nBarang yang sudah dibeli dapat diretur sesuai ketentuan toko.',
   printer_ukuran: '58', // '58' (32 karakter) | '80' (48 karakter)
   printer_jalur: 'otomatis', // otomatis | usb_direct | rawbt | webbluetooth | browser

@@ -280,6 +280,9 @@ function aksiPengaturanSet_(ctx) {
       }
       if (k === 'printer_ukuran') val = val === '80' ? '80' : '58';
       if (k === 'printer_jalur') val = ['otomatis', 'usb_direct', 'rawbt', 'webbluetooth', 'browser'].indexOf(val) !== -1 ? val : 'otomatis';
+      if (k === 'gdrive_folder_foto_id') {
+        val = ekstrakIdFolderDrive_(val);
+      }
       if (k === 'toko_logo_url') {
         const sLogo = String(val || '').trim();
         if (sLogo) {

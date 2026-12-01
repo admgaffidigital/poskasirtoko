@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.199] - 2026-12-01
+### Ditambahkan — Konfigurasi Folder Foto Google Drive Per-Toko (`gdrive_folder_foto_id`, Siap Multi-Klien)
+- **[BACKEND] [SETTING] [PRODUK] Pemilihan Folder Foto Drive Dinamis Per-Toko (`00_konfig_skema_router.gs`, `02_auth_user_pengaturan.gs`, `03_kategori_produk.gs`, `pengaturan.js`)**:
+  - Menambahkan pengaturan `gdrive_folder_foto_id` pada `PENGATURAN_DEFAULT`, `aksiPengaturanSet_`, dan halaman **Pengaturan Umum** (`#/pengaturan`) yang otomatis mengekstrak ID folder dari link penuh Google Drive maupun ID mentah (`ekstrakIdFolderDrive_`).
+  - Memperbarui `aksiProdukUploadFoto_` agar membaca folder foto per toko (`Pengaturan.gdrive_folder_foto_id` → `ScriptProperties` → default Toko Utama → auto-create `Foto Produk POS` bila dipakai di akun Google klien baru), sehingga setiap klien langganan dapat menyimpan foto produk di folder Google Drive miliknya masing-masing tanpa memodifikasi kode backend.
+  - **File terdampak**: `backend/src/00_konfig_skema_router.gs`, `backend/src/02_auth_user_pengaturan.gs`, `backend/src/03_kategori_produk.gs`, `frontend/js/modules/pengaturan.js`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Toko Utama tetap memakai folder defaultnya secara otomatis; Klien #1 cukup mengisi folder `1bbIPJ4CzWC3NuAv7O9aWl9dN46dVRD2_` di Pengaturan Umum klien tersebut.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.198] - 2026-12-01
 ### Diperbaiki — Audit Debugging Finalisasi (Mode Turbo, Multi-Device Sync, & Sistem Langganan Multi-Toko)
 - **[SECURITY] [BACKEND] Proteksi Brute-Force Super Admin & Perbaikan Bug `grace_hari = 0` (`tools/lisensi-server/Code.gs`, `lisensi-admin.js`)**:

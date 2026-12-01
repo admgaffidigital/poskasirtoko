@@ -243,6 +243,11 @@ async function muatPengaturan(container) {
             <label class="field-label" for="cfg-toko-alamat">Alamat Lengkap Toko</label>
             <textarea class="textarea" id="cfg-toko-alamat" rows="2">${escapeHtml(cfg.toko_alamat || '')}</textarea>
           </div>
+          <div class="field" style="margin-top: var(--sp-3);">
+            <label class="field-label" for="cfg-gdrive-folder-foto">Folder Foto Produk Google Drive (Link atau ID Folder)</label>
+            <input type="text" class="input mono text-xs" id="cfg-gdrive-folder-foto" value="${escapeHtml(cfg.gdrive_folder_foto_id || '')}" placeholder="Contoh: https://drive.google.com/drive/folders/... atau ID folder (kosongkan = default)">
+            <span class="field-hint">Opsional (khusus multi-klien): tempel link folder Google Drive milik toko ini agar foto produk tersimpan terpisah per toko.</span>
+          </div>
         </div>
 
         <div class="divider"></div>
@@ -558,6 +563,7 @@ async function muatPengaturan(container) {
         toko_nama: $('#cfg-toko-nama', form).value.trim(),
         toko_hp: $('#cfg-toko-hp', form).value.trim(),
         toko_alamat: $('#cfg-toko-alamat', form).value.trim(),
+        gdrive_folder_foto_id: ($('#cfg-gdrive-folder-foto', form)?.value || '').trim(),
         toko_logo_url: logoDraft,
         printer_ukuran: $('#cfg-printer-ukuran', form).value,
         printer_jalur: $('#cfg-printer-jalur', form).value,

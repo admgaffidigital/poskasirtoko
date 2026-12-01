@@ -793,22 +793,63 @@ function aksiProdukDelete_(ctx) {
 }
 
 /**
+ * Ekstrak ID Folder Google Drive dari link penuh (https://drive.google.com/drive/folders/<ID>?...) atau ID mentah.
+ */
+function ekstrakIdFolderDrive_(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const mFolder = s.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+  if (mFolder && mFolder[1]) return mFolder[1];
+  const mIdParam = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  if (mIdParam && mIdParam[1]) return mIdParam[1];
+  return /^[a-zA-Z0-9_-]{10,}$/.test(s) ? s : '';
+}
+
+/**
  * produk.uploadFoto — Unggah foto produk ke Google Drive (Owner & Admin).
- * File disimpan langsung ke folder Google Drive pengguna:
- * ID Folder: 1qE_KTzzT1wHJ9SFb5dEnPuz_OoUcheeM
+ * Prioritas folder tujuan (aman multi-klien):
+ * 1) payload.folder_id
+ * 2) Pengaturan toko `gdrive_folder_foto_id` (tiap klien bisa punya folder Drive sendiri!)
+ * 3) ScriptProperties `GDRIVE_FOLDER_FOTO_ID`
+ * 4) Folder default Toko Utama (`1qE_KTzzT1wHJ9SFb5dEnPuz_OoUcheeM`)
+ * 5) Fallback otomatis membuat folder `Foto Produk POS` di Google Drive akun aktif bila belum ada.
  */
 function aksiProdukUploadFoto_(ctx) {
   const p = ctx.payload || {};
   if (!p.base64) gagal_(KODE.VALIDATION, 'Data gambar (base64) wajib disertakan.');
 
   const FOLDER_DEFAULT_ID = '1qE_KTzzT1wHJ9SFb5dEnPuz_OoUcheeM';
-  const folderId = (p.folder_id && String(p.folder_id).trim()) || FOLDER_DEFAULT_ID;
+  const peng = ambilPengaturan_();
+  let propFolderId = '';
+  try {
+    propFolderId = ekstrakIdFolderDrive_(PropertiesService.getScriptProperties().getProperty('GDRIVE_FOLDER_FOTO_ID'));
+  } catch (_) { }
 
-  let folder;
+  const folderId = ekstrakIdFolderDrive_(p.folder_id) ||
+    ekstrakIdFolderDrive_(peng.gdrive_folder_foto_id) ||
+    propFolderId ||
+    FOLDER_DEFAULT_ID;
+
+  let folder = null;
   try {
     folder = DriveApp.getFolderById(folderId);
+    if (folder.isTrashed()) folder = null;
   } catch (err) {
-    gagal_(KODE.VALIDATION, 'Folder Google Drive tidak ditemukan atau izin akses belum diberikan: ' + err.message);
+    // Jika user mengisi folder khusus di payload/pengaturan namun tidak valid, tolak dengan pesan jelas
+    if (ekstrakIdFolderDrive_(p.folder_id) || ekstrakIdFolderDrive_(peng.gdrive_folder_foto_id)) {
+      gagal_(KODE.VALIDATION, 'Folder Google Drive tidak ditemukan atau izin akses belum diberikan: ' + err.message);
+    }
+  }
+
+  // Fallback elegan untuk klien dengan akun Google baru: buat otomatis folder "Foto Produk POS"
+  if (!folder) {
+    try {
+      const it = DriveApp.getFoldersByName('Foto Produk POS');
+      folder = it.hasNext() ? it.next() : DriveApp.createFolder('Foto Produk POS');
+      try { PropertiesService.getScriptProperties().setProperty('GDRIVE_FOLDER_FOTO_ID', folder.getId()); } catch (_) { }
+    } catch (errAuto) {
+      gagal_(KODE.VALIDATION, 'Gagal menyiapkan folder foto Google Drive: ' + errAuto.message);
+    }
   }
 
   let rawBase64 = String(p.base64).trim();
