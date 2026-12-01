@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="warm" data-accent="orange" data-font="normal">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#e8590c">
+  <meta name="description" content="POS Kasir Toko Bangunan — Aplikasi Kasir, Stok Toko & Gudang, HPP Landed Cost, Piutang Proyek, Kasbon & Gaji Pegawai, Laporan Grafik 9 Tab, & Katalog Order WA. Asli dibuat oleh Owner Toko Bangunan.">
+  <meta property="og:title" content="POS Kasir Toko Bangunan — Solusi Kasir, Stok Gudang, HPP & Piutang Proyek">
+  <meta property="og:description" content="Dirancang khusus untuk usaha material & teknik. Coba Trial Gratis 14 Hari — Web PC, Tablet, & APK Android dengan cetak Direct POS USB tanpa dialog.">
+  <meta property="og:type" content="website">
+
+  <title>POS Kasir Toko Bangunan — Aplikasi Kasir, Stok &amp; Pembukuan Khusus Material</title>
+
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('promo_theme') || localStorage.getItem('pos_theme') || 'warm';
+        var a = localStorage.getItem('pos_accent') || 'orange';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-accent', a);
+      } catch (_) { }
+    })();
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/promo.css">
+</head>
+
+<body class="promo-body">
+  <div id="promo-app">
+    <div class="promo-boot">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="text-sm text-muted" style="margin-top: 10px;">Memuat halaman promosi...</div>
+    </div>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script type="module" src="./js/promo.js"></script>
+</body>
+
+</html>

@@ -239,19 +239,20 @@ export function renderTentangModule(container) {
   const cfg = store.get('pengaturan') || {};
   const tokoStore = store.get('toko') || {};
   const logoToko = String(tokoStore.logo || cfg.toko_logo_url || './assets/icon-192.png').trim();
-  const waDev = normalisasiWa(cfg.toko_hp || tokoStore.hp || DEV_INFO.waFallback);
+  // Tombol Sapa Pengembang / Support WA selalu mengarah ke WA resmi Pengembang (tidak tertukar nomor HP klien)
+  const waDev = normalisasiWa(CONFIG.SUPPORT_WA || DEV_INFO.waFallback);
   const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isOriginPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
-  const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
-  const urlTentang = `${origin}/#/tentang`;
+  const origin = isOriginPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
+  const urlPromo = `${origin}/promo`;
   const urlKatalog = `${origin}/katalog`;
-  const versiAktif = escapeHtml(CONFIG.VERSION || '1.0.194');
+  const versiAktif = escapeHtml(CONFIG.VERSION || '1.0.201');
 
   const teksShareApp = [
-    `*POS Kasir Toko Bangunan (v${CONFIG.VERSION || '1.0.194'})* — Solusi Lengkap Kasir, Stok Toko/Gudang, HPP Landed Cost, Piutang & Deposit Proyek, Poin Loyalitas Pro, Absensi/Kasbon/Gaji Pegawai, 9 Tab Laporan Grafik, & Katalog Order WA.`,
+    `*POS Kasir Toko Bangunan (v${CONFIG.VERSION || '1.0.201'})* — Solusi Lengkap Kasir, Stok Toko/Gudang, HPP Landed Cost, Piutang & Deposit Proyek, Poin Loyalitas Pro, Absensi/Kasbon/Gaji Pegawai, 9 Tab Laporan Grafik, & Katalog Order WA.`,
     `Dirancang langsung oleh *${DEV_INFO.nama}* (Owner *${DEV_INFO.toko}*) khusus untuk membantu pemilik toko bangunan mengelola usaha jauh lebih mudah, rapi, dan fleksibel.`,
     '',
-    `Lihat panduan lengkap seluruh fiturnya di sini:\n${urlTentang}`
+    `Lihat info lengkap fitur & paket langganannya di sini:\n${urlPromo}`
   ].join('\n');
 
   const teksHubungiDev = `Halo Mas ${DEV_INFO.nama} (Owner ${DEV_INFO.toko}), saya pengguna / tertarik dengan aplikasi POS Kasir Toko Bangunan. Salam hangat dan sukses selalu!`;
@@ -285,9 +286,13 @@ export function renderTentangModule(container) {
             ${ICONS.store}
             <span>Lihat Etalase Katalog Online</span>
           </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-about-open-promo" style="display: inline-flex; align-items: center; gap: 6px;">
+            ${ICONS.sparkles}
+            <span>Buka Halaman Promo (/promo)</span>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-about-copy-link" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.copy}
-            <span>Salin Link Halaman Ini</span>
+            <span>Salin Link Promo</span>
           </button>
         </div>
       </section>
@@ -469,12 +474,16 @@ export function renderTentangModule(container) {
     bukaTautanEksternal(`https://wa.me/${waDev}?text=${encodeURIComponent(teksHubungiDev)}`);
   });
 
+  container.querySelector('#btn-about-open-promo')?.addEventListener('click', () => {
+    bukaTautanEksternal(urlPromo);
+  });
+
   container.querySelector('#btn-about-copy-link')?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(urlTentang);
-      showToast('Link halaman Tentang Aplikasi berhasil disalin!', 'success');
+      await navigator.clipboard.writeText(urlPromo);
+      showToast('Link halaman Promo (/promo) berhasil disalin!', 'success');
     } catch (_) {
-      showToast(`Tautan: ${urlTentang}`, 'info', 4000);
+      showToast(`Tautan: ${urlPromo}`, 'info', 4000);
     }
   });
 }

@@ -15,11 +15,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
-### Ditambahkan — Skrip 1-Klik Deploy & Update Massal 11 File GAS Klien (`scripts/deploy-klien-gas.js`)
-- **[DEPLOY] [DOCS] Otomasi Onboarding & Update Massal Backend Klien (`scripts/deploy-klien-gas.js`, `package.json`, `.gitignore`, `tools/lisensi-server/README.md`)**:
-  - Menambahkan perintah `npm run gas:deploy-klien` yang otomatis memvalidasi 11 modul `backend/src/*.gs`, mengunggah via `clasp` ke `scriptId` klien baru, menerbitkan Web App deployment (serta mencatat ke daftar lokal ter-gitignore `tools/lisensi-server/klien-deployments.local.json`), dan mendukung update massal `--all` dengan pemulihan wajib `.clasp.json` Toko Utama pada blok `finally`.
-  - **File terdampak**: `scripts/deploy-klien-gas.js`, `package.json`, `.gitignore`, `tools/lisensi-server/README.md`, `CHANGELOG.md`.
-  - **Dampak ke modul lain**: Tidak mengubah kode Web/APK maupun backend produksi (alat CLI developer).
+
+## [1.0.201] - 2026-12-01
+### Ditambahkan — Landing Page Promosi Publik (`/promo`) & Perbaikan WA Pengembang Multi-Klien (`tentang.js`)
+- **[UI] [DOCS] Landing Page Promosi Publik Tanpa Login (`promo.html`, `promo.css`, `promo.js`, `vercel.json`, `sw.js`)**:
+  - Membangun halaman promosi publik khusus konversi pemilik toko bangunan di URL bersih `/promo` (dan `/promo.html`), 100% Solid Flat dengan dukungan 3 tema (*Hangat, Terang, Gelap*), 0 panggilan API (super cepat), dan meta tag OpenGraph untuk pratinjau cantik saat dibagikan ke WhatsApp/Facebook.
+  - Memuat Hero + CTA Trial 14 Hari & Unduh APK, 4 KPI `.stat-card-pro`, Perbandingan Masalah vs Solusi, 8 Pilar Fitur Ringkas, 3 Kartu Paket Harga (*Trial 14 Hari*, *Bulanan Rp 149rb*, *Tahunan Rp 1,49jt Hemat 2 Bulan*) dengan tombol WA otomatis per paket, Profil Pengembang, dan 6 FAQ interaktif.
+- **[UI] Perbaikan Tombol WA Pengembang Multi-Klien (`tentang.js`)**:
+  - Mengunci tujuan tombol **"Sapa Pengembang via WhatsApp"** pada `#/tentang` ke `CONFIG.SUPPORT_WA` (`6285733242474`) agar di toko klien tidak pernah tertukar ke nomor WA toko klien sendiri.
+  - Menambahkan tombol **"Buka Halaman Promo (`/promo`)"** dan mengarahkan tombol *Bagikan Info Aplikasi ke WA* & *Salin Link* ke `/promo`.
+- **[DEPLOY] Skrip Deploy Klien (`scripts/deploy-klien-gas.js`, `package.json`, `.gitignore`)**:
+  - Termasuk skrip 1-klik `npm run gas:deploy-klien` dengan proteksi Script ID Toko Utama & Master Lisensi Super Admin.
+  - **File terdampak**: `frontend/promo.html`, `frontend/css/promo.css`, `frontend/js/promo.js`, `frontend/js/modules/tentang.js`, `frontend/sw.js`, `vercel.json`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Halaman `/promo` siap dibagikan ke calon klien tanpa login; tidak mengubah logika transaksi POS.
   - **Cara undo**: `git revert <commit_hash>`.
 
 ## [1.0.200] - 2026-12-01

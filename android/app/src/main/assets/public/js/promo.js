@@ -1,0 +1,509 @@
+/**
+ * promo.js — Landing Page Promosi Publik POS Kasir Toko Bangunan (/promo)
+ * Tanpa login, super cepat (0 panggilan API), 100% Solid Flat & CSS tokens,
+ * siap dibagikan ke WhatsApp, Facebook, TikTok, dan grup pemilik toko bangunan.
+ */
+
+import { CONFIG } from './config.js';
+import { ICONS, showToast } from './utils/ui.js';
+import { escapeHtml } from './utils/format.js';
+
+const THEME_STORAGE_KEY = 'promo_theme';
+const WA_ADMIN = String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
+const DEV_INFO = {
+  nama: 'Novan Restu Utomo',
+  toko: 'TB. PUTRI UTAMA TEKNIK',
+  alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri'
+};
+
+const KPI_PROMO = [
+  { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
+  { judul: 'Database Cloud', nilai: '38 Tabel', ikon: 'database', ket: 'Google Sheets milik Anda sendiri + Auto-Backup Drive 30 hari' },
+  { judul: 'Jalur Cetak & WA', nilai: '5 Mode', ikon: 'printer', ket: 'Direct USB PC (tanpa dialog), RawBT, BLE, PDF A4/A5 & WA' },
+  { judul: 'Mode Turbo Kasir', nilai: '0 ms', ikon: 'zap', ket: 'Cari barang, kategori & scan barcode instan + bisa offline' }
+];
+
+const MASALAH_UMUM = [
+  'Kasir bingung jual paku kiloan (2,5 kg) atau kabel meteran (12,75 m) karena POS biasa hanya bisa angka bulat.',
+  'Stok toko & stok gudang bercampur, barang sering selisih tanpa tahu siapa yang mengeluarkan.',
+  'Ongkir ekspedisi & biaya bongkar tidak masuk HPP, akhirnya margin terlihat besar padahal sebenarnya tipis.',
+  'Catatan piutang tukang/kontraktor tercecer di buku tulis, lupa jatuh tempo dan susah ditagih.',
+  'Kasbon & potongan gaji karyawan sering salah hitung dan tidak terhubung ke arus kas & laba rugi.',
+  'Data tersandera di server penyedia POS — berhenti langganan, seluruh histori stok & harga hilang.'
+];
+
+const SOLUSI_KAMI = [
+  'Qty desimal 3 angka di belakang koma, multi-satuan konversi (sak/dus/roll), multi-varian, & harga grosir otomatis.',
+  'Stok terpisah rapi antara Toko & Gudang lengkap dengan Transfer Stok, Opname per lokasi, & Kartu Stok.',
+  'HPP Moving Average otomatis membagi proporsional Landed Cost (ongkir & bongkar) + pelindung jual di bawah modal.',
+  'Kontrol limit kredit, jatuh tempo, Deposit Kontraktor, & tombol Tagih Piutang WhatsApp 1-klik siap kirim.',
+  'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas double-count di Arus Kas & Laba Rugi).',
+  'Database 38 tabel tersimpan langsung di Google Sheets & Drive pribadi — 100% aman, transparan, & mudah diekspor Excel.'
+];
+
+const PILAR_RINGKAS = [
+  {
+    no: '01', ikon: 'cashier', judul: 'POS Kasir Cepat & Mode Offline',
+    poin: [
+      'Scan barcode kamera HP & scanner USB/Bluetooth, pencarian lokal 0 ms, & shortcut F2–F9.',
+      'Pembayaran Tunai, QRIS, Transfer, Tempo Member, Saldo Deposit, hingga Bayar Kombinasi.',
+      'Hold Cart, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
+    ]
+  },
+  {
+    no: '02', ikon: 'package', judul: 'Produk, Multi-Gudang & Price Tag A4',
+    poin: [
+      'Foto produk tersimpan di Google Drive toko sendiri, multi-varian, & multi-satuan konversi.',
+      'Stok terpisah Toko & Gudang, Transfer Stok double-entry, Opname, & klaim Barang Rusak.',
+      'Cetak Price Tag rak A4 ber-barcode SVG, Katalog PDF A4, & Import/Export Excel massal.'
+    ]
+  },
+  {
+    no: '03', ikon: 'shoppingBag', judul: 'Pembelian Kulakan & Asisten Restock PO',
+    poin: [
+      'Faktur pembelian distributor, diskon bertingkat, & pembagian ongkir/bongkar otomatis ke HPP.',
+      'Asisten Restock memindai barang menipis/habis + estimasi modal, lalu 1-klik kirim PO ke WA Supplier.',
+      'Retur Penjualan & Retur Pembelian otomatis menyinkronkan stok, kas, hutang/piutang, & poin.'
+    ]
+  },
+  {
+    no: '04', ikon: 'award', judul: 'Piutang Proyek, Deposit & Loyalitas Poin',
+    poin: [
+      'Limit kredit & jatuh tempo otomatis per member, buku cicilan, & Tagih Piutang WA 1-klik.',
+      'Buku Deposit / Saldo Titipan Kontraktor lengkap dengan cetak bukti mutasi keluar-masuk.',
+      '4 Level Member kustom (Reguler–Platinum), tukar hadiah + bukti cetak/WA, batal tukar, & bonus poin.'
+    ]
+  },
+  {
+    no: '05', ikon: 'userCheck', judul: 'Pegawai, Absensi, Kasbon & Slip Gaji',
+    poin: [
+      'Absensi masuk/pulang real-time, deteksi terlambat & lembur otomatis, serta rekap bulanan.',
+      'Catat pencairan & cicilan Kasbon Pegawai terhubung ke laci Shift Kasir + bukti thermal/WA.',
+      'Slip Gaji otomatis memotong kasbon aktif & masuk Biaya/Laba Rugi tanpa double-count.'
+    ]
+  },
+  {
+    no: '06', ikon: 'chart', judul: 'Shift Kasir, Biaya & 9 Tab Laporan Grafik',
+    poin: [
+      'Wajib Buka & Tutup Shift (X/Z-Report), hitung fisik laci kasir, deteksi selisih, & kirim WA Owner.',
+      'Pencatatan Biaya Operasional & Tutup Buku Bulanan dengan Kunci Periode (Period Lock).',
+      '9 Tab Laporan Grafik Pure SVG: Ringkasan, Jual, Beli, Arus Kas, Laba Rugi, Aset Stok, Shift, Kirim, Tutup Buku.'
+    ]
+  },
+  {
+    no: '07', ikon: 'printer', judul: 'Etalase Katalog Online (/katalog) & 5 Jalur Cetak',
+    poin: [
+      'Link Katalog Online tanpa login untuk Bio WA & Google Maps dengan keranjang order langsung ke WA toko.',
+      'Privasi aman: HPP & jumlah stok rahasia tidak pernah tampil di halaman katalog publik.',
+      'Direct POS USB PC (1 klik tanpa dialog Chrome), RawBT Android, Web Bluetooth, PDF A5/A4, & WA.'
+    ]
+  },
+  {
+    no: '08', ikon: 'database', judul: 'Multi-Perangkat, 3 Peran PIN & APK Android',
+    poin: [
+      'Jalan serentak di banyak PC Kasir, HP Owner, & Tablet — auto-sync otomatis & anti bentrok stok.',
+      '3 Peran (Owner, Admin, Kasir) ber-PIN terenkripsi, batas diskon kasir, & Log Audit lengkap.',
+      'Web PWA + APK Android Hybrid OTA, 3 Mode Tema (Terang/Gelap/Hangat) & 7 Warna Aksen.'
+    ]
+  }
+];
+
+const PAKET_HARGA = [
+  {
+    id: 'trial',
+    nama: 'Trial Gratis 14 Hari',
+    badge: 'Coba Dulu Tanpa Risiko',
+    harga: 'Rp 0',
+    periode: 'selama 14 hari',
+    featured: false,
+    cta: 'Daftar Trial Gratis via WA',
+    poin: [
+      'Akses penuh seluruh 8 pilar fitur POS Toko Bangunan',
+      'Database Google Sheets & Folder Foto Drive terpisah',
+      'Bisa dipakai di PC Kasir, HP Android (APK), & Tablet',
+      'Katalog Online publik + cetak thermal USB/Bluetooth',
+      'Panduan awal langsung via WhatsApp'
+    ]
+  },
+  {
+    id: 'bulanan',
+    nama: 'Paket Bulanan',
+    badge: 'Fleksibel',
+    harga: 'Rp 149.000',
+    periode: '/ bulan',
+    featured: false,
+    cta: 'Pilih Paket Bulanan',
+    poin: [
+      'Semua 8 pilar fitur lengkap tanpa potongan transaksi',
+      'Multi-perangkat (PC + HP + Tablet) & multi-user',
+      'Auto-update fitur baru Web PWA & Android APK OTA',
+      'Masa tenggang 3 hari + pengingat ramah H-7',
+      'Support teknis & konsultasi langsung via WhatsApp'
+    ]
+  },
+  {
+    id: 'tahunan',
+    nama: 'Paket Tahunan',
+    badge: 'Paling Hemat • Gratis 2 Bulan',
+    harga: 'Rp 1.490.000',
+    periode: '/ tahun (Rp 124rb/bln)',
+    featured: true,
+    cta: 'Pilih Paket Tahunan (Hemat)',
+    poin: [
+      'Seluruh fasilitas Paket Bulanan selama 12 bulan penuh',
+      'GRATIS biaya setup awal & instalasi database klien',
+      'Bantuan import Excel produk awal & setting printer USB/RawBT',
+      'Prioritas support WhatsApp & request penyesuaian',
+      'Data 100% milik Anda di Google Sheets + auto-backup 30 hari'
+    ]
+  }
+];
+
+const DAFTAR_FAQ = [
+  {
+    tanya: 'Apakah data barang & transaksi saya aman jika suatu saat berhenti langganan?',
+    jawab: '100% aman! Seluruh 38 tabel (produk, harga, stok, pelanggan, piutang, penjualan, laporan) tersimpan rapi di Google Spreadsheet terpisah khusus toko Anda lengkap dengan backup otomatis Google Drive. Data tidak pernah disandera.'
+  },
+  {
+    tanya: 'Apakah bisa dipakai di komputer kasir dan dipantau dari HP Owner secara bersamaan?',
+    jawab: 'Bisa! Anda bisa membuka aplikasi di 1 atau lebih PC kasir, tablet gudang, sekaligus HP Owner bersamaan. Transaksi divalidasi real-time di server sehingga stok & nomor nota tidak mungkin bentrok, dan tampilan otomatis tersinkron.'
+  },
+  {
+    tanya: 'Printer thermal merek apa saja yang didukung?',
+    jawab: 'Mendukung semua printer thermal 58mm & 80mm (Eppos, Panda, VSC, Blueprint, Xprinter, Epson, Iware, Codeshop, POS-58/80). Di PC Windows tersedia Direct POS USB Bridge (1 klik langsung cetak tajam tanpa dialog browser + auto-start saat PC nyala), di HP Android memakai RawBT Bluetooth.'
+  },
+  {
+    tanya: 'Bagaimana kalau internet atau WiFi di toko sedang mati?',
+    jawab: 'Kasir tetap bisa melayani pembeli! Berkat Mode Turbo IndexedDB + Antrean Transaksi Offline, katalog tetap terbuka cepat, transaksi tersimpan aman di perangkat, struk tetap bisa dicetak, lalu otomatis terkirim ke Google Sheets saat sinyal kembali.'
+  },
+  {
+    tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
+    jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Semua transaksi 100% milik toko Anda.'
+  },
+  {
+    tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
+    jawab: 'Sekitar 5 menit setelah konfirmasi via WhatsApp! Kami buatkan database khusus toko Anda, kirim Link Aktivasi & Kode Toko, dan jika perlu kami bantu import daftar barang Excel awal serta setting printer.'
+  }
+];
+
+function buatLinkWa(pesan) {
+  return `https://wa.me/${WA_ADMIN}?text=${encodeURIComponent(pesan)}`;
+}
+
+function terapkanTemaPromo(theme) {
+  const valid = ['warm', 'light', 'dark'].includes(theme) ? theme : 'warm';
+  document.documentElement.setAttribute('data-theme', valid);
+  try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (_) { }
+  const btn = document.getElementById('btn-promo-theme');
+  if (btn) {
+    const label = valid === 'dark' ? 'Gelap' : (valid === 'light' ? 'Terang' : 'Hangat');
+    btn.innerHTML = `${valid === 'dark' ? ICONS.moon : ICONS.sun}<span>${label}</span>`;
+  }
+}
+
+function initPromoPage() {
+  const root = document.getElementById('promo-app');
+  if (!root) return;
+
+  const versi = escapeHtml(CONFIG.VERSION || '1.0.201');
+  const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+  const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
+  const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
+  const urlPromo = `${origin}/promo`;
+
+  const waTanyaUmum = buatLinkWa(
+    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan aplikasi *POS Kasir Toko Bangunan* (lihat dari halaman ${urlPromo}). Boleh minta info Trial Gratis 14 Hari & cara daftarnya?`
+  );
+
+  root.innerHTML = `
+    <!-- TOPBAR -->
+    <header class="promo-nav">
+      <div class="promo-nav-inner">
+        <a href="#top" class="promo-brand">
+          <span class="promo-brand-logo">
+            <img src="./assets/icon-192.png" alt="POS Kasir Toko Bangunan">
+          </span>
+          <div style="min-width: 0;">
+            <div class="fw-bold text-sm" style="line-height: 1.2;">POS Kasir Toko Bangunan</div>
+            <div class="text-2xs text-muted">v${versi} • Web PWA &amp; APK Android</div>
+          </div>
+        </a>
+
+        <nav class="promo-nav-links" aria-label="Navigasi Halaman Promo">
+          <a href="#banding">Kenapa Kami</a>
+          <a href="#fitur">8 Pilar Fitur</a>
+          <a href="#harga">Paket Harga</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="promo-nav-actions">
+          <button type="button" class="btn btn-secondary btn-xs" id="btn-promo-theme" style="display: inline-flex; align-items: center; gap: 5px;" title="Ganti Mode Tampilan">
+            ${ICONS.sun}
+            <span>Tema</span>
+          </button>
+          <a href="./" class="btn btn-secondary btn-xs" style="text-decoration: none;">Masuk</a>
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-xs" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.messageCircle}
+            <span>Daftar WA</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="promo-main" id="top">
+      <!-- 1. HERO -->
+      <section class="promo-hero">
+        <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
+          <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
+            ${ICONS.sparkles}
+            <span>Asli Dibangun &amp; Dipakai Harian oleh Owner Toko Bangunan (${escapeHtml(DEV_INFO.toko)})</span>
+          </span>
+          <span class="badge badge-neutral mono text-xs">Rilis v${versi}</span>
+        </div>
+
+        <h1 class="promo-hero-title">
+          Kelola Toko Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, &amp; Piutang Proyek
+        </h1>
+
+        <p class="promo-hero-lead">
+          Satu sistem kasir modern yang benar-benar paham dunia material: dukung penjualan kiloan &amp; meteran desimal, konversi sak/dus, ongkir kulakan masuk HPP, pemisahan stok Toko &amp; Gudang, piutang proyek, kasbon &amp; slip gaji karyawan, cetak thermal USB 1-klik tanpa dialog, hingga Etalase Katalog Online WA.
+        </p>
+
+        <div class="promo-hero-cta">
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.messageCircle}
+            <span>Coba Trial Gratis 14 Hari (via WA)</span>
+          </a>
+          <a href="./" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.cashier}
+            <span>Buka Aplikasi POS</span>
+          </a>
+          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.download}
+            <span>Unduh APK Android</span>
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-promo-copy-url" style="display: inline-flex; align-items: center; gap: 6px;">
+            ${ICONS.copy}
+            <span>Salin Link Promo</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 4 KPI STAT-CARD-PRO -->
+      <section class="about-kpi-grid" aria-label="Ringkasan Kapabilitas">
+        ${KPI_PROMO.map((k) => `
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">${escapeHtml(k.judul)}</span>
+              <span class="stat-card-icon">${ICONS[k.ikon] || ICONS.info}</span>
+            </div>
+            <div class="stat-card-value">${escapeHtml(k.nilai)}</div>
+            <div class="stat-card-desc">${escapeHtml(k.ket)}</div>
+          </div>
+        `).join('')}
+      </section>
+
+      <!-- 3. PERBANDINGAN MASALAH VS SOLUSI -->
+      <section id="banding">
+        <div class="promo-section-head">
+          <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bangunan?</h2>
+          <p>Lihat perbedaan nyata antara pembukuan manual / POS kafe biasa dengan sistem yang lahir langsung dari meja kasir toko material.</p>
+        </div>
+        <div class="promo-compare-grid">
+          <article class="promo-compare-card is-bad">
+            <div class="row-between items-center">
+              <h3 class="text-md fw-bold" style="margin: 0;">Cara Lama / POS Umum</h3>
+              <span class="badge badge-danger text-2xs">Rentan Bocor</span>
+            </div>
+            <ul class="promo-list">
+              ${MASALAH_UMUM.map((m) => `
+                <li>
+                  <span class="promo-dot is-bad">${ICONS.x}</span>
+                  <span>${escapeHtml(m)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </article>
+
+          <article class="promo-compare-card is-good">
+            <div class="row-between items-center">
+              <h3 class="text-md fw-bold" style="margin: 0;">POS Kasir Toko Bangunan</h3>
+              <span class="badge badge-success text-2xs">Terkendali &amp; Rapi</span>
+            </div>
+            <ul class="promo-list">
+              ${SOLUSI_KAMI.map((s) => `
+                <li>
+                  <span class="promo-dot is-good">${ICONS.check}</span>
+                  <span>${escapeHtml(s)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. 8 PILAR FITUR LENGKAP -->
+      <section id="fitur">
+        <div class="promo-section-head">
+          <h2>8 Pilar Fitur Lengkap dari Meja Kasir hingga Laporan Laba Bersih</h2>
+          <p>Semua kebutuhan operasional harian toko bangunan &amp; teknik sudah menyatu tanpa perlu aplikasi tambahan.</p>
+        </div>
+        <div class="about-features-grid">
+          ${PILAR_RINGKAS.map((p) => `
+            <article class="card card-body about-feature-card">
+              <div class="about-feature-head">
+                <div class="about-feature-icon">${ICONS[p.ikon] || ICONS.checkCircle}</div>
+                <div class="grow" style="min-width: 0;">
+                  <div class="text-2xs fw-bold uppercase" style="color: var(--primary); letter-spacing: 0.06em;">Pilar ${escapeHtml(p.no)}</div>
+                  <h3 class="text-md fw-bold" style="margin-top: 2px;">${escapeHtml(p.judul)}</h3>
+                </div>
+              </div>
+              <ul class="about-feature-list" style="margin-top: var(--sp-3);">
+                ${p.poin.map((t) => `
+                  <li>
+                    <span class="about-check-dot">${ICONS.check}</span>
+                    <span>${escapeHtml(t)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 5. PAKET HARGA -->
+      <section id="harga">
+        <div class="promo-section-head">
+          <h2>Pilihan Paket Langganan Transparan (Tanpa Potongan Transaksi)</h2>
+          <p>Mulai gratis dulu 14 hari untuk merasakan langsung di toko Anda — lanjut berlangganan hanya jika benar-benar terasa manfaatnya.</p>
+        </div>
+        <div class="promo-pricing-grid">
+          ${PAKET_HARGA.map((pk) => {
+            const linkWaPaket = buatLinkWa(
+              `Halo Mas ${DEV_INFO.nama}, saya tertarik mendaftar *${pk.nama}* (${pk.harga} ${pk.periode}) untuk POS Kasir Toko Bangunan. Mohon dibantu proses aktivasinya!`
+            );
+            return `
+              <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
+                <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
+                  <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
+                  <span class="badge ${pk.featured ? 'badge-primary' : 'badge-neutral'} text-2xs">${escapeHtml(pk.badge)}</span>
+                </div>
+                <div>
+                  <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
+                  <div class="text-xs text-muted">${escapeHtml(pk.periode)}</div>
+                </div>
+                <ul class="about-feature-list grow">
+                  ${pk.poin.map((t) => `
+                    <li>
+                      <span class="about-check-dot">${ICONS.check}</span>
+                      <span>${escapeHtml(t)}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+                <a href="${linkWaPaket}" target="_blank" rel="noopener" class="btn ${pk.featured ? 'btn-primary' : 'btn-secondary'} btn-block" style="text-decoration: none; margin-top: var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                  ${ICONS.messageCircle}
+                  <span>${escapeHtml(pk.cta)}</span>
+                </a>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+
+      <!-- 6. PROFIL & JAMINAN PENGEMBANG -->
+      <section class="card card-body about-founder-card">
+        <div class="about-founder-head">
+          <div class="about-founder-avatar has-img">
+            <img src="./assets/icon-192.png" alt="${escapeHtml(DEV_INFO.toko)}">
+          </div>
+          <div class="grow" style="min-width: 0;">
+            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
+            <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(DEV_INFO.nama)}</h2>
+            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">Owner ${escapeHtml(DEV_INFO.toko)} &amp; Pengembang Sistem</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">${escapeHtml(DEV_INFO.alamat)}</div>
+          </div>
+        </div>
+        <div class="about-founder-message">
+          <p style="margin: 0;">
+            "Aplikasi ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola <strong>${escapeHtml(DEV_INFO.toko)}</strong> setiap hari — menghadapi pembeli kiloan, harga kulakan yang naik-turun, stok gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bangunan bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit."
+          </p>
+        </div>
+      </section>
+
+      <!-- 7. FAQ INTERAKTIF -->
+      <section id="faq">
+        <div class="promo-section-head">
+          <h2>Pertanyaan yang Sering Ditanyakan (FAQ)</h2>
+          <p>Jawaban singkat atas hal-hal yang paling sering ditanyakan pemilik toko bangunan sebelum bergabung.</p>
+        </div>
+        <div class="promo-faq-list" id="promo-faq-list">
+          ${DAFTAR_FAQ.map((f, idx) => `
+            <div class="promo-faq-item ${idx === 0 ? 'is-open' : ''}">
+              <button type="button" class="promo-faq-btn" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+                <span>${escapeHtml(f.tanya)}</span>
+                <span class="promo-faq-chevron">${ICONS.chevronDown}</span>
+              </button>
+              <div class="promo-faq-ans">${escapeHtml(f.jawab)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- 8. CTA PENUTUP -->
+      <section class="promo-cta-final">
+        <span class="badge badge-primary text-xs">Siap Aktif dalam 5 Menit</span>
+        <h2 style="margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem);">Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi &amp; Terkendali?</h2>
+        <p class="text-sm text-muted" style="max-width: 620px; margin: 0;">
+          Mulai dengan <strong>Trial Gratis 14 Hari</strong> atau konsultasikan dulu kebutuhan printer &amp; jumlah barang toko Anda langsung bersama pengembang via WhatsApp.
+        </p>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; justify-content: center; margin-top: var(--sp-1);">
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.messageCircle}
+            <span>Chat WhatsApp Pengembang Sekarang</span>
+          </a>
+          <a href="./" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.store}
+            <span>Masuk / Aktivasi Kode Toko</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="promo-footer">
+      <strong>POS Kasir Toko Bangunan</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>
+    </footer>
+  `;
+
+  // Sync tombol tema awal
+  const curTheme = document.documentElement.getAttribute('data-theme') || 'warm';
+  terapkanTemaPromo(curTheme);
+
+  document.getElementById('btn-promo-theme')?.addEventListener('click', () => {
+    const order = ['warm', 'light', 'dark'];
+    const now = document.documentElement.getAttribute('data-theme') || 'warm';
+    const next = order[(order.indexOf(now) + 1) % order.length];
+    terapkanTemaPromo(next);
+  });
+
+  document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(urlPromo);
+      showToast('Link halaman Promo (/promo) berhasil disalin!', 'success');
+    } catch (_) {
+      showToast(`Link: ${urlPromo}`, 'info', 4000);
+    }
+  });
+
+  // Accordion FAQ
+  root.querySelectorAll('.promo-faq-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.promo-faq-item');
+      if (!item) return;
+      const willOpen = !item.classList.contains('is-open');
+      item.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+  });
+}
+
+initPromoPage();
