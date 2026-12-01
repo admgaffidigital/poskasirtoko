@@ -34,6 +34,12 @@ function ambilOriginPublik() {
   return isPub ? raw : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
 }
 
+function parseNonNegInt(val, fallback) {
+  if (val === '' || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
+}
+
 function normalisasiWa(hp) {
   const d = String(hp || '').replace(/\D/g, '');
   if (!d) return '';
@@ -158,7 +164,7 @@ export function renderLisensiAdminModule(container) {
         state.konfig = {
           wa_support: res.wa_support || CONFIG.SUPPORT_WA,
           nama_penyedia: res.nama_penyedia || '',
-          default_grace_hari: res.default_grace_hari || 3
+          default_grace_hari: parseNonNegInt(res.default_grace_hari, 3)
         };
         showToast('Selamat datang di Panel Super Admin Lisensi!', 'success', 2500);
         render();
@@ -526,7 +532,7 @@ export function renderLisensiAdminModule(container) {
           paket: String(fd.get('paket') || 'bulanan'),
           status: klien?.status || 'aktif',
           berakhir_pada: String(fd.get('berakhir_pada') || '').trim(),
-          grace_hari: Number(fd.get('grace_hari') || 3),
+          grace_hari: parseNonNegInt(fd.get('grace_hari'), 3),
           catatan: String(fd.get('catatan') || '').trim()
         }, { adminToken: getAdminToken() });
         modal.close();
@@ -606,6 +612,17 @@ export function renderLisensiAdminModule(container) {
       `
     });
 
+    const selExtPaket = modal.el.querySelector('#inp-ext-paket');
+    const inpExtHari = modal.el.querySelector('#inp-ext-hari');
+    const syncExtState = () => {
+      if (!inpExtHari) return;
+      const isLife = selExtPaket?.value === 'lifetime';
+      inpExtHari.disabled = isLife;
+      if (isLife) inpExtHari.value = '0';
+    };
+    selExtPaket?.addEventListener('change', syncExtState);
+    syncExtState();
+
     modal.el.querySelectorAll('#preset-durasi-lis button').forEach((b) => {
       b.addEventListener('click', () => {
         modal.el.querySelectorAll('#preset-durasi-lis button').forEach((x) => {
@@ -614,9 +631,10 @@ export function renderLisensiAdminModule(container) {
         });
         b.classList.remove('btn-secondary');
         b.classList.add('btn-primary');
-        modal.el.querySelector('#inp-ext-paket').value = b.dataset.paket;
-        modal.el.querySelector('#inp-ext-hari').value = b.dataset.hari;
+        if (selExtPaket) selExtPaket.value = b.dataset.paket;
+        if (inpExtHari) inpExtHari.value = b.dataset.hari;
         modal.el.querySelector('#inp-ext-nom').value = b.dataset.nom;
+        syncExtState();
       });
     });
 
@@ -624,13 +642,14 @@ export function renderLisensiAdminModule(container) {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
       const btn = modal.el.querySelector('#btn-submit-ext');
+      const paketDipilih = String(fd.get('paket') || 'bulanan');
       btn.disabled = true;
       try {
         const res = await panggilServerLisensi('admin.perpanjang', {
           id: klien.id,
-          paket: String(fd.get('paket') || 'bulanan'),
-          durasi_hari: Number(fd.get('durasi_hari') || 30),
-          nominal: Number(fd.get('nominal') || 0),
+          paket: paketDipilih,
+          durasi_hari: paketDipilih === 'lifetime' ? 0 : parseNonNegInt(fd.get('durasi_hari'), 30),
+          nominal: parseNonNegInt(fd.get('nominal'), 0),
           metode: String(fd.get('metode') || 'transfer'),
           catatan: String(fd.get('catatan') || '').trim()
         }, { adminToken: getAdminToken() });
@@ -807,7 +826,7 @@ export function renderLisensiAdminModule(container) {
         const res = await panggilServerLisensi('admin.simpanKonfig', {
           wa_support: String(fd.get('wa_support') || '').trim(),
           nama_penyedia: String(fd.get('nama_penyedia') || '').trim(),
-          default_grace_hari: Number(fd.get('default_grace_hari') || 3)
+          default_grace_hari: parseNonNegInt(fd.get('default_grace_hari'), 3)
         }, { adminToken: getAdminToken() });
         state.konfig = res;
         showToast('Pengaturan Master Lisensi disimpan!', 'success');

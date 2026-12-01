@@ -178,9 +178,8 @@ function lisHitungStatusKlien_(klien, konfig) {
   const hariIni = lisHariIniWib_();
   const paket = String(klien.paket || 'bulanan').trim().toLowerCase();
   const statusManual = String(klien.status || 'aktif').trim().toLowerCase();
-  const graceHari = Math.max(0, parseInt(klien.grace_hari !== '' && klien.grace_hari !== null && klien.grace_hari !== undefined
-    ? klien.grace_hari
-    : (konfig.default_grace_hari || '3'), 10) || 0);
+  const defaultGrace = lisParseNonNegatif_(konfig.default_grace_hari, 3);
+  const graceHari = lisParseNonNegatif_(klien.grace_hari, defaultGrace);
   const berakhirPada = klien.berakhir_pada instanceof Date
     ? Utilities.formatDate(klien.berakhir_pada, 'Asia/Jakarta', 'yyyy-MM-dd')
     : String(klien.berakhir_pada || '').trim().slice(0, 10);
@@ -425,6 +424,12 @@ function lisAksiCek_(p) {
   };
 }
 
+function lisParseNonNegatif_(val, fallback) {
+  if (val === '' || val === null || val === undefined) return fallback;
+  const n = parseInt(val, 10);
+  return isNaN(n) ? fallback : Math.max(0, n);
+}
+
 function lisAksiAdminLogin_(p) {
   const pin = String(p.pin || '').trim();
   if (!/^\d{6}$/.test(pin)) {
@@ -436,18 +441,35 @@ function lisAksiAdminLogin_(p) {
     lisGagal_('CONFIG_MISSING', 'Master Lisensi belum diinisialisasi. Jalankan fungsi setupMasterLisensi() di Apps Script.');
   }
 
-  if (lisHash_(pin, konfig.admin_pin_salt) !== konfig.admin_pin_hash) {
-    lisGagal_('AUTH_INVALID', 'PIN Super Admin salah.');
+  // Proteksi brute-force: kunci 15 menit setelah 5x salah PIN berturut-turut
+  const cache = CacheService.getScriptCache();
+  const lockKey = 'lis_adm_lock';
+  const failKey = 'lis_adm_fail';
+  if (cache.get(lockKey)) {
+    lisGagal_('AUTH_LOCKED', 'Terlalu banyak percobaan PIN salah. Tunggu 15 menit lalu coba kembali.');
   }
 
+  if (lisHash_(pin, konfig.admin_pin_salt) !== konfig.admin_pin_hash) {
+    const gagalKe = (parseInt(cache.get(failKey) || '0', 10) || 0) + 1;
+    if (gagalKe >= 5) {
+      cache.put(lockKey, '1', 900); // 15 menit
+      cache.put(failKey, '0', 60);
+      lisGagal_('AUTH_LOCKED', 'PIN salah 5 kali berturut-turut. Login Super Admin dikunci sementara 15 menit.');
+    } else {
+      cache.put(failKey, String(gagalKe), 900);
+      lisGagal_('AUTH_INVALID', 'PIN Super Admin salah (percobaan ' + gagalKe + ' dari 5).');
+    }
+  }
+
+  cache.put(failKey, '0', 60);
   const token = lisUuid_().replace(/-/g, '') + lisUuid_().replace(/-/g, '').slice(0, 12);
-  CacheService.getScriptCache().put('lis_adm_' + token, '1', 21600); // 6 jam
+  cache.put('lis_adm_' + token, '1', 21600); // 6 jam
 
   return {
     admin_token: token,
     wa_support: konfig.wa_support,
     nama_penyedia: konfig.nama_penyedia,
-    default_grace_hari: parseInt(konfig.default_grace_hari || '3', 10) || 3
+    default_grace_hari: lisParseNonNegatif_(konfig.default_grace_hari, 3)
   };
 }
 
@@ -456,7 +478,7 @@ function lisAksiAdminGetKonfig_() {
   return {
     wa_support: konfig.wa_support,
     nama_penyedia: konfig.nama_penyedia,
-    default_grace_hari: parseInt(konfig.default_grace_hari || '3', 10) || 3
+    default_grace_hari: lisParseNonNegatif_(konfig.default_grace_hari, 3)
   };
 }
 
@@ -571,7 +593,7 @@ function lisAksiAdminSimpanKlien_(p) {
     ? String(p.paket).toLowerCase()
     : 'bulanan';
   const status = String(p.status || 'aktif').toLowerCase() === 'suspend' ? 'suspend' : 'aktif';
-  const graceHari = Math.max(0, parseInt(p.grace_hari !== undefined ? p.grace_hari : '3', 10) || 0);
+  const graceHari = lisParseNonNegatif_(p.grace_hari, 3);
   const maksUser = Math.max(0, parseInt(p.maks_user || '0', 10) || 0);
   const hariIni = lisHariIniWib_();
   let berakhirPada = paket === 'lifetime' ? '' : String(p.berakhir_pada || '').trim().slice(0, 10);

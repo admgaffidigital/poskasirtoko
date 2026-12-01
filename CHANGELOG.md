@@ -16,6 +16,22 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.198] - 2026-12-01
+### Diperbaiki — Audit Debugging Finalisasi (Mode Turbo, Multi-Device Sync, & Sistem Langganan Multi-Toko)
+- **[SECURITY] [BACKEND] Proteksi Brute-Force Super Admin & Perbaikan Bug `grace_hari = 0` (`tools/lisensi-server/Code.gs`, `lisensi-admin.js`)**:
+  - Memperbaiki bug *falsy zero* (`0 || 3`) pada `grace_hari` dan `default_grace_hari` di frontend maupun backend sehingga pengaturan masa tenggang **0 hari** kini tersimpan akurat dan langsung mengunci pada H+1 tanpa tertimpa menjadi 3 hari.
+  - Menambahkan proteksi brute-force PIN Super Admin: **5× salah PIN berturut-turut → kunci otomatis 15 menit (`AUTH_LOCKED`)**.
+  - Menambahkan sinkronisasi status `disabled` pada input *Durasi Hari* saat memilih paket **Lifetime** di modal Perpanjang Klien.
+- **[AUTH] [PWA] Isolasi Penuh Konteks Multi-Toko, Re-Verifikasi Lisensi Latar Belakang, & Anti-Race Timer Cache (`state.js`, `lisensi.js`, `api.js`, `app.js`)**:
+  - Menambahkan `store.resetTenantContext()` di `state.js` agar saat berpindah Kode Toko atau kembali ke Toko Utama, seluruh `token`, `user`, `cart`, `pengaturan`, dan identitas/logo `toko` bersih total (tidak pernah membocorkan logo/nama toko sebelumnya ke layar Login klien lain).
+  - Menambahkan `cekUlangLisensiLatarBelakang()` di `lisensi.js` yang dipanggil berkala pada `setupMultiDeviceAutoSync()` (`app.js`) setiap ≥30 menit saat kembali ke tab/APK (atau saat sinyal pulih), sehingga klien yang membiarkan browser terbuka berhari-hari tetap terkunci otomatis begitu melewati masa tenggang atau di-suspend.
+  - Membatalkan `persistTimer` yang tertunda pada `invalidateApiCache()` (`api.js`) untuk mencegah race condition tulis ulang cache lama saat beralih toko atau klik Bersihkan Cache.
+- **[DOCS] Pengujian Regresi (`tests/test_lisensi_server.js`, `package.json`)**:
+  - Menambahkan **Skenario 8** (regresi `grace_hari = 0` & `default_grace_hari = 0`) dan **Skenario 9** (proteksi brute-force 5× salah PIN → `AUTH_LOCKED`), serta mengintegrasikan `test_lisensi_server.js` ke dalam `npm run test:all` (total 19 skrip uji otomatis).
+  - **File terdampak**: `tools/lisensi-server/Code.gs`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/utils/lisensi.js`, `frontend/js/state.js`, `frontend/js/api.js`, `frontend/js/app.js`, `tests/test_lisensi_server.js`, `package.json`, `README.md`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Seluruh sistem Mode Turbo, Auto-Sync, & Langganan Multi-Toko lebih ketat, terisolasi, dan terverifikasi penuh.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.197] - 2026-12-01
 ### Ditambahkan — Sistem Langganan Multi-Toko, Server Master Lisensi & Panel Super Admin (`#/lisensi-admin`)
 - **[BACKEND] [DEPLOY] Server Master Lisensi Terpisah (`tools/lisensi-server/Code.gs`, `tools/lisensi-server/README.md`)**:

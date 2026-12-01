@@ -130,6 +130,29 @@ class Store {
     this.set('user', null);
   }
 
+  /**
+   * Bersihkan seluruh konteks toko (sesi, keranjang, pengaturan, & identitas toko)
+   * saat perangkat berpindah Kode Toko agar data & logo antar klien tidak pernah bercampur.
+   */
+  resetTenantContext() {
+    this.set('token', '');
+    this.set('user', null);
+    this.set('cart', []);
+    this.set('pengaturan', null);
+    this.set('toko', {
+      nama: 'POS Toko',
+      alamat: '',
+      hp: '',
+      logo: '',
+      nota_footer: ''
+    });
+    try {
+      localStorage.removeItem(STORAGE_KEYS.PENGATURAN);
+      localStorage.removeItem(STORAGE_KEYS.TOKO);
+      localStorage.removeItem(STORAGE_KEYS.CART);
+    } catch (_) { }
+  }
+
   // Keranjang Belanja Aktif (Local)
   setCart(items) {
     this.set('cart', items);

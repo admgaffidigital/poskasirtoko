@@ -205,4 +205,26 @@ const rPin = callLis(env, 'admin.gantiPin', { pin_lama: setupRes.pin_awal, pin_b
 assert(rPin.ok, 'Ganti PIN Super Admin wajib sukses');
 assert(callLis(env, 'admin.login', { pin: '987654' }).ok, 'Login dengan PIN baru wajib sukses');
 
-console.log('✔ [PASS] Semua 7 skenario Master Lisensi Multi-Toko 100% LULUS!');
+// 8. Regresi grace_hari = 0 (falsy zero) & default_grace_hari = 0 wajib dipertahankan (tidak jadi 3!)
+const rCfg0 = callLis(env, 'admin.simpanKonfig', { default_grace_hari: 0 }, tok);
+assert(rCfg0.ok && rCfg0.data.default_grace_hari === 0, `default_grace_hari = 0 wajib tersimpan 0, aktual: ${JSON.stringify(rCfg0)}`);
+const kZero = callLis(env, 'admin.simpanKlien', {
+  kode_toko: 'TB-ZERO06', nama_toko: 'TB Tanpa Tenggang', api_url: apiDummy,
+  paket: 'bulanan', berakhir_pada: env.lisTambahHari_(hariIni, -1), grace_hari: 0
+}, tok);
+assert(kZero.ok && kZero.data.klien.grace_hari === 0, 'grace_hari = 0 pada klien wajib tersimpan 0');
+const cZero = callLis(env, 'lisensi.cek', { kode_toko: 'TB-ZERO06' });
+assert(cZero.ok && cZero.data.fase === 'expired' && cZero.data.diizinkan === false && cZero.data.grace_hari === 0,
+  `Klien grace_hari=0 yang lewat 1 hari wajib langsung expired (terkunci), aktual: ${JSON.stringify(cZero)}`);
+
+// 9. Proteksi brute-force Super Admin: 5x salah PIN berturut-turut -> AUTH_LOCKED
+for (let i = 1; i <= 4; i++) {
+  const rBad = callLis(env, 'admin.login', { pin: '111111' });
+  assert(rBad.ok === false && rBad.code === 'AUTH_INVALID', `Percobaan salah ke-${i} wajib AUTH_INVALID`);
+}
+const rLock5 = callLis(env, 'admin.login', { pin: '111111' });
+assert(rLock5.ok === false && rLock5.code === 'AUTH_LOCKED', `Percobaan salah ke-5 wajib mengunci (AUTH_LOCKED), aktual: ${rLock5.code}`);
+const rLockValid = callLis(env, 'admin.login', { pin: '987654' });
+assert(rLockValid.ok === false && rLockValid.code === 'AUTH_LOCKED', 'Selama terkunci, PIN benar sekalipun wajib tetap ditolak AUTH_LOCKED');
+
+console.log('✔ [PASS] Semua 9 skenario Master Lisensi Multi-Toko 100% LULUS!');

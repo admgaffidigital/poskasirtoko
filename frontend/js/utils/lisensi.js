@@ -21,6 +21,7 @@ const CACHE_OFFLINE_MAX_MS = 24 * 60 * 60 * 1000; // 24 jam toleransi offline
 
 let statusLisensiMemori = null;
 let bannerDitutupSesiIni = false;
+let terakhirCekLisensiAt = 0;
 
 export function normalisasiKodeToko(kode) {
   return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -153,8 +154,8 @@ export async function inisialisasiLisensiStartup() {
 
   if (kodeUrl) {
     if (kodeUrl !== kodeAktif) {
-      // Beralih ke toko lain: bersihkan sesi & cache lama agar data antar toko tidak pernah bercampur
-      try { store.clearUserSession(); } catch (_) { }
+      // Beralih ke toko lain: bersihkan sesi, identitas toko, keranjang, & cache lama agar tidak pernah bercampur
+      try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
       invalidateApiCache();
       simpanInfoTenantLokal(null);
     }
@@ -209,6 +210,7 @@ export async function inisialisasiLisensiStartup() {
     if (statusObj.diizinkan && statusObj.api_url) {
       setApiUrl(statusObj.api_url);
     }
+    terakhirCekLisensiAt = Date.now();
     simpanInfoTenantLokal(statusObj);
     statusLisensiMemori = statusObj;
     return statusObj;
@@ -251,6 +253,32 @@ export async function inisialisasiLisensiStartup() {
 }
 
 /**
+ * Re-verifikasi lisensi berkala di latar belakang (dipanggil saat user kembali ke tab/APK)
+ * agar klien yang membiarkan browser terbuka berhari-hari tetap terkunci otomatis saat lewat H+3 atau di-suspend.
+ */
+export async function cekUlangLisensiLatarBelakang(minIntervalMs = 30 * 60 * 1000) {
+  const kode = ambilKodeTokoAktif();
+  if (!kode || !getLicenseServerUrl() || !navigator.onLine) return null;
+  if (Date.now() - terakhirCekLisensiAt < minIntervalMs) return null;
+
+  try {
+    const fresh = await inisialisasiLisensiStartup();
+    if (!fresh) return null;
+    const hashSekarang = String(window.location.hash || '').split('?')[0];
+    if (!fresh.diizinkan && hashSekarang !== '#/lisensi-admin') {
+      hapusBannerLisensi();
+      tampilkanLayarKunciLisensi(fresh, () => window.location.reload());
+    } else if (fresh.diizinkan) {
+      sembunyikanLayarKunciLisensi();
+      renderBannerLisensi(fresh);
+    }
+    return fresh;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Aktivasi perangkat ke Kode Toko tertentu
  */
 export async function aktivasiKodeToko(kodeInput) {
@@ -261,7 +289,7 @@ export async function aktivasiKodeToko(kodeInput) {
   const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 12000 });
   const prevKode = ambilKodeTokoAktif();
   if (prevKode !== kode) {
-    try { store.clearUserSession(); } catch (_) { }
+    try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
     invalidateApiCache();
   }
   if (typeof localStorage !== 'undefined') {
@@ -271,6 +299,7 @@ export async function aktivasiKodeToko(kodeInput) {
   if (statusObj.diizinkan && statusObj.api_url) {
     setApiUrl(statusObj.api_url);
   }
+  terakhirCekLisensiAt = Date.now();
   simpanInfoTenantLokal(statusObj);
   statusLisensiMemori = statusObj;
   bannerDitutupSesiIni = false;
@@ -286,7 +315,7 @@ export function resetKeTokoUtama() {
     localStorage.removeItem(KEY_TENANT_CACHE);
   }
   setApiUrl('');
-  try { store.clearUserSession(); } catch (_) { }
+  try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
   invalidateApiCache();
   statusLisensiMemori = {
     mode: 'default',

@@ -694,6 +694,10 @@ export function forceNextApiCallsFresh(durationMs = 2000) {
  */
 export function invalidateApiCache(prefix = null) {
   if (!prefix) {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
     memoryApiCache.clear();
     idbStatsSnapshot = { supported: isIdbSupported(), entries: 0, approxKB: 0 };
     if (typeof localStorage !== 'undefined') {
