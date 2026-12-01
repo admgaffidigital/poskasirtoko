@@ -133,12 +133,17 @@ Cara pakai:
 `);
 }
 
+const PROTECTED_SCRIPT_IDS = new Set([
+  '12fzKmoHEKdYR6-OzkdQ2_AkYbqdallzkVndvBO6MEgxn0ekNZ_XZyTCn', // Toko Utama (TB. PUTRI UTAMA TEKNIK)
+  '1UH5ZfGW2ggANyguzhl2Ophb6c8Pysujp0pA9z4s3KLPDENAOsA0nDcXK'  // Server Master Lisensi Super Admin
+]);
+
 function deploySatuKlien({ kode, scriptId, deploymentId, pushOnly, desc, mainScriptId }) {
   if (!scriptId) {
     throw new Error(`Script ID untuk ${kode} tidak valid. Salin Script ID dari Apps Script > Project Settings.`);
   }
-  if (mainScriptId && scriptId === mainScriptId) {
-    throw new Error(`DIBATALKAN: Script ID tersebut adalah milik Toko Utama (.clasp.json)! Gunakan Script ID milik Spreadsheet klien baru.`);
+  if ((mainScriptId && scriptId === mainScriptId) || PROTECTED_SCRIPT_IDS.has(scriptId)) {
+    throw new Error(`DIBATALKAN: Script ID tersebut adalah milik Toko Utama atau Server Master Lisensi Super Admin! Gunakan Script ID milik Spreadsheet klien baru.`);
   }
 
   const claspBin = getClaspBin();
