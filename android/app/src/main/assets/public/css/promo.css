@@ -64,6 +64,39 @@
   display: block;
 }
 
+.promo-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.promo-brand-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.promo-brand-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.promo-brand-mobile {
+  display: none;
+}
+
+.promo-theme-btn,
+.promo-nav-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .promo-nav-links {
   display: flex;
   align-items: center;
@@ -347,5 +380,41 @@
   .promo-cta-final,
   .promo-price-card {
     padding: var(--sp-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .promo-nav-inner {
+    padding: 10px var(--sp-3);
+    gap: 8px;
+  }
+  .promo-brand {
+    gap: 8px;
+  }
+  .promo-brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+  .promo-brand-desktop {
+    display: none;
+  }
+  .promo-brand-mobile {
+    display: inline;
+  }
+  .promo-brand-title {
+    font-size: 0.85rem;
+  }
+  .promo-brand-sub {
+    font-size: 0.7rem;
+  }
+  .promo-nav-actions {
+    gap: 6px;
+  }
+  .promo-theme-label {
+    display: none;
+  }
+  .promo-theme-btn {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }

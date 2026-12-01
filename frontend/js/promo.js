@@ -197,7 +197,8 @@ function terapkanTemaPromo(theme) {
   const btn = document.getElementById('btn-promo-theme');
   if (btn) {
     const label = valid === 'dark' ? 'Gelap' : (valid === 'light' ? 'Terang' : 'Hangat');
-    btn.innerHTML = `${valid === 'dark' ? ICONS.moon : ICONS.sun}<span>${label}</span>`;
+    btn.innerHTML = `${valid === 'dark' ? ICONS.moon : ICONS.sun}<span class="promo-theme-label">${label}</span>`;
+    btn.setAttribute('aria-label', `Mode tampilan: ${label}`);
   }
 }
 
@@ -223,9 +224,15 @@ function initPromoPage() {
           <span class="promo-brand-logo">
             <img src="./assets/icon-192.png" alt="POS Kasir Toko Bangunan">
           </span>
-          <div style="min-width: 0;">
-            <div class="fw-bold text-sm" style="line-height: 1.2;">POS Kasir Toko Bangunan</div>
-            <div class="text-2xs text-muted">v${versi} • Web PWA &amp; APK Android</div>
+          <div class="promo-brand-text">
+            <div class="promo-brand-title">
+              <span class="promo-brand-desktop">POS Kasir Toko Bangunan</span>
+              <span class="promo-brand-mobile">POS Kasir</span>
+            </div>
+            <div class="promo-brand-sub">
+              <span class="promo-brand-desktop">v${versi} • Web PWA &amp; APK Android</span>
+              <span class="promo-brand-mobile">Toko Bangunan</span>
+            </div>
           </div>
         </a>
 
@@ -237,12 +244,12 @@ function initPromoPage() {
         </nav>
 
         <div class="promo-nav-actions">
-          <button type="button" class="btn btn-secondary btn-xs" id="btn-promo-theme" style="display: inline-flex; align-items: center; gap: 5px;" title="Ganti Mode Tampilan">
+          <button type="button" class="btn btn-secondary btn-xs promo-theme-btn" id="btn-promo-theme" title="Ganti Mode Tampilan">
             ${ICONS.sun}
-            <span>Tema</span>
+            <span class="promo-theme-label">Tema</span>
           </button>
-          <a href="./" class="btn btn-secondary btn-xs" style="text-decoration: none;">Masuk</a>
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-xs" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+          <a href="./" class="btn btn-secondary btn-xs promo-nav-login" style="text-decoration: none;">Masuk</a>
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-xs promo-nav-wa" style="text-decoration: none;">
             ${ICONS.messageCircle}
             <span>Daftar WA</span>
           </a>

@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.204] - 2026-12-01
+### Diperbaiki — Header Responsif Mobile Halaman Promosi (`/promo`)
+- **[UI] Polesan Topbar Mobile `/promo` (`frontend/css/promo.css`, `frontend/js/promo.js`)**:
+  - Merapikan judul & subjudul brand pada layar HP (`<= 640px`) menjadi 2 baris ringkas (`POS Kasir` / `Toko Bangunan`) sejajar logo `34px` dan membuat tombol ganti tema menjadi ikon ringkas sehingga judul tidak lagi terpotong turun ke 4 baris.
+  - **File terdampak**: `frontend/css/promo.css`, `frontend/js/promo.js`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Hanya mempengaruhi header responsif halaman promosi publik `/promo` pada perangkat mobile.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.203] - 2026-12-01
 ### Diperbaiki — Z-Index Layar Kunci Lisensi, Tombol 1-Klik Kembali ke Toko Utama & Proteksi Kode URL Invalid
 - **[AUTH] [UI] [PWA] Perbaikan Layar Kunci Lisensi Multi-Tenant (`frontend/css/components.css`, `frontend/js/utils/lisensi.js`, `frontend/js/app.js`)**:
