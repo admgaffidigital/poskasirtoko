@@ -5467,7 +5467,7 @@ a.list-item:hover {
   display: block;
 }
 
-/* ---------- Halaman Tentang Aplikasi & Sambutan Pengembang ---------- */
+/* ---------- Komponen Kartu Fitur & Profil Pengembang (digunakan oleh /promo) ---------- */
 .about-hero {
   background: var(--surface);
   border: 1.5px solid var(--border);

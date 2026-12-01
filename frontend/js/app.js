@@ -61,7 +61,6 @@ const ROUTE_MODULE_LOADERS = {
   pengaturan: () => import('./modules/pengaturan.js').then((m) => m.renderPengaturanModule),
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
   pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
-  tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule),
   'lisensi-admin': () => import('./modules/lisensi-admin.js').then((m) => m.renderLisensiAdminModule)
 };
 
@@ -172,7 +171,7 @@ class App {
       this.updateUserUI(null);
       tutupModalAuth();
       showToast(ev?.detail?.message || 'Sesi login telah berakhir. Silakan masuk kembali.', 'warning', 4500);
-      const rutePublik = ['sistem', 'desainsistem', 'tentang'];
+      const rutePublik = ['sistem', 'desainsistem'];
       if (this.currentRoute && !rutePublik.includes(this.currentRoute.id)) {
         pastikanLogin((u) => {
           this._handlingAuthExpired = false;
@@ -224,7 +223,7 @@ class App {
           store.clearUserSession();
           this.updateUserUI(null);
           tutupModalAuth();
-          const rutePublik = ['sistem', 'desainsistem', 'tentang'];
+          const rutePublik = ['sistem', 'desainsistem'];
           if (this.currentRoute && !rutePublik.includes(this.currentRoute.id)) {
             pastikanLogin((u) => {
               this.jalankanBootstrap({ skipCache: true }).catch(() => { });
@@ -682,7 +681,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.204'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.205'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -977,7 +976,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.204'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.205'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1994,7 +1993,7 @@ class App {
     });
 
     // Validasi Sesi & Hak Akses Rute
-    const rutePublik = ['sistem', 'desainsistem', 'tentang', 'lisensi-admin'];
+    const rutePublik = ['sistem', 'desainsistem', 'lisensi-admin'];
     if (!rutePublik.includes(rute.id)) {
       pastikanLogin((user) => {
         this.jalankanBootstrap({ skipCache: true }).catch(() => { });
@@ -2271,7 +2270,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.204'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.205'}</div>
         </div>
       `;
     };
@@ -2622,7 +2621,6 @@ class App {
       pengaturan: 'Profil toko, struk nota, printer & preferensi sistem',
       users: 'Manajemen pengguna, peran kasir/admin & ganti PIN',
       sistem: 'Status server backend Apps Script, memori & diagnosis',
-      tentang: 'Keunggulan POS toko bangunan, panduan fitur lengkap & sambutan pengembang',
       desainsistem: 'Pratinjau galeri komponen UI & dokumentasi visual'
     };
 

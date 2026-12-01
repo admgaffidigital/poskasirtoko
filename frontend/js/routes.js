@@ -236,17 +236,6 @@ export const ROUTES = [
     group: 'Sistem'
   },
   {
-    path: '#/tentang',
-    id: 'tentang',
-    title: 'Tentang POS Kasir',
-    shortTitle: 'Tentang',
-    icon: ICONS.info,
-    roles: ['owner', 'admin', 'kasir'],
-    fase: 'Fase 1',
-    inBottomNav: false,
-    group: 'Sistem'
-  },
-  {
     path: '#/lisensi-admin',
     id: 'lisensi-admin',
     title: 'Panel Super Admin Lisensi',

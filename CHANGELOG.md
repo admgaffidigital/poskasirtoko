@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.205] - 2026-12-01
+### Dihapus — Menu & Modul Duplikat Tentang (`#/tentang`, `tentang.js`)
+- **[UI] [PWA] Penghapusan Halaman Tentang Internal (`frontend/js/modules/tentang.js`, `routes.js`, `app.js`, `sw.js`)**:
+  - Menghapus modul `frontend/js/modules/tentang.js`, rute `#/tentang` di `routes.js`, loader/whitelist publik di `app.js`, serta entri precache di `sw.js` agar tidak duplikat dengan Landing Page Promosi publik `/promo`.
+  - Mempertahankan seluruh kelas CSS utilitas `.about-*` di `components.css` yang tetap dipakai oleh halaman promosi `/promo`.
+  - **File terdampak**: `frontend/js/modules/tentang.js` (dihapus), `frontend/js/routes.js`, `frontend/js/app.js`, `frontend/sw.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Sidebar & menu sistem lebih ringkas tanpa duplikasi; seluruh informasi fitur & pengembang terpusat di `/promo`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.204] - 2026-12-01
 ### Diperbaiki — Header Responsif Mobile Halaman Promosi (`/promo`)
 - **[UI] Polesan Topbar Mobile `/promo` (`frontend/css/promo.css`, `frontend/js/promo.js`)**:
