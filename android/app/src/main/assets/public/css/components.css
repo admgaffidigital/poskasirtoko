@@ -5801,6 +5801,12 @@ a.list-item:hover {
   color: var(--text);
 }
 
+.license-banner.is-info {
+  background: var(--primary-soft);
+  border-bottom-color: var(--primary);
+  color: var(--text);
+}
+
 .license-banner-body {
   display: flex;
   align-items: center;
@@ -5822,6 +5828,10 @@ a.list-item:hover {
 
 .license-banner.is-grace .license-banner-icon {
   color: var(--danger);
+}
+
+.license-banner.is-info .license-banner-icon {
+  color: var(--primary);
 }
 
 .license-banner-actions {

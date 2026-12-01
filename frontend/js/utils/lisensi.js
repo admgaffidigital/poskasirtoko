@@ -8,7 +8,7 @@
  * - Status lisensi terakhir di-cache 24 jam agar kasir klien yang sah tetap bisa kerja saat sinyal putus sementara.
  */
 
-import { CONFIG, setApiUrl, getLicenseServerUrl } from '../config.js';
+import { CONFIG, setApiUrl, getLicenseServerUrl, getTenantStorage, isTabIsolatedMode, setTabIsolatedMode } from '../config.js';
 import { invalidateApiCache, setApiLicenseLocked } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal } from './ui.js';
@@ -28,14 +28,16 @@ export function normalisasiKodeToko(kode) {
 }
 
 export function ambilKodeTokoAktif() {
-  if (typeof localStorage === 'undefined') return '';
-  return normalisasiKodeToko(localStorage.getItem(KEY_TENANT_KODE) || '');
+  const st = getTenantStorage();
+  if (!st) return '';
+  return normalisasiKodeToko(st.getItem(KEY_TENANT_KODE) || '');
 }
 
 export function ambilInfoTenantLokal() {
-  if (typeof localStorage === 'undefined') return null;
+  const st = getTenantStorage();
+  if (!st) return null;
   try {
-    const raw = localStorage.getItem(KEY_TENANT_CACHE);
+    const raw = st.getItem(KEY_TENANT_CACHE);
     return raw ? JSON.parse(raw) : null;
   } catch (_) {
     return null;
@@ -43,12 +45,13 @@ export function ambilInfoTenantLokal() {
 }
 
 function simpanInfoTenantLokal(data) {
-  if (typeof localStorage === 'undefined') return;
+  const st = getTenantStorage();
+  if (!st) return;
   try {
     if (!data) {
-      localStorage.removeItem(KEY_TENANT_CACHE);
+      st.removeItem(KEY_TENANT_CACHE);
     } else {
-      localStorage.setItem(KEY_TENANT_CACHE, JSON.stringify({
+      st.setItem(KEY_TENANT_CACHE, JSON.stringify({
         ...data,
         _cachedAt: Date.now()
       }));
@@ -155,10 +158,34 @@ function bersihkanParameterKodeDariUrl() {
   } catch (_) { }
 }
 
+function sinkronkanKodeDiUrl(kodeAktif) {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.replaceState !== 'function') return;
+  try {
+    const u = new URL(window.location.href);
+    const kodeClean = normalisasiKodeToko(kodeAktif);
+    if (kodeClean) {
+      u.searchParams.set('kode', kodeClean);
+      u.searchParams.delete('toko');
+      // Bersihkan duplikat ?kode= di dalam hash bila ada
+      if (u.hash && u.hash.includes('?')) {
+        const idxQ = u.hash.indexOf('?');
+        const baseHash = u.hash.slice(0, idxQ);
+        const spHash = new URLSearchParams(u.hash.slice(idxQ + 1));
+        spHash.delete('kode');
+        spHash.delete('toko');
+        const qRest = spHash.toString();
+        u.hash = qRest ? `${baseHash}?${qRest}` : baseHash;
+      }
+      window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+    }
+  } catch (_) { }
+}
+
 function kunciApiUrlSementara() {
   setApiLicenseLocked(true);
-  if (typeof localStorage !== 'undefined') {
-    try { localStorage.removeItem('pos_override_api_url'); } catch (_) { }
+  const st = getTenantStorage();
+  if (st) {
+    try { st.removeItem('pos_override_api_url'); } catch (_) { }
   }
   CONFIG.API_URL = '';
 }
@@ -205,14 +232,16 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
       try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
       await invalidateApiCache();
       simpanInfoTenantLokal(null);
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(KEY_TENANT_KODE, kodeAktif);
+      const st = getTenantStorage();
+      if (st) {
+        st.setItem(KEY_TENANT_KODE, kodeAktif);
       }
     }
-    const statusObj = { ...data, mode: 'tenant' };
+    const statusObj = { ...data, mode: 'tenant', terisolasiTab: isTabIsolatedMode() };
     if (statusObj.diizinkan && statusObj.api_url) {
       setApiUrl(statusObj.api_url);
       setApiLicenseLocked(false);
+      sinkronkanKodeDiUrl(kodeAktif);
     } else {
       kunciApiUrlSementara();
     }
@@ -286,7 +315,6 @@ export async function inisialisasiLisensiStartup() {
   const dariUrlBaru = Boolean(kodeUrl && kodeUrl !== kodeTersimpan);
   if (kodeUrl) {
     kodeAktif = kodeUrl;
-    bersihkanParameterKodeDariUrl();
   }
 
   // Mode Default (Toko Utama Owner)
@@ -348,13 +376,15 @@ export async function aktivasiKodeToko(kodeInput) {
     try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
     await invalidateApiCache();
   }
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(KEY_TENANT_KODE, kode);
+  const st = getTenantStorage();
+  if (st) {
+    st.setItem(KEY_TENANT_KODE, kode);
   }
-  const statusObj = { ...data, mode: 'tenant' };
+  const statusObj = { ...data, mode: 'tenant', terisolasiTab: isTabIsolatedMode() };
   if (statusObj.diizinkan && statusObj.api_url) {
     setApiUrl(statusObj.api_url);
     setApiLicenseLocked(false);
+    sinkronkanKodeDiUrl(kode);
   } else {
     kunciApiUrlSementara();
   }
@@ -369,14 +399,17 @@ export async function aktivasiKodeToko(kodeInput) {
  * Kembalikan perangkat ke Mode Toko Utama (Default)
  */
 export async function resetKeTokoUtama() {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(KEY_TENANT_KODE);
-    localStorage.removeItem(KEY_TENANT_CACHE);
+  const st = getTenantStorage();
+  if (st) {
+    st.removeItem(KEY_TENANT_KODE);
+    st.removeItem(KEY_TENANT_CACHE);
   }
   setApiUrl('');
   setApiLicenseLocked(false);
   try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
   await invalidateApiCache();
+  setTabIsolatedMode(false);
+  bersihkanParameterKodeDariUrl();
   statusLisensiMemori = {
     mode: 'default',
     kode_toko: '',
@@ -414,7 +447,9 @@ export function renderBannerLisensi(statusInput) {
   const st = statusInput || ambilStatusLisensiAktif();
   hapusBannerLisensi();
   if (!st || st.mode !== 'tenant' || !st.diizinkan || bannerDitutupSesiIni) return;
-  if (st.fase !== 'peringatan' && st.fase !== 'tenggang') return;
+
+  const isDemoIsolasi = isTabIsolatedMode() && st.fase === 'aktif';
+  if (!isDemoIsolasi && st.fase !== 'peringatan' && st.fase !== 'tenggang') return;
 
   const isTenggang = st.fase === 'tenggang';
   const mainEl = document.querySelector('.main') || document.body;
@@ -422,8 +457,21 @@ export function renderBannerLisensi(statusInput) {
 
   const bar = document.createElement('div');
   bar.id = 'pos-license-banner';
-  bar.className = `license-banner ${isTenggang ? 'is-grace' : 'is-warning'} no-print`;
-  bar.innerHTML = `
+  bar.className = `license-banner ${isDemoIsolasi ? 'is-info' : (isTenggang ? 'is-grace' : 'is-warning')} no-print`;
+  bar.innerHTML = isDemoIsolasi ? `
+    <div class="license-banner-body">
+      <span class="license-banner-icon">${ICONS.store}</span>
+      <div class="license-banner-text">
+        <strong>Mode Demo Terisolasi (${escapeHtml(st.kode_toko || 'DEMO')}):</strong>
+        <span>Sesi tab ini terpisah dari Toko Utama sehingga tidak saling menimpa.</span>
+      </div>
+    </div>
+    <div class="license-banner-actions">
+      <button type="button" class="btn btn-ghost btn-xs btn-icon" id="btn-lis-banner-close" aria-label="Tutup sementara">
+        ${ICONS.x}
+      </button>
+    </div>
+  ` : `
     <div class="license-banner-body">
       <span class="license-banner-icon">${ICONS.alertTriangle}</span>
       <div class="license-banner-text">

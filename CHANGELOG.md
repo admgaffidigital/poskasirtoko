@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.210] - 2026-12-02
+### Diperbaiki — Isolasi Sesi Per-Tab (`sessionStorage`) untuk Akun Demo & Parameter `?kode=` Tetap Tampil di URL
+- **[AUTH] [PWA] Isolasi Multi-Tab Akun Demo & URL Identitas Toko (`config.js`, `state.js`, `api.js`, `lisensi.js`, `offline-queue.js`, `index.html`)**:
+  - Menambahkan `isTabIsolatedMode()` & `getTenantStorage()` di `config.js` agar tab yang dibuka dengan `?kode=TB-AKUNDEMO`, `?kode=TB-DEMO*`, atau `?tab=1` otomatis memakai `sessionStorage` terisolasi per-tab — sehingga tab **Toko Utama (`TB. PUTRI UTAMA TEKNIK`)** dan tab **Akun Demo (`TB. DEMO POS KASIR`)** dapat dibuka bersamaan di 1 browser tanpa pernah saling menimpa token, pengaturan, keranjang, maupun cache IndexedDB.
+  - Mempertahankan parameter `?kode=KODE_TOKO` tetap terlihat jelas pada URL browser (`/?kode=TB-AKUNDEMO#/pos`) agar pengguna langsung mengetahui toko aktif pada tab tersebut, serta mencegah splash screen `index.html` memunculkan logo Toko Utama pada tab demo.
+  - **File terdampak**: `frontend/js/config.js`, `frontend/js/state.js`, `frontend/js/api.js`, `frontend/js/utils/lisensi.js`, `frontend/js/utils/offline-queue.js`, `frontend/index.html`, `CHANGELOG.md`.
+  - **Dampak ke modul lain**: Klien langganan permanen (`?kode=TB-KLIEN`) tetap tersimpan di `localStorage` seperti biasa; tab Demo/Preview 100% bebas tumpang tindih.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.209] - 2026-12-02
 ### Ditambahkan — Bagian Coba Akun Demo Langsung (`TB-AKUNDEMO`) di Halaman Promosi (`/promo`)
 - **[UI] [DOCS] Kartu Akses Demo Interaktif (`frontend/js/promo.js`, `frontend/css/promo.css`)**:

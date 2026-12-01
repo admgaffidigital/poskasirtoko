@@ -6,13 +6,97 @@
 export const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbydBAAmucD6mVuVjt8ZPB5YJSXd_Wj1R-WIa-MshGGAfQvVNXgASj_fWXiSkS55W2U45g/exec';
 const DEFAULT_LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbzcWMCPUNyPkN3Ik_EnW4c5HHdEzTLgMxSH234PwlQDh_02ggH8VFkMYWFIt53X2fNIJg/exec';
 
-const LOCAL_OVERRIDE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_override_api_url') : null;
+const TAB_ISOLATED_FLAG = 'pos_tab_isolated_mode';
+
+function deteksiModeIsolasiTabAwal() {
+  if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') return false;
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    let kode = String(sp.get('kode') || sp.get('toko') || '').trim().toUpperCase();
+    let tabParam = String(sp.get('tab') || sp.get('demo') || '').trim().toLowerCase();
+    const hash = String(window.location.hash || '');
+    const idxQ = hash.indexOf('?');
+    if (idxQ !== -1) {
+      const spH = new URLSearchParams(hash.slice(idxQ + 1));
+      if (!kode) kode = String(spH.get('kode') || spH.get('toko') || '').trim().toUpperCase();
+      if (!tabParam) tabParam = String(spH.get('tab') || spH.get('demo') || '').trim().toLowerCase();
+    }
+
+    if (kode === 'DEFAULT' || kode === 'RESET') {
+      sessionStorage.removeItem(TAB_ISOLATED_FLAG);
+      return false;
+    }
+
+    const adalahDemoAtauTabKhusus = Boolean(
+      tabParam === '1' || tabParam === 'true' ||
+      kode === 'TB-AKUNDEMO' || kode.startsWith('TB-DEMO')
+    );
+    if (adalahDemoAtauTabKhusus) {
+      sessionStorage.setItem(TAB_ISOLATED_FLAG, '1');
+      return true;
+    }
+
+    return sessionStorage.getItem(TAB_ISOLATED_FLAG) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+let tabIsolatedMode = deteksiModeIsolasiTabAwal();
+
+// Auto-migrasi bersih: bila sebelumnya (pra-v1.0.210) kode demo sempat tersimpan di localStorage,
+// bersihkan otomatis saat membuka tab normal (tanpa ?kode=TB-AKUNDEMO) agar Toko Utama langsung pulih.
+if (!tabIsolatedMode && typeof localStorage !== 'undefined') {
+  try {
+    const sisaKode = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
+    if (sisaKode === 'TB-AKUNDEMO' || sisaKode.startsWith('TB-DEMO')) {
+      localStorage.removeItem('pos_tenant_kode');
+      localStorage.removeItem('pos_tenant_info_cache');
+      localStorage.removeItem('pos_override_api_url');
+      localStorage.removeItem('pos_toko_session');
+      localStorage.removeItem('pos_toko_settings');
+    }
+  } catch (_) { }
+}
+
+export function isTabIsolatedMode() {
+  return tabIsolatedMode;
+}
+
+export function setTabIsolatedMode(aktif) {
+  tabIsolatedMode = Boolean(aktif);
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      if (tabIsolatedMode) sessionStorage.setItem(TAB_ISOLATED_FLAG, '1');
+      else sessionStorage.removeItem(TAB_ISOLATED_FLAG);
+    } catch (_) { }
+  }
+}
+
+/**
+ * Penyimpanan konteks tenant aktif:
+ * - Tab Demo / Preview (`?kode=TB-AKUNDEMO` atau `?tab=1`) menggunakan `sessionStorage` per-tab
+ *   sehingga bisa dibuka bersamaan di browser yang sama tanpa pernah menimpa Toko Utama.
+ * - Mode normal (Toko Utama / Klien langganan permanen) menggunakan `localStorage`.
+ */
+export function getTenantStorage() {
+  if (tabIsolatedMode && typeof sessionStorage !== 'undefined') {
+    return sessionStorage;
+  }
+  if (typeof localStorage !== 'undefined') {
+    return localStorage;
+  }
+  return null;
+}
+
+const tenantStoreAwal = getTenantStorage();
+const LOCAL_OVERRIDE_URL = tenantStoreAwal ? tenantStoreAwal.getItem('pos_override_api_url') : null;
 const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_license_server_url') : null;
 
 export const CONFIG = {
   APP_NAME: 'POS Kasir Toko Bangunan',
   APP_SHORT_NAME: 'POS Toko',
-  VERSION: '1.0.209',
+  VERSION: '1.0.210',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',
@@ -28,12 +112,13 @@ export const CONFIG = {
  * Update URL API di runtime dan simpan di localStorage
  */
 export function setApiUrl(newUrl) {
-  if (typeof localStorage !== 'undefined') {
+  const st = getTenantStorage();
+  if (st) {
     if (newUrl) {
-      localStorage.setItem('pos_override_api_url', newUrl.trim());
+      st.setItem('pos_override_api_url', newUrl.trim());
       CONFIG.API_URL = newUrl.trim();
     } else {
-      localStorage.removeItem('pos_override_api_url');
+      st.removeItem('pos_override_api_url');
       CONFIG.API_URL = DEFAULT_API_URL;
     }
   } else if (newUrl) {

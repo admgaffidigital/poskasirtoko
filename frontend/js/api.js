@@ -7,7 +7,7 @@
  * - Penanganan timeout, offline, dan error baku
  */
 
-import { CONFIG } from './config.js';
+import { CONFIG, getTenantStorage, isTabIsolatedMode } from './config.js';
 import { isIdbSupported, idbLoadAllValid, idbPutEntries, idbDeleteKeys, idbClearAll } from './utils/idb-cache.js';
 
 export class ApiError extends Error {
@@ -39,8 +39,9 @@ export function setApiLicenseLocked(locked) {
 }
 
 function ambilTenantScope() {
-  if (typeof localStorage !== 'undefined') {
-    const kode = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
+  const st = getTenantStorage();
+  if (st) {
+    const kode = String(st.getItem('pos_tenant_kode') || '').trim().toUpperCase();
     if (kode) return kode;
   }
   return 'DEFAULT';
@@ -212,7 +213,7 @@ function pangkasCacheMemori() {
 }
 
 function muatCachePersisten() {
-  if (typeof localStorage === 'undefined') return;
+  if (isTabIsolatedMode() || typeof localStorage === 'undefined') return;
   try {
     const raw = localStorage.getItem(PERSISTENT_CACHE_KEY);
     if (!raw) return;
@@ -237,6 +238,7 @@ function muatCachePersisten() {
 }
 
 function jadwalkanSimpanCachePersisten() {
+  if (isTabIsolatedMode()) return;
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
     try {
@@ -289,7 +291,7 @@ function jadwalkanSimpanCachePersisten() {
  * Hidrasi penuh cache API dari IndexedDB saat startup aplikasi (timeout aman max 160ms)
  */
 export function hydrateApiCacheFromIdb(timeoutMs = 160) {
-  if (!isIdbSupported()) return Promise.resolve({ hydrated: 0 });
+  if (isTabIsolatedMode() || !isIdbSupported()) return Promise.resolve({ hydrated: 0 });
   if (idbHydrationPromise) return idbHydrationPromise;
 
   const startGen = cacheGeneration;
@@ -394,8 +396,9 @@ muatCachePersisten();
 
 function ambilTokenAktif(explicitToken) {
   let token = explicitToken;
-  if (!token && typeof localStorage !== 'undefined') {
-    const raw = localStorage.getItem('pos_token') || '';
+  const st = getTenantStorage();
+  if (!token && st) {
+    const raw = st.getItem('pos_token') || '';
     if (raw.startsWith('"') && raw.endsWith('"')) {
       try { token = JSON.parse(raw); } catch { token = raw; }
     } else {
@@ -741,6 +744,9 @@ export function invalidateApiCache(prefix = null) {
       persistTimer = null;
     }
     memoryApiCache.clear();
+    if (isTabIsolatedMode()) {
+      return Promise.resolve(true);
+    }
     idbStatsSnapshot = { supported: isIdbSupported(), entries: 0, approxKB: 0 };
     if (typeof localStorage !== 'undefined') {
       try { localStorage.removeItem(PERSISTENT_CACHE_KEY); } catch (_) { }

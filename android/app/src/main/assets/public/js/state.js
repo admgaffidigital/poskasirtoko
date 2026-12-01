@@ -3,6 +3,8 @@
  * Mengelola sesi pengguna, keranjang aktif, status jaringan, dan pengaturan lokal
  */
 
+import { getTenantStorage } from './config.js';
+
 const STORAGE_KEYS = {
   TOKEN: 'pos_token',
   USER: 'pos_user',
@@ -42,7 +44,8 @@ class Store {
 
   load(key, fallback) {
     try {
-      const val = localStorage.getItem(key);
+      const st = getTenantStorage();
+      const val = st ? st.getItem(key) : null;
       if (val === null || val === undefined) return fallback;
       try {
         return JSON.parse(val);
@@ -56,13 +59,15 @@ class Store {
 
   save(key, val) {
     try {
+      const st = getTenantStorage();
+      if (!st) return;
       if (typeof val === 'string') {
-        localStorage.setItem(key, val);
+        st.setItem(key, val);
       } else {
-        localStorage.setItem(key, JSON.stringify(val));
+        st.setItem(key, JSON.stringify(val));
       }
     } catch (e) {
-      console.warn('Gagal menyimpan ke localStorage:', e);
+      console.warn('Gagal menyimpan state:', e);
     }
   }
 
@@ -147,11 +152,14 @@ class Store {
       nota_footer: ''
     });
     try {
-      localStorage.removeItem(STORAGE_KEYS.PENGATURAN);
-      localStorage.removeItem(STORAGE_KEYS.TOKO);
-      localStorage.removeItem(STORAGE_KEYS.CART);
-      localStorage.removeItem('pos_last_receipt');
-      localStorage.removeItem('pos_katalog_pdf_presets_v1');
+      const st = getTenantStorage();
+      if (st) {
+        st.removeItem(STORAGE_KEYS.PENGATURAN);
+        st.removeItem(STORAGE_KEYS.TOKO);
+        st.removeItem(STORAGE_KEYS.CART);
+        st.removeItem('pos_last_receipt');
+        st.removeItem('pos_katalog_pdf_presets_v1');
+      }
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem('pos_pricetag_preselect');
       }

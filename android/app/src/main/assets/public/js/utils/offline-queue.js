@@ -8,7 +8,7 @@
  */
 
 import { apiCall } from '../api.js';
-import { CONFIG } from '../config.js';
+import { CONFIG, getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showModal, showToast, showConfirm } from './ui.js';
 import { formatRupiah, formatTanggal, escapeHtml } from './format.js';
@@ -20,8 +20,9 @@ let autoSyncTerpasang = false;
 const inFlightLocalIds = new Set();
 
 function ambilKodeTenantSaatIni() {
-  if (typeof localStorage === 'undefined') return 'DEFAULT';
-  const raw = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
+  const st = getTenantStorage();
+  if (!st) return 'DEFAULT';
+  const raw = String(st.getItem('pos_tenant_kode') || '').trim().toUpperCase();
   return raw || 'DEFAULT';
 }
 
@@ -60,8 +61,9 @@ export function adalahErrorJaringanOffline(errOrRes) {
 /** Ambil daftar antrean transaksi offline yang belum terkirim ke server (terisolasi per Kode Toko) */
 export function ambilAntreanOffline() {
   try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(ambilKeyAntreanAktif());
+    const st = getTenantStorage();
+    if (!st) return [];
+    const raw = st.getItem(ambilKeyAntreanAktif());
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr : [];
   } catch (_) {
@@ -71,8 +73,9 @@ export function ambilAntreanOffline() {
 
 function simpanAntreanOffline(list) {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(ambilKeyAntreanAktif(), JSON.stringify(list || []));
+    const st = getTenantStorage();
+    if (st) {
+      st.setItem(ambilKeyAntreanAktif(), JSON.stringify(list || []));
     }
   } catch (_) { }
   broadcastQueueChange();
