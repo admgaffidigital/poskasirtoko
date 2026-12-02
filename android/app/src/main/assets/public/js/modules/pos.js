@@ -542,6 +542,7 @@ export function renderPosModule(container) {
             state.katalog = refreshed.items;
             state.totalProduk = refreshed.total;
             state.hasMore = refreshed.has_more;
+            renderKategoriBar();
             renderKatalog();
           }
         }
@@ -654,6 +655,11 @@ export function renderPosModule(container) {
         renderKategoriBar();
         renderKatalog();
 
+        // Hydrate indeks katalog penuh di latar belakang pada boot dingin agar hitungan kategori & filter 0ms akurat
+        if (state.hasMore) {
+          segarkanIndeksKatalogLatarBelakang();
+        }
+
         // Pemanasan metadata (pengaturan, pending, member) HANYA sekali saat buka POS, bukan setiap klik kategori/pencarian!
         if (!initialPosMetaLoaded) {
           initialPosMetaLoaded = true;
@@ -738,16 +744,24 @@ export function renderPosModule(container) {
 
   // ---------- Render Kategori Bar ----------
   function renderKategoriBar() {
+    // Gunakan indeks katalog lokal lengkap (0ms) agar hitungan semua kategori akurat (tidak hanya 30 item halaman 1)
+    const localAll = queryLocalCatalog({ aktif_saja: true, page: 1, limit: 2500 });
+    const sumberHitung = (localAll && Array.isArray(localAll.items)) ? localAll.items : state.katalog;
+    const hitunganLengkap = Boolean(localAll && Array.isArray(localAll.items)) || !state.hasMore;
+    const labelSemua = (localAll && typeof localAll.total === 'number')
+      ? `${localAll.total}`
+      : (state.totalProduk ? `${state.totalProduk}` : `${state.katalog.length}${state.hasMore ? '+' : ''}`);
+
     let html = `
       <button type="button" class="pos-chip ${state.kategoriAktif === 'semua' ? 'active' : ''}" data-cat="semua">
-        Semua (${state.katalog.length}${state.hasMore ? '+' : ''})
+        Semua (${labelSemua})
       </button>
     `;
 
     // Hitung jumlah produk per kategori dalam 1 pass O(N) agar cepat saat katalog besar
     const countByCat = new Map();
-    for (let i = 0; i < state.katalog.length; i++) {
-      const cid = state.katalog[i].kategori_id;
+    for (let i = 0; i < sumberHitung.length; i++) {
+      const cid = sumberHitung[i].kategori_id;
       if (cid) countByCat.set(cid, (countByCat.get(cid) || 0) + 1);
     }
 
@@ -781,7 +795,7 @@ export function renderPosModule(container) {
 
       html += `
         <button type="button" class="pos-chip ${isAktif ? 'active' : ''}" data-cat="${kat.id}">
-          ${escapeHtml(kat.nama)} (${jumlahTotal})
+          ${escapeHtml(kat.nama)}${hitunganLengkap ? ` (${jumlahTotal})` : ''}
         </button>
       `;
 
@@ -792,7 +806,7 @@ export function renderPosModule(container) {
           const isSubAktif = state.kategoriAktif === sub.id;
           html += `
             <button type="button" class="pos-chip ${isSubAktif ? 'active' : ''}" data-cat="${sub.id}" style="border-left: 2px solid var(--primary); padding-left: 8px;">
-              ↳ ${escapeHtml(sub.nama)} (${subJumlah})
+              ↳ ${escapeHtml(sub.nama)}${hitunganLengkap ? ` (${subJumlah})` : ''}
             </button>
           `;
         });
@@ -805,7 +819,7 @@ export function renderPosModule(container) {
       const jumlah = countByCat.get(kat.id) || 0;
       html += `
         <button type="button" class="pos-chip ${state.kategoriAktif === kat.id ? 'active' : ''}" data-cat="${kat.id}">
-          ${escapeHtml(kat.nama)} (${jumlah})
+          ${escapeHtml(kat.nama)}${hitunganLengkap ? ` (${jumlah})` : ''}
         </button>
       `;
     });
@@ -978,7 +992,7 @@ export function renderPosModule(container) {
 
           <div class="pos-card-content">
             <div class="pos-card-meta-row">
-              <span class="pos-card-sku">${skuLabel ? escapeHtml(skuLabel) : ''}</span>
+              <span class="pos-card-sku" title="${escapeHtml(skuLabel || rawKode)}">${rawKode ? escapeHtml(rawKode) : ''}</span>
               ${hppTag}
             </div>
 
@@ -992,8 +1006,8 @@ export function renderPosModule(container) {
                   <span class="pos-card-price-unit">/${escapeHtml(p.satuan_dasar)}</span>
                 </div>
                 ${infoHarga.grosirMin > 0 && infoHarga.grosirMin < infoHarga.hargaMin ? `
-                  <div class="pos-card-grosir-tag">
-                    Grosir: ${formatRupiah(infoHarga.grosirMin)} (≥${formatQty(p.min_grosir_qty || 1)})
+                  <div class="pos-card-grosir-tag" title="Grosir: ${formatRupiah(infoHarga.grosirMin)} (minimal ${formatQty(p.min_grosir_qty || 1)} ${escapeHtml(p.satuan_dasar)})">
+                    Grosir ${formatRupiah(infoHarga.grosirMin)} (≥${formatQty(p.min_grosir_qty || 1)})
                   </div>
                 ` : ''}
               </div>

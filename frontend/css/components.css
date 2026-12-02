@@ -1374,6 +1374,7 @@ input[type="file"].input {
 }
 
 @media (min-width: 768px) {
+
   .table td.num .pel-cell-val,
   .table td.tabular .pel-cell-val {
     align-items: flex-end;
@@ -1507,7 +1508,7 @@ input[type="file"].input {
 
   .table-wrap:not(.keep-table) .table.table-guide tbody tr td .cell-stack,
   .table-wrap:not(.keep-table) .table.table-guide tbody tr td .table-cell-val,
-  .table-wrap:not(.keep-table) .table.table-guide tbody tr td > span:last-child {
+  .table-wrap:not(.keep-table) .table.table-guide tbody tr td>span:last-child {
     text-align: left !important;
     align-items: flex-start !important;
     max-width: 100% !important;
@@ -1669,6 +1670,7 @@ input[type="file"].input {
 
 /* Transformasi Tabel ke Native Card di Layar Mobile (< 768px) */
 @media (max-width: 767px) {
+
   .kat-container-card,
   .card-table-body {
     padding: var(--sp-3) !important;
@@ -1837,7 +1839,7 @@ input[type="file"].input {
     min-height: auto !important;
   }
 
-  .table-wrap:not(.keep-table) .table td:first-child > *,
+  .table-wrap:not(.keep-table) .table td:first-child>*,
   .table-wrap:not(.keep-table) .table td:first-child .grow {
     text-align: left !important;
   }
@@ -2035,13 +2037,13 @@ input[type="file"].input {
   .table-wrap:not(.keep-table) .table.table-users tbody tr td .table-cell-val,
   .table-wrap:not(.keep-table) .table.table-riwayat-beli tbody tr td .table-cell-val,
   .table-wrap:not(.keep-table) .table.table-card-2col tbody tr td .table-cell-val,
-  .table-wrap:not(.keep-table) .table.table-produk tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-kartu-stok tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-pelanggan tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-supplier tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-users tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-riwayat-beli tbody tr td > span:last-child,
-  .table-wrap:not(.keep-table) .table.table-card-2col tbody tr td > span:last-child {
+  .table-wrap:not(.keep-table) .table.table-produk tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-kartu-stok tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-pelanggan tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-supplier tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-users tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-riwayat-beli tbody tr td>span:last-child,
+  .table-wrap:not(.keep-table) .table.table-card-2col tbody tr td>span:last-child {
     align-items: flex-start !important;
     text-align: left !important;
     max-width: 100% !important;
@@ -2322,7 +2324,7 @@ a.list-item:hover {
   display: block;
 }
 
-.alert > div {
+.alert>div {
   flex: 1;
   min-width: 0;
 }
@@ -2434,7 +2436,7 @@ a.list-item:hover {
 }
 
 /* Animasi Putar Tombol Sinkronisasi Data */
-.is-spinning > svg,
+.is-spinning>svg,
 .is-spinning .menu-list-icon svg,
 .is-spinning .list-item-icon svg,
 .btn-sync.is-spinning svg,
@@ -2452,9 +2454,12 @@ a.list-item:hover {
 }
 
 @keyframes skeleton-solid {
-  0%, 100% {
+
+  0%,
+  100% {
     background-color: var(--skeleton-a);
   }
+
   50% {
     background-color: var(--skeleton-b);
   }
@@ -2539,7 +2544,7 @@ a.list-item:hover {
   color: var(--text-muted);
 }
 
-.empty-state > svg {
+.empty-state>svg {
   width: 36px;
   height: 36px;
   opacity: 0.48;
@@ -2837,6 +2842,7 @@ a.list-item:hover {
 }
 
 @media (max-width: 767px) {
+
   .dialog-footer>.btn,
   .modal-footer>.btn {
     flex: 1 1 0%;
@@ -4197,14 +4203,26 @@ a.list-item:hover {
   position: absolute;
   top: 6px;
   right: 6px;
+  max-width: calc(100% - 12px);
   display: flex;
+  justify-content: flex-end;
   gap: 4px;
+  z-index: 2;
+}
+
+.pos-card-badges-top .badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pos-card-badges-left {
   position: absolute;
-  top: 6px;
+  bottom: 6px;
   left: 6px;
+  max-width: calc(100% - 12px);
+  z-index: 2;
 }
 
 .pos-card-opt-badge {
@@ -4301,10 +4319,11 @@ a.list-item:hover {
 }
 
 .pos-card-grosir-tag {
-  font-size: var(--fs-2xs);
+  font-size: 10.5px;
   font-weight: var(--fw-semibold);
   color: var(--success-text);
   line-height: 1.2;
+  letter-spacing: -0.01em;
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -4576,6 +4595,7 @@ a.list-item:hover {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .pos-quick-btn {
     padding: 0 4px;
   }
@@ -5015,7 +5035,7 @@ a.list-item:hover {
   }
 }
 
-.pembelian-layout > * {
+.pembelian-layout>* {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -5127,8 +5147,8 @@ a.list-item:hover {
   align-items: flex-end;
 }
 
-.ks-filter-bar > .field:first-child,
-.ks-filter-bar > .row {
+.ks-filter-bar>.field:first-child,
+.ks-filter-bar>.row {
   grid-column: 1 / -1;
 }
 
@@ -5142,8 +5162,9 @@ a.list-item:hover {
   .ks-filter-bar {
     grid-template-columns: 1.8fr 1.1fr 1fr 0.95fr 0.95fr auto;
   }
-  .ks-filter-bar > .field:first-child,
-  .ks-filter-bar > .row {
+
+  .ks-filter-bar>.field:first-child,
+  .ks-filter-bar>.row {
     grid-column: auto;
   }
 }
@@ -5279,6 +5300,7 @@ a.list-item:hover {
   .ptag-grid.is-a4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .ptag-grid.is-standar,
   .ptag-grid.is-kompak {
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -5540,22 +5562,28 @@ a.list-item:hover {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .pgw-tabs-bar .pgw-tab-btn {
     font-size: var(--fs-xs);
     padding: 0 6px;
   }
+
   .pgw-tabs-bar .pgw-tab-btn:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+
   .pgw-tabs-bar.is-3col {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
   .pgw-tabs-bar.is-3col .pgw-tab-btn:last-child:nth-child(odd) {
     grid-column: auto;
   }
+
   .pgw-tabs-bar.is-3col .lis-tab-desktop {
     display: none;
   }
+
   .pgw-tabs-bar.is-3col .lis-tab-mobile {
     display: inline;
   }
@@ -5767,22 +5795,26 @@ a.list-item:hover {
 }
 
 @media (max-width: 1024px) {
+
   .about-why-grid,
   .about-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .about-roles-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 768px) {
+
   .about-why-grid,
   .about-kpi-grid,
   .about-features-grid,
   .about-roles-grid {
     grid-template-columns: 1fr;
   }
+
   .about-hero,
   .about-founder-card {
     padding: var(--sp-4);
@@ -7206,7 +7238,7 @@ tr.is-bulk-selected td {
   display: none;
 }
 
-.produk-chips-strip > .btn {
+.produk-chips-strip>.btn {
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -7357,10 +7389,21 @@ tr.is-bulk-selected td {
   background: var(--surface);
 }
 
-.insight-box.insight-tone-success { border-left-color: var(--success); }
-.insight-box.insight-tone-warning { border-left-color: var(--warning); }
-.insight-box.insight-tone-danger { border-left-color: var(--danger); }
-.insight-box.insight-tone-info { border-left-color: var(--info); }
+.insight-box.insight-tone-success {
+  border-left-color: var(--success);
+}
+
+.insight-box.insight-tone-warning {
+  border-left-color: var(--warning);
+}
+
+.insight-box.insight-tone-danger {
+  border-left-color: var(--danger);
+}
+
+.insight-box.insight-tone-info {
+  border-left-color: var(--info);
+}
 
 .insight-box-head {
   display: flex;

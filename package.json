@@ -1,6 +1,6 @@
 {
   "name": "pos-kasir-toko-bangunan",
-  "version": "1.0.217",
+  "version": "1.0.218",
   "description": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan: Aplikasi Point of Sale (POS) Modern & Responsif (PWA + Android Capacitor)",
   "main": "frontend/js/app.js",
   "scripts": {

@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.218] - 2026-12-02
+### Diperbaiki — Kerapian Visual Kartu Produk POS & Akurasi Hitungan Kategori
+- **[UI] [POS-JUAL] Anti-Tabrakan Badge Kartu Produk & Hitungan Kategori Penuh (`components.css`, `pos.js`)**:
+  - Memindahkan pill opsi (`• 2 Satuan` / `• 2 Varian`, `.pos-card-badges-left`) ke sudut **kiri-bawah** area visual kartu agar tidak pernah bertabrakan atau tertumpuk oleh badge stok `T:... • G:...` di sudut kanan-atas (`.pos-card-badges-top`).
+  - Memperbaiki hitungan jumlah produk pada bar kategori POS (`renderKategoriBar`) agar menghitung dari indeks katalog lengkap (`queryLocalCatalog`, mis. `Semua (150)`, `Semen & Mortar (13)`) dan tidak lagi menampilkan `(0)` menyesatkan saat halaman 1 hanya memuat 30 produk terbaru.
+  - Merapikan tampilan kode SKU (menghilangkan prefiks redundant `SKU: ` pada kartu grid sempit) & label `Grosir` agar tidak terpotong elipsis di samping badge `HPP`.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.217] - 2026-12-02
 ### Diperbaiki — Audit Bug Total Putaran ke-4 (59 Bug Nyata: Backend GAS, Master Lisensi, Frontend Core/POS, 11 Modul Operasional, Android Native & USB Bridge)
 - **[BACKEND] [DB] [SECURITY] Perbaikan 17 Bug Backend GAS & Master Lisensi (`00`, `01`, `02`, `03`, `04`, `05`, `06`, `08`, `10`, `tools/lisensi-server/Code.gs`)**:
