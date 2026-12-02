@@ -16,6 +16,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+### Ditambahkan
+- **[DOCS] Draf teks listing toko aplikasi GAFFI DIGITAL** (`docs/LISTING_TOKO_APLIKASI.md`): judul, deskripsi singkat & lengkap, catatan "Yang Baru", dan checklist publikasi. Hanya dokumen, tidak memengaruhi aplikasi (tanpa bump versi). **Cara undo**: hapus file tersebut / `git revert <commit_hash>`.
+
 ## [1.0.216] - 2026-12-02
 ### Diubah — Rebranding Aplikasi: **GAFFI DIGITAL — Mitra Kasir Toko Bangunan**
 - **[UI] [PWA] [APK] [CETAK] [DOCS] Penggantian nama brand aplikasi dari "POS Kasir Toko Bangunan" menjadi "GAFFI DIGITAL" (tagline: *Mitra Kasir Toko Bangunan*, nama pendek ikon: *Gaffi POS*)**:
