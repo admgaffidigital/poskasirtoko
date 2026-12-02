@@ -1413,6 +1413,27 @@ function aksiLaporanStokValuasi_(ctx) {
     });
   }
 
+  // Agregasi nilai aset / unit per kategori dari SELURUH item tersaring (tidak bias oleh limit halaman)
+  const katStokAgg = {};
+  filtered.forEach(function (it) {
+    const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
+    if (!katStokAgg[namaKat]) katStokAgg[namaKat] = { label: namaKat, nilai_aset: 0, total_stok: 0, count: 0 };
+    katStokAgg[namaKat].nilai_aset += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : 0;
+    katStokAgg[namaKat].total_stok = bulatQty_(katStokAgg[namaKat].total_stok + Math.max(0, Number(it.stok || 0)));
+    katStokAgg[namaKat].count++;
+  });
+  const ringkasanKategori = Object.keys(katStokAgg).map(function (k) {
+    const o = katStokAgg[k];
+    return {
+      label: o.label,
+      nilai_aset: isOwner ? Math.round(o.nilai_aset) : null,
+      total_stok: o.total_stok,
+      count: o.count
+    };
+  }).sort(function (a, b) {
+    return isOwner ? ((b.nilai_aset || 0) - (a.nilai_aset || 0)) : (b.total_stok - a.total_stok);
+  });
+
   filtered.sort(function (a, b) { return a.stok - b.stok; });
 
   const limit = Math.min(Math.max(parseInt(p.limit, 10) || 50, 1), 500);
@@ -1430,6 +1451,7 @@ function aksiLaporanStokValuasi_(ctx) {
       total_kritis: countKritis,
       total_aman: countAman
     },
+    ringkasan_kategori: ringkasanKategori,
     items: filtered.slice(mulai, mulai + limit),
     total: filtered.length,
     page: page,
@@ -1575,7 +1597,20 @@ function aksiBiayaCreate_(ctx) {
     sumberDana = 'kas_kasir';
   }
 
-  const shiftId = p.shift_id ? String(p.shift_id).trim() : '';
+  let shiftId = '';
+  if (sumberDana === 'kas_kasir') {
+    const reqShiftId = p.shift_id ? String(p.shift_id).trim() : '';
+    if (ctx.user.role === ROLE.KASIR || !reqShiftId) {
+      const shAktif = cariShiftAktifKasir_(ctx.user.id);
+      shiftId = shAktif ? shAktif.id : '';
+    } else {
+      const shCari = cariById_('Shift_Kasir', reqShiftId);
+      if (!shCari || shCari.deleted || shCari.status !== 'aktif') {
+        gagal_(KODE.VALIDATION, 'Shift kasir tujuan tidak ditemukan atau sudah ditutup.');
+      }
+      shiftId = shCari.id;
+    }
+  }
   const buktiUrl = p.bukti_url ? String(p.bukti_url).trim() : '';
 
   return denganKunci_(function () {
@@ -1699,7 +1734,7 @@ function hitungMoM_(sekarangVal, laluVal) {
 /**
  * tutupBuku.rekapHarian — Rekap gabungan End-of-Day (EOD) seluruh shift & transaksi pada 1 tanggal.
  */
-/** Helper: samarkan data laba/HPP/arus kas pada ringkasan & arsip Tutup Harian untuk role non-Owner. */
+/** Helper: samarkan data laba/HPP/arus kas/gaji pada ringkasan & arsip Tutup Harian untuk role non-Owner. */
 function samarkanRekapNonOwner_(role, ringkasan, arsip) {
   if (role === ROLE.OWNER) return { ringkasan: ringkasan, arsip: arsip };
   const r = Object.assign({}, ringkasan);
@@ -1707,6 +1742,7 @@ function samarkanRekapNonOwner_(role, ringkasan, arsip) {
   r.laba_kotor = null;
   r.laba_bersih = null;
   r.total_kerugian_rusak = null;
+  r.total_biaya = null;
   if (role !== ROLE.ADMIN) {
     r.arus_kas_masuk = null;
     r.arus_kas_keluar = null;
@@ -1718,21 +1754,30 @@ function samarkanRekapNonOwner_(role, ringkasan, arsip) {
     a.total_hpp = null;
     a.laba_kotor = null;
     a.laba_bersih = null;
+    a.total_biaya = null;
     a.margin_persen = null;
     a.snapshot_json = null;
+    if (role !== ROLE.ADMIN) {
+      a.arus_kas_masuk = null;
+      a.arus_kas_keluar = null;
+      a.arus_kas_bersih = null;
+    }
   }
   return { ringkasan: r, arsip: a };
 }
 
 /**
  * tutupBuku.rekapHarian — Rekap gabungan End-of-Day (EOD) seluruh shift & transaksi pada 1 tanggal.
- * Dapat diakses semua role; data laba/HPP otomatis disamarkan untuk non-Owner.
+ * Dapat diakses semua role; data laba/HPP/biaya/arus kas otomatis disamarkan untuk non-Owner.
  */
 function aksiTutupBukuRekapHarian_(ctx) {
   const hasil = bangunRekapHarian_(ctx);
   const m = samarkanRekapNonOwner_(ctx.user.role, hasil.ringkasan, hasil.arsip);
   hasil.ringkasan = m.ringkasan;
   hasil.arsip = m.arsip;
+  if (ctx.user.role === ROLE.KASIR && Array.isArray(hasil.shifts)) {
+    hasil.shifts = hasil.shifts.filter(function (s) { return s.kasir_id === ctx.user.id; });
+  }
   return hasil;
 }
 
@@ -1854,6 +1899,7 @@ function bangunRekapHarian_(ctx) {
     shifts: semuaShift.map(function (s) {
       return {
         id: s.id,
+        kasir_id: s.kasir_id,
         no_shift: s.no_shift,
         kasir_nama: s.kasir_nama,
         status: s.status,
@@ -1874,13 +1920,21 @@ function bangunRekapHarian_(ctx) {
  */
 function aksiTutupBukuTutupHarian_(ctx) {
   const p = ctx.payload || {};
+  const hariIni = sekarang_().substring(0, 10);
   const tanggal = (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim()))
     ? String(p.tanggal).trim()
-    : sekarang_().substring(0, 10);
+    : hariIni;
+
+  if (ctx.user.role === ROLE.KASIR && tanggal !== hariIni) {
+    gagal_(KODE.FORBIDDEN, 'Kasir hanya diperbolehkan melakukan Tutup Harian untuk tanggal hari ini.');
+  }
 
   cekPeriodeTerkunci_(tanggal);
 
   const rekap = bangunRekapHarian_({ user: ctx.user, payload: { tanggal: tanggal } });
+  if (ctx.user.role === ROLE.KASIR && rekap.arsip && rekap.arsip.id) {
+    gagal_(KODE.FORBIDDEN, 'Arsip Tutup Harian tanggal ' + tanggal + ' sudah tersimpan. Hanya Owner/Admin yang dapat memperbarui arsip.');
+  }
   if (rekap.precheck.shift_aktif_count > 0) {
     gagal_(KODE.CONFLICT, 'Masih ada ' + rekap.precheck.shift_aktif_count + ' shift kasir yang belum ditutup hari ini (' +
       rekap.precheck.shift_aktif_list.map(function (s) { return s.no_shift + ' - ' + s.kasir_nama; }).join(', ') +

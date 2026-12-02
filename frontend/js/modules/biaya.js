@@ -54,7 +54,13 @@ export async function renderBiayaModule(container) {
   const kategoriTampil = isOwner
     ? DAFTAR_KATEGORI
     : DAFTAR_KATEGORI.filter((k) => !k.toLowerCase().startsWith('gaji'));
-  if (isKasir) filterSumber = 'kas_kasir';
+  let lastRoleBiaya = user.role || '';
+  if (isKasir) {
+    filterSumber = 'kas_kasir';
+  } else if (filterSumber === 'kas_kasir' && renderBiayaModule._lastRole === 'kasir') {
+    filterSumber = '';
+  }
+  renderBiayaModule._lastRole = lastRoleBiaya;
   if (!isOwner && filterKategori.toLowerCase().startsWith('gaji')) filterKategori = '';
 
   container.innerHTML = `

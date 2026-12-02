@@ -795,8 +795,8 @@ if (typeof document !== 'undefined') {
       ? e.target.closest('[id^="btn-refresh"], [id^="btn-segarkan"], [id^="btn-sync"], #btn-pos-refresh, .btn-refresh, .btn-sync, #btn-menu-sync')
       : null;
     if (!btn || btn.disabled) return;
-    // Jangan hapus cache offline saat perangkat offline atau saat klik sinkron antrean offline
-    if (btn.id === 'btn-sync-semua-offline') return;
+    // Jangan hapus cache offline saat perangkat offline, klik sinkron antrean offline, atau cek status USB bridge lokal
+    if (btn.id === 'btn-sync-semua-offline' || btn.id === 'btn-refresh-usb-bridge') return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
     invalidateApiCache();

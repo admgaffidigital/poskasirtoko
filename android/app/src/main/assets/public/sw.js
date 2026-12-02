@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v1.0.216';
+const CACHE_NAME = 'pos-kasir-static-v1.0.217';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -235,6 +235,11 @@ self.addEventListener('fetch', (event) => {
         }
       })()
     );
+    return;
+  }
+
+  // Jangan intersep request cross-origin di luar lh*.googleusercontent.com (mencegah forced CORS error pada logo/gambar eksternal)
+  if (url.origin !== self.location.origin) {
     return;
   }
 

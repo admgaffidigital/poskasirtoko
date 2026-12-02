@@ -181,11 +181,13 @@ function sinkronkanKodeDiUrl(kodeAktif) {
   } catch (_) { }
 }
 
-function kunciApiUrlSementara() {
+function kunciApiUrlSementara({ hapusStorage = true } = {}) {
   setApiLicenseLocked(true);
-  const st = getTenantStorage();
-  if (st) {
-    try { st.removeItem('pos_override_api_url'); } catch (_) { }
+  if (hapusStorage) {
+    const st = getTenantStorage();
+    if (st) {
+      try { st.removeItem('pos_override_api_url'); } catch (_) { }
+    }
   }
   CONFIG.API_URL = '';
 }
@@ -252,7 +254,7 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
   } catch (err) {
     // Jika kode benar-benar tidak terdaftar di server, kunci rapi (tanpa menimpa localStorage jika hanya berasal dari URL)
     if (err && err.code === 'NOT_FOUND') {
-      kunciApiUrlSementara();
+      kunciApiUrlSementara({ hapusStorage: !dariUrlBaru });
       statusLisensiMemori = {
         mode: 'tenant',
         kode_toko: kodeAktif,
@@ -371,8 +373,17 @@ export async function aktivasiKodeToko(kodeInput) {
     throw new Error('Kode Toko minimal 3 karakter (cth: TB-BERKAH01).');
   }
   const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 12000 });
-  if (kode === 'TB-AKUNDEMO' || kode.startsWith('TB-DEMO')) {
+  const isKodeDemo = kode === 'TB-AKUNDEMO' || kode.startsWith('TB-DEMO');
+  if (isKodeDemo) {
     setTabIsolatedMode(true);
+  } else if (isTabIsolatedMode()) {
+    // Keluar dari mode isolasi tab Demo saat mengaktifkan kode toko klien nyata agar tersimpan permanen di localStorage
+    setTabIsolatedMode(false);
+    try {
+      sessionStorage.removeItem(KEY_TENANT_KODE);
+      sessionStorage.removeItem(KEY_TENANT_CACHE);
+      sessionStorage.removeItem('pos_override_api_url');
+    } catch (_) { }
   }
   const prevKode = ambilKodeTokoAktif();
   if (prevKode !== kode) {

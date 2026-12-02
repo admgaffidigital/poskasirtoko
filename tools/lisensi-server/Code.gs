@@ -250,11 +250,11 @@ function lisHitungStatusKlien_(klien, konfig) {
     ? Utilities.formatDate(klien.berakhir_pada, 'Asia/Jakarta', 'yyyy-MM-dd')
     : String(klien.berakhir_pada || '').trim().slice(0, 10);
 
-  if (statusManual === 'suspend') {
+  if (statusManual && statusManual !== 'aktif') {
     return {
       paket: paket,
-      status: 'suspend',
-      fase: 'suspend',
+      status: statusManual,
+      fase: statusManual === 'suspend' ? 'suspend' : 'nonaktif',
       diizinkan: false,
       berakhir_pada: berakhirPada,
       sisa_hari: null,
@@ -700,21 +700,6 @@ function lisAksiAdminSimpanKlien_(p) {
     lisGagal_('VALIDATION', 'URL Web App Apps Script klien harus valid (diawali https://script.google.com/macros/s/.../exec).');
   }
 
-  const konfig = lisBacaKonfig_();
-  const defaultGrace = lisParseNonNegatif_(konfig.default_grace_hari, 3);
-  const paket = ['trial', 'bulanan', 'tahunan', 'lifetime'].indexOf(String(p.paket || '').toLowerCase()) !== -1
-    ? String(p.paket).toLowerCase()
-    : 'bulanan';
-  const status = String(p.status || 'aktif').toLowerCase() === 'suspend' ? 'suspend' : 'aktif';
-  const graceHari = lisParseNonNegatif_(p.grace_hari, defaultGrace);
-  const maksUserInput = p.maks_user !== undefined ? Math.max(0, parseInt(p.maks_user || '0', 10) || 0) : null;
-  const hariIni = lisHariIniWib_();
-  let berakhirPada = paket === 'lifetime' ? '' : String(p.berakhir_pada || '').trim().slice(0, 10);
-  if (paket !== 'lifetime' && !/^\d{4}-\d{2}-\d{2}$/.test(berakhirPada)) {
-    const defaultDurasi = paket === 'trial' ? 14 : (paket === 'tahunan' ? 365 : 30);
-    berakhirPada = lisTambahHari_(hariIni, defaultDurasi);
-  }
-
   const semua = lisBacaSemua_('Klien_Lisensi');
   const duplikat = semua.find(function (k) {
     return lisNormalisasiKode_(k.kode_toko) === kode && String(k.id) !== idEdit;
@@ -723,13 +708,40 @@ function lisAksiAdminSimpanKlien_(p) {
     lisGagal_('CONFLICT', 'Kode Toko "' + kode + '" sudah digunakan oleh "' + duplikat.nama_toko + '".');
   }
 
+  const targetEdit = idEdit ? semua.find(function (k) { return String(k.id) === idEdit; }) : null;
+  if (idEdit && !targetEdit) lisGagal_('NOT_FOUND', 'Data klien tidak ditemukan.');
+
+  const konfig = lisBacaKonfig_();
+  const defaultGrace = lisParseNonNegatif_(konfig.default_grace_hari, 3);
+  const paketRaw = p.paket !== undefined && String(p.paket).trim() !== ''
+    ? String(p.paket).trim().toLowerCase()
+    : (targetEdit ? String(targetEdit.paket || 'bulanan').trim().toLowerCase() : 'bulanan');
+  const paket = ['trial', 'bulanan', 'tahunan', 'lifetime'].indexOf(paketRaw) !== -1 ? paketRaw : 'bulanan';
+  const statusRaw = p.status !== undefined && String(p.status).trim() !== ''
+    ? String(p.status).trim().toLowerCase()
+    : (targetEdit ? String(targetEdit.status || 'aktif').trim().toLowerCase() : 'aktif');
+  const status = statusRaw === 'aktif' ? 'aktif' : 'suspend';
+  const graceHari = p.grace_hari !== undefined && p.grace_hari !== '' && p.grace_hari !== null
+    ? lisParseNonNegatif_(p.grace_hari, defaultGrace)
+    : (targetEdit ? lisParseNonNegatif_(targetEdit.grace_hari, defaultGrace) : defaultGrace);
+  const maksUserInput = p.maks_user !== undefined ? Math.max(0, parseInt(p.maks_user || '0', 10) || 0) : null;
+  const hariIni = lisHariIniWib_();
+  let berakhirPada = paket === 'lifetime'
+    ? ''
+    : (p.berakhir_pada !== undefined && String(p.berakhir_pada || '').trim() !== ''
+      ? String(p.berakhir_pada).trim().slice(0, 10)
+      : (targetEdit ? lisFormatYmd_(targetEdit.berakhir_pada) : ''));
+  if (paket !== 'lifetime' && !/^\d{4}-\d{2}-\d{2}$/.test(berakhirPada)) {
+    const defaultDurasi = paket === 'trial' ? 14 : (paket === 'tahunan' ? 365 : 30);
+    berakhirPada = lisTambahHari_(hariIni, defaultDurasi);
+  }
+
   const sh = lisPastikanSheet_('Klien_Lisensi');
   const cols = LIS_SKEMA.Klien_Lisensi;
   const now = lisSekarangIso_();
 
-  if (idEdit) {
-    const target = semua.find(function (k) { return String(k.id) === idEdit; });
-    if (!target) lisGagal_('NOT_FOUND', 'Data klien tidak ditemukan.');
+  if (targetEdit) {
+    const target = targetEdit;
     const updated = {
       id: target.id,
       kode_toko: kode,

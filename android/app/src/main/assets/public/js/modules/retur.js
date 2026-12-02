@@ -620,7 +620,7 @@ function renderFormPilihItemReturJual(container, modalInstance, modalBody, pj, i
                     <div class="cell-stack">
                       <div class="fw-semibold">${escapeHtml(it.nama || it.nama_produk || it.produk_nama || 'Produk')}</div>
                       ${it.nama_varian ? `<div class="text-xs text-muted">Varian: ${escapeHtml(it.nama_varian)}</div>` : ''}
-                      <div class="text-xs text-muted font-mono">Snapshot HPP: ${formatRupiah(it.hpp_snapshot || it.hpp || 0)}</div>
+                      ${(store.get('user')?.role !== 'kasir' && it.hpp !== undefined) ? `<div class="text-xs text-muted font-mono">Snapshot HPP: ${formatRupiah(it.hpp_snapshot || it.hpp || 0)}</div>` : ''}
                     </div>
                   </td>
                   <td class="num" data-label="Harga Jual">${formatRupiah(it.harga)}</td>
@@ -914,6 +914,19 @@ function bukaModalFormReturBeli(container) {
 }
 
 function renderFormPilihItemReturBeli(container, modalInstance, modalBody, pb, items, sup, adaHutangAktif, sisaHutang) {
+  // Hitung harga beli bersih per satuan (memperhitungkan diskon item & proporsi diskon faktur supplier)
+  const sumSubBeli = items.reduce((s, it) => {
+    const sub = it.subtotal !== undefined ? Number(it.subtotal || 0) : Math.round(Number(it.qty || 0) * Number(it.harga_beli || 0));
+    return s + sub;
+  }, 0);
+  const diskonFakturBeli = Math.max(0, Number(pb?.diskon || 0));
+  const rasioNetFaktur = sumSubBeli > 0 ? Math.max(0, sumSubBeli - diskonFakturBeli) / sumSubBeli : 1;
+  const hargaNetBeliList = items.map((it) => {
+    const q = Math.max(0.0001, Number(it.qty || 0));
+    const sub = it.subtotal !== undefined ? Number(it.subtotal || 0) : Math.round(q * Number(it.harga_beli || 0));
+    return Math.round((sub / q) * rasioNetFaktur);
+  });
+
   modalBody.innerHTML = `
     <div class="card card-body pel-modal-profile" style="background: var(--surface-2); margin-bottom: var(--sp-2);">
       <div class="pel-modal-profile-top">
@@ -967,13 +980,13 @@ function renderFormPilihItemReturBeli(container, modalInstance, modalBody, pb, i
                       ${it.nama_varian ? `<div class="text-xs text-muted">Varian: ${escapeHtml(it.nama_varian)}</div>` : ''}
                     </div>
                   </td>
-                  <td class="num" data-label="Harga Beli">${formatRupiah(it.harga_beli)}</td>
+                  <td class="num" data-label="Harga Beli">${formatRupiah(hargaNetBeliList[idx])}</td>
                   <td class="num font-mono" data-label="Qty Beli">${formatQty(it.qty)} ${escapeHtml(it.satuan || '')}</td>
                   <td class="num" data-label="Qty Retur">
                     <input type="number" class="input input-sm input-num input-qty-retur-beli" data-idx="${idx}"
                            min="0.001" max="${it.qty}" step="any" inputmode="decimal" value="${it.qty}" style="width: 90px;">
                   </td>
-                  <td class="num fw-bold subtotal-retur-beli-item" data-idx="${idx}" data-label="Subtotal">${formatRupiah(it.harga_beli * it.qty)}</td>
+                  <td class="num fw-bold subtotal-retur-beli-item" data-idx="${idx}" data-label="Subtotal">${formatRupiah(Math.round(hargaNetBeliList[idx] * it.qty))}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1053,7 +1066,7 @@ function renderFormPilihItemReturBeli(container, modalInstance, modalBody, pb, i
           q = 0;
           inputQ.value = 0;
         }
-        const sub = Math.round(q * item.harga_beli);
+        const sub = Math.round(q * hargaNetBeliList[idx]);
         if (labelSub) labelSub.textContent = formatRupiah(sub);
         grandTotal += sub;
       } else {
@@ -1092,8 +1105,8 @@ function renderFormPilihItemReturBeli(container, modalInstance, modalBody, pb, i
             satuan: item.satuan || '',
             faktor: item.faktor || 1,
             qty: qty,
-            harga: item.harga_beli,
-            hpp: item.harga_beli
+            harga: hargaNetBeliList[idx],
+            hpp: hargaNetBeliList[idx]
           });
         }
       }

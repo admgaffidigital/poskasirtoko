@@ -196,8 +196,8 @@ export function susunTeksStruk(data, ukuran = '58') {
     hp: store.get('pengaturan')?.toko_hp || '',
     nota_footer: store.get('pengaturan')?.nota_footer || ''
   };
-  const kasir = data.kasir || { nama: 'Kasir' };
-  const pelanggan = data.pelanggan || null;
+  const kasir = data.kasir || { nama: pj.kasir_nama || 'Kasir' };
+  const pelanggan = data.pelanggan || (pj.pelanggan_nama ? { nama: pj.pelanggan_nama } : null);
 
   const baris = [];
 
@@ -1363,31 +1363,38 @@ async function kirimBytesKeBluetooth(escposBytes) {
 
       const server = await bluetoothDevice.gatt.connect();
 
-      // Cari service yang tersedia
-      let targetService = null;
+      // Iterasi seluruh primary services agar printer BLE multi-service selalu menemukan karakteristik writable
       const services = await server.getPrimaryServices();
-      if (services.length > 0) {
-        targetService = services[0];
+      bluetoothCharacteristic = null;
+      for (const svc of services) {
+        try {
+          const chars = await svc.getCharacteristics();
+          const found = chars.find((c) => c.properties?.write || c.properties?.writeWithoutResponse);
+          if (found) {
+            bluetoothCharacteristic = found;
+            break;
+          }
+        } catch (_) {
+          // Lanjut cek service berikutnya
+        }
       }
-
-      if (!targetService) {
-        throw new Error('Service printer Bluetooth tidak ditemukan.');
-      }
-
-      const characteristics = await targetService.getCharacteristics();
-      bluetoothCharacteristic = characteristics.find((c) => c.properties.write || c.properties.writeWithoutResponse);
 
       if (!bluetoothCharacteristic) {
         throw new Error('Karakteristik write Bluetooth tidak ditemukan.');
       }
     }
 
-    // Kirim dalam pecahan chunk (512 bytes) agar buffer printer tidak overflow
-    const chunkSize = 512;
+    // BLE writeWithoutResponse dibatasi ATT_MTU-3 (aman 20 byte di BLE 4.x); writeWithResponse boleh 128 byte
+    const useWithoutResp = Boolean(
+      bluetoothCharacteristic.properties?.writeWithoutResponse &&
+      typeof bluetoothCharacteristic.writeValueWithoutResponse === 'function'
+    );
+    const chunkSize = useWithoutResp ? 20 : 128;
     for (let i = 0; i < escposBytes.length; i += chunkSize) {
       const chunk = escposBytes.slice(i, i + chunkSize);
-      if (bluetoothCharacteristic.properties?.writeWithoutResponse && typeof bluetoothCharacteristic.writeValueWithoutResponse === 'function') {
+      if (useWithoutResp) {
         await bluetoothCharacteristic.writeValueWithoutResponse(chunk);
+        await new Promise((r) => setTimeout(r, 8));
       } else if (typeof bluetoothCharacteristic.writeValueWithResponse === 'function') {
         await bluetoothCharacteristic.writeValueWithResponse(chunk);
       } else {
@@ -1398,6 +1405,7 @@ async function kirimBytesKeBluetooth(escposBytes) {
     showToast('Struk berhasil dicetak via Bluetooth.', 'success', 3000);
     return true;
   } catch (err) {
+    bluetoothCharacteristic = null;
     if (err && err.name === 'NotFoundError') {
       showToast('Pencarian perangkat Bluetooth dibatalkan.', 'info', 2200);
     } else {
@@ -2017,7 +2025,10 @@ export function buatTautanWhatsApp(dataStruk, nomorHp = '') {
   if (Number(pj.pajak || 0) > 0) pesan += `PPN: ${formatRupiah(pj.pajak)}\n`;
   if (Number(pj.ongkir || 0) > 0) pesan += `Ongkos Kirim: ${formatRupiah(pj.ongkir)}\n`;
   if (Number(pj.pembulatan || 0) !== 0) pesan += `Pembulatan: ${formatRupiah(pj.pembulatan)}\n`;
-  const metodeBayarWa = String(pj.metode_bayar || 'tunai').toLowerCase();
+  const metodeBayarWaRaw = String(pj.metode_bayar || '').trim().toLowerCase();
+  const byrArrWa = Array.isArray(dataStruk.pembayaran) ? dataStruk.pembayaran.filter((b) => Number(b.jumlah || 0) > 0) : [];
+  const metodeUnikWa = Array.from(new Set(byrArrWa.map((b) => String(b.metode || 'tunai').toLowerCase())));
+  const metodeBayarWa = metodeBayarWaRaw || (metodeUnikWa.length > 1 ? 'kombinasi' : (metodeUnikWa[0] || 'tunai'));
   const ringBayarWa = hitungRingkasanBayarDokumen(dataStruk);
   const pelWa = dataStruk.pelanggan || null;
   pesan += `*TOTAL : ${formatRupiah(pj.total)}*\n`;

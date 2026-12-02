@@ -57,15 +57,23 @@ public static class RawPrinterHelper
                 throw new Exception("StartDocPrinter gagal (Win32 Error " + Marshal.GetLastWin32Error() + ")");
             try
             {
+                if (bytes == null || bytes.Length == 0)
+                    throw new Exception("Data cetak kosong (0 byte).");
                 if (!StartPagePrinter(hPrinter))
                     throw new Exception("StartPagePrinter gagal (Win32 Error " + Marshal.GetLastWin32Error() + ")");
                 IntPtr pUnmanaged = Marshal.AllocCoTaskMem(bytes.Length);
                 try
                 {
-                    Marshal.Copy(bytes, 0, pUnmanaged, bytes.Length);
-                    int written;
-                    if (!WritePrinter(hPrinter, pUnmanaged, bytes.Length, out written))
-                        throw new Exception("WritePrinter gagal (Win32 Error " + Marshal.GetLastWin32Error() + ")");
+                    int totalWritten = 0;
+                    while (totalWritten < bytes.Length)
+                    {
+                        int remaining = bytes.Length - totalWritten;
+                        Marshal.Copy(bytes, totalWritten, pUnmanaged, remaining);
+                        int written;
+                        if (!WritePrinter(hPrinter, pUnmanaged, remaining, out written) || written <= 0)
+                            throw new Exception("WritePrinter gagal (Win32 Error " + Marshal.GetLastWin32Error() + ")");
+                        totalWritten += written;
+                    }
                 }
                 finally
                 {
@@ -93,7 +101,7 @@ function Get-PrinterList {
   foreach ($p in [System.Drawing.Printing.PrinterSettings]::InstalledPrinters) {
     $list += [string]$p
   }
-  return $list
+  return ,@($list)
 }
 
 function Get-DefaultPrinterName {
@@ -105,23 +113,41 @@ function Get-DefaultPrinterName {
   }
 }
 
+function Get-AllowedCorsOrigin {
+  param([string]$Origin)
+  if (-not $Origin) { return '' }
+  if ($Origin -match '^https://admgaffidigital-poskasirtoko(-[a-z0-9-]+)?\.vercel\.app$' -or
+      $Origin -match '^https?://(localhost|127\.0\.0\.1)(:\d+)?$') {
+    return $Origin
+  }
+  return ''
+}
+
 function Send-JsonResponse {
   param(
     [System.Net.HttpListenerResponse]$Response,
     [int]$StatusCode,
-    [hashtable]$Body
+    [hashtable]$Body,
+    [string]$CorsOrigin = ''
   )
-  $Response.StatusCode = $StatusCode
-  $Response.ContentType = 'application/json; charset=utf-8'
-  $Response.Headers['Access-Control-Allow-Origin'] = '*'
-  $Response.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-  $Response.Headers['Access-Control-Allow-Headers'] = 'Content-Type'
-  $Response.Headers['Access-Control-Allow-Private-Network'] = 'true'
-  $json = ($Body | ConvertTo-Json -Compress -Depth 4)
-  $buf = [System.Text.Encoding]::UTF8.GetBytes($json)
-  $Response.ContentLength64 = $buf.Length
-  $Response.OutputStream.Write($buf, 0, $buf.Length)
-  $Response.OutputStream.Close()
+  try {
+    $Response.StatusCode = $StatusCode
+    $Response.ContentType = 'application/json; charset=utf-8'
+    if ($CorsOrigin) {
+      $Response.Headers['Access-Control-Allow-Origin'] = $CorsOrigin
+      $Response.Headers['Vary'] = 'Origin'
+    }
+    $Response.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    $Response.Headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    $Response.Headers['Access-Control-Allow-Private-Network'] = 'true'
+    $json = ($Body | ConvertTo-Json -Compress -Depth 4)
+    $buf = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $Response.ContentLength64 = $buf.Length
+    $Response.OutputStream.Write($buf, 0, $buf.Length)
+    $Response.OutputStream.Close()
+  } catch {
+    try { $Response.Abort() } catch { }
+  }
 }
 
 $listener = New-Object System.Net.HttpListener
@@ -152,66 +178,83 @@ Write-Host "=========================================================="
 
 try {
   while ($listener.IsListening) {
-    $ctx = $listener.GetContext()
-    $req = $ctx.Request
-    $res = $ctx.Response
+    $ctx = $null
+    try {
+      $ctx = $listener.GetContext()
+      $req = $ctx.Request
+      $res = $ctx.Response
+      $reqOrigin = [string]$req.Headers['Origin']
+      $corsOrigin = Get-AllowedCorsOrigin -Origin $reqOrigin
 
-    if ($req.HttpMethod -eq 'OPTIONS') {
-      $res.StatusCode = 204
-      $res.Headers['Access-Control-Allow-Origin'] = '*'
-      $res.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-      $res.Headers['Access-Control-Allow-Headers'] = 'Content-Type'
-      $res.Headers['Access-Control-Allow-Private-Network'] = 'true'
-      $res.OutputStream.Close()
-      continue
-    }
-
-    $path = $req.Url.AbsolutePath.TrimEnd('/')
-
-    if ($req.HttpMethod -eq 'GET' -and ($path -eq '' -or $path -eq '/status' -or $path -eq '/printers')) {
-      $printers = Get-PrinterList
-      $defPrinter = Get-DefaultPrinterName
-      Send-JsonResponse -Response $res -StatusCode 200 -Body @{
-        ok              = $true
-        service         = 'pos-kasir-usb-bridge'
-        version         = '1.0'
-        default_printer = $defPrinter
-        printers        = $printers
+      if ($reqOrigin -and -not $corsOrigin) {
+        Send-JsonResponse -Response $res -StatusCode 403 -Body @{ ok = $false; error = 'Origin tidak diizinkan mengakses POS USB Bridge.' }
+        continue
       }
-      continue
-    }
 
-    if ($req.HttpMethod -eq 'POST' -and $path -eq '/print') {
-      try {
-        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-        $rawBody = $reader.ReadToEnd()
-        $reader.Close()
-        $payload = $rawBody | ConvertFrom-Json
-
-        $targetPrinter = if ($payload.printer) { [string]$payload.printer } else { Get-DefaultPrinterName }
-        if (-not $targetPrinter) {
-          Send-JsonResponse -Response $res -StatusCode 400 -Body @{ ok = $false; error = 'Nama printer belum dipilih dan tidak ada default printer di Windows.' }
-          continue
+      if ($req.HttpMethod -eq 'OPTIONS') {
+        $res.StatusCode = 204
+        if ($corsOrigin) {
+          $res.Headers['Access-Control-Allow-Origin'] = $corsOrigin
+          $res.Headers['Vary'] = 'Origin'
         }
-        if (-not $payload.data_base64) {
-          Send-JsonResponse -Response $res -StatusCode 400 -Body @{ ok = $false; error = 'Data ESC/POS kosong.' }
-          continue
-        }
-
-        $bytes = [System.Convert]::FromBase64String([string]$payload.data_base64)
-        $docName = if ($payload.doc_name) { [string]$payload.doc_name } else { 'POS Kasir ESC/POS' }
-        [RawPrinterHelper]::SendBytes($targetPrinter, $bytes, $docName)
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] CETAK OK -> $targetPrinter ($($bytes.Length) bytes)" -ForegroundColor Green
-        Send-JsonResponse -Response $res -StatusCode 200 -Body @{ ok = $true; printer = $targetPrinter; bytes = $bytes.Length }
-      } catch {
-        $msg = $_.Exception.Message
-        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] CETAK GAGAL -> $msg" -ForegroundColor Red
-        Send-JsonResponse -Response $res -StatusCode 500 -Body @{ ok = $false; error = $msg }
+        $res.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+        $res.Headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        $res.Headers['Access-Control-Allow-Private-Network'] = 'true'
+        $res.OutputStream.Close()
+        continue
       }
-      continue
-    }
 
-    Send-JsonResponse -Response $res -StatusCode 404 -Body @{ ok = $false; error = 'Endpoint tidak ditemukan.' }
+      $path = $req.Url.AbsolutePath.TrimEnd('/')
+
+      if ($req.HttpMethod -eq 'GET' -and ($path -eq '' -or $path -eq '/status' -or $path -eq '/printers')) {
+        $printers = @(Get-PrinterList)
+        $defPrinter = Get-DefaultPrinterName
+        Send-JsonResponse -Response $res -StatusCode 200 -CorsOrigin $corsOrigin -Body @{
+          ok              = $true
+          service         = 'pos-kasir-usb-bridge'
+          version         = '1.1'
+          default_printer = $defPrinter
+          printers        = @($printers)
+        }
+        continue
+      }
+
+      if ($req.HttpMethod -eq 'POST' -and $path -eq '/print') {
+        try {
+          $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+          $rawBody = $reader.ReadToEnd()
+          $reader.Close()
+          $payload = $rawBody | ConvertFrom-Json
+
+          $targetPrinter = if ($payload.printer) { [string]$payload.printer } else { Get-DefaultPrinterName }
+          if (-not $targetPrinter) {
+            Send-JsonResponse -Response $res -StatusCode 400 -CorsOrigin $corsOrigin -Body @{ ok = $false; error = 'Nama printer belum dipilih dan tidak ada default printer di Windows.' }
+            continue
+          }
+          if (-not $payload.data_base64) {
+            Send-JsonResponse -Response $res -StatusCode 400 -CorsOrigin $corsOrigin -Body @{ ok = $false; error = 'Data ESC/POS kosong.' }
+            continue
+          }
+
+          $bytes = [System.Convert]::FromBase64String([string]$payload.data_base64)
+          $docName = if ($payload.doc_name) { [string]$payload.doc_name } else { 'GAFFI DIGITAL ESC/POS' }
+          [RawPrinterHelper]::SendBytes($targetPrinter, $bytes, $docName)
+          Write-Host "[$(Get-Date -Format 'HH:mm:ss')] CETAK OK -> $targetPrinter ($($bytes.Length) bytes)" -ForegroundColor Green
+          Send-JsonResponse -Response $res -StatusCode 200 -CorsOrigin $corsOrigin -Body @{ ok = $true; printer = $targetPrinter; bytes = $bytes.Length }
+        } catch {
+          $msg = $_.Exception.Message
+          Write-Host "[$(Get-Date -Format 'HH:mm:ss')] CETAK GAGAL -> $msg" -ForegroundColor Red
+          Send-JsonResponse -Response $res -StatusCode 500 -CorsOrigin $corsOrigin -Body @{ ok = $false; error = $msg }
+        }
+        continue
+      }
+
+      Send-JsonResponse -Response $res -StatusCode 404 -CorsOrigin $corsOrigin -Body @{ ok = $false; error = 'Endpoint tidak ditemukan.' }
+    } catch {
+      if (-not $listener.IsListening) { break }
+      Write-Host "[$(Get-Date -Format 'HH:mm:ss')] REQUEST ERROR -> $($_.Exception.Message)" -ForegroundColor Yellow
+      try { if ($ctx -and $ctx.Response) { $ctx.Response.Abort() } } catch { }
+    }
   }
 } finally {
   $listener.Stop()

@@ -66,7 +66,7 @@ function keSel_(nilai, tipe, namaKolom) {
     case 'b':
       return nilai === true || String(nilai).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE';
     case 'd':
-      return nilai instanceof Date ? formatWaktu_(nilai) : String(nilai);
+      return nilai instanceof Date ? formatWaktu_(nilai) : amankanTeks_(String(nilai));
     case 'j':
       // Selalu JSON.stringify (termasuk string) agar tipe kembali utuh saat dibaca.
       return amankanTeks_(JSON.stringify(nilai));
@@ -355,6 +355,7 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
     const lama = indeks[p.id];
     if (!lama) gagal_(KODE.NOT_FOUND, 'Data tidak ditemukan (' + namaSheet + ').');
     const baru = Object.assign({}, lama);
+    Object.defineProperty(baru, '_baris', { value: lama._baris, enumerable: false });
     Object.keys(p.data || {}).forEach(function (k) {
       if (tipe[k] && !terlarang[k]) baru[k] = p.data[k];
     });

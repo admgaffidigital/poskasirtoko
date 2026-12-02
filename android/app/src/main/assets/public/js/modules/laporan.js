@@ -1837,7 +1837,7 @@ function renderTabArusKas(container, data) {
       { label: 'Bayar Hutang Supplier', value: Number(keluar.hutang_tunai || 0) + Number(keluar.hutang_transfer || 0), color: 'var(--primary)' },
       { label: 'Biaya Operasional', value: Number(keluar.biaya_operasional_tunai || 0) + Number(keluar.biaya_operasional_bank || 0), color: 'var(--danger)' },
       { label: 'Kasbon Pegawai', value: Number(keluar.kasbon_keluar_tunai || 0) + Number(keluar.kasbon_keluar_bank || 0), color: 'var(--info)' },
-      { label: 'Refund & Tarik Deposit', value: Number(keluar.refund_retur_tunai || 0) + Number(keluar.deposit_tarik_tunai || 0) + Number(keluar.deposit_tarik_bank || 0), color: 'var(--slate-500)' }
+      { label: 'Refund & Tarik Deposit', value: Number(keluar.refund_retur_tunai || 0) + Number(keluar.refund_retur_bank || 0) + Number(keluar.deposit_tarik_tunai || 0) + Number(keluar.deposit_tarik_bank || 0), color: 'var(--slate-500)' }
     ],
     centerLabel: 'Kas Keluar',
     centerValue: singkatNominalChart(r.total_kas_keluar || 0),
@@ -2022,6 +2022,12 @@ function renderTabArusKas(container, data) {
                     <td>Refund Retur Penjualan (Kas)</td>
                     <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.refund_retur_tunai || 0)}</td>
                   </tr>
+                  ${(keluar.refund_retur_bank || 0) > 0 ? `
+                    <tr>
+                      <td>Refund Retur Penjualan (Transfer Bank)</td>
+                      <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.refund_retur_bank)}</td>
+                    </tr>
+                  ` : ''}
                   <tr>
                     <td>Biaya Operasional Toko (Tunai Kasir / Toko)</td>
                     <td style="text-align: right; font-weight: var(--fw-semibold); color: var(--danger);">${formatRupiah(keluar.biaya_operasional_tunai || 0)}</td>
@@ -2381,18 +2387,26 @@ function renderTabStokValuasi(container, data) {
     valueFormatter: (v) => `${formatAngka(v)} unit`
   }) : '';
 
-  const katStokMap = new Map();
-  items.forEach((it) => {
-    const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
-    const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
-    cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
-    cur.count++;
-    katStokMap.set(namaKat, cur);
-  });
+  const katStokRows = Array.isArray(data?.ringkasan_kategori) && data.ringkasan_kategori.length > 0
+    ? data.ringkasan_kategori.map((k) => ({
+        label: k.label || 'Lainnya',
+        value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
+        count: Number(k.count || 0)
+      }))
+    : (() => {
+        const katStokMap = new Map();
+        items.forEach((it) => {
+          const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
+          const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
+          cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
+          cur.count++;
+          katStokMap.set(namaKat, cur);
+        });
+        return Array.from(katStokMap.values()).sort((a, b) => b.value - a.value);
+      })();
 
   const barKatStokHtml = renderHorizontalBars({
-    items: Array.from(katStokMap.values())
-      .sort((a, b) => b.value - a.value)
+    items: katStokRows
       .map((k, idx) => ({
         label: k.label,
         value: k.value,
@@ -3277,18 +3291,23 @@ function bukaModalUpdatePengiriman(k, rootContainer) {
 
         <div id="box-qty-parsial" class="stack" style="gap: 6px; ${k.status_antar === 'sebagian' ? '' : 'display: none;'}">
           <div class="text-xs fw-bold">Atur Jumlah Barang Sudah Dikirim / Diambil:</div>
-          ${(k.items || []).map((it) => `
+          ${(k.items || []).map((it) => {
+            const qtyReturIt = Math.max(0, Number(it.qty_retur || 0));
+            const qtyAktifIt = Math.max(0, Math.round((Number(it.qty || 0) - qtyReturIt) * 1000) / 1000);
+            const qtyDibawaVal = Math.min(qtyAktifIt, Math.max(0, Number(it.qty_dibawa || 0)));
+            return `
             <div class="row" style="justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px;">
               <div style="flex: 1; min-width: 0;">
                 <div class="text-xs fw-semibold">${escapeHtml(it.nama)}</div>
-                <div class="text-xs text-muted">Pesan: ${formatQty(it.qty)} ${escapeHtml(it.satuan || '')}</div>
+                <div class="text-xs text-muted">Pesan: ${formatQty(qtyAktifIt)} ${escapeHtml(it.satuan || '')}${qtyReturIt > 0 ? ` <span class="text-warning">(Retur: ${formatQty(qtyReturIt)})</span>` : ''}</div>
               </div>
               <div class="row" style="align-items: center; gap: 4px; flex-shrink: 0;">
                 <span class="text-xs text-muted">Dikirim:</span>
-                <input type="number" step="any" min="0" max="${it.qty}" class="input input-sm mono inp-qty-dibawa" data-item-id="${escapeHtml(it.id)}" value="${it.qty_dibawa}" style="width: 78px; text-align: right;" />
+                <input type="number" step="any" min="0" max="${qtyAktifIt}" class="input input-sm mono inp-qty-dibawa" data-item-id="${escapeHtml(it.id)}" value="${qtyDibawaVal}" style="width: 78px; text-align: right;" />
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2);">
@@ -3426,10 +3445,12 @@ function renderTabTutupBuku(target, data, rootContainer) {
     bullets: tbBullets
   });
 
+  const tbRusak = Math.max(0, Number(r.total_kerugian_rusak || 0));
   const donutStrukturTbHtml = renderDonutChart({
     items: [
       { label: 'Modal Barang (HPP)', value: tbHpp, color: 'var(--warning)' },
       { label: 'Biaya Operasional', value: tbBiaya, color: 'var(--danger)' },
+      ...(tbRusak > 0 ? [{ label: 'Kerugian Barang Rusak', value: tbRusak, color: 'var(--slate-500)' }] : []),
       ...(tbLabaBersih > 0 ? [{ label: 'Laba Bersih Riil', value: tbLabaBersih, color: 'var(--success)' }] : [])
     ],
     centerLabel: 'Omset Bersih',

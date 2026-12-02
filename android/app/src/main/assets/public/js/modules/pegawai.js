@@ -1067,10 +1067,11 @@ export function renderPegawaiModule(container) {
 
       let debounceKbn = null;
       $('#kbn-search', bodyEl)?.addEventListener('input', (e) => {
+        const rawVal = String(e.target.value || '');
         const pos = e.target.selectionStart;
         clearTimeout(debounceKbn);
         debounceKbn = setTimeout(() => {
-          state.searchKasbon = e.target.value.trim();
+          state.searchKasbon = rawVal;
           renderTabKasbon(true, { dariCari: true }).then(() => {
             const inp = $('#kbn-search', bodyEl);
             if (inp) {
@@ -2144,12 +2145,14 @@ export function renderPegawaiModule(container) {
       inp?.addEventListener('input', updateTotalPreview);
     });
 
+    let hitungOtomatisSeq = 0;
     async function hitungOtomatis() {
       const pgwId = elPgw?.value;
       const mulai = elMulai?.value;
       const selesai = elSelesai?.value;
       const tipe = elTipe?.value || 'harian';
       if (!pgwId || !mulai || !selesai) return;
+      const mySeq = ++hitungOtomatisSeq;
       if (elRekapTxt) elRekapTxt.textContent = 'Menghitung otomatis dari catatan absensi...';
       try {
         const res = await apiCall('gaji.hitungDraft', {
@@ -2158,6 +2161,7 @@ export function renderPegawaiModule(container) {
           tgl_selesai: selesai,
           periode_tipe: tipe
         }, { skipCache: true });
+        if (mySeq !== hitungOtomatisSeq) return;
         const k = res?.kalkulasi || {};
         if (elPokok) elPokok.value = (k.gaji_pokok || 0).toLocaleString('id-ID');
         if (elMakan) elMakan.value = (k.uang_makan || 0).toLocaleString('id-ID');

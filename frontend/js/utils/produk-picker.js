@@ -43,7 +43,8 @@ function flattenProdukItems(produkList, expandVariants = true) {
           stok_gudang: stGudang,
           stok_min: Number(v.stok_min ?? p.stok_min ?? 0),
           hpp: Number(v.hpp || p.hpp || 0),
-          harga_jual: Number(v.harga_jual || p.harga_jual || 0),
+          harga_ritel: Number(v.harga_ritel || p.harga_ritel || 0),
+          harga_jual: Number(v.harga_ritel || p.harga_ritel || v.harga_jual || p.harga_jual || 0),
           kategori_id: kategoriId,
           kategori_nama: kategoriNama,
           foto_url: p.foto_url || ''
@@ -68,7 +69,8 @@ function flattenProdukItems(produkList, expandVariants = true) {
         stok_gudang: stGudang,
         stok_min: Number(p.stok_min || 0),
         hpp: Number(p.hpp || 0),
-        harga_jual: Number(p.harga_jual || 0),
+        harga_ritel: Number(p.harga_ritel || 0),
+        harga_jual: Number(p.harga_ritel || p.harga_jual || 0),
         kategori_id: kategoriId,
         kategori_nama: kategoriNama,
         foto_url: p.foto_url || ''

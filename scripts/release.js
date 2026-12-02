@@ -77,6 +77,7 @@ function main() {
   logStep(2, 'Sinkronisasi Versi Konsisten ke Seluruh File');
 
   // 2.1 package.json
+  const previousVersion = pkg.version;
   pkg.version = targetVersion;
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
   logSuccess(`package.json -> ${targetVersion}`);
@@ -119,8 +120,8 @@ function main() {
     const matchVc = gradle.match(/versionCode\s+(\d+)/);
     if (matchVc) {
       const currentVc = parseInt(matchVc[1], 10);
-      // Auto increment versionCode jika versi dinaikkan
-      if (targetVersion !== pkg.version || versionArg) {
+      // Auto increment versionCode hanya jika versi benar-benar berubah
+      if (targetVersion !== previousVersion) {
         syncedVersionCode = currentVc + 1;
         gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${syncedVersionCode}`);
         logSuccess(`android/app/build.gradle -> versionCode: ${syncedVersionCode}, versionName: "${targetVersion}"`);

@@ -132,11 +132,18 @@ export function tambahKeAntreanOffline(payload, info = {}) {
   const statusBayarOffline = totalTempo > 0
     ? (bayarNonTempo > 0 ? 'sebagian' : 'belum_lunas')
     : 'lunas';
+  const metodeListOffline = pembayaranArr.filter((b) => Number(b.jumlah || 0) > 0).map((b) => String(b.metode || 'tunai').toLowerCase());
+  const metodeUnikOffline = Array.from(new Set(metodeListOffline));
+  const metodeBayarOffline = metodeUnikOffline.length > 1 ? 'kombinasi' : (metodeUnikOffline[0] || 'tunai');
   const diskonNilai = Number(info.diskonTransaksi || 0);
+  const kasirNamaOffline = user.nama || user.username || 'Kasir';
+  const pelNamaOffline = info.pelangganNama || 'Pelanggan Umum';
 
   const dataStrukOffline = {
     is_offline_queue: true,
     sisa_tagihan: totalTempo,
+    kasir: { id: user.id || '', nama: kasirNamaOffline },
+    pelanggan: { id: payload.pelanggan_id || '', nama: pelNamaOffline },
     toko: {
       nama: cfg.toko_nama || tokoStore.nama || 'Toko Bangunan',
       alamat: cfg.toko_alamat || tokoStore.alamat || '',
@@ -148,8 +155,9 @@ export function tambahKeAntreanOffline(payload, info = {}) {
       id: localId,
       no_nota: noNotaSementara,
       tanggal: waktuSekarang,
-      kasir_nama: user.nama || user.username || 'Kasir',
-      pelanggan_nama: info.pelangganNama || 'Pelanggan Umum',
+      kasir_nama: kasirNamaOffline,
+      pelanggan_nama: pelNamaOffline,
+      metode_bayar: metodeBayarOffline,
       subtotal: Number(info.subtotal || grandTotal - ongkir),
       diskon: diskonNilai,
       diskon_transaksi: diskonNilai,

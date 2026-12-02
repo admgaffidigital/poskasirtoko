@@ -187,12 +187,15 @@ public class MainActivity extends BridgeActivity {
 
             if (url.startsWith("intent:")) {
                 Intent intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                intent.setComponent(null);
+                intent.setSelector(null);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try {
                     startActivity(intent);
                 } catch (ActivityNotFoundException e) {
                     String fallbackUrl = intent.getStringExtra("browser_fallback_url");
-                    if (fallbackUrl != null && !fallbackUrl.isEmpty()) {
+                    if (fallbackUrl != null && (fallbackUrl.startsWith("https://") || fallbackUrl.startsWith("http://"))) {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     } else if (intent.getPackage() != null) {
@@ -364,11 +367,19 @@ public class MainActivity extends BridgeActivity {
             }
 
             final String cleanBase64 = base64Data.replaceAll("\\s+", "");
+            if (cleanBase64.length() > 700000) {
+                return "ERROR:PAYLOAD_TOO_LARGE";
+            }
             try {
                 final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("rawbt:base64," + cleanBase64));
                 intent.setPackage(RAWBT_PACKAGE);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (intent.resolveActivity(activity.getPackageManager()) == null) {
+                    return "ERROR:NO_ACTIVITY_HANDLER";
+                }
 
+                final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                final String[] resultHolder = new String[] { "OK" };
                 activity.runOnUiThread(() -> {
                     try {
                         activity.startActivity(intent);
@@ -378,11 +389,18 @@ public class MainActivity extends BridgeActivity {
                             altIntent.setPackage(RAWBT_PACKAGE);
                             altIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             activity.startActivity(altIntent);
-                        } catch (Exception ignored) {
+                        } catch (Exception err2) {
+                            resultHolder[0] = "ERROR:" + (err2.getMessage() != null ? err2.getMessage() : "RAWBT_LAUNCH_FAILED");
                         }
+                    } finally {
+                        latch.countDown();
                     }
                 });
-                return "OK";
+                try {
+                    latch.await(3, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                }
+                return resultHolder[0];
             } catch (Exception e) {
                 return "ERROR:" + e.getMessage();
             }
@@ -459,9 +477,16 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean openExternalUrl(String url) {
             if (url == null || url.trim().isEmpty()) return false;
+            final String trimmed = url.trim();
+            final String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+            final boolean allowedScheme = lower.startsWith("https://") || lower.startsWith("http://")
+                || lower.startsWith("whatsapp://") || lower.startsWith("tel:")
+                || lower.startsWith("mailto:") || lower.startsWith("market://");
+            if (!allowedScheme) return false;
             activity.runOnUiThread(() -> {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
+                    intent.addCategory(Intent.CATEGORY_BROWSABLE);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     activity.startActivity(intent);
                 } catch (Exception ignored) {
@@ -480,7 +505,11 @@ public class MainActivity extends BridgeActivity {
             activity.runOnUiThread(() -> {
                 try {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
-                    WebView printView = new WebView(activity);
+                    if (activePrintWebView != null) {
+                        try { activePrintWebView.destroy(); } catch (Exception ignored) {}
+                        activePrintWebView = null;
+                    }
+                    final WebView printView = new WebView(activity);
                     printView.getSettings().setJavaScriptEnabled(false);
                     printView.getSettings().setAllowFileAccess(false);
                     printView.getSettings().setLoadsImagesAutomatically(true);
@@ -490,6 +519,7 @@ public class MainActivity extends BridgeActivity {
                         @Override
                         public void onPageFinished(WebView view, String url) {
                             try {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
                                 PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                                 if (pm != null) {
                                     PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeJobName);
@@ -501,7 +531,12 @@ public class MainActivity extends BridgeActivity {
                                 }
                             } catch (Exception ignored) {
                             } finally {
-                                activePrintWebView = null;
+                                if (activePrintWebView == view) {
+                                    activePrintWebView = null;
+                                }
+                                view.postDelayed(() -> {
+                                    try { view.destroy(); } catch (Exception ignored) {}
+                                }, 15000);
                             }
                         }
                     });

@@ -148,7 +148,8 @@ function deploySatuKlien({ kode, scriptId, deploymentId, pushOnly, desc, mainScr
 
   const claspBin = getClaspBin();
   const versi = getAppVersion();
-  const deskripsi = desc || `v${versi} Update POS Kasir (${kode})`;
+  const deskripsiRaw = desc || `v${versi} Update GAFFI DIGITAL (${kode})`;
+  const deskripsi = String(deskripsiRaw).replace(/["`$\\;\r\n|&<>]/g, ' ').replace(/\s+/g, ' ').trim();
 
   console.log(`\n----------------------------------------------------------------`);
   console.log(`▶ Memproses Klien: ${kode}`);

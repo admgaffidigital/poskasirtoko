@@ -1517,54 +1517,55 @@ export function renderPosModule(container) {
   }
 
   function hitungUlangItem(it) {
-    // Cek auto-switch harga grosir (README aturan bisnis & 6.3)
+    // Cek auto-switch harga grosir hanya bila referensi master produk tersedia (item di luar halaman katalog tetap hitung diskon & subtotal)
     const p = it._pr || state.katalog.find((x) => x.id === it.produk_id);
-    if (!p) return;
-    const v = it._var || (it.varian_id && Array.isArray(p.varian) ? p.varian.find((x) => x.id === it.varian_id) : null);
-    if (v && !it._var) it._var = v;
+    if (p) {
+      const v = it._var || (it.varian_id && Array.isArray(p.varian) ? p.varian.find((x) => x.id === it.varian_id) : null);
+      if (v && !it._var) it._var = v;
 
-    const minGrosir = Number(p.min_grosir_qty || 1);
+      const minGrosir = Number(p.min_grosir_qty || 1);
 
-    // Jika qty mencapai min_grosir dan belum diedit kustom manual
-    if (it.tipe_harga !== 'kustom') {
-      if (v) {
-        const faktor = Number(it.faktor || 1) || 1;
-        const baseRitel = Math.round(Number(v.harga_ritel || p.harga_ritel || 0) * faktor);
-        const baseGrosir = Number(v.harga_grosir || 0) > 0
-          ? Math.round(Number(v.harga_grosir) * faktor)
-          : 0;
-        if (baseGrosir > 0 && it.qty >= minGrosir) {
-          it.tipe_harga = 'grosir';
-          it.harga = baseGrosir;
+      // Jika qty mencapai min_grosir dan belum diedit kustom manual
+      if (it.tipe_harga !== 'kustom') {
+        if (v) {
+          const faktor = Number(it.faktor || 1) || 1;
+          const baseRitel = Math.round(Number(v.harga_ritel || p.harga_ritel || 0) * faktor);
+          const baseGrosir = Number(v.harga_grosir || 0) > 0
+            ? Math.round(Number(v.harga_grosir) * faktor)
+            : 0;
+          if (baseGrosir > 0 && it.qty >= minGrosir) {
+            it.tipe_harga = 'grosir';
+            it.harga = baseGrosir;
+          } else {
+            it.tipe_harga = 'ritel';
+            it.harga = baseRitel;
+          }
+          it.harga_asli = baseRitel;
         } else {
-          it.tipe_harga = 'ritel';
-          it.harga = baseRitel;
-        }
-        it.harga_asli = baseRitel;
-      } else {
-        const punyaGrosir = p.harga_grosir && p.harga_grosir > 0;
-        if (punyaGrosir && it.qty >= minGrosir && it.satuan === p.satuan_dasar) {
-          it.tipe_harga = 'grosir';
-          it.harga = p.harga_grosir;
-        } else if (it.satuan === p.satuan_dasar) {
-          it.tipe_harga = 'ritel';
-          it.harga = p.harga_ritel;
-        } else {
-          const konv = (p.satuan_konversi || []).find((s) => s.satuan === it.satuan && !s.deleted);
-          if (konv) {
-            if (konv.harga_grosir && konv.harga_grosir > 0 && it.qty >= minGrosir) {
-              it.tipe_harga = 'grosir';
-              it.harga = konv.harga_grosir;
-            } else {
-              it.tipe_harga = 'ritel';
-              it.harga = konv.harga_ritel;
+          const punyaGrosir = p.harga_grosir && p.harga_grosir > 0;
+          if (punyaGrosir && it.qty >= minGrosir && it.satuan === p.satuan_dasar) {
+            it.tipe_harga = 'grosir';
+            it.harga = p.harga_grosir;
+          } else if (it.satuan === p.satuan_dasar) {
+            it.tipe_harga = 'ritel';
+            it.harga = p.harga_ritel;
+          } else {
+            const konv = (p.satuan_konversi || []).find((s) => s.satuan === it.satuan && !s.deleted);
+            if (konv) {
+              if (konv.harga_grosir && konv.harga_grosir > 0 && it.qty >= minGrosir) {
+                it.tipe_harga = 'grosir';
+                it.harga = konv.harga_grosir;
+              } else {
+                it.tipe_harga = 'ritel';
+                it.harga = konv.harga_ritel;
+              }
             }
           }
         }
       }
     }
 
-    const subtotalKotor = Math.round(it.harga * it.qty);
+    const subtotalKotor = Math.round(Number(it.harga || 0) * Number(it.qty || 0));
 
     let diskonNominal = 0;
     if (it.diskon_tipe === 'persen') {
@@ -3301,7 +3302,9 @@ export function renderPosModule(container) {
         const lokasiStokVal = modal.el.querySelector('#checkout-lokasi-stok')?.value === 'gudang' ? 'gudang' : 'toko';
         const semuaSudahDibawa = payloadItems.every((it) => Number(it.qty_dibawa) >= Number(it.qty));
 
+        const clientTxId = 'TX-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
         const payload = {
+          client_tx_id: clientTxId,
           pelanggan_id: state.pelanggan ? state.pelanggan.id : '',
           pengiriman: state.pengiriman,
           lokasi_stok: lokasiStokVal,
@@ -3350,14 +3353,15 @@ export function renderPosModule(container) {
             const idxPel = state.daftarPelanggan.findIndex((p) => p.id === pelTerbaru.id);
             if (idxPel !== -1) {
               const sisaLama = Number(state.daftarPelanggan[idxPel].sisa_limit ?? state.daftarPelanggan[idxPel].limit_kredit ?? 0);
-              state.daftarPelanggan[idxPel] = {
-                ...state.daftarPelanggan[idxPel],
+              // Update imutabel agar tidak ikut memutasi array cache memoryApiCache (mencegah double deduction oleh patchLocalCacheAfterSale)
+              state.daftarPelanggan = state.daftarPelanggan.map((p, idx) => (idx === idxPel ? {
+                ...p,
                 poin: pelTerbaru.poin,
                 total_belanja: pelTerbaru.total_belanja,
                 level: pelTerbaru.level,
                 ...(saldoDepBaru !== undefined ? { saldo_deposit: saldoDepBaru } : {}),
                 sisa_limit: Math.max(0, sisaLama - totalTempoDipakai)
-              };
+              } : p));
             }
           }
         }
@@ -3543,6 +3547,7 @@ export function renderPosModule(container) {
     }
 
     try {
+      const totalInfoHold = hitungDanTampilkanTotal();
       const payload = {
         pelanggan_id: state.pelanggan ? state.pelanggan.id : '',
         pengiriman: state.pengiriman,
@@ -3550,6 +3555,7 @@ export function renderPosModule(container) {
         ongkir: state.pengiriman === 'dikirim' ? (Number(state.ongkir) || 0) : 0,
         diskon_tipe: state.diskonTransaksi.tipe || '',
         diskon_nilai: Number(state.diskonTransaksi.nilai || 0),
+        diskon: Number(totalInfoHold.totalDiskon || 0),
         catatan: state.catatan,
         items: state.keranjang.map((it) => ({
           produk_id: it.produk_id,
@@ -3564,7 +3570,9 @@ export function renderPosModule(container) {
           harga: it.harga,
           hpp: it.hpp,
           diskon_tipe: it.diskon_tipe,
-          diskon_nilai: it.diskon_nilai
+          diskon_nilai: it.diskon_nilai,
+          diskon: Number(it.diskon || 0),
+          subtotal: Number(it.subtotal || 0)
         }))
       };
 
@@ -3636,11 +3644,13 @@ export function renderPosModule(container) {
     }
   };
 
+  let isPosDisposed = false;
   let promptShiftAwalTampil = false;
   async function muatStatusShiftAktif(paksaSegar = false) {
     try {
       const skipCache = paksaSegar || !hasFreshApiCache('shift.aktif', {});
       const res = await apiCall('shift.aktif', {}, { skipCache });
+      if (isPosDisposed || !container.isConnected) return;
       const sh = res && res.shift ? res.shift : null;
       perbaruiIndikatorShift(sh, {
         wajib_buka_shift: res && res.wajib_buka_shift !== undefined ? res.wajib_buka_shift : true,
@@ -3648,7 +3658,7 @@ export function renderPosModule(container) {
         saran_modal_awal: Number(res && res.saran_modal_awal || 0)
       });
 
-      if (!promptShiftAwalTampil && !document.querySelector('.overlay')) {
+      if (!promptShiftAwalTampil && !isPosDisposed && container.isConnected && !document.querySelector('.overlay')) {
         if (state.shiftKemarinBelumTutup && sh) {
           promptShiftAwalTampil = true;
           showToast(`Shift kemarin (${sh.no_shift}) belum ditutup. Silakan tutup shift kemarin dahulu.`, 'warning', 5000);
@@ -4816,22 +4826,31 @@ export function renderPosModule(container) {
         const vr = (it.varian_id && Array.isArray(pr?.varian))
           ? (pr.varian.find((v) => v.id === it.varian_id) || null)
           : null;
+        const hargaNum = Number(it.harga || 0);
+        const qtyNum = Number(it.qty || 1);
+        const subKotor = Math.round(hargaNum * qtyNum);
+        const dTipe = it.diskon_tipe || '';
+        const dNilai = Number(it.diskon_nilai || 0);
+        let dNom = Number(it.diskon || 0);
+        if (dTipe === 'persen') dNom = Math.round(subKotor * (dNilai / 100));
+        else if (dTipe === 'nominal') dNom = Math.min(Math.round(dNilai), subKotor);
+        else dNom = Math.min(Math.max(0, Math.round(dNom)), subKotor);
         return {
           produk_id: it.produk_id,
           varian_id: it.varian_id || '',
           nama: it.nama,
           satuan: it.satuan,
           faktor: it.faktor || 1,
-          qty: it.qty,
-          qty_dibawa: it.qty_dibawa !== undefined ? it.qty_dibawa : it.qty,
+          qty: qtyNum,
+          qty_dibawa: it.qty_dibawa !== undefined ? it.qty_dibawa : qtyNum,
           tipe_harga: it.tipe_harga || 'ritel',
-          harga_asli: it.harga_asli || it.harga,
-          harga: it.harga,
+          harga_asli: it.harga_asli || hargaNum,
+          harga: hargaNum,
           hpp: it.hpp || 0,
-          diskon_tipe: it.diskon_tipe || '',
-          diskon_nilai: it.diskon_nilai || 0,
-          diskon: it.diskon || 0,
-          subtotal: it.subtotal,
+          diskon_tipe: dTipe,
+          diskon_nilai: dNilai,
+          diskon: dNom,
+          subtotal: Math.max(0, subKotor - dNom),
           _pr: pr,
           _var: vr
         };
@@ -5298,11 +5317,14 @@ export function renderPosModule(container) {
 
   // Return cleanup bila berganti rute
   return () => {
+    isPosDisposed = true;
     clearTimeout(searchDebounceTimer);
     window.removeEventListener('keydown', handleKeyShortcuts);
     window.removeEventListener('resize', handleResize);
     window.removeEventListener('pos-bootstrap-ready', handleBootstrapReady);
     if (window.__posCancelSelectMode) window.__posCancelSelectMode = null;
+    if (window.bukaModalShiftKasirGlobal === bukaModalShiftKasir) window.bukaModalShiftKasirGlobal = null;
+    if (window.bukaModalKasKeluarKasirGlobal === bukaModalKasKeluarKasir) window.bukaModalKasKeluarKasirGlobal = null;
     lepasScannerFisik();
   };
 }

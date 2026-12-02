@@ -305,7 +305,7 @@ const RUTE = {
   'produk.create': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiProdukCreate_ },
   'produk.update': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiProdukUpdate_ },
   'produk.delete': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiProdukDelete_ },
-  'produk.uploadFoto': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiProdukUploadFoto_ },
+  'produk.uploadFoto': { publik: false, roles: SEMUA_ROLE, tulis: true, handler: aksiProdukUploadFoto_ },
   'produk.importMassal': { publik: false, roles: [ROLE.OWNER, ROLE.ADMIN], tulis: true, handler: aksiProdukImportMassal_ },
 
   // Pengaturan (Fase 1)

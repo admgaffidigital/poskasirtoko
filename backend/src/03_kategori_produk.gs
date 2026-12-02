@@ -793,6 +793,12 @@ function aksiProdukUpdate_(ctx) {
     dataUpdateProduk.stok = totalStokVarian;
     dataUpdateProduk.stok_toko = totalStokTokoVarian;
     dataUpdateProduk.stok_gudang = totalStokGudangVarian;
+  } else if (lama.punya_varian && !punyaVarian && Array.isArray(p.varian)) {
+    // Saat toggle punya_varian true -> false, varian lama di-soft-delete & stoknya dinolkan di Kartu_Stok;
+    // selaraskan saldo induk agar tidak desync dengan Kartu_Stok
+    dataUpdateProduk.stok = 0;
+    dataUpdateProduk.stok_toko = 0;
+    dataUpdateProduk.stok_gudang = 0;
   }
 
   const diubah = ubahBaris_('Produk', [{ id: id, data: dataUpdateProduk }], ctx.user.id)[0];
@@ -1223,20 +1229,41 @@ function aksiProdukImportMassal_(ctx) {
               targetVar.stok_toko = stTokoBaru;
               targetVar.stok_gudang = stGudangBaru;
               indukRekalkulasiSet[targetVar.produk_id] = true;
-              kartuStokQueue.push({
-                produk_id: targetVar.produk_id,
-                varian_id: targetVar.id,
-                tipe: 'koreksi',
-                lokasi: 'toko',
-                qty: deltaSt,
-                saldo: stokBaru,
-                saldo_toko: stTokoBaru,
-                saldo_gudang: stGudangBaru,
-                hpp: hppFinal,
-                ref_id: 'IMPORT-VAR-' + targetVar.sku,
-                user_id: ctx.user.id,
-                keterangan: 'Import massal Excel/CSV (Varian ' + (patch.nama_varian || targetVar.nama_varian) + ')'
-              });
+              const deltaTokoV = bulatQty_(stTokoBaru - lokVar.stok_toko);
+              const deltaGdgV = bulatQty_(stGudangBaru - lokVar.stok_gudang);
+              const ketVar = 'Import massal Excel/CSV (Varian ' + (patch.nama_varian || targetVar.nama_varian) + ')';
+              if (Math.abs(deltaTokoV) >= 0.001) {
+                kartuStokQueue.push({
+                  produk_id: targetVar.produk_id,
+                  varian_id: targetVar.id,
+                  tipe: 'koreksi',
+                  lokasi: 'toko',
+                  qty: deltaTokoV,
+                  saldo: bulatQty_(stTokoBaru + lokVar.stok_gudang),
+                  saldo_toko: stTokoBaru,
+                  saldo_gudang: lokVar.stok_gudang,
+                  hpp: hppFinal,
+                  ref_id: 'IMPORT-VAR-' + targetVar.sku,
+                  user_id: ctx.user.id,
+                  keterangan: ketVar
+                });
+              }
+              if (Math.abs(deltaGdgV) >= 0.001) {
+                kartuStokQueue.push({
+                  produk_id: targetVar.produk_id,
+                  varian_id: targetVar.id,
+                  tipe: 'koreksi',
+                  lokasi: 'gudang',
+                  qty: deltaGdgV,
+                  saldo: stokBaru,
+                  saldo_toko: stTokoBaru,
+                  saldo_gudang: stGudangBaru,
+                  hpp: hppFinal,
+                  ref_id: 'IMPORT-VAR-' + targetVar.sku,
+                  user_id: ctx.user.id,
+                  keterangan: ketVar
+                });
+              }
             }
           }
 
@@ -1350,20 +1377,40 @@ function aksiProdukImportMassal_(ctx) {
             patch.stok = stokBaru;
             patch.stok_toko = stTokoBaru;
             patch.stok_gudang = stGudangBaru;
-            kartuStokQueue.push({
-              produk_id: targetPrd.id,
-              varian_id: '',
-              tipe: 'koreksi',
-              lokasi: 'toko',
-              qty: bulatQty_(stokBaru - stokLama),
-              saldo: stokBaru,
-              saldo_toko: stTokoBaru,
-              saldo_gudang: stGudangBaru,
-              hpp: hppFinal,
-              ref_id: 'IMPORT-' + (targetPrd.sku || targetPrd.id),
-              user_id: ctx.user.id,
-              keterangan: 'Import massal Excel/CSV'
-            });
+            const deltaTokoP = bulatQty_(stTokoBaru - lokLama.stok_toko);
+            const deltaGdgP = bulatQty_(stGudangBaru - lokLama.stok_gudang);
+            if (Math.abs(deltaTokoP) >= 0.001) {
+              kartuStokQueue.push({
+                produk_id: targetPrd.id,
+                varian_id: '',
+                tipe: 'koreksi',
+                lokasi: 'toko',
+                qty: deltaTokoP,
+                saldo: bulatQty_(stTokoBaru + lokLama.stok_gudang),
+                saldo_toko: stTokoBaru,
+                saldo_gudang: lokLama.stok_gudang,
+                hpp: hppFinal,
+                ref_id: 'IMPORT-' + (targetPrd.sku || targetPrd.id),
+                user_id: ctx.user.id,
+                keterangan: 'Import massal Excel/CSV'
+              });
+            }
+            if (Math.abs(deltaGdgP) >= 0.001) {
+              kartuStokQueue.push({
+                produk_id: targetPrd.id,
+                varian_id: '',
+                tipe: 'koreksi',
+                lokasi: 'gudang',
+                qty: deltaGdgP,
+                saldo: stokBaru,
+                saldo_toko: stTokoBaru,
+                saldo_gudang: stGudangBaru,
+                hpp: hppFinal,
+                ref_id: 'IMPORT-' + (targetPrd.sku || targetPrd.id),
+                user_id: ctx.user.id,
+                keterangan: 'Import massal Excel/CSV'
+              });
+            }
           }
         }
 

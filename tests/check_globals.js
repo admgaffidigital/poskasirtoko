@@ -33,7 +33,7 @@ function checkFile(fullPath) {
 
   // Check if any util function is called/used without being imported or declared locally
   allUtilNames.forEach(fn => {
-    const usageRegex = new RegExp('\\b' + fn + '\\s*(?:\\(|[),.;}\\s])', 'g');
+    const usageRegex = new RegExp('(?<![.\\w$])\\b' + fn + '\\s*(?:\\(|[),.;}\\s])', 'g');
     if (usageRegex.test(content)) {
       // Is it declared locally?
       const localDecl = new RegExp('(?:function|const|let|var|class)\\s+' + fn + '\\b');

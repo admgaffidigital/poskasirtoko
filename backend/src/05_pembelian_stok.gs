@@ -259,9 +259,16 @@ function aksiPembelianCreate_(ctx) {
   const biayaMasukHutang = payload.biaya_masuk_hutang !== false;
   const metodeAlokasi = String(payload.metode_alokasi_biaya || 'proporsional').trim().toLowerCase() === 'qty' ? 'qty' : 'proporsional';
   const nominalBayar = V_.rupiah(payload.bayar, 'Nominal Bayar', { bawaan: 0 });
-  const tanggalBeli = payload.tanggal ? String(payload.tanggal).trim() : sekarang_();
+  const tanggalRaw = payload.tanggal ? String(payload.tanggal).trim() : '';
+  if (tanggalRaw && !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(tanggalRaw)) {
+    gagal_(KODE.VALIDATION, 'Format tanggal pembelian harus YYYY-MM-DD atau YYYY-MM-DD HH:mm:ss.');
+  }
+  const tanggalBeli = tanggalRaw || sekarang_();
   cekPeriodeTerkunci_(tanggalBeli);
   const jatuhTempo = payload.jatuh_tempo ? String(payload.jatuh_tempo).trim() : '';
+  if (jatuhTempo && !/^\d{4}-\d{2}-\d{2}$/.test(jatuhTempo)) {
+    gagal_(KODE.VALIDATION, 'Format tanggal jatuh tempo harus YYYY-MM-DD.');
+  }
 
   // Validasi dan normalisasi tiap item
   const itemsDiproses = [];
@@ -1279,13 +1286,16 @@ function aksiGudangTransfer_(ctx) {
     }
 
     const qty = V_.qty(it.qty, 'Qty Transfer (' + pr.nama + ')');
+    const satuanDasarUpper = String(pr.satuan_dasar || 'PCS').trim().toUpperCase();
     const satuanNama = String(it.satuan || pr.satuan_dasar || 'PCS').trim().toUpperCase();
-    let faktor = Math.max(0.001, Number(it.faktor) || 1);
-    if (satuanNama !== String(pr.satuan_dasar || 'PCS').toUpperCase()) {
+    let faktor = 1;
+    if (satuanNama !== satuanDasarUpper) {
       const satRec = satuanMap[pr.id + '_' + satuanNama];
-      if (satRec) faktor = Number(satRec.faktor) || 1;
-    } else {
-      faktor = 1;
+      if (!satRec || satRec.deleted) {
+        gagal_(KODE.VALIDATION, 'Satuan ' + satuanNama + ' tidak terdaftar pada produk "' + pr.nama + '".');
+      }
+      faktor = Number(satRec.faktor) || 1;
+      if (faktor <= 0) gagal_(KODE.VALIDATION, 'Faktor konversi satuan tidak valid.');
     }
     const qtyDasar = bulatQty_(qty * faktor);
 
@@ -1729,7 +1739,19 @@ function aksiRusakCreate_(ctx) {
 
   const lokasi = normalisasiLokasi_(p.lokasi, 'toko');
   const qty = V_.qty(p.qty, 'Qty Barang Rusak');
-  const faktor = Math.max(0.001, Number(p.faktor) || 1);
+  const satuanDasarRusak = String(pr.satuan_dasar || 'PCS').trim().toUpperCase();
+  const satuanRusak = String(p.satuan || pr.satuan_dasar || 'PCS').trim().toUpperCase();
+  let faktor = 1;
+  if (satuanRusak !== satuanDasarRusak) {
+    const satRecRusak = bacaSemua_('Satuan_Konversi').filter(function (s) {
+      return !s.deleted && s.produk_id === pr.id && String(s.satuan || '').trim().toUpperCase() === satuanRusak;
+    })[0];
+    if (!satRecRusak) {
+      gagal_(KODE.VALIDATION, 'Satuan ' + satuanRusak + ' tidak terdaftar pada produk "' + pr.nama + '".');
+    }
+    faktor = Number(satRecRusak.faktor) || 1;
+    if (faktor <= 0) gagal_(KODE.VALIDATION, 'Faktor konversi satuan tidak valid.');
+  }
   const qtyDasar = bulatQty_(qty * faktor);
   const kategoriRusak = V_.teks(p.kategori_rusak || 'Pecah / Rusak Fisik', 'Kategori Kerusakan', { wajib: true, maks: 80 });
   const tindakLanjut = p.tindak_lanjut === 'klaim_supplier' ? 'klaim_supplier' : 'write_off';

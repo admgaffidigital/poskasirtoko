@@ -89,6 +89,16 @@ function aksiPenjualanCreate_(ctx) {
     gagal_(KODE.VALIDATION, 'Keranjang penjualan tidak boleh kosong.');
   }
 
+  // Idempotency guard untuk mencegah transaksi ganda saat antrean offline retry setelah TIMEOUT
+  const clientTxId = payload.client_tx_id ? String(payload.client_tx_id).trim().substring(0, 100) : '';
+  const txIdemKey = clientTxId ? ('tx_idem_' + sha256Hex_(clientTxId)) : '';
+  if (txIdemKey) {
+    const hasilIdem = cacheAmbil_(txIdemKey);
+    if (hasilIdem && hasilIdem.penjualan && hasilIdem.penjualan.id) {
+      return hasilIdem;
+    }
+  }
+
   // Kunci Periode Bulanan: cegah transaksi pada bulan yang sudah ditutup buku
   const waktuSekarang = sekarang_();
   cekPeriodeTerkunci_(waktuSekarang);
@@ -125,6 +135,8 @@ function aksiPenjualanCreate_(ctx) {
   // Validasi & kalkulasi item per item
   let subtotalKotor = 0;
   let totalDiskonItem = 0;
+  let totalPotonganHarga = 0;
+  let subtotalKatalogRef = 0;
   let totalHppTransaksi = 0;
   const itemsOlah = [];
   const kebutuhanStokMap = {};
@@ -150,9 +162,10 @@ function aksiPenjualanCreate_(ctx) {
 
     // Tentukan faktor konversi satuan
     let faktor = 1;
+    let dataSatuan = null;
     if (satuanNama !== satuanDasarUpper) {
       const kunciSatuan = pr.id + '_' + satuanNama;
-      const dataSatuan = satuanPeta[kunciSatuan];
+      dataSatuan = satuanPeta[kunciSatuan];
       if (!dataSatuan || dataSatuan.deleted) {
         gagal_(KODE.VALIDATION, 'Satuan ' + satuanNama + ' tidak terdaftar pada produk ' + pr.nama + '.');
       }
@@ -220,6 +233,27 @@ function aksiPenjualanCreate_(ctx) {
 
     const subtotalItemBersih = Math.max(0, subtotalBarangKotor - diskonItemNilai);
 
+    // Hitung potongan harga terselubung bila harga jual diturunkan di bawah harga katalog server
+    const hRitelRef = dataSatuan
+      ? Number(dataSatuan.harga_ritel || 0)
+      : (varObj ? Number(varObj.harga_ritel || pr.harga_ritel || 0) : Number(pr.harga_ritel || 0));
+    const hGrosirRef = dataSatuan
+      ? Number(dataSatuan.harga_grosir || hRitelRef)
+      : (varObj ? Number(varObj.harga_grosir || hRitelRef) : Number(pr.harga_grosir || hRitelRef));
+    const bolehGrosirRef = (satuanNama !== satuanDasarUpper) ? true : (qty >= (Number(pr.min_grosir_qty) || 1));
+    const hargaKatalogMin = bolehGrosirRef ? Math.min(hRitelRef, hGrosirRef) : hRitelRef;
+    const subtotalKatalogItem = hargaKatalogMin > 0 ? Math.round(hargaKatalogMin * qty) : subtotalBarangKotor;
+    const potonganHargaItem = (hargaKatalogMin > 0 && hargaJual < hargaKatalogMin)
+      ? Math.round((hargaKatalogMin - hargaJual) * qty)
+      : 0;
+
+    if (isKasir && potonganHargaItem > 0 && subtotalKatalogItem > 0) {
+      const persenPotonganItem = ((diskonItemNilai + potonganHargaItem) / subtotalKatalogItem) * 100;
+      if (persenPotonganItem > maksDiskonKasir + 0.01) {
+        gagal_(KODE.FORBIDDEN, 'Penurunan harga satuan ' + pr.nama + ' (' + (Math.round(persenPotonganItem * 10) / 10) + '%) melebihi batas maksimal diskon kasir (' + maksDiskonKasir + '%).');
+      }
+    }
+
     // Aturan Bisnis #1: Harga jual tidak boleh < HPP per item setelah diskon (jangan bocorkan angka HPP ke Kasir)
     if (subtotalItemBersih < totalHppItem) {
       const labelNama = varObj ? pr.nama + ' (' + varObj.nama_varian + ')' : pr.nama;
@@ -231,6 +265,8 @@ function aksiPenjualanCreate_(ctx) {
 
     subtotalKotor += subtotalBarangKotor;
     totalDiskonItem += diskonItemNilai;
+    totalPotonganHarga += potonganHargaItem;
+    subtotalKatalogRef += subtotalKatalogItem;
     totalHppTransaksi += totalHppItem;
 
     itemsOlah.push({
@@ -281,11 +317,12 @@ function aksiPenjualanCreate_(ctx) {
     diskonTransaksiNilai = Math.min(Math.round(diskonTransInput), subtotalSetelahDiskonItem);
   }
 
-  // Proteksi penumpukan diskon item + diskon nota untuk Kasir
-  if (isKasir && subtotalKotor > 0) {
-    const persenGabunganKasir = ((totalDiskonItem + diskonTransaksiNilai) / subtotalKotor) * 100;
+  // Proteksi penumpukan diskon item + penurunan harga satuan + diskon nota untuk Kasir
+  const dasarPersenDiskon = Math.max(subtotalKotor, subtotalKatalogRef);
+  if (isKasir && dasarPersenDiskon > 0) {
+    const persenGabunganKasir = ((totalDiskonItem + totalPotonganHarga + diskonTransaksiNilai) / dasarPersenDiskon) * 100;
     if (persenGabunganKasir > maksDiskonKasirTrans + 0.01) {
-      gagal_(KODE.FORBIDDEN, 'Total gabungan diskon item & nota (' + (Math.round(persenGabunganKasir * 10) / 10) + '%) melebihi batas maksimal kasir (' + maksDiskonKasirTrans + '%).');
+      gagal_(KODE.FORBIDDEN, 'Total gabungan diskon & potongan harga (' + (Math.round(persenGabunganKasir * 10) / 10) + '%) melebihi batas maksimal kasir (' + maksDiskonKasirTrans + '%).');
     }
   }
 
@@ -707,20 +744,23 @@ function aksiPenjualanCreate_(ctx) {
     }
   }
 
-  // 8. Catat Audit Log (dan tandai bila diskon tinggi)
+  // 8. Catat Audit Log (dan tandai bila diskon tinggi, termasuk penurunan harga satuan)
   const totalSemuaDiskon = totalDiskonItem + diskonTransaksiNilai;
-  const persenTotalDiskon = subtotalKotor > 0 ? (totalSemuaDiskon / subtotalKotor) * 100 : 0;
+  const totalDiskonEfektif = totalSemuaDiskon + totalPotonganHarga;
+  const dasarAudit = Math.max(subtotalKotor, subtotalKatalogRef);
+  const persenTotalDiskon = dasarAudit > 0 ? (totalDiskonEfektif / dasarAudit) * 100 : 0;
   const batasAuditDiskon = (pengaturan.audit_diskon_persen !== undefined && pengaturan.audit_diskon_persen !== '' && pengaturan.audit_diskon_persen !== null)
     ? Math.max(0, Number(pengaturan.audit_diskon_persen))
     : 10;
-  const auditDiskonPerlu = totalSemuaDiskon > 0 && persenTotalDiskon >= batasAuditDiskon;
+  const auditDiskonPerlu = totalDiskonEfektif > 0 && persenTotalDiskon >= batasAuditDiskon;
 
   catatAudit_(ctx.user.id, 'penjualan_create', 'PENJUALAN', noNota, {
     total: grandTotal,
     pelanggan: pelanggan ? pelanggan.nama : 'Umum',
     metode: metodeBayarUtama,
     diskon_tinggi: auditDiskonPerlu,
-    total_diskon: totalSemuaDiskon
+    total_diskon: totalSemuaDiskon,
+    potongan_harga: totalPotonganHarga
   });
 
   // Hapus cache katalog produk
@@ -735,7 +775,7 @@ function aksiPenjualanCreate_(ctx) {
       })
     : itemsTersimpan;
 
-  return {
+  const responAkhir = {
     penjualan: penjualanTersimpan,
     items: itemsRespon,
     pembayaran: bayarTersimpan,
@@ -752,6 +792,11 @@ function aksiPenjualanCreate_(ctx) {
       nota_footer: pengaturan.nota_footer || ''
     }
   };
+
+  if (txIdemKey) {
+    cacheSimpan_(txIdemKey, responAkhir, 21600);
+  }
+  return responAkhir;
 }
 
 /** penjualan.pending.save — Simpan draft transaksi (Tahan Transaksi / Hold Cart). */
@@ -764,12 +809,50 @@ function aksiPenjualanPendingSave_(ctx) {
 
   const noDraft = 'HOLD-' + Utilities.formatDate(new Date(), APP.TZ, 'HHmmss') + '-' + ('000' + Math.floor(Math.random() * 1000)).slice(-3);
   let subtotalKotor = 0;
-  rawItems.forEach(function (it) {
-    subtotalKotor += Math.round((Number(it.harga) || 0) * (Number(it.qty) || 0));
+  let totalDiskonItem = 0;
+  const itemsDraft = rawItems.map(function (it) {
+    const qty = Number(it.qty) || 1;
+    const harga = Number(it.harga) || 0;
+    const subKotor = Math.round(harga * qty);
+    const dTipe = it.diskon_tipe === 'persen' ? 'persen' : (it.diskon_tipe === 'nominal' ? 'nominal' : '');
+    const dNilai = Math.max(0, Number(it.diskon_nilai || 0));
+    let dNominal = Math.max(0, Number(it.diskon || 0));
+    if (dTipe === 'persen') dNominal = Math.round(subKotor * (Math.min(100, dNilai) / 100));
+    else if (dTipe === 'nominal') dNominal = Math.min(Math.round(dNilai), subKotor);
+    else dNominal = Math.min(Math.round(dNominal), subKotor);
+    const subBersih = Math.max(0, subKotor - dNominal);
+    subtotalKotor += subKotor;
+    totalDiskonItem += dNominal;
+    return {
+      produk_id: it.produk_id,
+      varian_id: it.varian_id || '',
+      nama: it.nama || 'Item',
+      satuan: it.satuan || 'Pcs',
+      faktor: Number(it.faktor) || 1,
+      qty: qty,
+      qty_dasar: bulatQty_(qty * (Number(it.faktor) || 1)),
+      qty_dibawa: it.qty_dibawa !== undefined && it.qty_dibawa !== null ? Number(it.qty_dibawa) : qty,
+      tipe_harga: it.tipe_harga || 'ritel',
+      harga_asli: Number(it.harga_asli) || harga,
+      harga: harga,
+      hpp: Number(it.hpp) || 0,
+      diskon_tipe: dTipe,
+      diskon_nilai: dNilai,
+      diskon: dNominal,
+      subtotal: subBersih
+    };
   });
 
-  const diskonNilai = Number(payload.diskon || 0);
-  const totalEstimasi = Math.max(0, subtotalKotor - diskonNilai);
+  const subSetelahItem = Math.max(0, subtotalKotor - totalDiskonItem);
+  const dTransTipe = payload.diskon_tipe === 'persen' ? 'persen' : (payload.diskon_tipe === 'nominal' ? 'nominal' : '');
+  const dTransInput = Math.max(0, Number(payload.diskon_nilai || 0));
+  let diskonTransNilai = 0;
+  if (dTransTipe === 'persen') diskonTransNilai = Math.round(subSetelahItem * (Math.min(100, dTransInput) / 100));
+  else if (dTransTipe === 'nominal') diskonTransNilai = Math.min(Math.round(dTransInput), subSetelahItem);
+  else diskonTransNilai = Math.min(Math.round(Math.max(0, Number(payload.diskon || 0))), subSetelahItem);
+
+  const diskonTotal = totalDiskonItem + diskonTransNilai;
+  const totalEstimasi = Math.max(0, subtotalKotor - diskonTotal);
 
   // Jika memperbarui pending lama
   if (payload.id) {
@@ -788,9 +871,9 @@ function aksiPenjualanPendingSave_(ctx) {
     kasir_id: ctx.user.id,
     pelanggan_id: payload.pelanggan_id ? String(payload.pelanggan_id).trim() : '',
     subtotal: subtotalKotor,
-    diskon_tipe: payload.diskon_tipe || '',
-    diskon_nilai: Number(payload.diskon_nilai || 0),
-    diskon: diskonNilai,
+    diskon_tipe: dTransTipe,
+    diskon_nilai: dTransInput,
+    diskon: diskonTotal,
     pajak: 0,
     pembulatan: 0,
     ongkir: payload.pengiriman === 'dikirim' ? Math.max(0, Number(payload.ongkir) || 0) : 0,
@@ -812,26 +895,8 @@ function aksiPenjualanPendingSave_(ctx) {
 
   const pendingTersimpan = tambahBaris_('Penjualan', [dataPending], ctx.user.id)[0];
 
-  const barisItems = rawItems.map(function (it) {
-    return {
-      penjualan_id: pendingTersimpan.id,
-      produk_id: it.produk_id,
-      varian_id: it.varian_id || '',
-      nama: it.nama || 'Item',
-      satuan: it.satuan || 'Pcs',
-      faktor: Number(it.faktor) || 1,
-      qty: Number(it.qty) || 1,
-      qty_dasar: bulatQty_((Number(it.qty) || 1) * (Number(it.faktor) || 1)),
-      qty_dibawa: Number(it.qty_dibawa) || Number(it.qty) || 1,
-      tipe_harga: it.tipe_harga || 'ritel',
-      harga_asli: Number(it.harga_asli) || Number(it.harga) || 0,
-      harga: Number(it.harga) || 0,
-      hpp: Number(it.hpp) || 0,
-      diskon_tipe: it.diskon_tipe || '',
-      diskon_nilai: Number(it.diskon_nilai) || 0,
-      diskon: Number(it.diskon) || 0,
-      subtotal: Math.round((Number(it.harga) || 0) * (Number(it.qty) || 0))
-    };
+  const barisItems = itemsDraft.map(function (it) {
+    return Object.assign({ penjualan_id: pendingTersimpan.id }, it);
   });
   tambahBaris_('Penjualan_Item', barisItems, ctx.user.id);
 
@@ -1234,7 +1299,7 @@ function hitungRekapShiftKasir_(targetKasirId, opsi) {
     if (rt.deleted || rt.tipe !== 'jual' || rt.status !== 'disetujui') return;
     if (String(rt.metode_refund || '').toLowerCase() !== 'kas') return;
     if (!cocokRentangWaktuShift_(rt.disetujui_at, rt.tanggal, opsi)) return;
-    const pelaksanaId = rt.disetujui_oleh || rt.created_by;
+    const pelaksanaId = rt.created_by || rt.disetujui_oleh;
     if (targetKasirId && pelaksanaId !== targetKasirId) return;
     totalRefundTunai += Number(rt.total) || 0;
   });
@@ -1990,6 +2055,10 @@ function aksiPengirimanUpdateStatus_(ctx) {
   const pj = cariById_('Penjualan', id);
   if (!pj || pj.deleted) gagal_(KODE.NOT_FOUND, 'Transaksi penjualan tidak ditemukan.');
   if (pj.status === 'void') gagal_(KODE.CONFLICT, 'Transaksi sudah dibatalkan (void) dan tidak dapat dikirim.');
+  if (pj.pengiriman !== 'dikirim' && String(pj.status_antar || 'selesai').toLowerCase() === 'selesai') {
+    gagal_(KODE.VALIDATION, 'Nota ' + pj.no_nota + ' bukan transaksi pengiriman dan sudah selesai diambil.');
+  }
+  cekPeriodeTerkunci_(pj.tanggal);
   const totalReturPj = bacaSemua_('Retur').reduce(function (acc, rt) {
     return (!rt.deleted && rt.tipe === 'jual' && rt.status === 'disetujui' && rt.ref_id === pj.id)
       ? acc + (Number(rt.total) || 0) : acc;
@@ -2117,9 +2186,17 @@ function aksiPengirimanUpdateStatus_(ctx) {
     selesai: 'Selesai Diterima'
   };
 
+  const itemsKirimRespon = (ctx.user && ctx.user.role === ROLE.KASIR)
+    ? semuaItem.map(function (it) {
+        const salin = Object.assign({}, it);
+        delete salin.hpp;
+        return salin;
+      })
+    : semuaItem;
+
   return {
     penjualan: pjBaru,
-    items: semuaItem,
+    items: itemsKirimRespon,
     pesan: 'Status pengiriman ' + pj.no_nota + ' diperbarui menjadi "' + (labelStatus[statusFinal] || statusFinal) + '".'
   };
 }

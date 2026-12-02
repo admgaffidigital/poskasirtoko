@@ -813,7 +813,7 @@ async function pilihProdukUntukBeli(container, item) {
 
   // Cek apakah ada satuan konversi di master produk
   try {
-    const namaBersih = String(item.nama || '').split(' — ')[0].trim();
+    const namaBersih = String(item.nama_induk || item.nama || '').split(/\s+[—-]\s+/)[0].trim();
     const qLookup = item.sku || namaBersih || item.id;
     const res = await apiCall('produk.list', { q: qLookup, limit: 30 });
     const prod = (res.items || []).find((p) => p.id === item.id);
@@ -1465,6 +1465,10 @@ async function bukaModalDetailPembelian(pembelianId) {
     `
   });
 
+  modal.el.querySelector('#btn-modal-tutup-detail-beli')?.addEventListener('click', () => {
+    modal.close();
+  });
+
   try {
     const res = await apiCall('pembelian.detail', { id: pembelianId });
     const pb = res.pembelian;
@@ -1474,9 +1478,6 @@ async function bukaModalDetailPembelian(pembelianId) {
 
     modal.el.querySelector('#btn-modal-cetak-detail-beli')?.addEventListener('click', () => {
       bukaModalPilihanCetakPembelian(res);
-    });
-    modal.el.querySelector('#btn-modal-tutup-detail-beli')?.addEventListener('click', () => {
-      modal.close();
     });
 
     const titleEl = modal.el.querySelector('.dialog-title');

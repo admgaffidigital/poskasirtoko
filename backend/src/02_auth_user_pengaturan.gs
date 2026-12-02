@@ -221,9 +221,18 @@ function aksiAuthGantiPin_(ctx) {
     }
   }], ctx.user.id);
 
-  // Perbarui cache sesi
+  // Cabut seluruh sesi aktif lain di perangkat berbeda agar PIN lama tidak bisa tetap berjalan
+  const hashTokenIni = sha256Hex_(ctx.token);
+  bacaSemua_('Sesi').filter(function (s) {
+    return s.user_id === u.id && !s.deleted && s.token_hash !== hashTokenIni;
+  }).forEach(function (s) {
+    hapusLunak_('Sesi', s.id, ctx.user.id);
+    cacheHapus_('sesi_' + s.token_hash);
+  });
+
+  // Perbarui cache sesi saat ini
   ctx.user.wajib_ganti_pin = false;
-  cacheSimpan_('sesi_' + sha256Hex_(ctx.token), ctx.user, 300);
+  cacheSimpan_('sesi_' + hashTokenIni, ctx.user, 300);
   catatAudit_(ctx.user.id, 'ganti_pin', 'AUTH', u.id, {});
 
   return { pesan: 'PIN Anda berhasil diperbarui.' };

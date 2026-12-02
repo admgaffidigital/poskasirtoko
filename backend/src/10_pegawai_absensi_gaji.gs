@@ -489,9 +489,20 @@ function aksiAbsensiCheckout_(ctx) {
 
   return denganKunci_(function () {
     pastikanFormatTeksPegawai_('Absensi_Pegawai');
-    const ada = bacaSemua_('Absensi_Pegawai').filter(function (a) {
+    const semuaAbsen = bacaSemua_('Absensi_Pegawai');
+    let ada = semuaAbsen.filter(function (a) {
       return !a.deleted && a.pegawai_id === pegawaiId && String(a.tanggal || '').substring(0, 10) === tanggal;
     })[0];
+
+    // Dukung shift lintas tengah malam: jika hari ini belum ada absen masuk, cek absen masuk kemarin yang belum checkout
+    if (!ada) {
+      const dtKemarin = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const tglKemarin = Utilities.formatDate(dtKemarin, APP.TZ, 'yyyy-MM-dd');
+      const adaKemarin = semuaAbsen.filter(function (a) {
+        return !a.deleted && a.pegawai_id === pegawaiId && String(a.tanggal || '').substring(0, 10) === tglKemarin && a.jam_masuk && !a.jam_pulang;
+      })[0];
+      if (adaKemarin) ada = adaKemarin;
+    }
 
     if (!ada || !ada.jam_masuk) {
       gagal_(KODE.CONFLICT, pgw.nama + ' belum melakukan Absen Masuk hari ini.');
@@ -541,6 +552,7 @@ function aksiAbsensiSimpanManual_(ctx) {
   const tanggal = (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim()))
     ? String(p.tanggal).trim()
     : sekarang_().substring(0, 10);
+  cekPeriodeTerkunci_(tanggal);
 
   const statusValid = ['hadir', 'setengah_hari', 'izin', 'sakit', 'alpha'];
   const status = statusValid.indexOf(String(p.status || '').toLowerCase()) !== -1
@@ -1492,6 +1504,9 @@ function aksiKasbonList_(ctx) {
   let totalPinjamPeriode = 0;
   let totalSisaFiltered = 0;
   let countLunas = 0;
+  const isOwnerKasbon = ctx.user && ctx.user.role === ROLE.OWNER;
+  const isKasirKasbon = ctx.user && ctx.user.role === ROLE.KASIR;
+
   const items = filtered.map(function (kb) {
     const pg = pgwMap[kb.pegawai_id];
     const jml = Number(kb.jumlah) || 0;
@@ -1501,13 +1516,23 @@ function aksiKasbonList_(ctx) {
     totalSisaFiltered += sisa;
     if (kb.status === 'lunas') countLunas++;
 
+    const rawRiwayat = bayarByKasbon[kb.id] || [];
+    const riwayatAman = isOwnerKasbon
+      ? rawRiwayat
+      : rawRiwayat.map(function (rb) {
+          const salin = Object.assign({}, rb);
+          salin.ref_slip_id = '';
+          salin.ref_no_slip = '';
+          return salin;
+        });
+
     return {
       id: kb.id,
       no_kasbon: kb.no_kasbon || '',
       pegawai_id: kb.pegawai_id,
       pegawai_nama: kb.pegawai_nama || (pg ? pg.nama : ''),
       jabatan: kb.jabatan || (pg ? pg.jabatan : ''),
-      pegawai_hp: pg ? formatHpBaca_(pg.hp || '') : '',
+      pegawai_hp: (!isKasirKasbon && pg) ? formatHpBaca_(pg.hp || '') : '',
       pegawai_kode: pg ? (pg.kode || '') : '',
       tanggal: String(kb.tanggal || kb.created_at || ''),
       jumlah: jml,
@@ -1519,7 +1544,7 @@ function aksiKasbonList_(ctx) {
       jatuh_tempo: kb.jatuh_tempo || '',
       keterangan: kb.keterangan || '',
       dicatat_oleh: kb.dicatat_oleh || '',
-      riwayat_bayar: bayarByKasbon[kb.id] || []
+      riwayat_bayar: riwayatAman
     };
   });
 
@@ -1532,7 +1557,7 @@ function aksiKasbonList_(ctx) {
       total_pinjam_periode: totalPinjamPeriode,
       total_sisa_filtered: totalSisaFiltered,
       total_bayar_periode: totalPotongGaji + totalBayarLangsung,
-      total_potong_gaji: totalPotongGaji,
+      total_potong_gaji: isOwnerKasbon ? totalPotongGaji : null,
       total_bayar_langsung: totalBayarLangsung,
       count_lunas: countLunas,
       total_transaksi: items.length

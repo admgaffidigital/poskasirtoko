@@ -504,7 +504,7 @@ export async function renderProdukModule(container) {
             selKat.innerHTML = susunOpsiKategoriHtml(cacheDaftarKategoriPrd, filterState.kategori_id, 'Semua Kategori');
           }
         } catch (_) {}
-        muatProduk(container, canEdit, isKasir, true);
+        muatProduk(container, canEdit, isKasir, false);
       }
     });
   });
@@ -1657,9 +1657,12 @@ function initSearchableCategoryPicker(modalEl, daftarKategori = [], initialId = 
   }
 
   function highlightMatch(text, query) {
-    if (!query) return escapeHtml(text);
+    const raw = String(text || '');
+    if (!query) return escapeHtml(raw);
     const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-    return escapeHtml(text).replace(regex, '<mark style="background: var(--primary-soft); color: var(--primary-soft-text); padding: 0 3px; border-radius: 3px; font-weight: var(--fw-semibold);">$1</mark>');
+    return raw.split(regex).map((part, idx) => (idx % 2 === 1
+      ? `<mark style="background: var(--primary-soft); color: var(--primary-soft-text); padding: 0 3px; border-radius: 3px; font-weight: var(--fw-semibold);">${escapeHtml(part)}</mark>`
+      : escapeHtml(part))).join('');
   }
 
   function renderList(query = '') {
@@ -2080,8 +2083,9 @@ function bukaModalEditCepat(container, p) {
     const ritel = parseRupiah(inputRitel.value) || 0;
     if (hpp > 0 && ritel > 0) {
       const laba = ritel - hpp;
-      const margin = ((laba / ritel) * 100).toFixed(1);
-      marginBadge.textContent = `Margin: ${margin}% | Laba: ${formatRupiah(laba)}`;
+      const margin = ((laba / hpp) * 100).toFixed(1);
+      const pctStr = `${laba >= 0 ? '+' : ''}${margin}%`;
+      marginBadge.textContent = `Margin: ${pctStr} | Laba: ${formatRupiah(laba)}`;
       marginBadge.className = laba < 0 ? 'badge badge-danger text-2xs font-mono' : 'badge badge-success text-2xs font-mono';
     } else {
       marginBadge.textContent = 'Margin: -';
@@ -2113,13 +2117,14 @@ function bukaModalEditCepat(container, p) {
     }
 
     if (hpp > 0 && harga_ritel < hpp) {
-      const setujuRugi = await showConfirm({
-        title: 'Peringatan Harga di Bawah HPP',
-        message: `Harga jual ritel (${formatRupiah(harga_ritel)}) lebih rendah dari HPP modal (${formatRupiah(hpp)}). Apakah Anda yakin ingin melanjutkan?`,
-        confirmText: 'Ya, Lanjutkan',
-        danger: true
-      });
-      if (!setujuRugi) return;
+      inputRitel.focus();
+      showToast(`Harga jual ritel (${formatRupiah(harga_ritel)}) tidak boleh lebih rendah dari HPP modal (${formatRupiah(hpp)}).`, 'error');
+      return;
+    }
+    if (hpp > 0 && harga_grosir < hpp) {
+      inputGrosir.focus();
+      showToast(`Harga jual grosir (${formatRupiah(harga_grosir)}) tidak boleh lebih rendah dari HPP modal (${formatRupiah(hpp)}).`, 'error');
+      return;
     }
 
     const btnSimpan = $('#btn-simpan-qe', form);
@@ -2127,8 +2132,9 @@ function bukaModalEditCepat(container, p) {
     btnSimpan.textContent = 'Menyimpan...';
 
     try {
+      const { varian: _skipV, satuan_konversi: _skipS, ...produkTanpaRelasi } = p;
       await apiCall('produk.update', {
-        ...p,
+        ...produkTanpaRelasi,
         hpp,
         harga_ritel,
         harga_grosir,
@@ -3044,15 +3050,21 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
         let vBarcode = b.querySelector('.var-barcode').value.trim();
         if (!vBarcode) vBarcode = generateEan13Barcode();
 
+        const varIdVal = b.querySelector('.var-id').value || undefined;
+        const varLama = (isEdit && varIdVal && Array.isArray(pData.varian))
+          ? pData.varian.find((x) => x.id === varIdVal)
+          : null;
         varian.push({
-          id: b.querySelector('.var-id').value || undefined,
+          id: varIdVal,
           nama_varian: vNama,
           sku: vSku,
           barcode: vBarcode,
           hpp: vHpp,
           harga_ritel: vRitel,
           harga_grosir: vGrosir,
-          stok: parseQty(b.querySelector('.var-stok').value) || 0
+          stok: parseQty(b.querySelector('.var-stok').value) || 0,
+          ...(varLama && varLama.stok_min !== undefined ? { stok_min: Number(varLama.stok_min) } : {}),
+          ...(varLama && varLama.aktif !== undefined ? { aktif: varLama.aktif !== false } : {})
         });
       }
     }
@@ -3087,12 +3099,20 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
       let sBarcode = (s.querySelector('.sat-barcode')?.value || '').trim();
       if (!sBarcode) sBarcode = generateEan13Barcode();
 
+      const satLama = (isEdit && Array.isArray(pData.satuan_konversi))
+        ? pData.satuan_konversi.find((x) => !x.deleted && String(x.satuan || '').toUpperCase() === sNama)
+        : null;
+      const hppSatMin = Math.round(hpp * sFaktor);
+      const sGrosir = (satLama && Number(satLama.harga_grosir || 0) >= hppSatMin && Number(satLama.harga_grosir || 0) <= sRitel)
+        ? Number(satLama.harga_grosir)
+        : sRitel;
+
       satuan_konversi.push({
         satuan: sNama,
         faktor: sFaktor,
         barcode: sBarcode,
         harga_ritel: sRitel,
-        harga_grosir: sRitel
+        harga_grosir: sGrosir
       });
     }
 

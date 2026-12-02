@@ -345,14 +345,31 @@ function analisisPratinjauImport(rows, produkEksisting, opsi) {
   let cntUpdateVar = 0;
   let cntError = 0;
 
+  // Pra-indeks produk baru dalam batch yang sama agar baris varian di bawahnya ikut lolos pratinjau (selaras 2-pass backend)
+  const batchPrdBySku = new Map();
+  const batchPrdByNama = new Map();
+  rows.forEach((r) => {
+    if (r.tipe === 'varian') return;
+    const sk = String(r.sku || '').trim().toLowerCase();
+    const nm = String(r.nama || '').trim().toLowerCase();
+    if (!nm) return;
+    if (sk && !prdBySku.has(sk)) batchPrdBySku.set(sk, r);
+    if (!prdByNama.has(nm)) batchPrdByNama.set(nm, r);
+  });
+
   rows.forEach((r) => {
     const skuKey = String(r.sku || '').trim().toLowerCase();
     if (r.tipe === 'varian') {
       let targetVar = (r.varian_id && varById.get(r.varian_id)) || (skuKey && varBySku.get(skuKey)) || null;
+      const skuIndukKey = String(r.sku_induk || '').trim().toLowerCase();
+      const namaIndukKey = String(r.nama || '').trim().toLowerCase();
       const induk = targetVar
         ? prdById.get(targetVar.produk_id)
-        : ((r.produk_id && prdById.get(r.produk_id)) || (r.sku_induk && prdBySku.get(String(r.sku_induk).trim().toLowerCase())) || (r.nama && prdByNama.get(String(r.nama).trim().toLowerCase())) || null);
-      if (!targetVar && induk && r.nama_varian) {
+        : ((r.produk_id && prdById.get(r.produk_id))
+          || (skuIndukKey && (prdBySku.get(skuIndukKey) || batchPrdBySku.get(skuIndukKey)))
+          || (namaIndukKey && (prdByNama.get(namaIndukKey) || batchPrdByNama.get(namaIndukKey)))
+          || null);
+      if (!targetVar && induk && induk.id && r.nama_varian) {
         targetVar = varByPrdNama.get(`${induk.id}::${String(r.nama_varian).trim().toLowerCase()}`) || null;
       }
 

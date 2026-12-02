@@ -231,7 +231,8 @@ export async function renderPriceTagModule(container) {
     const showBarcode = chkBarcode.checked;
     const showGrosir = chkGrosir.checked;
     const showToko = chkToko.checked;
-    const salinan = Math.max(1, Math.min(100, parseInt(inputSalinan.value || 1, 10)));
+    const salinanParsed = parseInt(inputSalinan.value, 10);
+    const salinan = Math.max(1, Math.min(100, Number.isFinite(salinanParsed) ? salinanParsed : 1));
 
     const namaToko = (store.getNamaToko ? store.getNamaToko() : (store.get('toko')?.nama || 'TOKO')).toUpperCase();
     const tglHariIni = formatTanggal(new Date());
@@ -410,16 +411,32 @@ export async function renderPriceTagModule(container) {
       }, 120);
     });
 
-    // Tombol Pilih Semua / Kosongkan
+    const ambilProdukTersaring = () => {
+      const q = (inputCari?.value || '').trim().toLowerCase();
+      if (!q) return semuaProduk;
+      return semuaProduk.filter((p) =>
+        p.nama.toLowerCase().includes(q) ||
+        (p.sku && p.sku.toLowerCase().includes(q)) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q))
+      );
+    };
+
+    // Tombol Pilih Semua / Kosongkan (menghormati filter pencarian aktif)
     $('#btn-pilih-semua-ptag', container)?.addEventListener('click', () => {
-      semuaProduk.forEach((p) => terpilihIds.add(p.id));
-      renderDaftarChecklist(semuaProduk);
+      const targetList = ambilProdukTersaring();
+      targetList.forEach((p) => terpilihIds.add(p.id));
+      renderDaftarChecklist(targetList);
       updatePreview();
     });
 
     $('#btn-batal-semua-ptag', container)?.addEventListener('click', () => {
-      terpilihIds.clear();
-      renderDaftarChecklist(semuaProduk);
+      const targetList = ambilProdukTersaring();
+      if ((inputCari?.value || '').trim()) {
+        targetList.forEach((p) => terpilihIds.delete(p.id));
+      } else {
+        terpilihIds.clear();
+      }
+      renderDaftarChecklist(targetList);
       updatePreview();
     });
 

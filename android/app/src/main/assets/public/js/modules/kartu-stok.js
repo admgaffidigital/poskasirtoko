@@ -153,6 +153,8 @@ export async function renderKartuStokModule(container) {
 
   if (isOwner) {
     $('#btn-bersihkan-sampah-ks', container)?.addEventListener('click', async () => {
+      const btnSampah = $('#btn-bersihkan-sampah-ks', container);
+      if (btnSampah && btnSampah.disabled) return;
       const setuju = await showConfirm({
         title: 'Bersihkan Seluruh Mutasi Produk Terhapus?',
         message: 'Sistem akan menghapus seluruh catatan kartu stok dari produk yang sudah dihapus dari master produk toko (data sampah uji coba). Tindakan ini khusus Owner.',
@@ -162,12 +164,15 @@ export async function renderKartuStokModule(container) {
 
       if (!setuju) return;
 
+      if (btnSampah) btnSampah.disabled = true;
       try {
         const res = await apiCall('kartuStok.bersihkanSampah', {});
         showToast(res.pesan || 'Mutasi produk terhapus berhasil dibersihkan.', 'success', 3000);
         await muatDataKartuStok(container);
       } catch (err) {
         showToast(err.message || 'Gagal membersihkan sampah kartu stok.', 'error');
+      } finally {
+        if (btnSampah) btnSampah.disabled = false;
       }
     });
   }

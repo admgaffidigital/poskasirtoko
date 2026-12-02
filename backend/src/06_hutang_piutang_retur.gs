@@ -761,23 +761,31 @@ function aksiReturCreate_(ctx) {
   let totalRetur = 0;
   const itemsValid = [];
 
-  // Agregasi nilai & HPP item nota asal agar harga/HPP retur penjualan dihitung SERVER-SIDE
-  // (tidak mempercayai input klien yang dapat dimanipulasi untuk menggelembungkan refund/HPP).
+  // Agregasi nilai & HPP item nota/faktur asal agar harga/HPP retur dihitung SERVER-SIDE
+  // (tidak mempercayai input klien yang dapat menggelembungkan refund/potong hutang/HPP).
   const asalAgg = {};
   let rasioNetNotaJual = 1;
-  if (tipe === 'jual' && itemAsalList.length > 0) {
+  let rasioNetFakturBeli = 1;
+  if (itemAsalList.length > 0) {
     let sumSubAsal = 0;
     itemAsalList.forEach(function (ai) {
       const pkA = String(ai.produk_id || '') + '::' + String(ai.varian_id || '');
       const qdA = Number(ai.qty_dasar) || (Number(ai.qty || 0) * Math.max(0.001, Number(ai.faktor) || 1));
       if (!asalAgg[pkA]) asalAgg[pkA] = { sub: 0, qd: 0, hppTotal: 0 };
-      asalAgg[pkA].sub += Number(ai.subtotal) || 0;
+      const subItemA = Number(ai.subtotal) || 0;
+      asalAgg[pkA].sub += subItemA;
       asalAgg[pkA].qd += qdA;
-      asalAgg[pkA].hppTotal += hitungTotalHppItem_(ai);
-      sumSubAsal += Number(ai.subtotal) || 0;
+      asalAgg[pkA].hppTotal += tipe === 'jual' ? hitungTotalHppItem_(ai) : subItemA;
+      sumSubAsal += subItemA;
     });
-    const barangNetAsal = Math.max(0, Number(transaksiAsal.total || 0) - Math.max(0, Number(transaksiAsal.ongkir || 0)));
-    if (sumSubAsal > 0 && barangNetAsal < sumSubAsal) rasioNetNotaJual = barangNetAsal / sumSubAsal;
+    if (tipe === 'jual') {
+      const barangNetAsal = Math.max(0, Number(transaksiAsal.total || 0) - Math.max(0, Number(transaksiAsal.ongkir || 0)));
+      if (sumSubAsal > 0 && barangNetAsal !== sumSubAsal) rasioNetNotaJual = barangNetAsal / sumSubAsal;
+    } else if (tipe === 'beli') {
+      const diskonFakturBeli = Math.max(0, Number(transaksiAsal.diskon || 0));
+      const barangNetBeli = Math.max(0, sumSubAsal - diskonFakturBeli);
+      if (sumSubAsal > 0 && barangNetBeli !== sumSubAsal) rasioNetFakturBeli = barangNetBeli / sumSubAsal;
+    }
   }
 
   for (let i = 0; i < rawItems.length; i++) {
@@ -787,12 +795,13 @@ function aksiReturCreate_(ctx) {
     const qtyDasar = Math.round(qty * faktor * 1000) / 1000;
     let harga = V_.rupiah(it.harga, 'Harga Item ' + (i + 1), { wajib: true, min: 0 });
     let hpp = Number(it.hpp) || 0;
-    if (tipe === 'jual') {
-      const aggItem = asalAgg[String(it.produk_id || '') + '::' + String(it.varian_id || '')];
-      if (aggItem && aggItem.qd > 0) {
-        harga = Math.round((aggItem.sub / aggItem.qd) * rasioNetNotaJual * faktor);
-        hpp = Math.round((aggItem.hppTotal / aggItem.qd) * faktor);
-      }
+    const aggItem = asalAgg[String(it.produk_id || '') + '::' + String(it.varian_id || '')];
+    if (tipe === 'jual' && aggItem && aggItem.qd > 0) {
+      harga = Math.round((aggItem.sub / aggItem.qd) * rasioNetNotaJual * faktor);
+      hpp = Math.round((aggItem.hppTotal / aggItem.qd) * faktor);
+    } else if (tipe === 'beli' && aggItem && aggItem.qd > 0) {
+      harga = Math.round((aggItem.sub / aggItem.qd) * rasioNetFakturBeli * faktor);
+      hpp = harga;
     }
     const itemSubtotal = Math.round(qty * harga);
 
@@ -1347,12 +1356,19 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
           }
         }
 
-        // Kurangi total_belanja hanya sebesar bagian yang memang sudah pernah dibayar (bukan piutang belum lunas)
+        // Kurangi total_belanja hanya sebesar porsi yang memang sudah masuk ke total_belanja member:
+        // untuk status 'sebagian', cicilan piutang belum ditambahkan ke total_belanja sampai lunas — hanya DP awal saat checkout.
         const statusBayarAsal = pjAsal ? String(pjAsal.status_bayar || '') : 'lunas';
-        const bayarTercatatAsal = pjAsal ? Math.min(Number(pjAsal.total || 0), Number(pjAsal.bayar || 0)) : Number(retur.total);
+        let dpAwalTerhitung = pjAsal ? Math.min(Number(pjAsal.total || 0), Number(pjAsal.bayar || 0)) : Number(retur.total);
+        if (pjAsal && statusBayarAsal === 'sebagian') {
+          const ptNota = bacaSemua_('Piutang').filter(function (pt) { return !pt.deleted && pt.penjualan_id === pjAsal.id; })[0];
+          dpAwalTerhitung = ptNota
+            ? Math.max(0, Number(pjAsal.total || 0) - Number(ptNota.total || 0))
+            : dpAwalTerhitung;
+        }
         const belanjaDikurangi = statusBayarAsal === 'belum_lunas'
           ? 0
-          : (statusBayarAsal === 'sebagian' ? Math.min(Number(retur.total), bayarTercatatAsal) : Number(retur.total));
+          : (statusBayarAsal === 'sebagian' ? Math.min(Number(retur.total), dpAwalTerhitung) : Number(retur.total));
 
         const poinLama = Number(pel.poin || 0);
         const poinBaru = Math.max(0, poinLama - poinPotong);
