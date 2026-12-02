@@ -18,6 +18,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ### Ditambahkan
 - **[DOCS] Draf teks listing toko aplikasi GAFFI DIGITAL** (`docs/LISTING_TOKO_APLIKASI.md`): judul, deskripsi singkat & lengkap, catatan "Yang Baru", dan checklist publikasi. Hanya dokumen, tidak memengaruhi aplikasi (tanpa bump versi). **Cara undo**: hapus file tersebut / `git revert <commit_hash>`.
+- **[BACKEND] Skrip generator data dummy Akun Demo (`scripts/seed-akun-demo.js`)**: mengisi dataset realistis toko bangunan (22 kategori, 150 produk standar/varian/multi-satuan, 10 supplier, 40 pelanggan, deposit, hadiah loyalti, 24 pembelian 60 hari, transfer gudang, RAB, biaya, kasbon, 300 penjualan, pembayaran hutang/piutang, & retur) khusus ke endpoint `TB-AKUNDEMO` dengan pengaman ketat anti-produksi dan mode idempoten. **Cara undo**: hapus `scripts/seed-akun-demo.js` / `git revert <commit_hash>`.
 
 ## [1.0.216] - 2026-12-02
 ### Diubah — Rebranding Aplikasi: **GAFFI DIGITAL — Mitra Kasir Toko Bangunan**
