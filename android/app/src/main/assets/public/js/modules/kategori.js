@@ -463,7 +463,7 @@ function renderTabelKategori(container, canEdit) {
         ${renderEmpty({
           title: 'Kategori Tidak Ditemukan',
           text: keyword
-            ? `Tidak ada kategori atau sub-kategori yang cocok dengan "${escapeHtml(stateKategori.cari)}".`
+            ? `Tidak ada kategori atau sub-kategori yang cocok dengan "${stateKategori.cari}".`
             : 'Tidak ada data pada filter yang dipilih.',
           icon: ICONS.search,
           actionButton: `<button type="button" class="btn btn-secondary btn-sm" id="btn-reset-pencarian">${ICONS.refresh} <span>Reset Pencarian</span></button>`

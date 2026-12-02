@@ -177,6 +177,9 @@ function aksiPiutangBayar_(ctx) {
     gagal_(KODE.VALIDATION, 'Jumlah bayar (' + formatRupiah_(jumlahBayar) + ') melebihi sisa piutang (' + formatRupiah_(sisaSebelum) + ').');
   }
 
+  const metodePiutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
+  const metodePiutang = V_.pilihan(metodePiutangRaw, 'Metode Pembayaran Piutang', ['tunai', 'transfer', 'qris']);
+
   const sisaBaru = Math.max(0, sisaSebelum - jumlahBayar);
   const terbayarBaru = (Number(piutang.terbayar) || 0) + jumlahBayar;
   const statusBaru = sisaBaru === 0 ? 'lunas' : 'sebagian';
@@ -194,8 +197,6 @@ function aksiPiutangBayar_(ctx) {
   }], ctx.user.id);
 
   // 2. Catat ke sheet Pembayaran
-  const metodePiutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
-  const metodePiutang = V_.pilihan(metodePiutangRaw, 'Metode Pembayaran Piutang', ['tunai', 'transfer', 'qris']);
   tambahBaris_('Pembayaran', [{
     tipe: 'piutang',
     ref_id: piutang.id,
@@ -457,6 +458,9 @@ function aksiHutangBayar_(ctx) {
     gagal_(KODE.VALIDATION, 'Jumlah bayar (' + formatRupiah_(jumlahBayar) + ') melebihi sisa hutang (' + formatRupiah_(sisaSebelum) + ').');
   }
 
+  const metodeHutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
+  const metodeHutang = V_.pilihan(metodeHutangRaw, 'Metode Pembayaran Hutang', ['tunai', 'transfer', 'giro']);
+
   const sisaBaru = Math.max(0, sisaSebelum - jumlahBayar);
   const terbayarBaru = (Number(hutang.terbayar) || 0) + jumlahBayar;
   const statusBaru = sisaBaru === 0 ? 'lunas' : 'sebagian';
@@ -474,8 +478,6 @@ function aksiHutangBayar_(ctx) {
   }], ctx.user.id);
 
   // 2. Tambah record Pembayaran
-  const metodeHutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
-  const metodeHutang = V_.pilihan(metodeHutangRaw, 'Metode Pembayaran Hutang', ['tunai', 'transfer', 'giro']);
   tambahBaris_('Pembayaran', [{
     tipe: 'hutang',
     ref_id: hutang.id,
@@ -1403,6 +1405,58 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
             id: pjAsal.id,
             data: { status_bayar: statusPiutangBaru }
           }], ctx.user.id);
+        }
+
+        // Jika potong_piutang melunasi piutang yang sebelumnya sudah memiliki cicilan tunai (pt.terbayar > 0),
+        // berikan poin & total_belanja member untuk porsi cicilan yang memang sudah dibayar lunas.
+        const cicilanTerbayar = Math.max(0, Number(pt.terbayar || 0));
+        if (statusPiutangBaru === 'lunas' && cicilanTerbayar > 0 && pt.pelanggan_id) {
+          const pelLunas = cariById_('Pelanggan', pt.pelanggan_id);
+          if (pelLunas && String(pelLunas.tipe || '').toLowerCase() === 'member') {
+            const pengLunas = ambilPengaturan_();
+            const nominalPerPoinL = Number(pengLunas.poin_per_rupiah) || 0;
+            const ongkirNotaL = pjAsal ? Math.max(0, Number(pjAsal.ongkir || 0)) : 0;
+            const totalNotaL = pjAsal ? Math.max(0, Number(pjAsal.total || 0)) : Number(pt.total || 0);
+            const totalBarangNotaL = Math.max(0, totalNotaL - ongkirNotaL);
+            const bayarLunasAwalL = Math.max(0, totalNotaL - Number(pt.total || 0));
+            const porsiBarangAwalL = Math.min(totalBarangNotaL, bayarLunasAwalL);
+            const sisaBarangBelumPoinL = Math.max(0, totalBarangNotaL - porsiBarangAwalL);
+            const nominalLunasEfektif = Math.min(cicilanTerbayar, sisaBarangBelumPoinL);
+
+            let poinCicilan = 0;
+            if (nominalPerPoinL > 0 && nominalLunasEfektif > 0) {
+              const pengaliL = hitungPengaliPoin_(pelLunas.level, pengLunas);
+              poinCicilan = Math.floor((nominalLunasEfektif / nominalPerPoinL) * pengaliL);
+            }
+            if (nominalLunasEfektif > 0 || poinCicilan > 0) {
+              const belanjaBaruL = (Number(pelLunas.total_belanja) || 0) + nominalLunasEfektif;
+              const poinBaruL = (Number(pelLunas.poin) || 0) + poinCicilan;
+              const levelBaruL = evaluasiLevelMember_(pelLunas.level, belanjaBaruL, pengLunas);
+              ubahBaris_('Pelanggan', [{
+                id: pelLunas.id,
+                data: {
+                  poin: poinBaruL,
+                  total_belanja: belanjaBaruL,
+                  level: levelBaruL
+                }
+              }], ctx.user.id);
+              if (pjAsal && poinCicilan > 0) {
+                ubahBaris_('Penjualan', [{
+                  id: pjAsal.id,
+                  data: { poin_didapat: (Number(pjAsal.poin_didapat) || 0) + poinCicilan }
+                }], ctx.user.id);
+              }
+              if (poinCicilan > 0) {
+                tambahBaris_('Poin_Log', [{
+                  pelanggan_id: pelLunas.id,
+                  jumlah: poinCicilan,
+                  jenis: 'dapat',
+                  ref_id: pt.id,
+                  saldo: poinBaruL
+                }], ctx.user.id);
+              }
+            }
+          }
         }
       }
     }

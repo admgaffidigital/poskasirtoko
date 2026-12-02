@@ -127,21 +127,35 @@ export function unduhTemplateImportProduk() {
   unduhFileTeks('template-import-produk-pos.csv', '\uFEFF' + contoh.join('\r\n'));
 }
 
-/** Bersihkan string angka/rupiah Indonesia ("Rp 65.000", "65,000", "12.5") menjadi Number */
-export function parseAngkaImport(raw) {
+/** Bersihkan string angka/rupiah Indonesia ("Rp 65.000", "65,000", "12.5", "1.125") menjadi Number */
+export function parseAngkaImport(raw, mode = 'rupiah') {
   if (raw === null || raw === undefined) return null;
   let s = String(raw).trim();
   if (!s) return null;
   s = s.replace(/^rp\.?\s*/i, '').replace(/\s+/g, '');
-  // Jika pola ribuan titik Indonesia (misal 65.000 atau 1.250.000; hindari 0.125 agar tetap desimal!)
-  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) {
-    s = s.replace(/\./g, '').replace(',', '.');
-  } else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) {
-    s = s.replace(/,/g, '');
-  } else if (/^-?\d+,\d+$/.test(s)) {
-    s = s.replace(',', '.');
+  if (mode === 'qty') {
+    // Untuk kolom qty/stok: angka dengan 1 titik desimal (mis. "1.125" hasil ekspor JS) tetap dibaca desimal,
+    // kecuali jelas memiliki pemisah ribuan berganda (mis. "1.250.000") atau koma desimal ("1.250,5").
+    if (/^-?[1-9]\d{0,2}(\.\d{3}){2,}(,\d+)?$/.test(s) || /^-?[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(s)) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) {
+      s = s.replace(/,/g, '');
+    } else if (/^-?\d+,\d+$/.test(s)) {
+      s = s.replace(',', '.');
+    } else {
+      s = s.replace(/[^0-9.\-]/g, '');
+    }
   } else {
-    s = s.replace(/[^0-9.\-]/g, '');
+    // Jika pola ribuan titik Indonesia (misal 65.000 atau 1.250.000; hindari 0.125 agar tetap desimal!)
+    if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) {
+      s = s.replace(/,/g, '');
+    } else if (/^-?\d+,\d+$/.test(s)) {
+      s = s.replace(',', '.');
+    } else {
+      s = s.replace(/[^0-9.\-]/g, '');
+    }
   }
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
@@ -276,7 +290,8 @@ export function parseTeksTabelImport(rawText) {
       const val = cols[colIdx] !== undefined ? String(cols[colIdx]).trim() : '';
       if (!val && key !== 'nama' && key !== 'sku') return;
       if (['hpp', 'harga_ritel', 'harga_grosir', 'min_grosir_qty', 'stok', 'stok_min'].includes(key)) {
-        const num = parseAngkaImport(val);
+        const modeAngka = ['min_grosir_qty', 'stok', 'stok_min'].includes(key) ? 'qty' : 'rupiah';
+        const num = parseAngkaImport(val, modeAngka);
         if (num !== null) obj[key] = num;
       } else if (key === 'aktif') {
         const low = val.toLowerCase();
@@ -348,8 +363,8 @@ function analisisPratinjauImport(rows, produkEksisting, opsi) {
       let err = '';
       if (!targetVar && !induk) err = 'Produk induk tidak ditemukan';
       else if (!targetVar && !r.nama_varian) err = 'Nama varian wajib diisi';
-      else if (ritel < hpp) err = `Harga ritel (${formatRupiah(ritel)}) < HPP (${formatRupiah(hpp)})`;
-      else if (grosir < hpp) err = `Harga grosir (${formatRupiah(grosir)}) < HPP (${formatRupiah(hpp)})`;
+      else if ((!targetVar || opsi.perbarui_harga) && ritel < hpp) err = `Harga ritel (${formatRupiah(ritel)}) < HPP (${formatRupiah(hpp)})`;
+      else if ((!targetVar || opsi.perbarui_harga) && grosir < hpp) err = `Harga grosir (${formatRupiah(grosir)}) < HPP (${formatRupiah(hpp)})`;
 
       if (err) {
         cntError++;

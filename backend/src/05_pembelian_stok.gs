@@ -1273,6 +1273,9 @@ function aksiGudangTransfer_(ctx) {
       }
     } else if (it.varian_id) {
       vr = varianMap[String(it.varian_id || '').trim()] || null;
+      if (!vr || vr.deleted || vr.produk_id !== pr.id) {
+        gagal_(KODE.NOT_FOUND, 'Varian produk "' + pr.nama + '" tidak valid atau bukan milik produk tersebut.');
+      }
     }
 
     const qty = V_.qty(it.qty, 'Qty Transfer (' + pr.nama + ')');
@@ -1512,6 +1515,9 @@ function aksiGudangTransferVoid_(ctx) {
     const pr = produkMap[it.produk_id];
     if (!pr) return;
     const vr = it.varian_id ? varianMap[it.varian_id] : null;
+    if (it.varian_id && (!vr || vr.deleted)) {
+      gagal_(KODE.NOT_FOUND, 'Varian produk untuk item "' + (it.nama || pr.nama) + '" tidak ditemukan atau sudah dihapus.');
+    }
     const qd = Number(it.qty_dasar || 0);
     if (qd <= 0) return;
 
@@ -1716,6 +1722,9 @@ function aksiRusakCreate_(ctx) {
     if (!vr || vr.deleted || vr.produk_id !== pr.id) gagal_(KODE.VALIDATION, 'Varian wajib dipilih untuk produk ' + pr.nama + '.');
   } else if (p.varian_id) {
     vr = cariById_('Varian', String(p.varian_id || '').trim());
+    if (!vr || vr.deleted || vr.produk_id !== pr.id) {
+      gagal_(KODE.NOT_FOUND, 'Varian produk "' + pr.nama + '" tidak valid atau bukan milik produk tersebut.');
+    }
   }
 
   const lokasi = normalisasiLokasi_(p.lokasi, 'toko');

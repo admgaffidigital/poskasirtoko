@@ -262,7 +262,7 @@ function pastikanKolomSkema_(sh, namaSheet) {
     const maksBaris = Math.max(sh.getMaxRows(), 2);
     kurang.forEach(function (namaKol, idxK) {
       const tKol = tipeMap[namaKol];
-      if (tKol !== 'num' && tKol !== 'int' && tKol !== 'bool') {
+      if (tKol !== 'n') {
         try {
           sh.getRange(2, mulaiKol + idxK, maksBaris - 1, 1).setNumberFormat('@');
         } catch (_) { }
@@ -1199,44 +1199,74 @@ function aksiSistemResetGoLive_(ctx) {
       semuaPrd.forEach(function (pr) {
         if (pr.punya_varian && varByPrd[pr.id] && varByPrd[pr.id].length > 0) {
           varByPrd[pr.id].forEach(function (vr) {
-            const sTotal = bulatQty_(Number(vr.stok || 0));
-            const sGudang = bulatQty_(Number(vr.stok_gudang || 0));
-            const sToko = bulatQty_(vr.stok_toko !== undefined && vr.stok_toko !== '' ? Number(vr.stok_toko || 0) : Math.max(0, sTotal - sGudang));
-            if (sTotal > 0) {
+            const lv = bacaStokLokasi_(vr);
+            const hppV = Number(vr.hpp || pr.hpp || 0);
+            if (lv.stok_toko > 0) {
               rowsKartuAwal.push({
                 produk_id: pr.id,
                 varian_id: vr.id,
                 tipe: 'koreksi',
-                lokasi: sGudang > 0 && sToko <= 0 ? 'gudang' : 'toko',
-                qty: sTotal,
-                saldo: sTotal,
-                saldo_toko: sToko,
-                saldo_gudang: sGudang,
-                hpp: Number(vr.hpp || pr.hpp || 0),
+                lokasi: 'toko',
+                qty: lv.stok_toko,
+                saldo: lv.stok_toko,
+                saldo_toko: lv.stok_toko,
+                saldo_gudang: 0,
+                hpp: hppV,
                 ref_id: 'STOK-AWAL-GOLIVE',
                 user_id: ctx.user.id,
-                keterangan: 'Saldo stok awal Go-Live (dipertahankan dari master)'
+                keterangan: 'Saldo stok awal Toko Go-Live (dipertahankan dari master)'
+              });
+            }
+            if (lv.stok_gudang > 0) {
+              rowsKartuAwal.push({
+                produk_id: pr.id,
+                varian_id: vr.id,
+                tipe: 'koreksi',
+                lokasi: 'gudang',
+                qty: lv.stok_gudang,
+                saldo: lv.stok,
+                saldo_toko: lv.stok_toko,
+                saldo_gudang: lv.stok_gudang,
+                hpp: hppV,
+                ref_id: 'STOK-AWAL-GOLIVE',
+                user_id: ctx.user.id,
+                keterangan: 'Saldo stok awal Gudang Go-Live (dipertahankan dari master)'
               });
             }
           });
         } else {
-          const sTotal = bulatQty_(Number(pr.stok || 0));
-          const sGudang = bulatQty_(Number(pr.stok_gudang || 0));
-          const sToko = bulatQty_(pr.stok_toko !== undefined && pr.stok_toko !== '' ? Number(pr.stok_toko || 0) : Math.max(0, sTotal - sGudang));
-          if (sTotal > 0) {
+          const lp = bacaStokLokasi_(pr);
+          const hppP = Number(pr.hpp || 0);
+          if (lp.stok_toko > 0) {
             rowsKartuAwal.push({
               produk_id: pr.id,
               varian_id: '',
               tipe: 'koreksi',
-              lokasi: sGudang > 0 && sToko <= 0 ? 'gudang' : 'toko',
-              qty: sTotal,
-              saldo: sTotal,
-              saldo_toko: sToko,
-              saldo_gudang: sGudang,
-              hpp: Number(pr.hpp || 0),
+              lokasi: 'toko',
+              qty: lp.stok_toko,
+              saldo: lp.stok_toko,
+              saldo_toko: lp.stok_toko,
+              saldo_gudang: 0,
+              hpp: hppP,
               ref_id: 'STOK-AWAL-GOLIVE',
               user_id: ctx.user.id,
-              keterangan: 'Saldo stok awal Go-Live (dipertahankan dari master)'
+              keterangan: 'Saldo stok awal Toko Go-Live (dipertahankan dari master)'
+            });
+          }
+          if (lp.stok_gudang > 0) {
+            rowsKartuAwal.push({
+              produk_id: pr.id,
+              varian_id: '',
+              tipe: 'koreksi',
+              lokasi: 'gudang',
+              qty: lp.stok_gudang,
+              saldo: lp.stok,
+              saldo_toko: lp.stok_toko,
+              saldo_gudang: lp.stok_gudang,
+              hpp: hppP,
+              ref_id: 'STOK-AWAL-GOLIVE',
+              user_id: ctx.user.id,
+              keterangan: 'Saldo stok awal Gudang Go-Live (dipertahankan dari master)'
             });
           }
         }

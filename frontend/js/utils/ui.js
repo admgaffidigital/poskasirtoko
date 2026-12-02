@@ -641,45 +641,52 @@ function ensureFontFamilyLoaded(familyId) {
 }
 
 export function initTheme() {
-  const savedTheme = localStorage.getItem('pos_theme') || 'light';
+  const st = getThemeStorage();
+  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+
+  const savedTheme = readKey('pos_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
 
-  const savedAccent = localStorage.getItem('pos_accent') || 'orange';
+  const savedAccent = readKey('pos_accent') || 'orange';
   document.documentElement.setAttribute('data-accent', savedAccent);
 
-  const savedFont = localStorage.getItem('pos_font') || 'normal';
+  const savedFont = readKey('pos_font') || 'normal';
   document.documentElement.setAttribute('data-font', savedFont);
 
-  const savedScale = parseFloat(localStorage.getItem('pos_font_scale') || '');
+  const savedScale = parseFloat(readKey('pos_font_scale') || '');
   if (Number.isFinite(savedScale) && savedScale >= 0.8 && savedScale <= 1.35) {
     document.documentElement.style.setProperty('--font-scale', String(savedScale));
   } else {
     document.documentElement.style.removeProperty('--font-scale');
   }
 
-  const savedFontStyle = localStorage.getItem('pos_font_style') || 'standar';
+  const savedFontStyle = readKey('pos_font_style') || 'standar';
   document.documentElement.setAttribute('data-font-style', savedFontStyle);
 
-  const savedFontFamily = localStorage.getItem('pos_font_family') || 'system';
+  const savedFontFamily = readKey('pos_font_family') || 'system';
   document.documentElement.setAttribute('data-font-family', savedFontFamily);
   ensureFontFamilyLoaded(savedFontFamily);
 }
 
 export function getThemeConfig() {
-  const fontId = document.documentElement.getAttribute('data-font') || localStorage.getItem('pos_font') || 'normal';
+  const st = getThemeStorage();
+  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+
+  const fontId = document.documentElement.getAttribute('data-font') || readKey('pos_font') || 'normal';
   const preset = FONT_SIZE_PRESETS.find((f) => f.id === fontId) || FONT_SIZE_PRESETS[2];
-  const savedScale = parseFloat(localStorage.getItem('pos_font_scale') || '');
+  const domScale = parseFloat(document.documentElement.style.getPropertyValue('--font-scale') || '');
+  const savedScale = Number.isFinite(domScale) ? domScale : parseFloat(readKey('pos_font_scale') || '');
   const activeScale = (Number.isFinite(savedScale) && savedScale >= 0.8 && savedScale <= 1.35) ? savedScale : preset.scale;
   const activePct = Math.round(activeScale * 100);
 
   return {
-    theme: document.documentElement.getAttribute('data-theme') || localStorage.getItem('pos_theme') || 'light',
-    accent: document.documentElement.getAttribute('data-accent') || localStorage.getItem('pos_accent') || 'orange',
+    theme: document.documentElement.getAttribute('data-theme') || readKey('pos_theme') || 'light',
+    accent: document.documentElement.getAttribute('data-accent') || readKey('pos_accent') || 'orange',
     font: fontId,
     fontScale: activeScale,
     fontPct: activePct,
-    fontStyle: document.documentElement.getAttribute('data-font-style') || localStorage.getItem('pos_font_style') || 'standar',
-    fontFamily: document.documentElement.getAttribute('data-font-family') || localStorage.getItem('pos_font_family') || 'system'
+    fontStyle: document.documentElement.getAttribute('data-font-style') || readKey('pos_font_style') || 'standar',
+    fontFamily: document.documentElement.getAttribute('data-font-family') || readKey('pos_font_family') || 'system'
   };
 }
 

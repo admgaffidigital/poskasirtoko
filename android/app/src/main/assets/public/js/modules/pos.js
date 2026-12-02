@@ -1858,7 +1858,10 @@ export function renderPosModule(container) {
   // ---------- Dialog Diskon Item ----------
   function bukaModalDiskonItem(idx) {
     const it = state.keranjang[idx];
-    const maksDiskonKasir = state.pengaturan.diskon_maks_kasir_persen || 10;
+    const rawMaksDiskonItem = state.pengaturan.diskon_maks_kasir_persen;
+    const maksDiskonKasir = (rawMaksDiskonItem !== undefined && rawMaksDiskonItem !== '' && rawMaksDiskonItem !== null)
+      ? Math.max(0, Number(rawMaksDiskonItem))
+      : 10;
     const isKasir = state.user.role === 'kasir';
 
     const modal = showModal({
@@ -2055,15 +2058,20 @@ export function renderPosModule(container) {
           state.keranjang.splice(idx, 1);
           showToast(`Satuan diganti ke ${targetSat.satuan} & digabung ke baris keranjang yang sama.`, 'success');
         } else {
+          const tadinyaKustom = it.tipe_harga === 'kustom';
           it.satuan = targetSat.satuan;
           it.faktor = faktorBaru;
           it.hpp = snapshotHpp;
           it.harga_asli = hargaBaru;
-          if (it.tipe_harga !== 'kustom') {
-            it.harga = hargaBaru;
-          }
+          it.tipe_harga = 'ritel';
+          it.harga = hargaBaru;
           hitungUlangItem(it);
-          showToast(`Satuan item berhasil diganti ke ${targetSat.satuan}.`, 'success');
+          showToast(
+            tadinyaKustom
+              ? `Satuan diganti ke ${targetSat.satuan} (harga kustom disesuaikan ke harga satuan baru).`
+              : `Satuan item berhasil diganti ke ${targetSat.satuan}.`,
+            'success'
+          );
         }
 
         haptic.medium();
@@ -2100,7 +2108,10 @@ export function renderPosModule(container) {
     // Pajak (PPN) jika aktif di pengaturan
     let pajakNominal = 0;
     if (state.pengaturan.pajak_aktif) {
-      const persenPajak = Number(state.pengaturan.pajak_persen) || 11;
+      const rawPajak = state.pengaturan.pajak_persen;
+      const persenPajak = (rawPajak !== undefined && rawPajak !== '' && rawPajak !== null)
+        ? Math.max(0, Number(rawPajak))
+        : 11;
       pajakNominal = Math.round(totalSetelahSemuaDiskon * (persenPajak / 100));
       elRowPajak.style.display = 'flex';
       elCartPajak.textContent = formatRupiah(pajakNominal);
@@ -2155,7 +2166,10 @@ export function renderPosModule(container) {
 
   function bukaModalDiskonTransaksi() {
     const isKasir = state.user.role === 'kasir';
-    const maksDiskonKasir = state.pengaturan.diskon_maks_kasir_persen || 10;
+    const rawMaksDiskonTx = state.pengaturan.diskon_maks_kasir_persen;
+    const maksDiskonKasir = (rawMaksDiskonTx !== undefined && rawMaksDiskonTx !== '' && rawMaksDiskonTx !== null)
+      ? Math.max(0, Number(rawMaksDiskonTx))
+      : 10;
 
     const modal = showModal({
       title: 'Diskon Global Transaksi',
@@ -3227,6 +3241,7 @@ export function renderPosModule(container) {
           if (!isMember) {
             showToast('Tempo hanya diizinkan untuk Member terdaftar.', 'warning');
             btnProses.disabled = false;
+            btnProses.textContent = 'Konfirmasi & Simpan Transaksi';
             return;
           }
           daftarBayar.push({ metode: 'tempo', jumlah: grandTotal });
@@ -3251,6 +3266,7 @@ export function renderPosModule(container) {
             if (!isMember) {
               showToast('Tempo hanya diizinkan untuk member.', 'warning');
               btnProses.disabled = false;
+              btnProses.textContent = 'Konfirmasi & Simpan Transaksi';
               return;
             }
             daftarBayar.push({ metode: 'tempo', jumlah: nTempo });
@@ -4796,8 +4812,8 @@ export function renderPosModule(container) {
 
     const muatItemsKeKeranjang = async (sumber, adalahRab = false) => {
       state.keranjang = (sumber.items || []).map((it) => {
-        const pr = state.katalog.find((x) => x.id === it.produk_id) || {};
-        const vr = (it.varian_id && Array.isArray(pr.varian))
+        const pr = state.katalog.find((x) => x.id === it.produk_id) || null;
+        const vr = (it.varian_id && Array.isArray(pr?.varian))
           ? (pr.varian.find((v) => v.id === it.varian_id) || null)
           : null;
         return {

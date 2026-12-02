@@ -279,7 +279,7 @@ export function susunTeksStruk(data, ukuran = '58') {
     baris.push(formatDuaKolom('Ongkos Kirim', formatRupiah(pj.ongkir), lebar));
   }
 
-  if (pj.pembulatan !== 0) {
+  if (Number(pj.pembulatan || 0) !== 0) {
     baris.push(formatDuaKolom('Pembulatan', formatRupiah(pj.pembulatan), lebar));
   }
 
@@ -1386,7 +1386,13 @@ async function kirimBytesKeBluetooth(escposBytes) {
     const chunkSize = 512;
     for (let i = 0; i < escposBytes.length; i += chunkSize) {
       const chunk = escposBytes.slice(i, i + chunkSize);
-      await bluetoothCharacteristic.writeValue(chunk);
+      if (bluetoothCharacteristic.properties?.writeWithoutResponse && typeof bluetoothCharacteristic.writeValueWithoutResponse === 'function') {
+        await bluetoothCharacteristic.writeValueWithoutResponse(chunk);
+      } else if (typeof bluetoothCharacteristic.writeValueWithResponse === 'function') {
+        await bluetoothCharacteristic.writeValueWithResponse(chunk);
+      } else {
+        await bluetoothCharacteristic.writeValue(chunk);
+      }
     }
 
     showToast('Struk berhasil dicetak via Bluetooth.', 'success', 3000);
@@ -2007,8 +2013,10 @@ export function buatTautanWhatsApp(dataStruk, nomorHp = '') {
   });
 
   pesan += `--------------------------------\n`;
-  if (pj.diskon > 0) pesan += `Diskon: -${formatRupiah(pj.diskon)}\n`;
-  if (Number(pj.ongkir) > 0) pesan += `Ongkos Kirim: ${formatRupiah(pj.ongkir)}\n`;
+  if (Number(pj.diskon || 0) > 0) pesan += `Diskon: -${formatRupiah(pj.diskon)}\n`;
+  if (Number(pj.pajak || 0) > 0) pesan += `PPN: ${formatRupiah(pj.pajak)}\n`;
+  if (Number(pj.ongkir || 0) > 0) pesan += `Ongkos Kirim: ${formatRupiah(pj.ongkir)}\n`;
+  if (Number(pj.pembulatan || 0) !== 0) pesan += `Pembulatan: ${formatRupiah(pj.pembulatan)}\n`;
   const metodeBayarWa = String(pj.metode_bayar || 'tunai').toLowerCase();
   const ringBayarWa = hitungRingkasanBayarDokumen(dataStruk);
   const pelWa = dataStruk.pelanggan || null;
@@ -2733,12 +2741,13 @@ export function buatTautanWhatsAppShift(dataReport, nomorTujuan = '') {
   const teks = susunTeksXReport(dataReport, '58');
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
   const judul = isZReport ? `*LAPORAN TUTUP SHIFT (Z-REPORT) — ${namaToko}*` : `*REKAP SHIFT KASIR (X-REPORT) — ${namaToko}*`;
-  const kasirNama = dataReport?.kasir_nama || dataReport?.kasir || '-';
+  const kasirObj = (dataReport?.kasir && typeof dataReport.kasir === 'object') ? dataReport.kasir : null;
+  const kasirNama = dataReport?.kasir_nama || kasirObj?.nama || kasirObj?.username || (typeof dataReport?.kasir === 'string' ? dataReport.kasir : '-');
   const omset = formatRupiah(dataReport?.total_penjualan || dataReport?.omset_bersih || 0);
   const tunai = formatRupiah(dataReport?.total_tunai || 0);
   const transfer = formatRupiah(dataReport?.total_transfer || 0);
   const tempo = formatRupiah(dataReport?.total_tempo || 0);
-  const kasSistem = formatRupiah(dataReport?.kas_sistem || 0);
+  const kasSistem = formatRupiah(dataReport?.kas_sistem ?? dataReport?.total_laci ?? 0);
   const kasbonKeluar = Number(dataReport?.total_kasbon_keluar || 0);
   const kasbonMasuk = Number(dataReport?.total_kasbon_masuk || 0);
   const barisRingkas = [
@@ -3370,6 +3379,7 @@ function buatHtmlFakturA5(data) {
   const diskon = Number(pj.diskon || 0);
   const pajak = Number(pj.pajak || 0);
   const ongkir = Number(pj.ongkir || 0);
+  const pembulatan = Number(pj.pembulatan || 0);
   const total = ringBayar.total;
   const bayar = ringBayar.bayarRiil;
   const kembalian = ringBayar.kembalian;
@@ -3527,6 +3537,7 @@ function buatHtmlFakturA5(data) {
         ${diskon > 0 ? `<div class="sum-row"><span>Total Diskon</span><span class="r">-${formatRupiah(diskon)}</span></div>` : ''}
         ${pajak > 0 ? `<div class="sum-row"><span>PPN / Pajak</span><span class="r">${formatRupiah(pajak)}</span></div>` : ''}
         ${ongkir > 0 ? `<div class="sum-row"><span>Ongkos Kirim</span><span class="r">${formatRupiah(ongkir)}</span></div>` : ''}
+        ${pembulatan !== 0 ? `<div class="sum-row"><span>Pembulatan</span><span class="r">${formatRupiah(pembulatan)}</span></div>` : ''}
         <div class="sum-total"><span>GRAND TOTAL</span><span class="r">${formatRupiah(total)}</span></div>
         ${ringBayar.totalRetur > 0 ? `<div class="sum-row"><span>Retur Disetujui</span><span class="r">-${formatRupiah(ringBayar.totalRetur)}</span></div><div class="sum-row" style="font-weight:700;"><span>TOTAL BERSIH</span><span class="r">${formatRupiah(ringBayar.totalBersih)}</span></div>` : ''}
         ${bayar > 0 ? `<div class="sum-row"><span>${sisaTagihan > 0 || ringBayar.cicilan.length > 0 ? 'Dibayar / Cicilan' : 'Dibayar'}</span><span class="r">${formatRupiah(bayar)}</span></div>` : ''}
@@ -3914,7 +3925,7 @@ export function cetakBonMutasiGudang(mutasi) {
   const buatHtmlBon = (uk) => {
     const teks = susunTeksBonMutasiGudang(mutasi, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.bon-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="bon-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.bon-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="bon-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4278,7 +4289,7 @@ export function bukaModalCetakSlipGaji(slip) {
   const buatHtmlThermalSlip = (uk) => {
     const teks = susunTeksSlipGaji(slip, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4445,7 +4456,7 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   const buatHtmlThermalKasbon = (uk) => {
     const teks = susunTeksBuktiKasbon(kasbon, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4588,7 +4599,7 @@ export function bukaModalCetakBuktiTukarPoin(data) {
   const buatHtmlThermalTukar = (uk) => {
     const teks = susunTeksBuktiTukarPoin(data, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({

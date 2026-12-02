@@ -109,10 +109,20 @@ function lisAmankanTeks_(val) {
   return val;
 }
 
+const LIS_KOLOM_YMD = {
+  mulai_pada: true,
+  berakhir_pada: true,
+  berakhir_sebelum: true,
+  berakhir_sesudah: true
+};
+
 function lisFormatBarisTulis_(cols, obj) {
   return cols.map(function (c) {
     const v = obj[c];
     if (LIS_KOLOM_NUM[c]) return v;
+    if (v instanceof Date) {
+      return lisAmankanTeks_(LIS_KOLOM_YMD[c] ? lisFormatYmd_(v) : lisFormatIso_(v));
+    }
     return lisAmankanTeks_(v === undefined || v === null ? '' : String(v));
   });
 }
@@ -811,9 +821,13 @@ function lisAksiAdminPerpanjang_(p) {
   const updated = Object.assign({}, target, {
     paket: paket,
     status: 'aktif',
+    mulai_pada: lisFormatYmd_(target.mulai_pada) || hariIni,
     berakhir_pada: sesudah,
+    terakhir_cek: lisFormatIso_(target.terakhir_cek),
+    created_at: lisFormatIso_(target.created_at) || now,
     updated_at: now
   });
+  delete updated._row;
   sh.getRange(target._row, 1, 1, cols.length).setValues([lisFormatBarisTulis_(cols, updated)]);
 
   const shBayar = lisPastikanSheet_('Riwayat_Bayar_Lisensi');

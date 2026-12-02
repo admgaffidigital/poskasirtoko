@@ -16,6 +16,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.214] - 2026-12-02
+### Diperbaiki — Audit Bug Putaran ke-3 (22 Bug: Performa Bootstrap, Printer/WA, POS, Import CSV, Backend GAS & Master Lisensi)
+- **[PWA] [UI] [CETAK] [POS-JUAL] [PRODUK] Perbaikan 13 Bug Frontend (`app.js`, `ui.js`, `pos.js`, `printer.js`, `produk-import.js`, `kategori.js`)**:
+  - Menghilangkan pemanggilan ulang `sistem.bootstrap` (`skipCache: true`) di setiap pindah menu (`app.js`) sehingga perpindahan rute jauh lebih cepat & hemat kuota GAS, serta memasukkan `#/lisensi-admin` ke `rutePublik` pada handler sesi berakhir.
+  - Memperbaiki `initTheme()` & `getThemeConfig()` (`ui.js`) agar membaca `getThemeStorage()` (`sessionStorage` pada tab Demo) selaras dengan mutator `set*()`.
+  - Memperbaiki share WA Shift X/Z-Report (`printer.js`) yang sebelumnya mencetak `Kasir: *[object Object]*` dan menambahkan fallback `total_laci`, memperbaiki baris `Pembulatan Rp 0` pada struk thermal, menambahkan `PPN`/`Pembulatan` pada struk WA & Faktur A5, mendukung `writeValueWithoutResponse` untuk printer BLE thermal, serta font monospace pada bon/slip cetak browser.
+  - Mereset harga kustom saat ganti satuan item di keranjang POS (`pos.js`), memperbaiki nilai `0` untuk `diskon_maks_kasir_persen` & `pajak_persen`, memperbaiki teks tombol checkout non-member tempo & fallback `_pr: null` pada resume keranjang.
+  - Memperbaiki parsing stok desimal 3 angka (`1.125`) dan validasi update varian saat `perbarui_harga` mati di `produk-import.js`, serta double-escape pencarian kosong di `kategori.js`.
+- **[BACKEND] [DB] [PRODUK] [HUTANG-PIUTANG] [RETUR] Perbaikan 9 Bug Backend GAS & Master Lisensi (`01`, `03`, `05`, `06`, `tools/lisensi-server/Code.gs`)**:
+  - Memindahkan validasi `V_.pilihan` metode bayar sebelum `ubahBaris_('Piutang'/'Hutang')` (`06_hutang_piutang_retur.gs`) dan memberikan poin/`total_belanja` atas cicilan tunai saat retur `potong_piutang` melunasi piutang parsial.
+  - Membuat `aksiProdukUpdate_` atomik (seluruh validasi varian, satuan konversi & kunci periode dijalankan sebelum menulis `Produk`, serta mencatat `Kartu_Stok` saat menghapus varian bersaldo), menambahkan `min: 0` & kunci periode di `aksiProdukCreate_`, serta mencegah duplikat intra-CSV & dobel `Kartu_Stok` induk di `aksiProdukImportMassal_`.
+  - Memperbaiki pengecekan tipe kolom `'n'` pada auto-migrasi `pastikanKolomSkema_` dan pencatatan multi-lokasi `bacaStokLokasi_` pada `aksiSistemResetGoLive_` (`01_database_utilitas.gs`).
+  - Menambahkan guard varian terhapus/kepemilikan pada `aksiGudangTransferVoid_`, `aksiGudangTransfer_`, & `aksiRusakCreate_` (`05_pembelian_stok.gs`).
+  - Menormalisasi sel `Date` lama (`mulai_pada`, `terakhir_cek`, `created_at`) di `lisFormatBarisTulis_` & `lisAksiAdminPerpanjang_` (`tools/lisensi-server/Code.gs`).
+  - **Deploy Live GAS:** Toko Utama (`@95`), Akun Demo `TB-AKUNDEMO` (`@4`), Master Lisensi (`@7`).
+  - **File terdampak**: 6 file Frontend, 4 file Backend GAS, `tools/lisensi-server/Code.gs`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.213] - 2026-12-02
 ### Diperbaiki — Audit Bug Menyeluruh Putaran ke-2 (66 Bug Terverifikasi: Frontend, 11 Modul GAS & Master Lisensi)
 - **[POS-JUAL] [PWA] Perbaikan Kritis POS Multi-Varian, Qty Desimal, Offline Queue & Isolasi Multi-Tab (`pos.js`, `api.js`, `offline-queue.js`, `config.js`, `index.html`, `lisensi.js`, `native.js`, `ui.js`, `katalog-pdf.js`, `katalog-publik.js`, `produk-picker.js`)**:
