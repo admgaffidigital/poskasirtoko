@@ -443,6 +443,68 @@ function aksiProdukCreate_(ctx) {
     gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga grosir (' + hargaGrosir + ') tidak boleh di bawah HPP (' + hpp + ').');
   }
 
+  // Validasi penuh varian & satuan konversi SEBELUM menulis Produk agar tidak meninggalkan produk yatim saat error
+  const varianInput = Array.isArray(p.varian) ? p.varian : [];
+  let totalStokVarian = 0;
+  let totalStokTokoVarian = 0;
+  let totalStokGudangVarian = 0;
+  const barisVarianDraft = [];
+  if (punyaVarian && varianInput.length) {
+    varianInput.forEach(function (v, idx) {
+      const vHpp = V_.rupiah(v.hpp || hpp, 'HPP Varian', { bawaan: hpp });
+      const vRitel = V_.rupiah(v.harga_ritel || hargaRitel, 'Harga Ritel Varian', { wajib: true });
+      const vGrosir = V_.rupiah(v.harga_grosir || hargaGrosir, 'Harga Grosir Varian', { bawaan: vRitel });
+      if (vRitel < vHpp) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga ritel varian tidak boleh di bawah HPP.');
+      if (vGrosir < vHpp) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga grosir varian tidak boleh di bawah HPP.');
+      const vHasLok = v.stok_toko !== undefined || v.stok_gudang !== undefined;
+      const vStokToko = vHasLok ? V_.angka(v.stok_toko, 'Stok Toko Varian', { bawaan: 0, min: 0 }) : V_.angka(v.stok, 'Stok Varian', { bawaan: 0, min: 0 });
+      const vStokGudang = vHasLok ? V_.angka(v.stok_gudang, 'Stok Gudang Varian', { bawaan: 0, min: 0 }) : 0;
+      const vStok = bulatQty_(vStokToko + vStokGudang);
+      totalStokVarian = bulatQty_(totalStokVarian + vStok);
+      totalStokTokoVarian = bulatQty_(totalStokTokoVarian + vStokToko);
+      totalStokGudangVarian = bulatQty_(totalStokGudangVarian + vStokGudang);
+
+      let vSku = V_.teks(v.sku, 'SKU Varian', { maks: 50 });
+      if (!vSku) vSku = sku + '-V' + (idx + 1);
+      const vBarcodeRaw = V_.teks(v.barcode, 'Barcode Varian', { maks: 50 });
+
+      barisVarianDraft.push({
+        nama_varian: V_.teks(v.nama_varian, 'Nama Varian', { wajib: true }),
+        sku: vSku,
+        barcode: vBarcodeRaw,
+        hpp: vHpp,
+        harga_ritel: vRitel,
+        harga_grosir: vGrosir,
+        stok: vStok,
+        stok_toko: vStokToko,
+        stok_gudang: vStokGudang,
+        stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin, min: 0 }),
+        aktif: v.aktif !== false
+      });
+    });
+  }
+
+  const satuanInput = Array.isArray(p.satuan_konversi) ? p.satuan_konversi : [];
+  const barisSatuanDraft = satuanInput.map(function (s) {
+    const faktor = V_.angka(s.faktor, 'Faktor Satuan', { wajib: true, min: 0.001 });
+    const hppSatuan = Math.round(hpp * faktor);
+    const sRitel = V_.rupiah(s.harga_ritel, 'Harga Ritel Satuan (' + s.satuan + ')', { wajib: true });
+    const sGrosir = V_.rupiah(s.harga_grosir, 'Harga Grosir Satuan', { bawaan: sRitel });
+    if (sRitel < hppSatuan) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga konversi satuan ' + s.satuan + ' tidak boleh di bawah HPP konversi (' + hppSatuan + ').');
+    if (sGrosir < hppSatuan) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga grosir konversi satuan ' + s.satuan + ' tidak boleh di bawah HPP konversi (' + hppSatuan + ').');
+    return {
+      satuan: V_.teks(s.satuan, 'Nama Satuan Konversi', { wajib: true }).toUpperCase(),
+      faktor: faktor,
+      barcode: V_.teks(s.barcode, 'Barcode Satuan', { maks: 50 }),
+      harga_ritel: sRitel,
+      harga_grosir: sGrosir
+    };
+  });
+
+  const stokFinalInduk = (punyaVarian && barisVarianDraft.length) ? totalStokVarian : stok;
+  const stokTokoFinalInduk = (punyaVarian && barisVarianDraft.length) ? totalStokTokoVarian : stokTokoAwal;
+  const stokGudangFinalInduk = (punyaVarian && barisVarianDraft.length) ? totalStokGudangVarian : stokGudangAwal;
+
   // Simpan record master produk
   const produkBaru = tambahBaris_('Produk', [{
     sku: sku,
@@ -454,9 +516,9 @@ function aksiProdukCreate_(ctx) {
     harga_ritel: hargaRitel,
     harga_grosir: hargaGrosir,
     min_grosir_qty: minGrosirQty,
-    stok: stok,
-    stok_toko: stokTokoAwal,
-    stok_gudang: stokGudangAwal,
+    stok: stokFinalInduk,
+    stok_toko: stokTokoFinalInduk,
+    stok_gudang: stokGudangFinalInduk,
     stok_min: stokMin,
     punya_varian: punyaVarian,
     foto_url: fotoUrl,
@@ -464,100 +526,77 @@ function aksiProdukCreate_(ctx) {
   }], ctx.user.id)[0];
 
   // Simpan varian jika ada
-  const varianInput = Array.isArray(p.varian) ? p.varian : [];
-  let totalStokVarian = 0;
-  let totalStokTokoVarian = 0;
-  let totalStokGudangVarian = 0;
-  if (punyaVarian && varianInput.length) {
-    const barisVarian = varianInput.map(function (v, idx) {
-      const vHpp = V_.rupiah(v.hpp || hpp, 'HPP Varian', { bawaan: hpp });
-      const vRitel = V_.rupiah(v.harga_ritel || hargaRitel, 'Harga Ritel Varian', { wajib: true });
-      const vGrosir = V_.rupiah(v.harga_grosir || hargaGrosir, 'Harga Grosir Varian', { bawaan: vRitel });
-      if (vRitel < vHpp) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga ritel varian tidak boleh di bawah HPP.');
-      if (vGrosir < vHpp) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga grosir varian tidak boleh di bawah HPP.');
-      const vHasLok = v.stok_toko !== undefined || v.stok_gudang !== undefined;
-      const vStokToko = vHasLok ? V_.angka(v.stok_toko, 'Stok Toko Varian', { bawaan: 0 }) : V_.angka(v.stok, 'Stok Varian', { bawaan: 0 });
-      const vStokGudang = vHasLok ? V_.angka(v.stok_gudang, 'Stok Gudang Varian', { bawaan: 0 }) : 0;
-      const vStok = bulatQty_(vStokToko + vStokGudang);
-      totalStokVarian = bulatQty_(totalStokVarian + vStok);
-      totalStokTokoVarian = bulatQty_(totalStokTokoVarian + vStokToko);
-      totalStokGudangVarian = bulatQty_(totalStokGudangVarian + vStokGudang);
-
-      let vSku = V_.teks(v.sku, 'SKU Varian', { maks: 50 });
-      if (!vSku) {
-        vSku = sku + '-V' + (idx + 1);
-      }
-      let vBarcode = V_.teks(v.barcode, 'Barcode Varian', { maks: 50 });
-      if (!vBarcode) {
-        vBarcode = barcodeBerikut_();
-      }
-
-      return {
+  let varianTersimpan = [];
+  if (barisVarianDraft.length) {
+    const barisVarian = barisVarianDraft.map(function (v) {
+      return Object.assign({}, v, {
         produk_id: produkBaru.id,
-        nama_varian: V_.teks(v.nama_varian, 'Nama Varian', { wajib: true }),
-        sku: vSku,
-        barcode: vBarcode,
-        hpp: vHpp,
-        harga_ritel: vRitel,
-        harga_grosir: vGrosir,
-        stok: vStok,
-        stok_toko: vStokToko,
-        stok_gudang: vStokGudang,
-        stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin }),
-        aktif: v.aktif !== false
-      };
+        barcode: v.barcode || barcodeBerikut_()
+      });
     });
-    tambahBaris_('Varian', barisVarian, ctx.user.id);
-
-    // Update stok produk induk sesuai jumlah stok varian (Aturan Bisnis #17)
-    ubahBaris_('Produk', [{ id: produkBaru.id, data: { stok: totalStokVarian, stok_toko: totalStokTokoVarian, stok_gudang: totalStokGudangVarian } }], ctx.user.id);
-    produkBaru.stok = totalStokVarian;
-    produkBaru.stok_toko = totalStokTokoVarian;
-    produkBaru.stok_gudang = totalStokGudangVarian;
+    varianTersimpan = tambahBaris_('Varian', barisVarian, ctx.user.id);
   }
 
   // Simpan satuan konversi jika ada
-  const satuanInput = Array.isArray(p.satuan_konversi) ? p.satuan_konversi : [];
-  if (satuanInput.length) {
-    const barisSatuan = satuanInput.map(function (s) {
-      const faktor = V_.angka(s.faktor, 'Faktor Satuan', { wajib: true, min: 0.001 });
-      const hppSatuan = Math.round(hpp * faktor);
-      const sRitel = V_.rupiah(s.harga_ritel, 'Harga Ritel Satuan (' + s.satuan + ')', { wajib: true });
-      const sGrosir = V_.rupiah(s.harga_grosir, 'Harga Grosir Satuan', { bawaan: sRitel });
-      if (sRitel < hppSatuan) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga konversi satuan ' + s.satuan + ' tidak boleh di bawah HPP konversi (' + hppSatuan + ').');
-
-      let sBarcode = V_.teks(s.barcode, 'Barcode Satuan', { maks: 50 });
-      if (!sBarcode) {
-        sBarcode = barcodeBerikut_();
-      }
-
-      return {
+  if (barisSatuanDraft.length) {
+    const barisSatuan = barisSatuanDraft.map(function (s) {
+      return Object.assign({}, s, {
         produk_id: produkBaru.id,
-        satuan: V_.teks(s.satuan, 'Nama Satuan Konversi', { wajib: true }).toUpperCase(),
-        faktor: faktor,
-        barcode: sBarcode,
-        harga_ritel: sRitel,
-        harga_grosir: sGrosir
-      };
+        barcode: s.barcode || barcodeBerikut_()
+      });
     });
     tambahBaris_('Satuan_Konversi', barisSatuan, ctx.user.id);
   }
 
-  // Catat stok awal ke Kartu_Stok jika ada saldo awal (Aturan Bisnis #5 + Multi-Lokasi)
-  const saldoAkhir = punyaVarian ? totalStokVarian : stok;
-  const saldoTokoAkhir = punyaVarian ? totalStokTokoVarian : stokTokoAwal;
-  const saldoGudangAkhir = punyaVarian ? totalStokGudangVarian : stokGudangAwal;
-  if (saldoAkhir > 0) {
-    const rowsKsAwal = [];
-    if (saldoTokoAkhir > 0) {
+  // Catat stok awal ke Kartu_Stok jika ada saldo awal (per varian untuk produk multi-varian)
+  const rowsKsAwal = [];
+  if (punyaVarian && varianTersimpan.length) {
+    varianTersimpan.forEach(function (vt) {
+      const vtToko = bulatQty_(Number(vt.stok_toko || 0));
+      const vtGdg = bulatQty_(Number(vt.stok_gudang || 0));
+      if (vtToko > 0) {
+        rowsKsAwal.push({
+          produk_id: produkBaru.id,
+          varian_id: vt.id,
+          tipe: 'koreksi',
+          lokasi: 'toko',
+          qty: vtToko,
+          saldo: vtToko,
+          saldo_toko: vtToko,
+          saldo_gudang: 0,
+          hpp: Number(vt.hpp || hpp),
+          ref_id: 'STOK-AWAL',
+          user_id: ctx.user.id,
+          keterangan: 'Saldo stok awal Toko varian ' + vt.nama_varian
+        });
+      }
+      if (vtGdg > 0) {
+        rowsKsAwal.push({
+          produk_id: produkBaru.id,
+          varian_id: vt.id,
+          tipe: 'koreksi',
+          lokasi: 'gudang',
+          qty: vtGdg,
+          saldo: bulatQty_(vtToko + vtGdg),
+          saldo_toko: vtToko,
+          saldo_gudang: vtGdg,
+          hpp: Number(vt.hpp || hpp),
+          ref_id: 'STOK-AWAL',
+          user_id: ctx.user.id,
+          keterangan: 'Saldo stok awal Gudang varian ' + vt.nama_varian
+        });
+      }
+    });
+  } else if (stok > 0) {
+    if (stokTokoAwal > 0) {
       rowsKsAwal.push({
         produk_id: produkBaru.id,
         varian_id: '',
         tipe: 'koreksi',
         lokasi: 'toko',
-        qty: saldoTokoAkhir,
-        saldo: saldoTokoAkhir,
-        saldo_toko: saldoTokoAkhir,
+        qty: stokTokoAwal,
+        saldo: stokTokoAwal,
+        saldo_toko: stokTokoAwal,
         saldo_gudang: 0,
         hpp: hpp,
         ref_id: 'STOK-AWAL',
@@ -565,24 +604,24 @@ function aksiProdukCreate_(ctx) {
         keterangan: 'Saldo stok awal Toko saat produk dibuat'
       });
     }
-    if (saldoGudangAkhir > 0) {
+    if (stokGudangAwal > 0) {
       rowsKsAwal.push({
         produk_id: produkBaru.id,
         varian_id: '',
         tipe: 'koreksi',
         lokasi: 'gudang',
-        qty: saldoGudangAkhir,
-        saldo: saldoAkhir,
-        saldo_toko: saldoTokoAkhir,
-        saldo_gudang: saldoGudangAkhir,
+        qty: stokGudangAwal,
+        saldo: stok,
+        saldo_toko: stokTokoAwal,
+        saldo_gudang: stokGudangAwal,
         hpp: hpp,
         ref_id: 'STOK-AWAL',
         user_id: ctx.user.id,
         keterangan: 'Saldo stok awal Gudang saat produk dibuat'
       });
     }
-    if (rowsKsAwal.length) tambahBaris_('Kartu_Stok', rowsKsAwal, ctx.user.id);
   }
+  if (rowsKsAwal.length) tambahBaris_('Kartu_Stok', rowsKsAwal, ctx.user.id);
 
   catatAudit_(ctx.user.id, 'produk_tambah', 'PRODUK', produkBaru.id, { nama: nama, sku: sku, hpp: hpp, harga_ritel: hargaRitel });
   return produkBaru;
@@ -638,7 +677,7 @@ function aksiProdukUpdate_(ctx) {
     }
   }], ctx.user.id)[0];
 
-  // Sinkronisasi varian jika array dikirimkan (menjaga konsistensi stok_toko & stok_gudang)
+  // Sinkronisasi varian jika array dikirimkan (validasi penuh sebelum mutasi agar atomik & anti-hijack lintas produk)
   if (Array.isArray(p.varian)) {
     const varianLama = bacaSemua_('Varian').filter(function (v) { return v.produk_id === id && !v.deleted; });
     const varianLamaMap = {};
@@ -647,33 +686,36 @@ function aksiProdukUpdate_(ctx) {
     let totalStokVarian = 0;
     let totalStokTokoVarian = 0;
     let totalStokGudangVarian = 0;
+    let adaPerubahanStokVarian = false;
 
-    p.varian.forEach(function (v, idx) {
+    const rencanaVarian = p.varian.map(function (v, idx) {
       const vHpp = V_.rupiah(v.hpp || hpp, 'HPP Varian', { bawaan: hpp });
       const vRitel = V_.rupiah(v.harga_ritel || hargaRitel, 'Harga Ritel Varian', { wajib: true });
       const vGrosir = V_.rupiah(v.harga_grosir || hargaGrosir, 'Harga Grosir Varian', { bawaan: vRitel });
       if (vRitel < vHpp || vGrosir < vHpp) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga varian tidak boleh di bawah HPP.');
 
       const vLama = v.id ? varianLamaMap[v.id] : null;
+      if (v.id && !vLama) {
+        gagal_(KODE.NOT_FOUND, 'Varian dengan ID "' + v.id + '" bukan milik produk ini atau sudah dihapus.');
+      }
       const vHasLok = v.stok_toko !== undefined || v.stok_gudang !== undefined;
       let vStokToko = 0;
       let vStokGudang = 0;
+      const lokLama = vLama ? bacaStokLokasi_(vLama) : { stok: 0, stok_toko: 0, stok_gudang: 0 };
       if (vHasLok) {
-        vStokToko = V_.angka(v.stok_toko, 'Stok Toko Varian', { bawaan: 0 });
-        vStokGudang = V_.angka(v.stok_gudang, 'Stok Gudang Varian', { bawaan: 0 });
+        vStokToko = V_.angka(v.stok_toko, 'Stok Toko Varian', { bawaan: 0, min: 0 });
+        vStokGudang = V_.angka(v.stok_gudang, 'Stok Gudang Varian', { bawaan: 0, min: 0 });
       } else if (vLama) {
-        const lokLama = bacaStokLokasi_(vLama);
-        const vStokInput = V_.angka(v.stok, 'Stok Varian', { bawaan: lokLama.stok });
+        const vStokInput = V_.angka(v.stok, 'Stok Varian', { bawaan: lokLama.stok, min: 0 });
         if (Math.abs(vStokInput - lokLama.stok) < 0.001) {
           vStokToko = lokLama.stok_toko;
           vStokGudang = lokLama.stok_gudang;
         } else {
-          // Perubahan total stok manual pada varian: jaga stok gudang bila mencukupi, selisih diterapkan ke toko
           vStokGudang = Math.min(lokLama.stok_gudang, Math.max(0, vStokInput));
           vStokToko = bulatQty_(Math.max(0, vStokInput - vStokGudang));
         }
       } else {
-        vStokToko = V_.angka(v.stok, 'Stok Varian', { bawaan: 0 });
+        vStokToko = V_.angka(v.stok, 'Stok Varian', { bawaan: 0, min: 0 });
         vStokGudang = 0;
       }
       const vStok = bulatQty_(vStokToko + vStokGudang);
@@ -681,51 +723,84 @@ function aksiProdukUpdate_(ctx) {
       totalStokTokoVarian = bulatQty_(totalStokTokoVarian + vStokToko);
       totalStokGudangVarian = bulatQty_(totalStokGudangVarian + vStokGudang);
 
-      let vSku = V_.teks(v.sku, 'SKU Varian', { maks: 50 });
-      if (!vSku) {
-        vSku = (sku || lama.sku) + '-V' + (idx + 1);
-      }
-      let vBarcode = V_.teks(v.barcode, 'Barcode Varian', { maks: 50 });
-      if (!vBarcode) {
-        vBarcode = barcodeBerikut_();
+      const deltaToko = bulatQty_(vStokToko - lokLama.stok_toko);
+      const deltaGdg = bulatQty_(vStokGudang - lokLama.stok_gudang);
+      if (Math.abs(deltaToko) >= 0.001 || Math.abs(deltaGdg) >= 0.001) {
+        adaPerubahanStokVarian = true;
       }
 
-      if (v.id) {
-        idBaru[v.id] = true;
-        ubahBaris_('Varian', [{
-          id: v.id,
-          data: {
-            nama_varian: V_.teks(v.nama_varian, 'Nama Varian', { wajib: true }),
-            sku: vSku,
-            barcode: vBarcode,
-            hpp: vHpp,
-            harga_ritel: vRitel,
-            harga_grosir: vGrosir,
-            stok: vStok,
-            stok_toko: vStokToko,
-            stok_gudang: vStokGudang,
-            stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin }),
-            aktif: v.aktif !== false
-          }
-        }], ctx.user.id);
-      } else {
-        const vBaru = tambahBaris_('Varian', [{
-          produk_id: id,
+      let vSku = V_.teks(v.sku, 'SKU Varian', { maks: 50 });
+      if (!vSku) vSku = (sku || lama.sku) + '-V' + (idx + 1);
+      const vBarcodeRaw = V_.teks(v.barcode, 'Barcode Varian', { maks: 50 });
+
+      return {
+        id: v.id || '',
+        deltaToko: deltaToko,
+        deltaGdg: deltaGdg,
+        data: {
           nama_varian: V_.teks(v.nama_varian, 'Nama Varian', { wajib: true }),
           sku: vSku,
-          barcode: vBarcode,
+          barcode: vBarcodeRaw,
           hpp: vHpp,
           harga_ritel: vRitel,
           harga_grosir: vGrosir,
           stok: vStok,
           stok_toko: vStokToko,
           stok_gudang: vStokGudang,
-          stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin }),
+          stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin, min: 0 }),
           aktif: v.aktif !== false
-        }], ctx.user.id)[0];
+        }
+      };
+    });
+
+    if (adaPerubahanStokVarian) cekPeriodeTerkunci_(sekarang_());
+
+    const ksVarianUpdates = [];
+    rencanaVarian.forEach(function (rv) {
+      const payloadVar = Object.assign({}, rv.data, { barcode: rv.data.barcode || barcodeBerikut_() });
+      let vIdAkhir = rv.id;
+      if (rv.id) {
+        idBaru[rv.id] = true;
+        ubahBaris_('Varian', [{ id: rv.id, data: payloadVar }], ctx.user.id);
+      } else {
+        const vBaru = tambahBaris_('Varian', [Object.assign({ produk_id: id }, payloadVar)], ctx.user.id)[0];
+        vIdAkhir = vBaru.id;
         idBaru[vBaru.id] = true;
       }
+      if (Math.abs(rv.deltaToko) >= 0.001) {
+        ksVarianUpdates.push({
+          produk_id: id,
+          varian_id: vIdAkhir,
+          tipe: 'koreksi',
+          lokasi: 'toko',
+          qty: rv.deltaToko,
+          saldo: payloadVar.stok,
+          saldo_toko: payloadVar.stok_toko,
+          saldo_gudang: payloadVar.stok_gudang,
+          hpp: payloadVar.hpp,
+          ref_id: 'EDIT-VAR-' + vIdAkhir,
+          user_id: ctx.user.id,
+          keterangan: 'Koreksi stok Toko varian ' + payloadVar.nama_varian + ' saat edit produk'
+        });
+      }
+      if (Math.abs(rv.deltaGdg) >= 0.001) {
+        ksVarianUpdates.push({
+          produk_id: id,
+          varian_id: vIdAkhir,
+          tipe: 'koreksi',
+          lokasi: 'gudang',
+          qty: rv.deltaGdg,
+          saldo: payloadVar.stok,
+          saldo_toko: payloadVar.stok_toko,
+          saldo_gudang: payloadVar.stok_gudang,
+          hpp: payloadVar.hpp,
+          ref_id: 'EDIT-VAR-' + vIdAkhir,
+          user_id: ctx.user.id,
+          keterangan: 'Koreksi stok Gudang varian ' + payloadVar.nama_varian + ' saat edit produk'
+        });
+      }
     });
+    if (ksVarianUpdates.length) tambahBaris_('Kartu_Stok', ksVarianUpdates, ctx.user.id);
 
     // Soft delete varian yang dihilangkan
     varianLama.forEach(function (vl) {
@@ -740,31 +815,31 @@ function aksiProdukUpdate_(ctx) {
     }
   }
 
-  // Sinkronisasi satuan konversi
+  // Sinkronisasi satuan konversi (validasi penuh SEBELUM menghapus satuan lama)
   if (Array.isArray(p.satuan_konversi)) {
-    const satuanLama = bacaSemua_('Satuan_Konversi').filter(function (s) { return s.produk_id === id && !s.deleted; });
-    satuanLama.forEach(function (sl) { hapusLunak_('Satuan_Konversi', sl.id, ctx.user.id); });
-
-    const barisSatuan = p.satuan_konversi.map(function (s) {
+    const barisSatuanDraft = p.satuan_konversi.map(function (s) {
       const faktor = V_.angka(s.faktor, 'Faktor Satuan', { wajib: true, min: 0.001 });
       const hppSatuan = Math.round(hpp * faktor);
       const sRitel = V_.rupiah(s.harga_ritel, 'Harga Ritel Satuan', { wajib: true });
       const sGrosir = V_.rupiah(s.harga_grosir, 'Harga Grosir Satuan', { bawaan: sRitel });
       if (sRitel < hppSatuan) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga konversi satuan ' + s.satuan + ' tidak boleh di bawah HPP.');
-
-      let sBarcode = V_.teks(s.barcode, 'Barcode Satuan', { maks: 50 });
-      if (!sBarcode) {
-        sBarcode = barcodeBerikut_();
-      }
+      if (sGrosir < hppSatuan) gagal_(KODE.HARGA_DI_BAWAH_HPP, 'Harga grosir konversi satuan ' + s.satuan + ' tidak boleh di bawah HPP.');
 
       return {
         produk_id: id,
         satuan: V_.teks(s.satuan, 'Nama Satuan', { wajib: true }).toUpperCase(),
         faktor: faktor,
-        barcode: sBarcode,
+        barcode: V_.teks(s.barcode, 'Barcode Satuan', { maks: 50 }),
         harga_ritel: sRitel,
         harga_grosir: sGrosir
       };
+    });
+
+    const satuanLama = bacaSemua_('Satuan_Konversi').filter(function (s) { return s.produk_id === id && !s.deleted; });
+    satuanLama.forEach(function (sl) { hapusLunak_('Satuan_Konversi', sl.id, ctx.user.id); });
+
+    const barisSatuan = barisSatuanDraft.map(function (s) {
+      return Object.assign({}, s, { barcode: s.barcode || barcodeBerikut_() });
     });
     if (barisSatuan.length) tambahBaris_('Satuan_Konversi', barisSatuan, ctx.user.id);
   }
@@ -838,7 +913,7 @@ function aksiProdukUploadFoto_(ctx) {
       folder = null;
     }
   } catch (err) {
-    if (err && err.kode) throw err;
+    if (err instanceof AppError || (err && err.code)) throw err;
     // Jika user mengisi folder khusus di payload/pengaturan namun tidak valid, tolak dengan pesan jelas
     if (userFolderId) {
       gagal_(KODE.VALIDATION, 'Folder Google Drive tidak ditemukan atau izin akses belum diberikan: ' + err.message);
@@ -928,7 +1003,8 @@ function aksiProdukImportMassal_(ctx) {
   const perbaruiInfo = opsi.perbarui_info !== false;
   const perbaruiStok = opsi.perbarui_stok === true;
   const buatKategoriOtomatis = opsi.buat_kategori_otomatis !== false;
-  if (perbaruiStok) cekPeriodeTerkunci_(sekarang_());
+  const adaMutasiStokImport = perbaruiStok || items.some(function (it) { return it && Number(it.stok || 0) > 0; });
+  if (adaMutasiStokImport) cekPeriodeTerkunci_(sekarang_());
 
   // Muat seluruh master eksisting sekali di awal untuk lookup cepat
   const semuaKat = bacaSemua_('Kategori');
@@ -999,7 +1075,34 @@ function aksiProdukImportMassal_(ctx) {
     return baru.id;
   }
 
-  items.forEach(function (raw, idx) {
+  function flushProdukBaruQueue_() {
+    if (produkBaruQueue.length === 0) return;
+    const hasilBaru = tambahBaris_('Produk', produkBaruQueue.splice(0, produkBaruQueue.length), ctx.user.id);
+    hasilBaru.forEach(function (pr) {
+      prdById[pr.id] = pr;
+      if (pr.sku) prdBySku[String(pr.sku).trim().toLowerCase()] = pr;
+      if (pr.nama) prdByNama[String(pr.nama).trim().toLowerCase()] = pr;
+      if (Number(pr.stok || 0) > 0) {
+        const stokAwalPrd = bulatQty_(Number(pr.stok));
+        kartuStokQueue.push({
+          produk_id: pr.id,
+          varian_id: '',
+          tipe: 'koreksi',
+          lokasi: 'toko',
+          qty: stokAwalPrd,
+          saldo: stokAwalPrd,
+          saldo_toko: stokAwalPrd,
+          saldo_gudang: 0,
+          hpp: Number(pr.hpp || 0),
+          ref_id: 'IMPORT-' + (pr.sku || pr.id),
+          user_id: ctx.user.id,
+          keterangan: 'Stok awal import massal Excel/CSV'
+        });
+      }
+    });
+  }
+
+  function prosesBarisImport_(raw, idx) {
     const noBaris = raw && raw._baris ? Number(raw._baris) : (idx + 1);
     try {
       if (!raw || typeof raw !== 'object') {
@@ -1283,30 +1386,21 @@ function aksiProdukImportMassal_(ctx) {
     } catch (errBaris) {
       gagalList.push({ baris: noBaris, pesan: errBaris && errBaris.message ? errBaris.message : 'Baris gagal diproses.' });
     }
-  });
-
-  // Eksekusi batch tulis ke Spreadsheet
-  if (produkBaruQueue.length > 0) {
-    const hasilBaru = tambahBaris_('Produk', produkBaruQueue, ctx.user.id);
-    hasilBaru.forEach(function (pr) {
-      prdById[pr.id] = pr;
-      if (pr.sku) prdBySku[String(pr.sku).trim().toLowerCase()] = pr;
-      if (Number(pr.stok || 0) > 0) {
-        const stokAwalPrd = bulatQty_(Number(pr.stok));
-        kartuStokQueue.push({
-          produk_id: pr.id,
-          varian_id: '',
-          tipe: 'koreksi',
-          qty: stokAwalPrd,
-          saldo: stokAwalPrd,
-          hpp: Number(pr.hpp || 0),
-          ref_id: 'IMPORT-' + (pr.sku || pr.id),
-          user_id: ctx.user.id,
-          keterangan: 'Stok awal import massal Excel/CSV'
-        });
-      }
-    });
   }
+
+  // Jalankan baris Produk lebih dulu lalu flush produk baru agar baris Varian di CSV yang sama menemukan produk induknya
+  const batchProduk = [];
+  const batchVarian = [];
+  items.forEach(function (raw, idx) {
+    const tipeRaw = raw && typeof raw === 'object' ? String(raw.tipe || '').trim().toLowerCase() : '';
+    const isVarianRow = raw && typeof raw === 'object' && (tipeRaw === 'varian' || (!!raw.varian_id && tipeRaw !== 'produk'));
+    if (isVarianRow) batchVarian.push({ raw: raw, idx: idx });
+    else batchProduk.push({ raw: raw, idx: idx });
+  });
+  batchProduk.forEach(function (e) { prosesBarisImport_(e.raw, e.idx); });
+  flushProdukBaruQueue_();
+  batchVarian.forEach(function (e) { prosesBarisImport_(e.raw, e.idx); });
+  flushProdukBaruQueue_();
 
   if (produkUpdateQueue.length > 0) {
     ubahBaris_('Produk', produkUpdateQueue, ctx.user.id);
@@ -1321,8 +1415,11 @@ function aksiProdukImportMassal_(ctx) {
           produk_id: v.produk_id,
           varian_id: v.id,
           tipe: 'koreksi',
+          lokasi: 'toko',
           qty: stokAwalVar,
           saldo: stokAwalVar,
+          saldo_toko: stokAwalVar,
+          saldo_gudang: 0,
           hpp: Number(v.hpp || 0),
           ref_id: 'IMPORT-VAR-' + (v.sku || v.id),
           user_id: ctx.user.id,
@@ -1336,13 +1433,13 @@ function aksiProdukImportMassal_(ctx) {
     ubahBaris_('Varian', varianUpdateQueue, ctx.user.id);
   }
 
-  // Rekalkulasi stok produk induk yang variannya berubah (Aturan Bisnis #17)
+  // Rekalkulasi stok produk induk yang variannya berubah (Aturan Bisnis #17 — hitung semua varian non-deleted agar konsisten)
   const daftarIndukRekal = Object.keys(indukRekalkulasiSet);
   if (daftarIndukRekal.length > 0) {
     const semuaVarTerbaru = bacaSemua_('Varian');
     const rekalUpdates = [];
     daftarIndukRekal.forEach(function (pId) {
-      const varInduk = semuaVarTerbaru.filter(function (v) { return v.produk_id === pId && v.aktif !== false; });
+      const varInduk = semuaVarTerbaru.filter(function (v) { return v.produk_id === pId; });
       let sumToko = 0;
       let sumGudang = 0;
       varInduk.forEach(function (v) {

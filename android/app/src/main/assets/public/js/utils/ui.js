@@ -4,6 +4,11 @@
  */
 
 import { escapeHtml } from './format.js';
+import { getTenantStorage } from '../config.js';
+
+function getThemeStorage() {
+  return getTenantStorage() || (typeof localStorage !== 'undefined' ? localStorage : null);
+}
 
 /* ---------- Kamus Ikon SVG ---------- */
 export const ICONS = {
@@ -252,7 +257,7 @@ export function showModal({
     isClosing = true;
     window.removeEventListener('keydown', handleKey);
     if (typeof onClose === 'function') {
-      try { onClose(); } catch (_) {}
+      try { onClose(); } catch (_) { }
     }
     overlay.classList.add('keluar');
     setTimeout(() => {
@@ -321,7 +326,7 @@ export function showModal({
     if (currentDy > 88 || (currentDy > 32 && velocity > 0.45)) {
       try {
         if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(10);
-      } catch (_) {}
+      } catch (_) { }
       overlay.style.backgroundColor = '';
       dialog.style.transition = 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1)';
       dialog.style.transform = 'translate3d(0, 100%, 0)';
@@ -681,14 +686,14 @@ export function getThemeConfig() {
 export function setThemeMode(mode) {
   const valid = THEME_MODES.some((m) => m.id === mode) ? mode : 'light';
   document.documentElement.setAttribute('data-theme', valid);
-  localStorage.setItem('pos_theme', valid);
+  getThemeStorage()?.setItem('pos_theme', valid);
   return valid;
 }
 
 export function setAccentColor(accent) {
   const valid = ACCENT_PALETTES.some((a) => a.id === accent) ? accent : 'orange';
   document.documentElement.setAttribute('data-accent', valid);
-  localStorage.setItem('pos_accent', valid);
+  getThemeStorage()?.setItem('pos_accent', valid);
   return valid;
 }
 
@@ -696,8 +701,9 @@ export function setFontSizePreset(presetId) {
   const found = FONT_SIZE_PRESETS.find((f) => f.id === presetId) || FONT_SIZE_PRESETS[2];
   document.documentElement.setAttribute('data-font', found.id);
   document.documentElement.style.setProperty('--font-scale', String(found.scale));
-  localStorage.setItem('pos_font', found.id);
-  localStorage.setItem('pos_font_scale', String(found.scale));
+  const st = getThemeStorage();
+  st?.setItem('pos_font', found.id);
+  st?.setItem('pos_font_scale', String(found.scale));
   return found;
 }
 
@@ -713,15 +719,16 @@ export function setCustomFontScale(pctOrScale) {
 
   document.documentElement.setAttribute('data-font', fontAttr);
   document.documentElement.style.setProperty('--font-scale', String(scale));
-  localStorage.setItem('pos_font', fontAttr);
-  localStorage.setItem('pos_font_scale', String(scale));
+  const st = getThemeStorage();
+  st?.setItem('pos_font', fontAttr);
+  st?.setItem('pos_font_scale', String(scale));
   return { id: fontAttr, pct, scale, nama: matchedPreset ? matchedPreset.nama : `Kustom ${pct}%` };
 }
 
 export function setFontStyleMode(styleId) {
   const valid = FONT_STYLE_MODES.some((s) => s.id === styleId) ? styleId : 'standar';
   document.documentElement.setAttribute('data-font-style', valid);
-  localStorage.setItem('pos_font_style', valid);
+  getThemeStorage()?.setItem('pos_font_style', valid);
   return valid;
 }
 
@@ -729,7 +736,7 @@ export function setFontFamily(familyId) {
   const found = FONT_FAMILIES.find((f) => f.id === familyId) || FONT_FAMILIES[0];
   ensureFontFamilyLoaded(found.id);
   document.documentElement.setAttribute('data-font-family', found.id);
-  localStorage.setItem('pos_font_family', found.id);
+  getThemeStorage()?.setItem('pos_font_family', found.id);
   return found;
 }
 
@@ -760,7 +767,7 @@ export function setCloudThemeSyncHandler(fn) {
 
 function kabariStatusCloudTema(state, teks) {
   cloudThemeStatusListeners.forEach((cb) => {
-    try { cb(state, teks); } catch (_) {}
+    try { cb(state, teks); } catch (_) { }
   });
 }
 

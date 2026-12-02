@@ -258,6 +258,16 @@ function pastikanKolomSkema_(sh, namaSheet) {
       sh.insertColumnsAfter(maksKol, mulaiKol + kurang.length - 1 - maksKol);
     }
     sh.getRange(1, mulaiKol, 1, kurang.length).setValues([kurang]);
+    const tipeMap = tipeKolom_(namaSheet);
+    const maksBaris = Math.max(sh.getMaxRows(), 2);
+    kurang.forEach(function (namaKol, idxK) {
+      const tKol = tipeMap[namaKol];
+      if (tKol !== 'num' && tKol !== 'int' && tKol !== 'bool') {
+        try {
+          sh.getRange(2, mulaiKol + idxK, maksBaris - 1, 1).setNumberFormat('@');
+        } catch (_) { }
+      }
+    });
     header = petaHeader_(sh);
   }
   if (_HEADER_CACHE_REQ) _HEADER_CACHE_REQ[namaSheet] = header;
@@ -340,7 +350,7 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
   const headerKeys = Object.keys(header);
 
   const hasil = [];
-  const rencanaTulis = [];
+  const rencanaMap = {};
   perubahan.forEach(function (p) {
     const lama = indeks[p.id];
     if (!lama) gagal_(KODE.NOT_FOUND, 'Data tidak ditemukan (' + namaSheet + ').');
@@ -349,14 +359,17 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
       if (tipe[k] && !terlarang[k]) baru[k] = p.data[k];
     });
     baru.updated_at = waktu;
+    // Perbarui indeks agar patch ganda untuk id yang sama dalam 1 batch saling tergabung (tidak saling timpa)
+    indeks[p.id] = baru;
     const row = new Array(lebar).fill('');
     for (let c = 0; c < headerKeys.length; c++) {
       const kol = headerKeys[c];
       if (tipe[kol]) row[header[kol]] = keSel_(baru[kol], tipe[kol], kol);
     }
     hasil.push(baru);
-    rencanaTulis.push({ baris: lama._baris, row: row });
+    rencanaMap[lama._baris] = { baris: lama._baris, row: row };
   });
+  const rencanaTulis = Object.keys(rencanaMap).map(function (k) { return rencanaMap[k]; });
 
   // Gabungkan baris bersebelahan (contiguous) menjadi 1 panggilan setValues agar memangkas RPC Google Sheets
   rencanaTulis.sort(function (a, b) { return a.baris - b.baris; });

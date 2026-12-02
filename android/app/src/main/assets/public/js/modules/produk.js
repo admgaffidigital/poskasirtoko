@@ -13,6 +13,7 @@ import { bukaModalKatalogPdf } from '../utils/katalog-pdf.js';
 import { bukaModalImportExportProduk } from '../utils/produk-import.js';
 import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
 import { bukaTautanEksternal } from '../utils/native.js';
+import { ambilKodeTokoAktif } from '../utils/lisensi.js';
 
 /**
  * Kompres file gambar ke format JPEG Base64 (maks 800px, kualitas 0.8)
@@ -419,7 +420,10 @@ export async function renderProdukModule(container) {
     const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
     const isOriginPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
     const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
-    const katalogUrl = `${origin}/katalog`;
+    const kodeTokoAktif = ambilKodeTokoAktif ? ambilKodeTokoAktif() : '';
+    const katalogUrl = kodeTokoAktif
+      ? `${origin}/katalog?kode=${encodeURIComponent(kodeTokoAktif)}`
+      : `${origin}/katalog`;
     const namaToko = (store.getNamaToko ? store.getNamaToko() : 'Toko Bangunan');
     const pesanShare = `Cek katalog produk & harga terbaru *${namaToko}* di sini:\n${katalogUrl}\n\nBisa langsung pilih barang dan kirim pesanan lewat WhatsApp!`;
 
@@ -2219,7 +2223,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
                   ${ICONS.camera}
                   <span>Kamera</span>
                 </button>
-                <button type="button" class="btn btn-ghost btn-sm text-danger" id="btn-hapus-foto" style="${hasData && pData.foto_url ? '' : 'display: none;'} display: inline-flex; align-items: center; gap: 4px;">
+                <button type="button" class="btn btn-ghost btn-sm text-danger" id="btn-hapus-foto" style="display: ${hasData && pData.foto_url ? 'inline-flex' : 'none'}; align-items: center; gap: 4px;">
                   ${ICONS.trash}
                   <span>Hapus</span>
                 </button>

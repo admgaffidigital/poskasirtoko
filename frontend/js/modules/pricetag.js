@@ -478,5 +478,9 @@ export async function renderPriceTagModule(container) {
   } catch (err) {
     areaList.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message || 'Gagal memuat katalog produk')}</div>`;
   }
+
+  return () => {
+    document.getElementById('style-pricetag-print')?.remove();
+  };
 }
 

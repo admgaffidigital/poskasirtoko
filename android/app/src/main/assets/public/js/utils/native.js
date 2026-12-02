@@ -5,6 +5,7 @@
  */
 
 import { showToast, showModal, closeTopOverlay, ICONS } from './ui.js';
+import { getTenantStorage } from '../config.js';
 
 let isBackHandlerInitialized = false;
 let isExitDialogOpen = false;
@@ -134,7 +135,8 @@ function hitungItemKeranjangAktif() {
     if (Number.isFinite(n) && n > 0) return n;
   }
   try {
-    const raw = localStorage.getItem('pos_active_cart');
+    const st = getTenantStorage() || localStorage;
+    const raw = st.getItem('pos_active_cart');
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed.length;

@@ -200,18 +200,21 @@ callLis(env, 'admin.setStatus', { id: kAktif.data.klien.id, status: 'suspend' },
 const cSusp = callLis(env, 'lisensi.cek', { kode_toko: 'TB-MAJU01' });
 assert(cSusp.ok && cSusp.data.fase === 'suspend' && cSusp.data.diizinkan === false && cSusp.data.api_url === '', 'Suspend wajib langsung mengunci akses');
 
-// 7. Ganti PIN Super Admin -> PIN baru berhasil login
+// 7. Ganti PIN Super Admin -> token lama wajib otomatis dicabut & PIN baru berhasil login
 const rPin = callLis(env, 'admin.gantiPin', { pin_lama: setupRes.pin_awal, pin_baru: '987654' }, tok);
-assert(rPin.ok, 'Ganti PIN Super Admin wajib sukses');
-assert(callLis(env, 'admin.login', { pin: '987654' }).ok, 'Login dengan PIN baru wajib sukses');
+assert(rPin.ok && rPin.data.admin_token, 'Ganti PIN Super Admin wajib sukses & menerbitkan token baru');
+assert(callLis(env, 'admin.getKonfig', {}, tok).code === 'AUTH_INVALID', 'Token lama wajib dicabut setelah ganti PIN');
+const loginBaru = callLis(env, 'admin.login', { pin: '987654' });
+assert(loginBaru.ok && loginBaru.data.admin_token, 'Login dengan PIN baru wajib sukses');
+const tokBaru = rPin.data.admin_token;
 
 // 8. Regresi grace_hari = 0 (falsy zero) & default_grace_hari = 0 wajib dipertahankan (tidak jadi 3!)
-const rCfg0 = callLis(env, 'admin.simpanKonfig', { default_grace_hari: 0 }, tok);
+const rCfg0 = callLis(env, 'admin.simpanKonfig', { default_grace_hari: 0 }, tokBaru);
 assert(rCfg0.ok && rCfg0.data.default_grace_hari === 0, `default_grace_hari = 0 wajib tersimpan 0, aktual: ${JSON.stringify(rCfg0)}`);
 const kZero = callLis(env, 'admin.simpanKlien', {
   kode_toko: 'TB-ZERO06', nama_toko: 'TB Tanpa Tenggang', api_url: apiDummy,
   paket: 'bulanan', berakhir_pada: env.lisTambahHari_(hariIni, -1), grace_hari: 0
-}, tok);
+}, tokBaru);
 assert(kZero.ok && kZero.data.klien.grace_hari === 0, 'grace_hari = 0 pada klien wajib tersimpan 0');
 const cZero = callLis(env, 'lisensi.cek', { kode_toko: 'TB-ZERO06' });
 assert(cZero.ok && cZero.data.fase === 'expired' && cZero.data.diizinkan === false && cZero.data.grace_hari === 0,

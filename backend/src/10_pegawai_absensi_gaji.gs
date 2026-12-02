@@ -105,6 +105,9 @@ function sanitasiPegawaiOutput_(pgw, role) {
   const jamPulang = formatJamBaca_(pgw.jam_pulang_std, '16:30');
   const hpClean = formatHpBaca_(pgw.hp);
   if (!isOwner) {
+    const tolTelatKasir = (pgw.toleransi_telat !== '' && pgw.toleransi_telat !== null && pgw.toleransi_telat !== undefined && !isNaN(Number(pgw.toleransi_telat)))
+      ? Math.max(0, Number(pgw.toleransi_telat))
+      : 15;
     return {
       id: pgw.id,
       kode: pgw.kode || '',
@@ -113,11 +116,14 @@ function sanitasiPegawaiOutput_(pgw, role) {
       hp: role === ROLE.ADMIN ? hpClean : '',
       jam_masuk_std: jamMasuk,
       jam_pulang_std: jamPulang,
-      toleransi_telat: Number(pgw.toleransi_telat) || 15,
+      toleransi_telat: tolTelatKasir,
       punya_pin: punyaPin,
       aktif: Boolean(pgw.aktif)
     };
   }
+  const tolTelatFull = (pgw.toleransi_telat !== '' && pgw.toleransi_telat !== null && pgw.toleransi_telat !== undefined && !isNaN(Number(pgw.toleransi_telat)))
+    ? Math.max(0, Number(pgw.toleransi_telat))
+    : 15;
   return {
     id: pgw.id,
     kode: pgw.kode || '',
@@ -133,7 +139,7 @@ function sanitasiPegawaiOutput_(pgw, role) {
     tarif_lembur: Number(pgw.tarif_lembur) || 0,
     jam_masuk_std: jamMasuk,
     jam_pulang_std: jamPulang,
-    toleransi_telat: Number(pgw.toleransi_telat) || 15,
+    toleransi_telat: tolTelatFull,
     tanggal_masuk: pgw.tanggal_masuk || '',
     aktif: Boolean(pgw.aktif),
     catatan: pgw.catatan || '',
@@ -311,6 +317,11 @@ function aksiPegawaiDelete_(ctx) {
   if (!lama || lama.deleted) gagal_(KODE.NOT_FOUND, 'Data pegawai tidak ditemukan.');
 
   return denganKunci_(function () {
+    const kasbonAktif = ambilKasbonAktifPegawai_(id);
+    if (kasbonAktif.length > 0) {
+      const totalSisa = kasbonAktif.reduce(function (a, kb) { return a + (Number(kb.sisa) || 0); }, 0);
+      gagal_(KODE.CONFLICT, 'Pegawai "' + lama.nama + '" masih memiliki ' + kasbonAktif.length + ' kasbon aktif (sisa ' + formatRupiah_(totalSisa) + '). Lunasi atau batalkan kasbon terlebih dahulu sebelum menghapus pegawai.');
+    }
     ubahBaris_('Pegawai', [{ id: id, data: { aktif: false, deleted: true } }], ctx.user.id);
     catatAudit_(ctx.user.id, 'pegawai_delete', 'PEGAWAI', id, { nama: lama.nama, kode: lama.kode });
     return { pesan: 'Data pegawai "' + lama.nama + '" berhasil dihapus.' };
@@ -490,8 +501,9 @@ function aksiAbsensiCheckout_(ctx) {
     }
 
     const durasiMenit = hitungDurasiMenit_(ada.jam_masuk, jamSekarang);
-    const lemburJam = (p.lembur_jam !== undefined && p.lembur_jam !== '')
-      ? Math.max(0, Number(p.lembur_jam) || 0)
+    const bolehOverrideLembur = ctx.user.role === ROLE.OWNER || ctx.user.role === ROLE.ADMIN;
+    const lemburJam = (bolehOverrideLembur && p.lembur_jam !== undefined && p.lembur_jam !== '')
+      ? Math.min(16, Math.max(0, Number(p.lembur_jam) || 0))
       : hitungLemburOtomatis_(jamSekarang, pgw.jam_pulang_std);
 
     const catatanGabung = catatan
@@ -1553,7 +1565,7 @@ function aksiKasbonCreate_(ctx) {
 
   const waktuSkrg = sekarang_();
   let tanggal = waktuSkrg;
-  if (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
+  if (ctx.user.role !== ROLE.KASIR && p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
     const tglInput = String(p.tanggal).trim();
     tanggal = (tglInput === waktuSkrg.substring(0, 10)) ? waktuSkrg : (tglInput + ' ' + waktuSkrg.substring(11, 19));
   }
@@ -1647,7 +1659,7 @@ function aksiKasbonBayar_(ctx) {
 
   const waktuSkrg = sekarang_();
   let tanggal = waktuSkrg;
-  if (p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
+  if (ctx.user.role !== ROLE.KASIR && p.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal).trim())) {
     const tglIn = String(p.tanggal).trim();
     tanggal = (tglIn === waktuSkrg.substring(0, 10)) ? waktuSkrg : (tglIn + ' ' + waktuSkrg.substring(11, 19));
   }
@@ -1769,11 +1781,15 @@ function aksiKasbonDelete_(ctx) {
       gagal_(KODE.CONFLICT, 'Kasbon ' + kb.no_kasbon + ' sudah terhubung dengan potongan Slip Gaji. Batalkan Slip Gaji terkait terlebih dahulu.');
     }
 
-    // Ikut batalkan riwayat pembayaran tunai/transfer pada kasbon ini agar Arus Kas tetap bersih
+    // Validasi seluruh periode pembayaran terlebih dahulu SEBELUM menghapus agar tidak terjadi partial-write
     bayarTerkait.forEach(function (by) {
       if (by.tanggal) cekPeriodeTerkunci_(by.tanggal);
-      ubahBaris_('Kasbon_Bayar', [{ id: by.id, data: { deleted: true } }], ctx.user.id);
     });
+    if (bayarTerkait.length > 0) {
+      ubahBaris_('Kasbon_Bayar', bayarTerkait.map(function (by) {
+        return { id: by.id, data: { deleted: true } };
+      }), ctx.user.id);
+    }
 
     ubahBaris_('Kasbon_Pegawai', [{
       id: id,

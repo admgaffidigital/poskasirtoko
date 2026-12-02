@@ -607,17 +607,27 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
   const bulat = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 
   if (items.length > 0) {
-    // Hitung total pengurangan qty dasar per produk & varian
+    // Hitung total pengurangan qty dasar per produk & varian per lokasi (toko vs gudang)
+    const defaultLok = txPayload.lokasi_stok === 'gudang' ? 'gudang' : 'toko';
     const deltaProduk = new Map();
     const deltaVarian = new Map();
+    const tambahDelta = (map, id, lok, qty) => {
+      const cur = map.get(id) || { total: 0, toko: 0, gudang: 0 };
+      cur.total = bulat(cur.total + qty);
+      if (lok === 'gudang') cur.gudang = bulat(cur.gudang + qty);
+      else cur.toko = bulat(cur.toko + qty);
+      map.set(id, cur);
+    };
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!it || !it.produk_id) continue;
-      const qtyDasar = bulat(Number(it.qty || 0) * (Number(it.faktor_konversi || 1) || 1));
+      const faktor = Number(it.faktor || it.faktor_konversi || 1) || 1;
+      const qtyDasar = bulat(Number(it.qty || 0) * faktor);
       if (qtyDasar <= 0) continue;
-      deltaProduk.set(it.produk_id, bulat((deltaProduk.get(it.produk_id) || 0) + qtyDasar));
+      const lok = (it.lokasi_stok || defaultLok) === 'gudang' ? 'gudang' : 'toko';
+      tambahDelta(deltaProduk, it.produk_id, lok, qtyDasar);
       if (it.varian_id) {
-        deltaVarian.set(it.varian_id, bulat((deltaVarian.get(it.varian_id) || 0) + qtyDasar));
+        tambahDelta(deltaVarian, it.varian_id, lok, qtyDasar);
       }
     }
 
@@ -629,20 +639,26 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
         const pr = arr[i];
         if (!pr || !deltaProduk.has(pr.id) || patchedProdukObjs.has(pr)) continue;
         patchedProdukObjs.add(pr);
-        const kurangiPr = deltaProduk.get(pr.id);
-        pr.stok = Math.max(0, bulat(Number(pr.stok || 0) - kurangiPr));
-        if (pr.stok_toko !== undefined && pr.stok_toko !== null) {
-          pr.stok_toko = Math.max(0, bulat(Number(pr.stok_toko || 0) - kurangiPr));
+        const dPr = deltaProduk.get(pr.id);
+        pr.stok = Math.max(0, bulat(Number(pr.stok || 0) - dPr.total));
+        if (dPr.toko > 0 && pr.stok_toko !== undefined && pr.stok_toko !== null) {
+          pr.stok_toko = Math.max(0, bulat(Number(pr.stok_toko || 0) - dPr.toko));
+        }
+        if (dPr.gudang > 0 && pr.stok_gudang !== undefined && pr.stok_gudang !== null) {
+          pr.stok_gudang = Math.max(0, bulat(Number(pr.stok_gudang || 0) - dPr.gudang));
         }
         if (Array.isArray(pr.varian)) {
           for (let j = 0; j < pr.varian.length; j++) {
             const v = pr.varian[j];
             if (v && deltaVarian.has(v.id) && !patchedVarianObjs.has(v)) {
               patchedVarianObjs.add(v);
-              const kurangiV = deltaVarian.get(v.id);
-              v.stok = Math.max(0, bulat(Number(v.stok || 0) - kurangiV));
-              if (v.stok_toko !== undefined && v.stok_toko !== null) {
-                v.stok_toko = Math.max(0, bulat(Number(v.stok_toko || 0) - kurangiV));
+              const dV = deltaVarian.get(v.id);
+              v.stok = Math.max(0, bulat(Number(v.stok || 0) - dV.total));
+              if (dV.toko > 0 && v.stok_toko !== undefined && v.stok_toko !== null) {
+                v.stok_toko = Math.max(0, bulat(Number(v.stok_toko || 0) - dV.toko));
+              }
+              if (dV.gudang > 0 && v.stok_gudang !== undefined && v.stok_gudang !== null) {
+                v.stok_gudang = Math.max(0, bulat(Number(v.stok_gudang || 0) - dV.gudang));
               }
             }
           }
@@ -665,7 +681,7 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
     const totalTempo = Array.isArray(txPayload.pembayaran)
       ? txPayload.pembayaran.filter((b) => b.metode === 'tempo').reduce((a, b) => a + Number(b.jumlah || 0), 0)
       : 0;
-    const saldoDepBaru = txResult?.penjualan?.saldo_deposit_setelah;
+    const saldoDepBaru = pelBaru?.saldo_deposit ?? txResult?.penjualan?.saldo_deposit_setelah;
 
     const patchedPelObjs = new WeakSet();
     const pelPrefix = buatCachePrefix('pelanggan.list', token);
@@ -764,7 +780,7 @@ export function invalidateApiCache(prefix = null) {
       deletedKeys.push(key);
     }
   }
-  if (deletedKeys.length > 0 && isIdbSupported()) {
+  if (!isTabIsolatedMode() && deletedKeys.length > 0 && isIdbSupported()) {
     idbDeleteKeys(deletedKeys).catch(() => { });
   }
   jadwalkanSimpanCachePersisten();

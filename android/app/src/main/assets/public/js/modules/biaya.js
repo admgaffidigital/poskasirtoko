@@ -10,7 +10,7 @@ import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatTanggal, parseRupiah } from '../utils/format.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 
-let filterPeriode = '30d';
+let filterPeriode = '30_hari';
 let filterKategori = '';
 let filterSumber = '';
 let searchKeyword = '';
@@ -32,9 +32,9 @@ const DAFTAR_KATEGORI = [
 ];
 
 function getLabelPeriode() {
-  if (filterPeriode === 'today') return 'Hari Ini';
-  if (filterPeriode === '7d') return '7 Hari Terakhir';
-  if (filterPeriode === '30d') return '30 Hari Terakhir';
+  if (filterPeriode === 'hari_ini' || filterPeriode === 'today') return 'Hari Ini';
+  if (filterPeriode === '7_hari' || filterPeriode === '7d') return '7 Hari Terakhir';
+  if (filterPeriode === '30_hari' || filterPeriode === '30d') return '30 Hari Terakhir';
   if (filterPeriode === 'bulan_ini') return 'Bulan Ini';
   if (filterPeriode === 'tahun_ini') return 'Tahun Ini';
   if (filterPeriode === 'custom') {
@@ -48,7 +48,14 @@ function getLabelPeriode() {
 
 export async function renderBiayaModule(container) {
   const user = store.get('user') || {};
+  const isOwner = user.role === 'owner';
+  const isKasir = user.role === 'kasir';
   const isOwnerOrAdmin = user.role === 'owner' || user.role === 'admin';
+  const kategoriTampil = isOwner
+    ? DAFTAR_KATEGORI
+    : DAFTAR_KATEGORI.filter((k) => !k.toLowerCase().startsWith('gaji'));
+  if (isKasir) filterSumber = 'kas_kasir';
+  if (!isOwner && filterKategori.toLowerCase().startsWith('gaji')) filterKategori = '';
 
   container.innerHTML = `
     <div class="stack" style="gap: var(--sp-3);">
@@ -79,9 +86,9 @@ export async function renderBiayaModule(container) {
 
         <!-- Baris 2: Segmented Preset Buttons (Grid 3x2 Simetris di Mobile) -->
         <div class="biaya-preset-group" id="biaya-preset-group">
-          <button type="button" class="${filterPeriode === 'today' ? 'active' : ''}" data-p="today">Hari Ini</button>
-          <button type="button" class="${filterPeriode === '7d' ? 'active' : ''}" data-p="7d">7 Hari</button>
-          <button type="button" class="${filterPeriode === '30d' ? 'active' : ''}" data-p="30d">30 Hari</button>
+          <button type="button" class="${filterPeriode === 'hari_ini' ? 'active' : ''}" data-p="hari_ini">Hari Ini</button>
+          <button type="button" class="${filterPeriode === '7_hari' ? 'active' : ''}" data-p="7_hari">7 Hari</button>
+          <button type="button" class="${filterPeriode === '30_hari' ? 'active' : ''}" data-p="30_hari">30 Hari</button>
           <button type="button" class="${filterPeriode === 'bulan_ini' ? 'active' : ''}" data-p="bulan_ini">Bulan Ini</button>
           <button type="button" class="${filterPeriode === 'tahun_ini' ? 'active' : ''}" data-p="tahun_ini">Tahun Ini</button>
           <button type="button" class="${filterPeriode === 'custom' ? 'active' : ''}" data-p="custom">Kustom</button>
@@ -106,17 +113,21 @@ export async function renderBiayaModule(container) {
             <label class="field-label text-xs fw-semibold" for="filter-biaya-kategori">Kategori Biaya</label>
             <select class="input input-sm w-full" id="filter-biaya-kategori">
               <option value="">Semua Kategori</option>
-              ${DAFTAR_KATEGORI.map(k => `<option value="${escapeHtml(k)}" ${filterKategori === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+              ${kategoriTampil.map(k => `<option value="${escapeHtml(k)}" ${filterKategori === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
             </select>
           </div>
 
           <div class="field filter-level" style="margin-bottom: 0;">
             <label class="field-label text-xs fw-semibold" for="filter-biaya-sumber">Sumber Dana</label>
-            <select class="input input-sm w-full" id="filter-biaya-sumber">
-              <option value="">Semua Sumber</option>
-              <option value="kas_kasir" ${filterSumber === 'kas_kasir' ? 'selected' : ''}>Kas Kasir (Petty Cash)</option>
-              <option value="kas_toko" ${filterSumber === 'kas_toko' ? 'selected' : ''}>Kas Besar Toko</option>
-              <option value="bank" ${filterSumber === 'bank' ? 'selected' : ''}>Transfer Bank</option>
+            <select class="input input-sm w-full" id="filter-biaya-sumber" ${isKasir ? 'disabled' : ''}>
+              ${isKasir
+                ? `<option value="kas_kasir" selected>Kas Kasir (Laci Shift Anda)</option>`
+                : `
+                  <option value="">Semua Sumber</option>
+                  <option value="kas_kasir" ${filterSumber === 'kas_kasir' ? 'selected' : ''}>Kas Kasir (Petty Cash)</option>
+                  <option value="kas_toko" ${filterSumber === 'kas_toko' ? 'selected' : ''}>Kas Besar Toko</option>
+                  <option value="bank" ${filterSumber === 'bank' ? 'selected' : ''}>Transfer Bank</option>
+                `}
             </select>
           </div>
 
@@ -435,6 +446,13 @@ export async function renderBiayaModule(container) {
  * Modal Tambah / Catat Pengeluaran Biaya Operasional Toko
  */
 export function bukaModalTambahBiaya(onSuccess) {
+  const userModal = store.get('user') || {};
+  const isOwnerModal = userModal.role === 'owner';
+  const isKasirModal = userModal.role === 'kasir';
+  const katModal = isOwnerModal
+    ? DAFTAR_KATEGORI
+    : DAFTAR_KATEGORI.filter((k) => !k.toLowerCase().startsWith('gaji'));
+
   const modal = showModal({
     title: 'Catat Pengeluaran & Biaya Toko',
     size: 'md',
@@ -444,15 +462,19 @@ export function bukaModalTambahBiaya(onSuccess) {
           <div style="flex: 1;">
             <label class="form-label required">Kategori Pengeluaran</label>
             <select name="kategori" id="modal-biaya-kategori" class="select w-full" required>
-              ${DAFTAR_KATEGORI.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
+              ${katModal.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
             </select>
           </div>
           <div style="flex: 1;">
             <label class="form-label required">Sumber Dana</label>
             <select name="sumber_dana" id="modal-biaya-sumber" class="select w-full" required>
-              <option value="kas_toko">Kas Besar Toko</option>
-              <option value="kas_kasir">Kas Kasir (Petty Cash Laci)</option>
-              <option value="bank">Transfer / Rekening Bank Toko</option>
+              ${isKasirModal
+                ? `<option value="kas_kasir" selected>Kas Kasir (Otomatis Potong Laci Shift)</option>`
+                : `
+                  <option value="kas_toko">Kas Besar Toko</option>
+                  <option value="kas_kasir">Kas Kasir (Petty Cash Laci)</option>
+                  <option value="bank">Transfer / Rekening Bank Toko</option>
+                `}
             </select>
           </div>
         </div>

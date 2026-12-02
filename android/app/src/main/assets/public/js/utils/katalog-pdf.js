@@ -9,6 +9,7 @@
  */
 
 import { apiCall } from '../api.js';
+import { getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { formatRupiah, formatQty, formatTanggal, escapeHtml, optimalkanUrlFoto } from './format.js';
 import { showToast, showModal, showConfirm, ICONS } from './ui.js';
@@ -83,20 +84,22 @@ function gabungPresetKatalog(listA = [], listB = []) {
     .slice(0, 25);
 }
 
-/** Simpan daftar preset ke cache localStorage perangkat */
+/** Simpan daftar preset ke cache storage tenant aktif (aman multi-tab) */
 function simpanCachePresetLokal(list) {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(KEY_KATALOG_PRESETS, JSON.stringify((list || []).slice(0, 25)));
+    const st = getTenantStorage();
+    if (st) {
+      st.setItem(KEY_KATALOG_PRESETS, JSON.stringify((list || []).slice(0, 25)));
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
-/** Ambil daftar preset katalog (gabungan Cloud Pengaturan + cache lokal perangkat) */
+/** Ambil daftar preset katalog (gabungan Cloud Pengaturan + cache tenant aktif) */
 export function ambilPresetKatalog() {
   let lokal = [];
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_KATALOG_PRESETS) : null;
+    const st = getTenantStorage();
+    const raw = st ? st.getItem(KEY_KATALOG_PRESETS) : null;
     const arr = raw ? JSON.parse(raw) : [];
     lokal = Array.isArray(arr) ? arr : [];
   } catch (_) {
@@ -303,12 +306,12 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
         <div class="var-hdr">Pilihan Varian / Ukuran (${varianList.length}):</div>
         <table class="var-tbl">
           ${varianList.map((v) => {
-            const namaV = ambilNamaVarian(v);
-            const hargaV = formatHargaVarian(v, modeHarga);
-            const vReady = Number(v.stok || 0) > 0;
-            const dotStok = showStock ? `<span class="v-dot ${vReady ? 'v-ok' : 'v-no'}" title="${vReady ? 'Ready' : 'Inden'}"></span>` : '';
-            return `<tr><td class="var-nm">${dotStok}${escapeHtml(namaV)}</td><td class="var-pr">${escapeHtml(hargaV)}</td></tr>`;
-          }).join('')}
+      const namaV = ambilNamaVarian(v);
+      const hargaV = formatHargaVarian(v, modeHarga);
+      const vReady = Number(v.stok || 0) > 0;
+      const dotStok = showStock ? `<span class="v-dot ${vReady ? 'v-ok' : 'v-no'}" title="${vReady ? 'Ready' : 'Inden'}"></span>` : '';
+      return `<tr><td class="var-nm">${dotStok}${escapeHtml(namaV)}</td><td class="var-pr">${escapeHtml(hargaV)}</td></tr>`;
+    }).join('')}
         </table>
       </div>
     ` : '';
@@ -316,11 +319,11 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
     const konversiHtml = konversiList.length > 0 ? `
       <div class="conv-line">
         <strong>Kemasan:</strong> ${konversiList.map((s) => {
-          const teksSat = `1 ${escapeHtml(s.satuan)} = ${formatQty(s.faktor)} ${escapeHtml(p.satuan_dasar || 'PCS')}`;
-          const hargaSat = modeHarga === 'grosir' ? (s.harga_grosir || s.harga_ritel) : s.harga_ritel;
-          const teksHarga = modeHarga !== 'tanpa_harga' && hargaSat > 0 ? ` (${formatRupiah(hargaSat)})` : '';
-          return teksSat + teksHarga;
-        }).join(' &bull; ')}
+      const teksSat = `1 ${escapeHtml(s.satuan)} = ${formatQty(s.faktor)} ${escapeHtml(p.satuan_dasar || 'PCS')}`;
+      const hargaSat = modeHarga === 'grosir' ? (s.harga_grosir || s.harga_ritel) : s.harga_ritel;
+      const teksHarga = modeHarga !== 'tanpa_harga' && hargaSat > 0 ? ` (${formatRupiah(hargaSat)})` : '';
+      return teksSat + teksHarga;
+    }).join(' &bull; ')}
       </div>
     ` : '';
 
@@ -408,10 +411,10 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
 
         const detailVarian = varianList.length > 0
           ? `<div class="tbl-var-list">${varianList.map((v) => {
-              const nm = ambilNamaVarian(v);
-              const pr = formatHargaVarian(v, modeHarga);
-              return `<span class="tbl-var-chip"><strong>${escapeHtml(nm)}</strong>${modeHarga !== 'tanpa_harga' ? `: ${escapeHtml(pr)}` : ''}</span>`;
-            }).join(' ')}</div>`
+            const nm = ambilNamaVarian(v);
+            const pr = formatHargaVarian(v, modeHarga);
+            return `<span class="tbl-var-chip"><strong>${escapeHtml(nm)}</strong>${modeHarga !== 'tanpa_harga' ? `: ${escapeHtml(pr)}` : ''}</span>`;
+          }).join(' ')}</div>`
           : '';
 
         const detailKonv = konversiList.length > 0
@@ -451,8 +454,8 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
                 <th>Nama Produk, Varian &amp; Kemasan</th>
                 <th class="c" style="width: 50px;">Sat</th>
                 ${modeHarga === 'keduanya'
-                  ? '<th class="r" style="width: 82px;">Ritel</th><th class="r" style="width: 82px;">Grosir</th>'
-                  : `<th class="r" style="width: 108px;">${modeHarga === 'grosir' ? 'Harga Grosir' : (modeHarga === 'tanpa_harga' ? 'Info' : 'Harga')}</th>`}
+          ? '<th class="r" style="width: 82px;">Ritel</th><th class="r" style="width: 82px;">Grosir</th>'
+          : `<th class="r" style="width: 108px;">${modeHarga === 'grosir' ? 'Harga Grosir' : (modeHarga === 'tanpa_harga' ? 'Info' : 'Harga')}</th>`}
                 ${showStock ? '<th class="c" style="width: 48px;">Stok</th>' : ''}
               </tr>
             </thead>
@@ -918,9 +921,16 @@ export async function bukaModalKatalogPdf(params = {}) {
     }
   };
 
+  let cleanupResizeA4 = null;
   const modal = showModal({
     title: 'Generator Katalog Produk PDF (A4)',
     size: 'xl',
+    onClose: () => {
+      if (typeof cleanupResizeA4 === 'function') {
+        cleanupResizeA4();
+        cleanupResizeA4 = null;
+      }
+    },
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <!-- Tab Navigasi -->
@@ -1220,7 +1230,7 @@ export async function bukaModalKatalogPdf(params = {}) {
       if (doc && doc.body) {
         tinggiKonten = Math.max(420, Math.ceil((doc.documentElement?.scrollHeight || doc.body.scrollHeight || 560) + 16));
       }
-    } catch (_) {}
+    } catch (_) { }
     iframeA4.style.width = `${lebarA4Px}px`;
     iframeA4.style.height = `${tinggiKonten}px`;
     iframeA4.style.transform = `scale(${scale.toFixed(4)})`;
@@ -1237,6 +1247,13 @@ export async function bukaModalKatalogPdf(params = {}) {
   }
   const onResizeA4 = () => { if (stateKat.tab === 'preview') sesuaikanSkalaPreviewA4(); };
   window.addEventListener('resize', onResizeA4);
+  cleanupResizeA4 = () => {
+    if (resizeObsA4) {
+      resizeObsA4.disconnect();
+      resizeObsA4 = null;
+    }
+    window.removeEventListener('resize', onResizeA4);
+  };
 
   const renderPreviewA4 = () => {
     if (!iframeA4) return;
@@ -1257,7 +1274,7 @@ export async function bukaModalKatalogPdf(params = {}) {
       doc.querySelectorAll('img').forEach((im) => {
         im.addEventListener('load', sesuaikanSkalaPreviewA4, { once: true });
       });
-    } catch (_) {}
+    } catch (_) { }
   };
 
   const pindahTab = (tabNama) => {
@@ -1456,8 +1473,6 @@ export async function bukaModalKatalogPdf(params = {}) {
   });
 
   modal.el.querySelector('#btn-tutup-katalog-pdf')?.addEventListener('click', () => {
-    if (resizeObsA4) resizeObsA4.disconnect();
-    window.removeEventListener('resize', onResizeA4);
     modal.close();
   });
 

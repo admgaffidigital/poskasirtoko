@@ -14,9 +14,9 @@ function hitungRentangTanggal_(dari, sampai, periode) {
     return { dari: String(dari).substring(0, 10), sampai: String(sampai).substring(0, 10) };
   }
 
-  if (periode === 'hari_ini') {
+  if (periode === 'hari_ini' || periode === 'today') {
     return { dari: hariIni, sampai: hariIni };
-  } else if (periode === '7_hari') {
+  } else if (periode === '7_hari' || periode === '7d') {
     const d7 = new Date(sekarang.getTime() - 6 * 24 * 60 * 60 * 1000);
     return { dari: formatTgl(d7), sampai: hariIni };
   } else if (periode === 'bulan_ini') {
@@ -294,7 +294,7 @@ function aksiLaporanDashboard_(ctx) {
         const s = Number(v.stok) || 0;
         const sMin = Number(v.stok_min) || 0;
         const h = Number(v.hpp) || 0;
-        totalAsetStok += (s * h);
+        if (s > 0) totalAsetStok += (s * h);
 
         if (s <= sMin) {
           stokKritis.push({
@@ -313,7 +313,7 @@ function aksiLaporanDashboard_(ctx) {
       const s = Number(pdk.stok) || 0;
       const sMin = Number(pdk.stok_min) || 0;
       const h = Number(pdk.hpp) || 0;
-      totalAsetStok += (s * h);
+      if (s > 0) totalAsetStok += (s * h);
 
       if (s <= sMin) {
         stokKritis.push({
@@ -481,10 +481,10 @@ function aksiLaporanDashboard_(ctx) {
   // Selaraskan dengan laporan.labaRugi: tambahkan beban gaji yang diselesaikan via potong kasbon
   try {
     bacaSemua_('Penggajian_Pegawai').forEach(function (g) {
-      if (g.deleted || g.status !== 'lunas') return;
+      if (g.deleted || g.status_bayar !== 'lunas') return;
       const pot = Math.max(0, Number(g.kasbon_potong_total) || 0);
       if (pot <= 0) return;
-      const tglG = String(g.tanggal_bayar || g.created_at || '').substring(0, 10);
+      const tglG = String(g.tanggal_bayar || g.tgl_selesai || g.created_at || '').substring(0, 10);
       if (tglG >= rentang.dari && tglG <= rentang.sampai) {
         totalBiayaOperasional += pot;
       }
@@ -1120,12 +1120,13 @@ function aksiLaporanArusKas_(ctx) {
       else if (m === 'qris') masukPiutangQris += jml;
       else masukPiutangTunai += jml;
     } else if (byr.tipe === 'hutang') {
-      // Bedakan pembayaran awal faktur beli vs cicilan hutang lanjutan
+      // Bedakan pembayaran awal faktur beli vs cicilan hutang lanjutan (giro/transfer masuk non-tunai/bank)
+      const isNonTunai = m === 'transfer' || m === 'giro';
       if (beliIdSet[byr.ref_id]) {
-        if (m === 'transfer') keluarBeliTransfer += jml;
+        if (isNonTunai) keluarBeliTransfer += jml;
         else keluarBeliTunai += jml;
       } else {
-        if (m === 'transfer') keluarHutangTransfer += jml;
+        if (isNonTunai) keluarHutangTransfer += jml;
         else keluarHutangTunai += jml;
       }
     }
@@ -1139,7 +1140,7 @@ function aksiLaporanArusKas_(ctx) {
   let masukRefundReturBeliBank = 0;
   semuaRetur.forEach(function (rt) {
     if (rt.deleted || rt.status !== 'disetujui') return;
-    const tgl = String(rt.tanggal || '').substring(0, 10);
+    const tgl = String(rt.disetujui_at || rt.tanggal || '').substring(0, 10);
     if (tgl < rentang.dari || tgl > rentang.sampai) return;
     const nom = Number(rt.total) || 0;
     const mr = String(rt.metode_refund || '').toLowerCase();
@@ -1326,7 +1327,7 @@ function aksiLaporanStokValuasi_(ctx) {
         const s = lv.stok;
         const sMin = Number(v.stok_min) || 0;
         const h = Number(v.hpp) || 0;
-        const nilai = s * h;
+        const nilai = s > 0 ? s * h : 0;
         totalUnitStok += s;
         totalUnitToko += lv.stok_toko;
         totalUnitGudang += lv.stok_gudang;
@@ -1360,7 +1361,7 @@ function aksiLaporanStokValuasi_(ctx) {
       const s = lp.stok;
       const sMin = Number(pdk.stok_min) || 0;
       const h = Number(pdk.hpp) || 0;
-      const nilai = s * h;
+      const nilai = s > 0 ? s * h : 0;
       totalUnitStok += s;
       totalUnitToko += lp.stok_toko;
       totalUnitGudang += lp.stok_gudang;
@@ -1578,9 +1579,9 @@ function aksiBiayaCreate_(ctx) {
   const buktiUrl = p.bukti_url ? String(p.bukti_url).trim() : '';
 
   return denganKunci_(function () {
-    const noTransaksi = nomorBerikut_('EXP');
     const waktuSkrg = sekarang_();
     cekPeriodeTerkunci_(waktuSkrg);
+    const noTransaksi = nomorBerikut_('EXP');
 
     const dataBiaya = {
       no_transaksi: noTransaksi,
@@ -1635,7 +1636,7 @@ function aksiBiayaDelete_(ctx) {
         gagal_(KODE.CONFLICT, 'Biaya ini terhubung langsung dengan Slip Gaji ' + (slipTerkait.no_slip || slipTerkait.id) + '. Batalkan melalui menu Pegawai & Gaji (khusus Owner).');
       }
     } catch (errGaji) {
-      if (errGaji && errGaji.kode) throw errGaji;
+      if (errGaji instanceof AppError || (errGaji && errGaji.code)) throw errGaji;
     }
 
     // Soft delete menggunakan hapusLunak_
@@ -1803,6 +1804,19 @@ function bangunRekapHarian_(ctx) {
     return !tb.deleted && tb.tipe === 'harian' && tb.periode === tanggal;
   })[0] || null;
 
+  // Hitung jumlah nota bersih (tidak termasuk nota yang 100% diretur penuh)
+  const returPerPjHari = {};
+  bacaSemua_('Retur').forEach(function (rt) {
+    if (!rt.deleted && rt.tipe === 'jual' && rt.status === 'disetujui' && rt.ref_id) {
+      returPerPjHari[rt.ref_id] = (returPerPjHari[rt.ref_id] || 0) + (Number(rt.total) || 0);
+    }
+  });
+  const totalTransaksiHariBersih = penjualanHari.filter(function (pj) {
+    const batasPj = batasBarangNota_(pj);
+    const retPj = returPerPjHari[pj.id] || 0;
+    return !(batasPj > 0 && retPj >= batasPj);
+  }).length;
+
   return {
     tanggal: tanggal,
     sudah_tutup_harian: Boolean(arsipEks),
@@ -1816,7 +1830,7 @@ function bangunRekapHarian_(ctx) {
       pending_count: semuaPending.length
     },
     ringkasan: {
-      total_transaksi: penjualanHari.length,
+      total_transaksi: totalTransaksiHariBersih,
       omset_kotor: lr.ringkasan.omset_kotor,
       total_diskon: lr.ringkasan.total_diskon,
       omset_bersih: lr.ringkasan.omset_bersih,
@@ -2062,6 +2076,19 @@ function hitungMetrikSatuBulan_(ctx, ymStr) {
   });
   deadStockList.sort(function (a, b) { return b.nilai_modal - a.nilai_modal; });
 
+  // Hitung jumlah nota bersih bulanan (kecualikan nota yang 100% diretur penuh agar selaras dengan Dashboard)
+  const returPerPjBln = {};
+  bacaSemua_('Retur').forEach(function (rt) {
+    if (!rt.deleted && rt.tipe === 'jual' && rt.status === 'disetujui' && rt.ref_id) {
+      returPerPjBln[rt.ref_id] = (returPerPjBln[rt.ref_id] || 0) + (Number(rt.total) || 0);
+    }
+  });
+  const totalTransaksiBlnBersih = semuaPenjualan.filter(function (pj) {
+    const batasPj = batasBarangNota_(pj);
+    const retPj = returPerPjBln[pj.id] || 0;
+    return !(batasPj > 0 && retPj >= batasPj);
+  }).length;
+
   return {
     periode: rBln.periode,
     rentang: { dari: rBln.dari, sampai: rBln.sampai },
@@ -2076,7 +2103,7 @@ function hitungMetrikSatuBulan_(ctx, ymStr) {
       total_kerugian_rusak: lr.ringkasan.total_kerugian_rusak || 0,
       laba_bersih: lr.ringkasan.laba_bersih_riil,
       margin_bersih_persen: lr.ringkasan.margin_bersih_persen,
-      total_transaksi: semuaPenjualan.length,
+      total_transaksi: totalTransaksiBlnBersih,
       total_pembelian: totalPembelian,
       arus_kas_masuk: ak.ringkasan.total_kas_masuk,
       arus_kas_keluar: ak.ringkasan.total_kas_keluar,

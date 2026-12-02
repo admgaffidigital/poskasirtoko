@@ -95,6 +95,28 @@ function lisUuid_() {
   return Utilities.getUuid();
 }
 
+const LIS_KOLOM_NUM = {
+  grace_hari: true,
+  maks_user: true,
+  durasi_hari: true,
+  nominal: true
+};
+
+/** Proteksi formula injection Sheets (=, +, -, @) pada sel teks. */
+function lisAmankanTeks_(val) {
+  if (typeof val !== 'string') return val;
+  if (/^[=+\-@]/.test(val)) return "'" + val;
+  return val;
+}
+
+function lisFormatBarisTulis_(cols, obj) {
+  return cols.map(function (c) {
+    const v = obj[c];
+    if (LIS_KOLOM_NUM[c]) return v;
+    return lisAmankanTeks_(v === undefined || v === null ? '' : String(v));
+  });
+}
+
 function lisPastikanSheet_(nama) {
   const ss = lisSs_();
   let sh = ss.getSheetByName(nama);
@@ -104,6 +126,12 @@ function lisPastikanSheet_(nama) {
     sh.getRange(1, 1, 1, cols.length).setValues([cols]);
     sh.getRange(1, 1, 1, cols.length).setFontWeight('bold').setBackground('#1e293b').setFontColor('#ffffff');
     sh.setFrozenRows(1);
+    const maksBaris = typeof sh.getMaxRows === 'function' ? Math.max(sh.getMaxRows(), 2) : 1000;
+    cols.forEach(function (c, idx) {
+      if (!LIS_KOLOM_NUM[c]) {
+        try { sh.getRange(2, idx + 1, maksBaris - 1, 1).setNumberFormat('@'); } catch (_) { }
+      }
+    });
   }
   return sh;
 }
@@ -139,9 +167,11 @@ function lisSetKonfig_(pasangan) {
   rows.forEach(function (r) { rowMap[String(r.key)] = r._row; });
 
   Object.keys(pasangan).forEach(function (k) {
-    const val = String(pasangan[k] === undefined || pasangan[k] === null ? '' : pasangan[k]);
+    const val = lisAmankanTeks_(String(pasangan[k] === undefined || pasangan[k] === null ? '' : pasangan[k]));
     if (rowMap[k]) {
-      sh.getRange(rowMap[k], 2).setValue(val);
+      const cell = sh.getRange(rowMap[k], 2);
+      try { cell.setNumberFormat('@'); } catch (_) { }
+      cell.setValue(val);
     } else {
       sh.appendRow([k, val]);
     }
@@ -312,11 +342,17 @@ function lisHitungStatusKlien_(klien, konfig) {
   };
 }
 
+function lisVersiTokenAdmin_() {
+  const konfig = lisBacaKonfig_();
+  return String(parseInt(konfig.admin_token_ver, 10) || 1);
+}
+
 function lisVerifikasiAdminToken_(token) {
   const t = String(token || '').trim();
   if (!t) return false;
   const cache = CacheService.getScriptCache();
-  return cache.get('lis_adm_' + t) === '1';
+  const ver = lisVersiTokenAdmin_();
+  return cache.get('lis_adm_' + ver + '_' + t) === '1';
 }
 
 function lisRespon_(obj) {
@@ -520,8 +556,9 @@ function lisAksiAdminLogin_(p) {
   }
 
   cache.put(failKey, '0', 60);
+  const ver = lisVersiTokenAdmin_();
   const token = lisUuid_().replace(/-/g, '') + lisUuid_().replace(/-/g, '').slice(0, 12);
-  cache.put('lis_adm_' + token, '1', 21600); // 6 jam
+  cache.put('lis_adm_' + ver + '_' + token, '1', 21600); // 6 jam
 
   return {
     admin_token: token,
@@ -560,11 +597,16 @@ function lisAksiAdminGantiPin_(p) {
     lisGagal_('WRONG_PIN', 'PIN lama tidak cocok.');
   }
   const saltBaru = lisUuid_().replace(/-/g, '').slice(0, 16);
+  const verBaru = String((parseInt(konfig.admin_token_ver, 10) || 1) + 1);
   lisSetKonfig_({
     admin_pin_salt: saltBaru,
-    admin_pin_hash: lisHash_(pinBaru, saltBaru)
+    admin_pin_hash: lisHash_(pinBaru, saltBaru),
+    admin_token_ver: verBaru
   });
-  return { ok: true };
+  // Terbitkan token baru untuk sesi pemanggil saat ini sementara seluruh token lama otomatis dicabut
+  const tokenBaru = lisUuid_().replace(/-/g, '') + lisUuid_().replace(/-/g, '').slice(0, 12);
+  CacheService.getScriptCache().put('lis_adm_' + verBaru + '_' + tokenBaru, '1', 21600);
+  return { ok: true, admin_token: tokenBaru };
 }
 
 function lisAksiAdminListKlien_(p) {
@@ -576,7 +618,8 @@ function lisAksiAdminListKlien_(p) {
   let omzetBulanIni = 0;
   riwayat.forEach(function (r) {
     if (lisFormatIso_(r.created_at).slice(0, 7) === bulanIni) {
-      omzetBulanIni += Number(r.nominal || 0);
+      const nom = Number(r.nominal);
+      if (isFinite(nom) && nom > 0) omzetBulanIni += nom;
     }
   });
 
@@ -696,7 +739,7 @@ function lisAksiAdminSimpanKlien_(p) {
       created_at: lisFormatIso_(target.created_at) || now,
       updated_at: now
     };
-    sh.getRange(target._row, 1, 1, cols.length).setValues([cols.map(function (c) { return updated[c]; })]);
+    sh.getRange(target._row, 1, 1, cols.length).setValues([lisFormatBarisTulis_(cols, updated)]);
     return { klien: updated };
   }
 
@@ -719,7 +762,7 @@ function lisAksiAdminSimpanKlien_(p) {
     created_at: now,
     updated_at: now
   };
-  sh.appendRow(cols.map(function (c) { return baru[c]; }));
+  sh.appendRow(lisFormatBarisTulis_(cols, baru));
   return { klien: baru };
 }
 
@@ -740,7 +783,11 @@ function lisAksiAdminPerpanjang_(p) {
     }
     durasiHari = rawDurasi;
   }
-  const nominal = Math.max(0, Number(p.nominal || 0));
+  const rawNominal = p.nominal === '' || p.nominal === undefined || p.nominal === null ? 0 : Number(p.nominal);
+  if (!isFinite(rawNominal) || rawNominal < 0) {
+    lisGagal_('VALIDATION', 'Nominal pembayaran harus berupa angka valid (>= 0).');
+  }
+  const nominal = Math.round(rawNominal);
   const metode = String(p.metode || 'transfer').trim();
   const catatan = String(p.catatan || '').trim();
 
@@ -767,7 +814,7 @@ function lisAksiAdminPerpanjang_(p) {
     berakhir_pada: sesudah,
     updated_at: now
   });
-  sh.getRange(target._row, 1, 1, cols.length).setValues([cols.map(function (c) { return updated[c]; })]);
+  sh.getRange(target._row, 1, 1, cols.length).setValues([lisFormatBarisTulis_(cols, updated)]);
 
   const shBayar = lisPastikanSheet_('Riwayat_Bayar_Lisensi');
   const colsBayar = LIS_SKEMA.Riwayat_Bayar_Lisensi;
@@ -784,7 +831,7 @@ function lisAksiAdminPerpanjang_(p) {
     berakhir_sesudah: sesudah || 'LIFETIME',
     created_at: now
   };
-  shBayar.appendRow(colsBayar.map(function (c) { return logBayar[c]; }));
+  shBayar.appendRow(lisFormatBarisTulis_(colsBayar, logBayar));
 
   return { klien: updated, bayar: logBayar };
 }

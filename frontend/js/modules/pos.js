@@ -29,6 +29,7 @@ import {
   hasFreshApiCache
 } from '../api.js';
 import { store } from '../state.js';
+import { getTenantStorage } from '../config.js';
 import { formatRupiah, parseRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
 import { showToast, showModal, showConfirm, ICONS } from '../utils/ui.js';
 import { tampilkanModalKoneksiPrinter, bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakShift, cetakPenawaranA5, buatTautanWhatsAppPenawaran, bukaModalHasilPenawaran } from '../utils/printer.js';
@@ -1334,8 +1335,8 @@ export function renderPosModule(container) {
             <label class="form-label fw-bold">Pilih Satuan:</label>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
               ${satuanList.map((s, i) => `
-                <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${s.satuan}">
-                  ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${p.satuan_dasar})
+                <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
+                  ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
                 </button>
               `).join('')}
             </div>
@@ -1519,25 +1520,46 @@ export function renderPosModule(container) {
     // Cek auto-switch harga grosir (README aturan bisnis & 6.3)
     const p = it._pr || state.katalog.find((x) => x.id === it.produk_id);
     if (!p) return;
+    const v = it._var || (it.varian_id && Array.isArray(p.varian) ? p.varian.find((x) => x.id === it.varian_id) : null);
+    if (v && !it._var) it._var = v;
+
     const minGrosir = Number(p.min_grosir_qty || 1);
-    const punyaGrosir = p.harga_grosir && p.harga_grosir > 0;
 
     // Jika qty mencapai min_grosir dan belum diedit kustom manual
-    if (it.tipe_harga !== 'kustom' && punyaGrosir && it.qty >= minGrosir && it.satuan === p.satuan_dasar) {
-      it.tipe_harga = 'grosir';
-      it.harga = p.harga_grosir;
-    } else if (it.tipe_harga !== 'kustom' && it.satuan === p.satuan_dasar) {
-      it.tipe_harga = 'ritel';
-      it.harga = p.harga_ritel;
-    } else if (it.tipe_harga !== 'kustom' && it.satuan !== p.satuan_dasar) {
-      const konv = (p.satuan_konversi || []).find((s) => s.satuan === it.satuan && !s.deleted);
-      if (konv) {
-        if (konv.harga_grosir && konv.harga_grosir > 0 && it.qty >= minGrosir) {
+    if (it.tipe_harga !== 'kustom') {
+      if (v) {
+        const faktor = Number(it.faktor || 1) || 1;
+        const baseRitel = Math.round(Number(v.harga_ritel || p.harga_ritel || 0) * faktor);
+        const baseGrosir = Number(v.harga_grosir || 0) > 0
+          ? Math.round(Number(v.harga_grosir) * faktor)
+          : 0;
+        if (baseGrosir > 0 && it.qty >= minGrosir) {
           it.tipe_harga = 'grosir';
-          it.harga = konv.harga_grosir;
+          it.harga = baseGrosir;
         } else {
           it.tipe_harga = 'ritel';
-          it.harga = konv.harga_ritel;
+          it.harga = baseRitel;
+        }
+        it.harga_asli = baseRitel;
+      } else {
+        const punyaGrosir = p.harga_grosir && p.harga_grosir > 0;
+        if (punyaGrosir && it.qty >= minGrosir && it.satuan === p.satuan_dasar) {
+          it.tipe_harga = 'grosir';
+          it.harga = p.harga_grosir;
+        } else if (it.satuan === p.satuan_dasar) {
+          it.tipe_harga = 'ritel';
+          it.harga = p.harga_ritel;
+        } else {
+          const konv = (p.satuan_konversi || []).find((s) => s.satuan === it.satuan && !s.deleted);
+          if (konv) {
+            if (konv.harga_grosir && konv.harga_grosir > 0 && it.qty >= minGrosir) {
+              it.tipe_harga = 'grosir';
+              it.harga = konv.harga_grosir;
+            } else {
+              it.tipe_harga = 'ritel';
+              it.harga = konv.harga_ritel;
+            }
+          }
         }
       }
     }
@@ -1790,7 +1812,7 @@ export function renderPosModule(container) {
       body: `
         <div class="stack" style="gap: var(--sp-3);">
           <div class="text-xs text-muted">
-            Harga Asli Ritel: <b>${formatRupiah(it.harga_asli)}</b> per ${it.satuan}
+            Harga Asli Ritel: <b>${formatRupiah(it.harga_asli)}</b> per ${escapeHtml(it.satuan)}
             ${isOwnerAtauAdmin ? `<br>HPP Satuan: <b class="text-danger">${formatRupiah(hpp)}</b>` : ''}
           </div>
           <div>
@@ -2058,9 +2080,9 @@ export function renderPosModule(container) {
     let totalHpp = 0;
 
     state.keranjang.forEach((it) => {
-      subtotalKotor += (it.harga * it.qty);
-      totalDiskonItem += it.diskon;
-      totalHpp += ((it.hpp || 0) * it.qty);
+      subtotalKotor += Math.round(Number(it.harga || 0) * Number(it.qty || 0));
+      totalDiskonItem += Math.round(Number(it.diskon || 0));
+      totalHpp += Math.round((Number(it.hpp || 0)) * Number(it.qty || 0));
     });
 
     const subtotalSetelahItem = subtotalKotor - totalDiskonItem;
@@ -2099,7 +2121,7 @@ export function renderPosModule(container) {
       elRowPembulatan.style.display = 'none';
     }
 
-    const grandTotal = Math.max(0, totalSetelahSemuaDiskon + pajakNominal + pembulatanNominal);
+    const grandTotal = Math.max(0, Math.round(totalSetelahSemuaDiskon + pajakNominal + pembulatanNominal));
 
     // Tampilkan di UI
     elCartSubtotal.textContent = formatRupiah(subtotalKotor);
@@ -2190,8 +2212,24 @@ export function renderPosModule(container) {
       const val = Number(inputGVal.value) || 0;
       if (val < 0) return;
 
-      if (isKasir && gType === 'persen' && val > maksDiskonKasir) {
-        showToast(`Diskon kasir maksimal ${maksDiskonKasir}%.`, 'warning');
+      const cur = hitungDanTampilkanTotal();
+      const subItem = cur.subtotalSetelahItem || 0;
+      const estDiskon = gType === 'persen'
+        ? Math.round(subItem * (val / 100))
+        : Math.min(Math.round(val), subItem);
+
+      if (isKasir) {
+        const persenEfektif = cur.subtotalKotor > 0
+          ? ((cur.totalDiskonItem + estDiskon) / cur.subtotalKotor) * 100
+          : 0;
+        if ((gType === 'persen' && val > maksDiskonKasir) || persenEfektif > maksDiskonKasir + 0.01) {
+          showToast(`Total diskon kasir maksimal ${maksDiskonKasir}%.`, 'warning');
+          return;
+        }
+      }
+
+      if (subItem - estDiskon < cur.totalHpp) {
+        showToast('Diskon melebihi batas: total belanja tidak boleh di bawah total HPP barang.', 'warning');
         return;
       }
 
@@ -2552,7 +2590,7 @@ export function renderPosModule(container) {
       const depInfo = dep > 0 ? ` • Titipan: ${formatRupiah(dep)}` : '';
       if (isMem) {
         const poinSaatIni = Number(state.pelanggan.poin || 0).toLocaleString('id-ID');
-        elLabelPelSub.textContent = `Member ${state.pelanggan.level || 'Reguler'} • ${poinSaatIni} Poin • Limit: ${formatRupiah(state.pelanggan.sisa_limit || state.pelanggan.limit_kredit || 0)}${depInfo}`;
+        elLabelPelSub.textContent = `Member ${state.pelanggan.level || 'Reguler'} • ${poinSaatIni} Poin • Limit: ${formatRupiah(state.pelanggan.sisa_limit ?? state.pelanggan.limit_kredit ?? 0)}${depInfo}`;
       } else {
         elLabelPelSub.textContent = `Pelanggan Terdaftar${depInfo}`;
       }
@@ -3409,12 +3447,14 @@ export function renderPosModule(container) {
               if (nTempo > 0) daftarBayarOff.push({ metode: 'tempo', jumlah: nTempo });
             }
             const semuaDibawaOff = payloadItemsOff.every((it) => Number(it.qty_dibawa) >= Number(it.qty));
+            const lokasiStokOff = modal.el.querySelector('#checkout-lokasi-stok')?.value === 'gudang' ? 'gudang' : 'toko';
             const payloadOff = {
               pelanggan_id: state.pelanggan ? state.pelanggan.id : '',
               pengiriman: state.pengiriman,
               alamat_kirim: modal.el.querySelector('#checkout-alamat')?.value.trim() || '',
               status_antar: state.pengiriman === 'dikirim' && semuaDibawaOff ? 'selesai' : undefined,
               ongkir: getOngkirAktif(),
+              lokasi_stok: lokasiStokOff,
               catatan: modal.el.querySelector('#checkout-catatan')?.value.trim() || '',
               items: payloadItemsOff,
               diskon_tipe: state.diskonTransaksi.tipe,
@@ -3425,10 +3465,10 @@ export function renderPosModule(container) {
             const entryOff = tambahKeAntreanOffline(payloadOff, {
               pelangganNama: state.pelanggan ? state.pelanggan.nama : 'Pelanggan Umum',
               grandTotal,
-              subtotal: totals.subtotal,
-              diskonTransaksi: totals.diskonTransaksiNominal,
-              pajak: totals.pajak,
-              pembulatan: totals.pembulatan,
+              subtotal: totals.subtotalKotor,
+              diskonTransaksi: (totals.totalDiskonItem || 0) + (totals.diskonTransNominal || 0),
+              pajak: totals.pajakNominal || 0,
+              pembulatan: totals.pembulatanNominal || 0,
               itemsDetail: state.keranjang.slice()
             });
 
@@ -3439,11 +3479,15 @@ export function renderPosModule(container) {
             bukaModalStrukSukses(entryOff.dataStrukOffline);
 
             state.keranjang = [];
+            state.pelanggan = null;
             state.diskonTransaksi = { tipe: '', nilai: 0 };
             state.pengiriman = 'ambil';
             state.alamatKirim = '';
             state.ongkir = 0;
             state.catatan = '';
+            state.penawaranAktifId = '';
+            state.lokasiStokDefault = 'toko';
+            perbaruiTampilanPelanggan();
             renderKeranjang();
             if (typeof window !== 'undefined' && window.innerWidth < 992) setMobileView('catalog');
             return;
@@ -3461,7 +3505,8 @@ export function renderPosModule(container) {
   function bukaModalStrukSukses(dataStruk) {
     store.set('pos_terakhir', dataStruk);
     try {
-      localStorage.setItem('pos_last_receipt', JSON.stringify(dataStruk));
+      const st = getTenantStorage();
+      if (st) st.setItem('pos_last_receipt', JSON.stringify(dataStruk));
     } catch (e) { }
 
     bukaModalPilihanCetakPenjualan(dataStruk, {
@@ -3487,6 +3532,8 @@ export function renderPosModule(container) {
         pengiriman: state.pengiriman,
         alamat_kirim: state.alamatKirim || '',
         ongkir: state.pengiriman === 'dikirim' ? (Number(state.ongkir) || 0) : 0,
+        diskon_tipe: state.diskonTransaksi.tipe || '',
+        diskon_nilai: Number(state.diskonTransaksi.nilai || 0),
         catatan: state.catatan,
         items: state.keranjang.map((it) => ({
           produk_id: it.produk_id,
@@ -3510,6 +3557,13 @@ export function renderPosModule(container) {
         showToast('Transaksi berhasil ditahan.', 'success');
         state.keranjang = [];
         state.pelanggan = null;
+        state.diskonTransaksi = { tipe: '', nilai: 0 };
+        state.pengiriman = 'ambil';
+        state.alamatKirim = '';
+        state.ongkir = 0;
+        state.catatan = '';
+        state.penawaranAktifId = '';
+        state.lokasiStokDefault = 'toko';
         perbaruiTampilanPelanggan();
         renderKeranjang();
 
@@ -4549,7 +4603,9 @@ export function renderPosModule(container) {
     let lastReceipt = store.get('pos_terakhir');
     if (!lastReceipt) {
       try {
-        lastReceipt = JSON.parse(localStorage.getItem('pos_last_receipt'));
+        const st = getTenantStorage();
+        const raw = st ? st.getItem('pos_last_receipt') : null;
+        lastReceipt = raw ? JSON.parse(raw) : null;
       } catch (e) {
         lastReceipt = null;
       }
@@ -4741,6 +4797,9 @@ export function renderPosModule(container) {
     const muatItemsKeKeranjang = async (sumber, adalahRab = false) => {
       state.keranjang = (sumber.items || []).map((it) => {
         const pr = state.katalog.find((x) => x.id === it.produk_id) || {};
+        const vr = (it.varian_id && Array.isArray(pr.varian))
+          ? (pr.varian.find((v) => v.id === it.varian_id) || null)
+          : null;
         return {
           produk_id: it.produk_id,
           varian_id: it.varian_id || '',
@@ -4758,7 +4817,7 @@ export function renderPosModule(container) {
           diskon: it.diskon || 0,
           subtotal: it.subtotal,
           _pr: pr,
-          _var: null
+          _var: vr
         };
       });
 
@@ -4772,6 +4831,9 @@ export function renderPosModule(container) {
             if (resPel.ok && resPel.data?.pelanggan) state.pelanggan = resPel.data.pelanggan;
           } catch (_) { }
         }
+        perbaruiTampilanPelanggan();
+      } else {
+        state.pelanggan = null;
         perbaruiTampilanPelanggan();
       }
       state.diskonTransaksi = {
@@ -4990,8 +5052,12 @@ export function renderPosModule(container) {
     state.keranjang = [];
     state.diskonTransaksi = { tipe: '', nilai: 0 };
     state.pelanggan = null;
+    state.pengiriman = 'ambil';
+    state.ongkir = 0;
     state.catatan = '';
     state.alamatKirim = '';
+    state.penawaranAktifId = '';
+    state.lokasiStokDefault = 'toko';
     perbaruiTampilanPelanggan();
     renderKeranjang();
     showToast('Keranjang belanja telah dikosongkan.', 'info');

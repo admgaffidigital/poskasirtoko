@@ -383,10 +383,10 @@ export function bukaModalPilihProduk({
   inputCari?.addEventListener('input', applyFilter);
   selectKat?.addEventListener('change', applyFilter);
 
-  chipsWrap?.querySelectorAll('.prod-picker-chip').forEach((chip) => {
+  chipsWrap?.querySelectorAll('.prod-picker-chip[data-stok-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
       activeStokFilter = chip.getAttribute('data-stok-filter') || 'semua';
-      chipsWrap.querySelectorAll('.prod-picker-chip').forEach((c) => c.classList.remove('is-active'));
+      chipsWrap.querySelectorAll('.prod-picker-chip[data-stok-filter]').forEach((c) => c.classList.remove('is-active'));
       chip.classList.add('is-active');
       applyFilter();
     });

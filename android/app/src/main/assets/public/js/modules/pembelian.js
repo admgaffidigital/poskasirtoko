@@ -100,6 +100,13 @@ export async function renderPembelianModule(container) {
   $('#search-riwayat-beli', container)?.addEventListener('input', (e) => {
     muatRiwayatPembelian(container, e.target.value.trim());
   });
+
+  return () => {
+    if (activeDocClickBeli) {
+      document.removeEventListener('click', activeDocClickBeli);
+      activeDocClickBeli = null;
+    }
+  };
 }
 
 function renderFormInputBeli() {
@@ -490,17 +497,49 @@ async function initFormInputBeli(container) {
     bukaKameraScanner(async (kode) => {
       inputCari.value = kode;
       try {
-        const res = await apiCall('produk.list', { q: kode, limit: 1, aktif_saja: true });
+        const res = await apiCall('produk.list', { q: kode, limit: 10, aktif_saja: true });
         const prods = res.items || [];
         if (prods.length > 0) {
-          const p = prods[0];
-          inputCari.value = p.nama;
+          const kodeLow = String(kode || '').trim().toLowerCase();
+          let p = prods[0];
+          let vMatch = null;
+          for (const pr of prods) {
+            if (Array.isArray(pr.varian)) {
+              const foundV = pr.varian.find((v) => !v.deleted && (
+                String(v.barcode || '').toLowerCase() === kodeLow ||
+                String(v.sku || '').toLowerCase() === kodeLow
+              ));
+              if (foundV) {
+                p = pr;
+                vMatch = foundV;
+                break;
+              }
+            }
+          }
+          if (!vMatch && Array.isArray(p.varian) && p.varian.some((v) => !v.deleted)) {
+            const aktifV = p.varian.filter((v) => !v.deleted);
+            if (aktifV.length === 1) {
+              vMatch = aktifV[0];
+            } else {
+              inputCari.value = p.nama;
+              inputCari.dispatchEvent(new Event('input'));
+              showToast(`Produk "${p.nama}" memiliki ${aktifV.length} varian. Silakan pilih varian dari daftar.`, 'info', 3500);
+              return;
+            }
+          }
+          const namaPilih = vMatch ? `${p.nama} — ${vMatch.nama_varian}` : p.nama;
+          inputCari.value = namaPilih;
           pilihProdukUntukBeli(container, {
             id: p.id,
-            varian_id: '',
-            nama: p.nama,
+            sku: (vMatch && vMatch.sku) || p.sku || '',
+            varian_id: vMatch ? vMatch.id : '',
+            nama: namaPilih,
             satuan_dasar: p.satuan_dasar,
-            hpp: p.hpp || 0
+            hpp: (vMatch && Number(vMatch.hpp) > 0) ? Number(vMatch.hpp) : (p.hpp || 0),
+            harga_ritel: (vMatch && Number(vMatch.harga_ritel) > 0) ? Number(vMatch.harga_ritel) : (p.harga_ritel || 0),
+            stok_toko: vMatch ? (vMatch.stok_toko ?? vMatch.stok ?? 0) : (p.stok_toko ?? p.stok ?? 0),
+            stok_gudang: vMatch ? (vMatch.stok_gudang ?? 0) : (p.stok_gudang ?? 0),
+            satuan_konversi: p.satuan_konversi || []
           });
         } else {
           showToast(`Produk dengan barcode "${kode}" tidak ditemukan`, 'warning');
@@ -774,7 +813,9 @@ async function pilihProdukUntukBeli(container, item) {
 
   // Cek apakah ada satuan konversi di master produk
   try {
-    const res = await apiCall('produk.list', { q: item.id });
+    const namaBersih = String(item.nama || '').split(' — ')[0].trim();
+    const qLookup = item.sku || namaBersih || item.id;
+    const res = await apiCall('produk.list', { q: qLookup, limit: 30 });
     const prod = (res.items || []).find((p) => p.id === item.id);
     if (prod) {
       item.harga_ritel = Number(prod.harga_ritel || item.harga_ritel || 0);

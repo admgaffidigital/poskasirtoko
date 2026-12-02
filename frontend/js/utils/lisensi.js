@@ -371,6 +371,9 @@ export async function aktivasiKodeToko(kodeInput) {
     throw new Error('Kode Toko minimal 3 karakter (cth: TB-BERKAH01).');
   }
   const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 12000 });
+  if (kode === 'TB-AKUNDEMO' || kode.startsWith('TB-DEMO')) {
+    setTabIsolatedMode(true);
+  }
   const prevKode = ambilKodeTokoAktif();
   if (prevKode !== kode) {
     try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }

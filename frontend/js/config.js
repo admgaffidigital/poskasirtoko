@@ -50,11 +50,19 @@ if (!tabIsolatedMode && typeof localStorage !== 'undefined') {
   try {
     const sisaKode = String(localStorage.getItem('pos_tenant_kode') || '').trim().toUpperCase();
     if (sisaKode === 'TB-AKUNDEMO' || sisaKode.startsWith('TB-DEMO')) {
-      localStorage.removeItem('pos_tenant_kode');
-      localStorage.removeItem('pos_tenant_info_cache');
-      localStorage.removeItem('pos_override_api_url');
-      localStorage.removeItem('pos_toko_session');
-      localStorage.removeItem('pos_toko_settings');
+      [
+        'pos_tenant_kode',
+        'pos_tenant_cache_v1',
+        'pos_override_api_url',
+        'pos_token',
+        'pos_user',
+        'pos_toko',
+        'pos_pengaturan',
+        'pos_active_cart',
+        'pos_last_receipt',
+        'pos_api_cache_v1',
+        'pos_katalog_pdf_presets_v1'
+      ].forEach((k) => localStorage.removeItem(k));
     }
   } catch (_) { }
 }
@@ -96,7 +104,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.get
 export const CONFIG = {
   APP_NAME: 'POS Kasir Toko Bangunan',
   APP_SHORT_NAME: 'POS Toko',
-  VERSION: '1.0.212',
+  VERSION: '1.0.213',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',

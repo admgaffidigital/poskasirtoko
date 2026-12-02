@@ -208,32 +208,40 @@ function aksiPelangganUpdate_(ctx) {
 
   const isKasir = ctx.user.role === ROLE.KASIR;
   const dataUbah = {};
+  const tipeEfektif = (!isKasir && p.tipe !== undefined)
+    ? (p.tipe === 'member' ? 'member' : 'umum')
+    : pel.tipe;
 
   if (p.nama !== undefined) dataUbah.nama = V_.teks(p.nama, 'Nama Pelanggan', { min: 2, maks: 100 });
-  if (p.hp !== undefined) {
-    const hpBaruRaw = String(p.hp || '').trim();
-    const hpBaruBersih = bersihkanHp_(hpBaruRaw);
-    if (pel.tipe === 'member' && (!hpBaruBersih || hpBaruBersih.length < 7)) {
+
+  const hpEfektifRaw = p.hp !== undefined ? String(p.hp || '').trim() : String(pel.hp || '').trim();
+  const hpEfektifBersih = bersihkanHp_(hpEfektifRaw);
+  const pelHpBersih = bersihkanHp_(pel.hp);
+  const perluCekMemberHp = tipeEfektif === 'member' && (p.hp !== undefined || pel.tipe !== 'member');
+
+  if (perluCekMemberHp) {
+    if (!hpEfektifBersih || hpEfektifBersih.length < 7) {
       gagal_(KODE.VALIDATION, 'Nomor HP tidak boleh dikosongkan (minimal 7 digit) untuk member.');
     }
-    const pelHpBersih = bersihkanHp_(pel.hp);
-    if (pel.tipe === 'member' && hpBaruBersih && hpBaruBersih !== pelHpBersih) {
+    if (hpEfektifBersih !== pelHpBersih || pel.tipe !== 'member') {
       const semuaPelanggan = bacaSemua_('Pelanggan');
       let memberBentrok = null;
       for (let i = 0; i < semuaPelanggan.length; i++) {
         const x = semuaPelanggan[i];
         if (x.id === pel.id || x.deleted || x.aktif === false || x.tipe !== 'member') continue;
         const xHp = bersihkanHp_(x.hp);
-        if (xHp && xHp === hpBaruBersih) {
+        if (xHp && xHp === hpEfektifBersih) {
           memberBentrok = x;
           break;
         }
       }
       if (memberBentrok) {
-        gagal_(KODE.CONFLICT, 'Nomor HP ' + hpBaruBersih + ' sudah digunakan oleh member: "' + memberBentrok.nama + '" (Kode: ' + (memberBentrok.kode || '-') + ').');
+        gagal_(KODE.CONFLICT, 'Nomor HP ' + hpEfektifBersih + ' sudah digunakan oleh member: "' + memberBentrok.nama + '" (Kode: ' + (memberBentrok.kode || '-') + ').');
       }
     }
-    dataUbah.hp = hpBaruBersih || hpBaruRaw;
+  }
+  if (p.hp !== undefined) {
+    dataUbah.hp = hpEfektifBersih || hpEfektifRaw;
   }
   if (p.alamat !== undefined) dataUbah.alamat = String(p.alamat || '').trim();
   if (p.aktif !== undefined) dataUbah.aktif = Boolean(p.aktif);

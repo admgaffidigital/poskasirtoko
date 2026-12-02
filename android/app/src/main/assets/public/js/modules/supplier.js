@@ -75,7 +75,7 @@ async function muatSupplierList(container, canEdit, query = '') {
     if (!items.length) {
       area.innerHTML = renderEmpty({
         title: query ? 'Supplier Tidak Ditemukan' : 'Belum Ada Supplier',
-        text: query ? `Tidak ada supplier dengan kata kunci "${escapeHtml(query)}"` : 'Tambahkan supplier pertama untuk mulai mencatat pembelian dan stok masuk.',
+        text: query ? `Tidak ada supplier dengan kata kunci "${query}"` : 'Tambahkan supplier pertama untuk mulai mencatat pembelian dan stok masuk.',
         icon: ICONS.truck,
         actionButton: canEdit && !query ? `<button type="button" class="btn btn-secondary btn-tambah-pertama">${ICONS.plus}<span>Tambah Supplier</span></button>` : ''
       });

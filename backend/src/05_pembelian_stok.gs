@@ -174,7 +174,7 @@ function aksiPembelianList_(ctx) {
   }
 
   // Pencarian no_faktur atau no_faktur_supplier atau supplier_nama
-  const q = String(p.q || '').trim().toLowerCase();
+  const q = String(p.q || p.cari || '').trim().toLowerCase();
   if (q) {
     data = data.filter(function (pb) {
       return String(pb.no_faktur || '').toLowerCase().indexOf(q) !== -1 ||
@@ -578,11 +578,13 @@ function aksiPembelianCreate_(ctx) {
 
   // 4. Catat Pembayaran awal / DP bila ada bayar > 0 (ikuti tanggal faktur pembelian agar arus kas backdate akurat)
   if (bayarEfektif > 0) {
+    const metodeBeliRaw = String(payload.metode_bayar || 'tunai').trim().toLowerCase();
+    const metodeBeli = ['tunai', 'transfer', 'giro'].indexOf(metodeBeliRaw) !== -1 ? metodeBeliRaw : 'tunai';
     tambahBaris_('Pembayaran', [{
       tipe: 'hutang',
       ref_id: pembelianBaru.id,
       jumlah: bayarEfektif,
-      metode: payload.metode_bayar || 'tunai',
+      metode: metodeBeli,
       tanggal: tanggalBeli,
       catatan: 'Pembayaran faktur ' + noFaktur
     }], ctx.user.id);
@@ -1004,6 +1006,9 @@ function aksiOpnameApprove_(ctx) {
   let varian = null;
   if (opname.varian_id) {
     varian = cariById_('Varian', opname.varian_id);
+    if (!varian || varian.deleted) {
+      gagal_(KODE.NOT_FOUND, 'Varian produk untuk dokumen opname ini tidak ditemukan atau sudah dihapus.');
+    }
   }
 
   const lokasiOpname = normalisasiLokasi_(opname.lokasi, 'toko');
@@ -1594,6 +1599,9 @@ function terapkanEfekBarangRusak_(rec, ctx) {
   const pr = cariById_('Produk', rec.produk_id);
   if (!pr || pr.deleted) gagal_(KODE.NOT_FOUND, 'Produk tidak ditemukan.');
   const vr = rec.varian_id ? cariById_('Varian', rec.varian_id) : null;
+  if (rec.varian_id && (!vr || vr.deleted)) {
+    gagal_(KODE.NOT_FOUND, 'Varian produk untuk laporan barang rusak ini tidak ditemukan atau sudah dihapus.');
+  }
   const lok = normalisasiLokasi_(rec.lokasi, 'toko');
   const qd = Number(rec.qty_dasar || 0);
   const pengaturan = ambilPengaturan_();
@@ -1868,6 +1876,9 @@ function aksiRusakSelesaikanKlaim_(ctx) {
     const pr = cariById_('Produk', rec.produk_id);
     if (!pr || pr.deleted) gagal_(KODE.NOT_FOUND, 'Produk tidak ditemukan.');
     const vr = rec.varian_id ? cariById_('Varian', rec.varian_id) : null;
+    if (rec.varian_id && (!vr || vr.deleted)) {
+      gagal_(KODE.NOT_FOUND, 'Varian produk untuk klaim penggantian ini tidak ditemukan atau sudah dihapus.');
+    }
     const qd = Number(rec.qty_dasar || 0);
     const targetObj = vr || pr;
     const lok = bacaStokLokasi_(targetObj);

@@ -323,7 +323,7 @@
 
       <!-- Versi di Bagian Bawah -->
       <div class="splash-footer">
-        <span>v1.0.212 • Terenkripsi &amp; Siap Offline</span>
+        <span>v1.0.213 • Terenkripsi &amp; Siap Offline</span>
       </div>
     </div>
   </div>
@@ -332,8 +332,22 @@
   <script>
     (function () {
       try {
-        var hasTenantParam = /[?&](kode|toko)=/i.test(window.location.search || '') || sessionStorage.getItem('pos_tab_isolated_mode') === '1';
-        var st = hasTenantParam ? sessionStorage : localStorage;
+        var sp = new URLSearchParams(window.location.search || '');
+        var kode = String(sp.get('kode') || sp.get('toko') || '').trim().toUpperCase();
+        var tabP = String(sp.get('tab') || sp.get('demo') || '').trim().toLowerCase();
+        var hashStr = String(window.location.hash || '');
+        var idxQ = hashStr.indexOf('?');
+        if (idxQ !== -1) {
+          var spH = new URLSearchParams(hashStr.slice(idxQ + 1));
+          if (!kode) kode = String(spH.get('kode') || spH.get('toko') || '').trim().toUpperCase();
+          if (!tabP) tabP = String(spH.get('tab') || spH.get('demo') || '').trim().toLowerCase();
+        }
+        var isIso = kode !== 'DEFAULT' && kode !== 'RESET' && (
+          tabP === '1' || tabP === 'true' ||
+          kode === 'TB-AKUNDEMO' || kode.indexOf('TB-DEMO') === 0 ||
+          sessionStorage.getItem('pos_tab_isolated_mode') === '1'
+        );
+        var st = isIso ? sessionStorage : localStorage;
         var toko = JSON.parse((st && st.getItem('pos_toko')) || '{}');
         var cfg = JSON.parse((st && st.getItem('pos_pengaturan')) || '{}');
         var nama = (toko && toko.nama) || (cfg && cfg.toko_nama) || '';

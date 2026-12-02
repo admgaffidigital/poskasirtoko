@@ -118,7 +118,7 @@ function aksiPenjualanCreate_(ctx) {
   const semuaSatuan = bacaSemua_('Satuan_Konversi');
   const satuanPeta = {};
   semuaSatuan.forEach(function (s) {
-    const kunci = s.produk_id + '_' + s.satuan;
+    const kunci = s.produk_id + '_' + String(s.satuan || '').trim().toUpperCase();
     satuanPeta[kunci] = s;
   });
 
@@ -145,11 +145,12 @@ function aksiPenjualanCreate_(ctx) {
     }
 
     const qty = V_.qty(it.qty, 'Jumlah produk ' + pr.nama);
-    const satuanNama = V_.teks(it.satuan || pr.satuan_dasar, 'Satuan produk ' + pr.nama, { wajib: true });
+    const satuanDasarUpper = String(pr.satuan_dasar || '').trim().toUpperCase();
+    const satuanNama = V_.teks(it.satuan || pr.satuan_dasar, 'Satuan produk ' + pr.nama, { wajib: true }).toUpperCase();
 
     // Tentukan faktor konversi satuan
     let faktor = 1;
-    if (satuanNama !== pr.satuan_dasar) {
+    if (satuanNama !== satuanDasarUpper) {
       const kunciSatuan = pr.id + '_' + satuanNama;
       const dataSatuan = satuanPeta[kunciSatuan];
       if (!dataSatuan || dataSatuan.deleted) {
@@ -1234,7 +1235,7 @@ function hitungRekapShiftKasir_(targetKasirId, opsi) {
     if (String(rt.metode_refund || '').toLowerCase() !== 'kas') return;
     if (!cocokRentangWaktuShift_(rt.disetujui_at, rt.tanggal, opsi)) return;
     const pelaksanaId = rt.disetujui_oleh || rt.created_by;
-    if (targetKasirId && pelaksanaId !== targetKasirId && rt.created_by !== targetKasirId) return;
+    if (targetKasirId && pelaksanaId !== targetKasirId) return;
     totalRefundTunai += Number(rt.total) || 0;
   });
 
@@ -2002,22 +2003,63 @@ function aksiPengirimanUpdateStatus_(ctx) {
     return !it.deleted && it.penjualan_id === pj.id;
   });
 
+  // Hitung qty aktif per item (kurangi qty yang sudah diretur disetujui agar tidak melebihi sisa pesanan)
+  const returPjIds = {};
+  bacaSemua_('Retur').forEach(function (rt) {
+    if (!rt.deleted && rt.tipe === 'jual' && rt.status === 'disetujui' && rt.ref_id === pj.id) {
+      returPjIds[rt.id] = true;
+    }
+  });
+  const qtyReturByItemId = {};
+  const qtyReturByProd = {};
+  if (Object.keys(returPjIds).length > 0) {
+    bacaSemua_('Retur_Item').forEach(function (ri) {
+      if (ri.deleted || !returPjIds[ri.retur_id]) return;
+      const qR = bulatQty_(Number(ri.qty || 0));
+      if (qR <= 0) return;
+      if (ri.ref_item_id) {
+        qtyReturByItemId[ri.ref_item_id] = bulatQty_((qtyReturByItemId[ri.ref_item_id] || 0) + qR);
+      } else {
+        const pk = String(ri.produk_id || '') + '::' + String(ri.varian_id || '');
+        qtyReturByProd[pk] = bulatQty_((qtyReturByProd[pk] || 0) + qR);
+      }
+    });
+  }
+  const sisaReturDipakai = {};
+  const qtyAktifMap = {};
+  semuaItem.forEach(function (it) {
+    const qty = bulatQty_(Number(it.qty || 0));
+    let qRet = 0;
+    if (qtyReturByItemId[it.id] !== undefined) {
+      qRet = Math.min(qty, qtyReturByItemId[it.id]);
+    } else {
+      const pk = String(it.produk_id || '') + '::' + String(it.varian_id || '');
+      const totR = qtyReturByProd[pk] || 0;
+      const sdh = sisaReturDipakai[pk] || 0;
+      qRet = Math.min(qty, Math.max(0, bulatQty_(totR - sdh)));
+      sisaReturDipakai[pk] = bulatQty_(sdh + qRet);
+    }
+    qtyAktifMap[it.id] = bulatQty_(Math.max(0, qty - qRet));
+  });
+
   const perubahanItem = [];
   const itemPeta = {};
   semuaItem.forEach(function (it) { itemPeta[it.id] = it; });
 
   if (statusBaru === 'selesai') {
-    // Jika ditandai Selesai, pastikan seluruh item tercatat qty_dibawa = qty penuh
+    // Jika ditandai Selesai, pastikan seluruh item tercatat qty_dibawa = qty aktif (setelah retur)
     semuaItem.forEach(function (it) {
-      if (bulatQty_(Number(it.qty_dibawa || 0)) < bulatQty_(Number(it.qty || 0))) {
-        perubahanItem.push({ id: it.id, data: { qty_dibawa: bulatQty_(Number(it.qty || 0)) } });
+      const qAktif = qtyAktifMap[it.id];
+      if (bulatQty_(Number(it.qty_dibawa || 0)) !== qAktif) {
+        perubahanItem.push({ id: it.id, data: { qty_dibawa: qAktif } });
+        it.qty_dibawa = qAktif;
       }
     });
   } else if (Array.isArray(p.items_kirim) && p.items_kirim.length > 0) {
     p.items_kirim.forEach(function (ik) {
       const target = itemPeta[ik.item_id || ik.id];
       if (!target) return;
-      const qtyMaks = bulatQty_(Number(target.qty || 0));
+      const qtyMaks = qtyAktifMap[target.id];
       let qtyBaru;
       if (ik.qty_dibawa !== undefined && ik.qty_dibawa !== null) {
         qtyBaru = bulatQty_(V_.nonNegatif(ik.qty_dibawa, 'Qty dikirim ' + target.nama));
@@ -2028,7 +2070,7 @@ function aksiPengirimanUpdateStatus_(ctx) {
         return;
       }
       if (qtyBaru > qtyMaks) {
-        gagal_(KODE.VALIDATION, 'Total qty dikirim untuk "' + target.nama + '" (' + qtyBaru + ') melebihi qty pesanan (' + qtyMaks + ').');
+        gagal_(KODE.VALIDATION, 'Total qty dikirim untuk "' + target.nama + '" (' + qtyBaru + ') melebihi sisa qty aktif pesanan (' + qtyMaks + ').');
       }
       if (qtyBaru !== bulatQty_(Number(target.qty_dibawa || 0))) {
         perubahanItem.push({ id: target.id, data: { qty_dibawa: qtyBaru } });
@@ -2041,11 +2083,11 @@ function aksiPengirimanUpdateStatus_(ctx) {
     ubahBaris_('Penjualan_Item', perubahanItem, ctx.user.id);
   }
 
-  // Evaluasi status akhir bila semua item sudah tercapai saat input parsial
+  // Evaluasi status akhir bila semua item aktif sudah terkirim saat input parsial
   let statusFinal = statusBaru;
   if (statusBaru === 'sebagian' && semuaItem.length > 0) {
     const semuaTerkirim = semuaItem.every(function (it) {
-      return bulatQty_(Number(it.qty_dibawa || 0)) >= bulatQty_(Number(it.qty || 0));
+      return bulatQty_(Number(it.qty_dibawa || 0)) >= qtyAktifMap[it.id];
     });
     if (semuaTerkirim) statusFinal = 'selesai';
   }

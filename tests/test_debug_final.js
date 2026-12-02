@@ -2848,9 +2848,21 @@ async function runAudit() {
     const rIn = callApi('absensi.checkin', tokKasir, { pegawai_id: pgwId, pin_absen: '1234', catatan: 'Masuk pagi' });
     assert(rIn.ok === true && rIn.data.item.jam_masuk, `Check-in dengan PIN benar wajib sukses, aktual: ${JSON.stringify(rIn)}`);
 
-    const rOut = callApi('absensi.checkout', tokKasir, { pegawai_id: pgwId, pin_absen: '1234', lembur_jam: 2 });
-    assert(rOut.ok === true && rOut.data.item.jam_pulang && rOut.data.item.lembur_jam === 2,
-      `Check-out dengan PIN benar wajib mencatat jam pulang & lembur, aktual: ${JSON.stringify(rOut)}`);
+    const rOut = callApi('absensi.checkout', tokKasir, { pegawai_id: pgwId, pin_absen: '1234', lembur_jam: 99 });
+    assert(rOut.ok === true && rOut.data.item.jam_pulang && rOut.data.item.lembur_jam < 99,
+      `Check-out dengan PIN benar wajib mencatat jam pulang & menolak injeksi lembur Kasir, aktual: ${JSON.stringify(rOut)}`);
+    // Owner/Admin berhak menyetel lembur manual 2 jam untuk uji perhitungan gaji lembur
+    const rSetLembur = callApi('absensi.simpanManual', tokOwner, {
+      pegawai_id: pgwId,
+      tanggal: envPgw.sekarang_().substring(0, 10),
+      status: 'hadir',
+      jam_masuk: rOut.data.item.jam_masuk,
+      jam_pulang: rOut.data.item.jam_pulang,
+      lembur_jam: 2,
+      catatan: 'Lembur disetujui Owner'
+    });
+    assert(rSetLembur.ok === true && rSetLembur.data.item.lembur_jam === 2,
+      `Owner wajib bisa menetapkan lembur manual 2 jam, aktual: ${JSON.stringify(rSetLembur)}`);
 
     // 30d. Rekap Bulanan: memuat kehadiran & lembur pegawai
     const ymNow = envPgw.sekarang_().substring(0, 7);

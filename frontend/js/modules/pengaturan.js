@@ -4,13 +4,14 @@
  */
 
 import { apiCall, invalidateApiCache } from '../api.js';
+import { getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PALETTES, FONT_FAMILIES } from '../utils/ui.js';
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
 import { $, renderSkeleton } from '../utils/dom.js';
 import { escapeHtml } from '../utils/format.js';
 import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk } from '../utils/printer.js';
-import { jumlahAntreanOffline, bukaModalAntreanOffline } from '../utils/offline-queue.js';
+import { jumlahAntreanOffline, bukaModalAntreanOffline, kosongkanAntreanOffline } from '../utils/offline-queue.js';
 
 function escapeXmlExcel(val) {
   const s = val === null || val === undefined ? '' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
@@ -607,7 +608,9 @@ async function muatPengaturan(container) {
     $('#btn-cfg-uji-rawbt', container)?.addEventListener('click', () => {
       const ukuran = $('#cfg-printer-ukuran', form)?.value || '58';
       const jalur = $('#cfg-printer-jalur', form)?.value || 'rawbt';
-      const targetJalur = jalur === 'webbluetooth' ? 'bluetooth' : (jalur === 'browser' ? 'browser' : 'rawbt');
+      const targetJalur = jalur === 'usb_direct'
+        ? 'usb_direct'
+        : (jalur === 'webbluetooth' ? 'bluetooth' : (jalur === 'browser' ? 'browser' : 'rawbt'));
       cetakUjiStruk(targetJalur, ukuran);
     });
 
@@ -809,9 +812,13 @@ function bukaModalResetGoLive() {
 
       invalidateApiCache();
       try {
-        localStorage.removeItem('pos_active_cart');
-        localStorage.removeItem('pos_terakhir');
-        localStorage.removeItem('pos_offline_tx_queue_v1');
+        const st = getTenantStorage();
+        if (st) {
+          st.removeItem('pos_active_cart');
+          st.removeItem('pos_last_receipt');
+          st.removeItem('pos_terakhir');
+        }
+        kosongkanAntreanOffline();
       } catch (_) {}
 
       modal.close();

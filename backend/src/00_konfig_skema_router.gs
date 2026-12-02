@@ -588,11 +588,18 @@ function validasiSesi_(token) {
   }
 
   // Cek kedaluwarsa waktu (WIB +07:00 independen dari timezone server)
+  let ttlSesiDetik = 300;
   if (sesi.kedaluwarsa) {
     const tExp = parseWaktuWibMs_(sesi.kedaluwarsa);
-    if (isFinite(tExp) && tExp < Date.now()) {
-      hapusLunak_('Sesi', sesi.id, 'sistem');
-      gagal_(KODE.AUTH_INVALID, 'Sesi Anda telah kedaluwarsa. Silakan login kembali.');
+    if (isFinite(tExp)) {
+      const sisaDetik = Math.floor((tExp - Date.now()) / 1000);
+      if (sisaDetik <= 0) {
+        try {
+          denganKunci_(function () { hapusLunak_('Sesi', sesi.id, 'sistem'); }, 5000);
+        } catch (_) { }
+        gagal_(KODE.AUTH_INVALID, 'Sesi Anda telah kedaluwarsa. Silakan login kembali.');
+      }
+      ttlSesiDetik = Math.min(300, sisaDetik);
     }
   }
 
@@ -609,6 +616,8 @@ function validasiSesi_(token) {
     wajib_ganti_pin: !!u.wajib_ganti_pin
   };
 
-  cacheSimpan_(cacheKey, userAman, 300); // Cache 5 menit
+  if (ttlSesiDetik > 0) {
+    cacheSimpan_(cacheKey, userAman, ttlSesiDetik);
+  }
   return userAman;
 }

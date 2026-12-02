@@ -194,11 +194,13 @@ function aksiPiutangBayar_(ctx) {
   }], ctx.user.id);
 
   // 2. Catat ke sheet Pembayaran
+  const metodePiutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
+  const metodePiutang = V_.pilihan(metodePiutangRaw, 'Metode Pembayaran Piutang', ['tunai', 'transfer', 'qris']);
   tambahBaris_('Pembayaran', [{
     tipe: 'piutang',
     ref_id: piutang.id,
     jumlah: jumlahBayar,
-    metode: p.metode || 'tunai',
+    metode: metodePiutang,
     tanggal: waktuBayar,
     catatan: p.catatan || ('Pembayaran piutang nota ' + (piutang.penjualan_id || ''))
   }], ctx.user.id);
@@ -472,11 +474,13 @@ function aksiHutangBayar_(ctx) {
   }], ctx.user.id);
 
   // 2. Tambah record Pembayaran
+  const metodeHutangRaw = String(p.metode || 'tunai').trim().toLowerCase();
+  const metodeHutang = V_.pilihan(metodeHutangRaw, 'Metode Pembayaran Hutang', ['tunai', 'transfer', 'giro']);
   tambahBaris_('Pembayaran', [{
     tipe: 'hutang',
     ref_id: hutang.id,
     jumlah: jumlahBayar,
-    metode: p.metode || 'tunai',
+    metode: metodeHutang,
     tanggal: waktuBayar,
     catatan: p.catatan || ('Pembayaran hutang faktur ' + (hutang.pembelian_id || ''))
   }], ctx.user.id);
@@ -552,6 +556,7 @@ function aksiReturList_(ctx) {
       nama_pembuat: namaPembuat,
       total: Number(rt.total) || 0,
       metode_refund: rt.metode_refund,
+      lokasi: rt.lokasi || 'toko',
       alasan: rt.alasan,
       status: rt.status,
       disetujui_oleh: rt.disetujui_oleh,
@@ -750,7 +755,6 @@ function aksiReturCreate_(ctx) {
   cekPeriodeTerkunci_(waktuSekarang);
   const pengaturanRetur = ambilPengaturan_();
   const kebutuhanStokReturBeli = {};
-  const noRetur = nomorBerikut_('RT');
 
   let totalRetur = 0;
   const itemsValid = [];
@@ -905,7 +909,8 @@ function aksiReturCreate_(ctx) {
     }
   }
 
-  // Simpan Dokumen Retur
+  // Simpan Dokumen Retur (ambil nomor dokumen setelah seluruh validasi lolos agar counter tidak terbuang)
+  const noRetur = nomorBerikut_('RT');
   const resRetur = tambahBaris_('Retur', [{
     no_retur: noRetur,
     tipe: tipe,
@@ -1047,6 +1052,26 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
   const varianStateMap = {};
   semuaVarianRetur.forEach(function (v) { varianStateMap[v.id] = v; });
 
+  // Re-validasi sisa Piutang/Hutang sebelum memutasikan stok/database agar nilai refund potong_piutang/potong_hutang tidak pernah hilang
+  if (tipe === 'jual' && retur.metode_refund === 'potong_piutang') {
+    const ptValid = bacaSemua_('Piutang').filter(function (p) { return p.penjualan_id === retur.ref_id && !p.deleted && p.status !== 'lunas'; })[0];
+    if (!ptValid || (Number(ptValid.sisa) || 0) <= 0) {
+      gagal_(KODE.CONFLICT, 'Nota ini sudah tidak memiliki sisa piutang aktif. Tolak retur ini dan buat ulang dengan metode refund Kas/Transfer/Deposit.');
+    }
+    if (Number(retur.total || 0) > Math.round(Number(ptValid.sisa) || 0)) {
+      gagal_(KODE.CONFLICT, 'Nilai retur (' + formatRupiah_(retur.total) + ') melebihi sisa piutang aktif saat ini (' + formatRupiah_(ptValid.sisa) + '). Tolak retur ini dan sesuaikan metode refund.');
+    }
+  }
+  if (tipe === 'beli' && retur.metode_refund === 'potong_hutang') {
+    const htValid = bacaSemua_('Hutang').filter(function (h) { return h.pembelian_id === retur.ref_id && !h.deleted && h.status !== 'lunas'; })[0];
+    if (!htValid || (Number(htValid.sisa) || 0) <= 0) {
+      gagal_(KODE.CONFLICT, 'Faktur pembelian ini sudah tidak memiliki sisa hutang aktif. Tolak retur ini dan buat ulang dengan metode refund Kas/Transfer.');
+    }
+    if (Number(retur.total || 0) > Math.round(Number(htValid.sisa) || 0)) {
+      gagal_(KODE.CONFLICT, 'Nilai retur (' + formatRupiah_(retur.total) + ') melebihi sisa hutang aktif saat ini (' + formatRupiah_(htValid.sisa) + '). Tolak retur ini dan sesuaikan metode refund.');
+    }
+  }
+
   // Validasi kecukupan stok untuk retur pembelian sebelum menulis ke database
   if (tipe === 'beli' && !pengaturan.stok_minus) {
     const butuhBeliMap = {};
@@ -1143,6 +1168,33 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
       }
     } else {
       // 2. RETUR BELI: Kurangi stok pada HPP berjalan (Aturan Bisnis #12: HPP tidak berubah)
+      // Helper pembagian lokasi anti-negatif: ambil stok positif dari lokasi utama, sisa dari lokasi lain jika positif,
+      // bila total stok positif tidak mencukupi (mode stok_minus), defisit dibebankan pada lokasi utama.
+      const hitungAmbilLokasiBeli = function (stokT, stokG, lokUtama, qtyButuh) {
+        const posT = Math.max(0, stokT);
+        const posG = Math.max(0, stokG);
+        let aT = 0;
+        let aG = 0;
+        if (lokUtama === 'gudang') {
+          aG = Math.min(posG, qtyButuh);
+          const sisa1 = bulatQty_(qtyButuh - aG);
+          if (sisa1 > 0) {
+            aT = Math.min(posT, sisa1);
+            const sisa2 = bulatQty_(sisa1 - aT);
+            if (sisa2 > 0) aG = bulatQty_(aG + sisa2);
+          }
+        } else {
+          aT = Math.min(posT, qtyButuh);
+          const sisa1 = bulatQty_(qtyButuh - aT);
+          if (sisa1 > 0) {
+            aG = Math.min(posG, sisa1);
+            const sisa2 = bulatQty_(sisa1 - aG);
+            if (sisa2 > 0) aT = bulatQty_(aT + sisa2);
+          }
+        }
+        return { ambilT: bulatQty_(aT), ambilG: bulatQty_(aG) };
+      };
+
       if (it.varian_id) {
         const v = varianStateMap[it.varian_id];
         const p = produkStateMap[it.produk_id];
@@ -1150,12 +1202,9 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
         const lv = bacaStokLokasi_(v);
         const hppV = Number(v.hpp || 0);
         const lokBeli = lokExplicit || (lv.stok_gudang >= qtyDasar ? 'gudang' : 'toko');
-        let ambilG = lokBeli === 'gudang' ? Math.min(lv.stok_gudang, qtyDasar) : 0;
-        let ambilT = bulatQty_(qtyDasar - ambilG);
-        if (lokBeli === 'toko') {
-          ambilT = Math.min(lv.stok_toko, qtyDasar);
-          ambilG = bulatQty_(qtyDasar - ambilT);
-        }
+        const bagi = hitungAmbilLokasiBeli(lv.stok_toko, lv.stok_gudang, lokBeli, qtyDasar);
+        const ambilT = bagi.ambilT;
+        const ambilG = bagi.ambilG;
         const stTV = bulatQty_(lv.stok_toko - ambilT);
         const stGV = bulatQty_(lv.stok_gudang - ambilG);
         const stokBaruV = bulatQty_(stTV + stGV);
@@ -1174,32 +1223,47 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
         p.stok = stokBaruP;
         updateProdukMap[p.id] = { stok: stokBaruP, stok_toko: stTP, stok_gudang: stGP };
 
-        rowsKartuStok.push({
-          produk_id: it.produk_id,
-          varian_id: it.varian_id,
-          tipe: 'retur_beli',
-          lokasi: lokBeli,
-          qty: -qtyDasar,
-          saldo: stokBaruV,
-          saldo_toko: stTV,
-          saldo_gudang: stGV,
-          hpp: hppV,
-          ref_id: retur.no_retur,
-          user_id: ctx.user.id,
-          keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
-        });
+        if (ambilT > 0) {
+          rowsKartuStok.push({
+            produk_id: it.produk_id,
+            varian_id: it.varian_id,
+            tipe: 'retur_beli',
+            lokasi: 'toko',
+            qty: -ambilT,
+            saldo: stokBaruV,
+            saldo_toko: stTV,
+            saldo_gudang: stGV,
+            hpp: hppV,
+            ref_id: retur.no_retur,
+            user_id: ctx.user.id,
+            keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
+          });
+        }
+        if (ambilG > 0) {
+          rowsKartuStok.push({
+            produk_id: it.produk_id,
+            varian_id: it.varian_id,
+            tipe: 'retur_beli',
+            lokasi: 'gudang',
+            qty: -ambilG,
+            saldo: stokBaruV,
+            saldo_toko: stTV,
+            saldo_gudang: stGV,
+            hpp: hppV,
+            ref_id: retur.no_retur,
+            user_id: ctx.user.id,
+            keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
+          });
+        }
       } else {
         const p = produkStateMap[it.produk_id];
         if (!p) return;
         const lp = bacaStokLokasi_(p);
         const hppP = Number(p.hpp || 0);
         const lokBeli = lokExplicit || (lp.stok_gudang >= qtyDasar ? 'gudang' : 'toko');
-        let ambilG = lokBeli === 'gudang' ? Math.min(lp.stok_gudang, qtyDasar) : 0;
-        let ambilT = bulatQty_(qtyDasar - ambilG);
-        if (lokBeli === 'toko') {
-          ambilT = Math.min(lp.stok_toko, qtyDasar);
-          ambilG = bulatQty_(qtyDasar - ambilT);
-        }
+        const bagi = hitungAmbilLokasiBeli(lp.stok_toko, lp.stok_gudang, lokBeli, qtyDasar);
+        const ambilT = bagi.ambilT;
+        const ambilG = bagi.ambilG;
         const stTP = bulatQty_(lp.stok_toko - ambilT);
         const stGP = bulatQty_(lp.stok_gudang - ambilG);
         const stokBaru = bulatQty_(stTP + stGP);
@@ -1209,20 +1273,38 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
         p.stok = stokBaru;
         updateProdukMap[p.id] = { stok: stokBaru, stok_toko: stTP, stok_gudang: stGP };
 
-        rowsKartuStok.push({
-          produk_id: it.produk_id,
-          varian_id: '',
-          tipe: 'retur_beli',
-          lokasi: lokBeli,
-          qty: -qtyDasar,
-          saldo: stokBaru,
-          saldo_toko: stTP,
-          saldo_gudang: stGP,
-          hpp: hppP,
-          ref_id: retur.no_retur,
-          user_id: ctx.user.id,
-          keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
-        });
+        if (ambilT > 0) {
+          rowsKartuStok.push({
+            produk_id: it.produk_id,
+            varian_id: '',
+            tipe: 'retur_beli',
+            lokasi: 'toko',
+            qty: -ambilT,
+            saldo: stokBaru,
+            saldo_toko: stTP,
+            saldo_gudang: stGP,
+            hpp: hppP,
+            ref_id: retur.no_retur,
+            user_id: ctx.user.id,
+            keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
+          });
+        }
+        if (ambilG > 0) {
+          rowsKartuStok.push({
+            produk_id: it.produk_id,
+            varian_id: '',
+            tipe: 'retur_beli',
+            lokasi: 'gudang',
+            qty: -ambilG,
+            saldo: stokBaru,
+            saldo_toko: stTP,
+            saldo_gudang: stGP,
+            hpp: hppP,
+            ref_id: retur.no_retur,
+            user_id: ctx.user.id,
+            keterangan: 'Retur pembelian ' + retur.no_retur + ': ' + retur.alasan
+          });
+        }
       }
     }
   });
@@ -1239,7 +1321,9 @@ function terapkanEfekRetur_(retur, items, transaksiAsal, ctx) {
     const poinNotaTersisa = pjAsal ? Math.max(0, Number(pjAsal.poin_didapat || 0)) : 0;
 
     // Kurangi poin & total belanja member HANYA jika nota sebelumnya memang sudah mendapatkan poin / sudah dibayar
-    if (retur.pihak_id) {
+    // Catatan: metode 'potong_piutang' hanya membatalkan piutang yang belum dibayar (belum pernah menghasilkan poin/total_belanja),
+    // sehingga tidak boleh memangkas poin & total_belanja dari porsi DP lunas.
+    if (retur.pihak_id && retur.metode_refund !== 'potong_piutang') {
       const pel = cariById_('Pelanggan', retur.pihak_id);
       if (pel && String(pel.tipe || '').toLowerCase() === 'member') {
         const pengaturan = ambilPengaturan_();

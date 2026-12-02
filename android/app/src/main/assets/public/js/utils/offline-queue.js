@@ -86,6 +86,15 @@ export function jumlahAntreanOffline() {
   return ambilAntreanOffline().length;
 }
 
+/** Kosongkan seluruh antrean offline pada konteks tenant aktif (aman lintas tab) */
+export function kosongkanAntreanOffline() {
+  try {
+    const st = getTenantStorage();
+    if (st) st.removeItem(ambilKeyAntreanAktif());
+  } catch (_) { }
+  broadcastQueueChange();
+}
+
 /** Buat nomor nota sementara untuk transaksi offline */
 function buatNomorNotaOffline() {
   const d = new Date();
@@ -155,15 +164,23 @@ export function tambahKeAntreanOffline(payload, info = {}) {
       alamat_kirim: payload.alamat_kirim || '',
       catatan: (payload.catatan ? payload.catatan + ' ' : '') + '[ANTREAN OFFLINE]'
     },
-    items: itemsDetail.map((it) => ({
-      nama: it.nama || 'Produk',
-      varian_nama: it.varian_nama || '',
-      satuan: it.satuan || 'PCS',
-      qty: Number(it.qty || 0),
-      qty_dibawa: it.qty_dibawa !== undefined ? Number(it.qty_dibawa) : Number(it.qty || 0),
-      harga: Number(it.harga || 0),
-      subtotal: Math.round(Number(it.qty || 0) * Number(it.harga || 0))
-    })),
+    items: itemsDetail.map((it) => {
+      const kotor = Math.round(Number(it.qty || 0) * Number(it.harga || 0));
+      const diskonItem = Math.max(0, Number(it.diskon || it.diskon_nominal || 0));
+      const sub = it.subtotal !== undefined && Number.isFinite(Number(it.subtotal))
+        ? Math.round(Number(it.subtotal))
+        : Math.max(0, kotor - diskonItem);
+      return {
+        nama: it.nama || 'Produk',
+        varian_nama: it.varian_nama || '',
+        satuan: it.satuan || 'PCS',
+        qty: Number(it.qty || 0),
+        qty_dibawa: it.qty_dibawa !== undefined ? Number(it.qty_dibawa) : Number(it.qty || 0),
+        harga: Number(it.harga || 0),
+        diskon: diskonItem,
+        subtotal: sub
+      };
+    }),
     pembayaran: pembayaran
   };
 

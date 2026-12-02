@@ -16,6 +16,7 @@ let tabAktifHp = 'piutang';
 export async function renderHutangPiutangModule(container) {
   const user = store.get('user');
   const isOwnerOrAdmin = user && (user.role === 'owner' || user.role === 'admin');
+  if (!isOwnerOrAdmin) tabAktifHp = 'piutang';
   const isHutangTab = tabAktifHp === 'hutang';
 
   container.innerHTML = `

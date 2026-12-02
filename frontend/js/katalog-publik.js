@@ -332,8 +332,11 @@ function bukaModalPilihOpsiProduk(produk) {
   const elQty = modal.el.querySelector('#kp-opt-qty');
 
   const getCurrentPricing = () => {
+    const isKonvNonDasar = Boolean(!hasVarian && selectedSat && Number(selectedSat.faktor || 1) > 1);
     const hRitel = hasVarian ? Number(selectedVar?.harga_ritel || 0) : Number(selectedSat?.harga_ritel || produk.harga_ritel || 0);
-    const hGrosir = hasVarian ? Number(selectedVar?.harga_grosir || 0) : Number(selectedSat?.harga_grosir || produk.harga_grosir || 0);
+    const hGrosir = hasVarian
+      ? Number(selectedVar?.harga_grosir || 0)
+      : (isKonvNonDasar ? Number(selectedSat?.harga_grosir || 0) : Number(selectedSat?.harga_grosir || produk.harga_grosir || 0));
     const minG = Number(produk.min_grosir_qty || 0);
     const unit = hasVarian ? (produk.satuan_dasar || 'PCS') : (selectedSat?.satuan || produk.satuan_dasar || 'PCS');
     return { hRitel, hGrosir, minG, unit };

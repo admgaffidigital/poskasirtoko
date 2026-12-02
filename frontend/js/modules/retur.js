@@ -864,8 +864,11 @@ function bukaModalFormReturBeli(container) {
     areaHasil.innerHTML = renderSkeleton(3);
 
     try {
-      const resList = await apiCall('pembelian.list', { cari: noFaktur, limit: 1 });
-      const fakturDitemukan = (resList.items || []).find((x) => x.no_faktur === noFaktur || x.id === noFaktur);
+      const resList = await apiCall('pembelian.list', { q: noFaktur, limit: 20 });
+      const noLow = noFaktur.toLowerCase();
+      const fakturDitemukan = (resList.items || []).find((x) =>
+        String(x.no_faktur || '').toLowerCase() === noLow || String(x.id || '').toLowerCase() === noLow
+      );
 
       if (!fakturDitemukan) {
         btnCekFaktur.disabled = false;

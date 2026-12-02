@@ -31,9 +31,12 @@ function aksiAuthLogin_(ctx) {
   const hashMasuk = hashPin_(pin, user.salt);
   if (hashMasuk !== user.pin_hash) {
     const peng = ambilPengaturan_();
-    const maksGagal = peng.login_maks_gagal || 5;
-    const kunciMenit = peng.login_kunci_menit || 15;
-    const gagalBaru = (Number(user.gagal_login) || 0) + 1;
+    const maksGagal = Math.max(1, Number(peng.login_maks_gagal) || 5);
+    const kunciMenit = Math.max(1, Number(peng.login_kunci_menit) || 15);
+    // Reset counter gagal jika masa kunci sebelumnya sudah berakhir
+    const kunciSudahLewat = Boolean(user.kunci_sampai && parseWaktuWibMs_(user.kunci_sampai) <= Date.now());
+    const gagalDasar = kunciSudahLewat ? 0 : (Number(user.gagal_login) || 0);
+    const gagalBaru = gagalDasar + 1;
     let waktuKunciStr = '';
 
     if (gagalBaru >= maksGagal) {
@@ -48,7 +51,7 @@ function aksiAuthLogin_(ctx) {
     catatAudit_(user.id, 'login_gagal', 'AUTH', user.id, { username: user.username, percobaan: gagalBaru });
 
     if (waktuKunciStr) {
-      gagal_(KODE.AUTH_LOCKED, 'PIN salah 5 kali berturut-turut. Akun dikunci selama 15 menit (hingga ' + waktuKunciStr + ').');
+      gagal_(KODE.AUTH_LOCKED, 'PIN salah ' + maksGagal + ' kali berturut-turut. Akun dikunci selama ' + kunciMenit + ' menit (hingga ' + waktuKunciStr + ').');
     } else {
       const sisa = maksGagal - gagalBaru;
       gagal_(KODE.AUTH_INVALID, 'Username atau PIN salah. Sisa percobaan: ' + sisa + ' kali.');
@@ -246,7 +249,7 @@ function aksiPengaturanGet_() {
 /** pengaturan.set — Mengubah konfigurasi operasional toko (Khusus Owner). */
 function aksiPengaturanSet_(ctx) {
   const p = ctx.payload || {};
-  const kunciDukungan = Object.keys(PENGATURAN_DEFAULT);
+  const kunciDukungan = Object.keys(PENGATURAN_DEFAULT).filter(function (k) { return k !== 'versi_skema'; });
   const barisPengaturan = bacaSemua_('Pengaturan', { termasukTerhapus: true });
   const petaId = {};
   barisPengaturan.forEach(function (row) { petaId[row.key] = row.id; });
@@ -258,8 +261,15 @@ function aksiPengaturanSet_(ctx) {
     if (p[k] !== undefined) {
       let val = p[k];
       if (k === 'diskon_maks_kasir_persen') val = V_.angka(val, 'Maks Diskon Kasir', { min: 0, max: 100 });
+      if (k === 'audit_diskon_persen') val = V_.angka(val, 'Ambang Audit Diskon', { min: 0, max: 100 });
       if (k === 'pajak_persen') val = V_.angka(val, 'Pajak Persen', { min: 0, max: 100 });
       if (k === 'poin_per_rupiah') val = V_.angka(val, 'Aturan Poin (Rp per 1 Poin)', { min: 100 });
+      if (k === 'pembulatan_kelipatan') val = Math.round(V_.angka(val, 'Kelipatan Pembulatan', { min: 1, max: 100000 }));
+      if (k === 'sesi_jam') val = V_.angka(val, 'Durasi Sesi (Jam)', { min: 1, max: 168 });
+      if (k === 'login_maks_gagal') val = Math.round(V_.angka(val, 'Maks Gagal Login', { min: 1, max: 20 }));
+      if (k === 'login_kunci_menit') val = Math.round(V_.angka(val, 'Durasi Kunci Login (Menit)', { min: 1, max: 1440 }));
+      if (k === 'tempo_default_hari') val = Math.round(V_.angka(val, 'Tempo Default (Hari)', { min: 1, max: 365 }));
+      if (k === 'limit_kredit_default') val = V_.rupiah(val, 'Limit Kredit Default', { min: 0 });
       if (k === 'level_member') {
         if (!Array.isArray(val) || val.length === 0) {
           gagal_(KODE.VALIDATION, 'Konfigurasi tingkatan level member harus berupa daftar yang valid.');
@@ -304,7 +314,7 @@ function aksiPengaturanSet_(ctx) {
       }
 
       if (petaId[k]) {
-        diubah.push({ id: petaId[k], data: { value: val } });
+        diubah.push({ id: petaId[k], data: { value: val, deleted: false } });
       } else {
         ditambah.push({ key: k, value: val });
       }

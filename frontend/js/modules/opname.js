@@ -327,10 +327,41 @@ async function bukaModalInputOpname(container) {
     bukaKameraScanner(async (kode) => {
       inputCari.value = kode;
       try {
-        const res = await apiCall('produk.list', { q: kode, limit: 1, aktif_saja: true });
+        const res = await apiCall('produk.list', { q: kode, limit: 10, aktif_saja: true });
         const prods = res.items || [];
         if (prods.length > 0) {
-          pilihItemOpname(prods[0].id, '', prods[0].nama, prods[0].stok, prods[0].satuan_dasar, prods[0].stok_toko, prods[0].stok_gudang);
+          const kodeLow = String(kode || '').trim().toLowerCase();
+          let p = prods[0];
+          let vMatch = null;
+          for (const pr of prods) {
+            if (Array.isArray(pr.varian)) {
+              const foundV = pr.varian.find((v) => !v.deleted && (
+                String(v.barcode || '').toLowerCase() === kodeLow ||
+                String(v.sku || '').toLowerCase() === kodeLow
+              ));
+              if (foundV) {
+                p = pr;
+                vMatch = foundV;
+                break;
+              }
+            }
+          }
+          if (!vMatch && Array.isArray(p.varian) && p.varian.some((v) => !v.deleted)) {
+            const aktifV = p.varian.filter((v) => !v.deleted);
+            if (aktifV.length === 1) {
+              vMatch = aktifV[0];
+            } else {
+              inputCari.value = p.nama;
+              inputCari.dispatchEvent(new Event('input'));
+              showToast(`Produk "${p.nama}" memiliki ${aktifV.length} varian. Silakan pilih varian dari daftar.`, 'info', 3500);
+              return;
+            }
+          }
+          if (vMatch) {
+            pilihItemOpname(p.id, vMatch.id, `${p.nama} — ${vMatch.nama_varian}`, vMatch.stok, p.satuan_dasar, vMatch.stok_toko, vMatch.stok_gudang);
+          } else {
+            pilihItemOpname(p.id, '', p.nama, p.stok, p.satuan_dasar, p.stok_toko, p.stok_gudang);
+          }
         } else {
           showToast(`Produk dengan barcode "${kode}" tidak ditemukan`, 'warning');
         }
@@ -549,10 +580,6 @@ async function bukaModalInputOpname(container) {
       btnSimpan.removeAttribute('aria-busy');
       btnSimpan.disabled = false;
     }
-  });
-
-  btnSimpan?.addEventListener('click', () => {
-    form?.requestSubmit();
   });
 }
 

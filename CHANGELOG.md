@@ -16,6 +16,23 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.213] - 2026-12-02
+### Diperbaiki — Audit Bug Menyeluruh Putaran ke-2 (66 Bug Terverifikasi: Frontend, 11 Modul GAS & Master Lisensi)
+- **[POS-JUAL] [PWA] Perbaikan Kritis POS Multi-Varian, Qty Desimal, Offline Queue & Isolasi Multi-Tab (`pos.js`, `api.js`, `offline-queue.js`, `config.js`, `index.html`, `lisensi.js`, `native.js`, `ui.js`, `katalog-pdf.js`, `katalog-publik.js`, `produk-picker.js`)**:
+  - Memperbaiki `hitungUlangItem` & `muatItemsKeKeranjang` di `pos.js` agar harga produk multi-varian tidak lagi tertimpa harga produk induk.
+  - Membulatkan subtotal per item & `grandTotal` ke bilangan bulat Rupiah di `pos.js` agar qty desimal tidak ditolak server pada QRIS/Transfer/Deposit/Tempo dan tidak meleset 10×–1000× pada pembayaran Tunai.
+  - Memperbaiki payload & properti total pada antrean offline (`lokasi_stok`, `subtotalKotor`, `diskonTransNominal`, `pajakNominal`, `pembulatanNominal`, diskon per item), sinkronisasi cache pasca-jual (`faktor`, lokasi Gudang vs Toko, `pelanggan.saldo_deposit`), serta pembersihan penuh state keranjang saat Tahan/Reset/Resume.
+  - Menutup kebocoran isolasi multi-tab Demo (`pos_last_receipt`, `pos_katalog_pdf_presets_v1`, `pos_active_cart` di `native.js`, tema cloud di `ui.js`, aktivasi `TB-AKUNDEMO` via modal, key cleanup `config.js`, splash screen `index.html`, guard IDB di `invalidateApiCache`, dan Reset Go-Live di `pengaturan.js`).
+  - Memperbaiki batas diskon nominal/HPP Kasir & tampilan `sisa_limit: 0` (`??`) di POS, XSS label satuan, harga grosir satuan konversi di Katalog Publik, konflik selector multi-select di `produk-picker.js`, dan leak `ResizeObserver`/listener di `katalog-pdf.js`.
+- **[PRODUK] [POS-BELI] [OPNAME] [PRICETAG] [RETUR] [BIAYA] [PEGAWAI] [LAPORAN] [SETTING] Perbaikan Modul Frontend & RBAC**:
+  - Memperbaiki Retur Pembelian (`q` bukan `cari`), lookup satuan konversi Pembelian (`q` bukan `item.id`), scanner barcode kamera varian di Pembelian & Opname, double submit Opname, cleanup `@media print` di `pricetag.js`, share link Katalog Online multi-tenant (`?kode=`), `#btn-hapus-foto` Produk, urutan argumen `unduhFilePintar` pada 2 ekspor CSV `pegawai.js`, crash `e.currentTarget.reset()` pasca-`await` di `lisensi-admin.js`, filter periode `hari_ini`/`7_hari` di `biaya.js`, RBAC UI sumber dana & kategori Kasir/Admin, reset tab stale lintas ganti user di `laporan.js` & `hutang-piutang.js`, Uji Cetak `usb_direct` di `pengaturan.js`, kolom `HPP Satuan` Admin di Valuasi Stok, `toleransi_telat: 0`, dan double-escape `supplier.js`.
+- **[BACKEND] [DB] [AUTH] Perbaikan 11 Modul Backend GAS & Server Master Lisensi (`backend/src/00`–`10` + `tools/lisensi-server/Code.gs`)**:
+  - Memperbaiki guard hapus Biaya tertaut Slip Gaji (`errGaji.code` bukan `.kode`), kolom beban gaji Dashboard (`g.status_bayar` bukan `g.status`), re-validasi `potong_piutang`/`potong_hutang` di `retur.approve`, proteksi poin/belanja DP saat retur `potong_piutang`, penghindaran dobel potong shift refund kas, retur beli stok minus & split lokasi `Kartu_Stok`, cek varian soft-deleted di Opname/Rusak/Klaim, validasi atomik & anti-hijack varian/satuan di `produk.create`/`produk.update`/`produk.importMassal`, case-insensitive `satuan` di checkout, retur parsial di `pengiriman.updateStatus`, proteksi `lembur_jam` & backdate kasbon Kasir, cegah hapus pegawai ber-kasbon, `kasbon.delete` anti partial-write, `ubahBaris_` duplikat ID, TTL cache sesi & lock cleanup, reset counter `gagal_login` pasca-cooldown, validasi `pengaturan.set`, upgrade `umum->member` wajib HP unik, klasifikasi Giro non-tunai & tanggal pencairan retur di Arus Kas, valuasi stok minus & count retur penuh, serta pencabutan sesi aktif pada `resetPinOwner()` & ganti PIN Super Admin.
+  - Memperbaiki Server Master Lisensi (`Code.gs`): format Plain Text `'@'` + sanitasi formula injection (`=`, `+`, `-`, `@`), validasi `nominal` anti-`NaN`, dan rotasi versi token `admin_token_ver` saat ganti PIN.
+  - **Deploy Live GAS:** Toko Utama (`@94`), Akun Demo `TB-AKUNDEMO` (`@3`), Master Lisensi (`@6`).
+  - **File terdampak**: 22 file Frontend, 11 file Backend GAS, `tools/lisensi-server/Code.gs`, `tests/test_lisensi_server.js`, `tests/test_debug_final.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.212] - 2026-12-02
 ### Diperbaiki — Tombol Quickbar Keranjang POS Terpotong & Kerapian Harga Kartu Multi-Varian
 - **[POS-JUAL] [UI] Quickbar Operasional Keranjang Anti-Terpotong (`frontend/css/components.css`)**:

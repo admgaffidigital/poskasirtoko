@@ -253,7 +253,15 @@ function resetPinOwner() {
       id: owner.id,
       data: { pin_hash: hashPin_(pin, salt), salt: salt, aktif: true, wajib_ganti_pin: true, gagal_login: 0, kunci_sampai: '' }
     }], 'sistem');
-    catatAudit_('sistem', 'reset_pin_owner_darurat', 'USER', owner.id, { username: owner.username });
+    // Cabut seluruh sesi Owner yang masih aktif & hapus cache-nya agar token lama tidak bisa dipakai lagi
+    const sesiOwner = bacaSemua_('Sesi').filter(function (s) { return !s.deleted && s.user_id === owner.id; });
+    if (sesiOwner.length > 0) {
+      ubahBaris_('Sesi', sesiOwner.map(function (s) { return { id: s.id, data: { deleted: true } }; }), 'sistem');
+      sesiOwner.forEach(function (s) {
+        if (s.token_hash) cacheHapus_('sesi_' + s.token_hash);
+      });
+    }
+    catatAudit_('sistem', 'reset_pin_owner_darurat', 'USER', owner.id, { username: owner.username, sesi_dicabut: sesiOwner.length });
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();

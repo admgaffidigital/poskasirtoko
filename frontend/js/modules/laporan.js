@@ -52,6 +52,9 @@ let stateLaporan = {
 export async function renderLaporanModule(container) {
   const user = store.get('user');
   const isOwner = user && user.role === 'owner';
+  if (!isOwner && (stateLaporan.tabAktif === 'labarugi' || stateLaporan.tabAktif === 'tutupbuku')) {
+    stateLaporan.tabAktif = 'dashboard';
+  }
 
   // Inisialisasi tanggal default (30 hari terakhir)
   inisialisasiTanggalDefault();
@@ -2499,13 +2502,13 @@ function renderTabStokValuasi(container, data) {
                   <th style="text-align: right;">Stok Fisik</th>
                   <th style="text-align: right;">Batas Min</th>
                   <th style="text-align: center;">Status</th>
-                  <th style="text-align: right;">HPP Satuan</th>
+                  ${isOwner ? `<th style="text-align: right;">HPP Satuan</th>` : ''}
                   ${isOwner ? `<th style="text-align: right;">Nilai Aset</th>` : ''}
                 </tr>
               </thead>
               <tbody>
                 ${items.length === 0 ? `
-                  <tr><td colspan="${isOwner ? 8 : 7}" style="text-align: center; color: var(--text-muted); padding: var(--sp-6);">Tidak ada data persediaan stok sesuai filter</td></tr>
+                  <tr><td colspan="${isOwner ? 8 : 6}" style="text-align: center; color: var(--text-muted); padding: var(--sp-6);">Tidak ada data persediaan stok sesuai filter</td></tr>
                 ` : items.map((it) => `
                   <tr>
                     <td data-label="SKU / Barcode">
@@ -2528,7 +2531,7 @@ function renderTabStokValuasi(container, data) {
                         ${it.status.toUpperCase()}
                       </span>
                     </td>
-                    <td style="text-align: right;" data-label="HPP Satuan">${formatRupiah(it.hpp)}</td>
+                    ${isOwner ? `<td style="text-align: right;" data-label="HPP Satuan">${formatRupiah(it.hpp)}</td>` : ''}
                     ${isOwner ? `
                       <td style="text-align: right; font-weight: var(--fw-bold); color: var(--success);" data-label="Nilai Aset">
                         ${formatRupiah(it.nilai_aset || 0)}

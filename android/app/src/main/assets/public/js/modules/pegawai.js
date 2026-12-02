@@ -807,7 +807,7 @@ export function renderPegawaiModule(container) {
     const csv = [header, ...rows]
       .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
       .join('\n');
-    unduhFilePintar('\uFEFF' + csv, `Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`, 'text/csv;charset=utf-8;');
+    unduhFilePintar(`Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
     showToast('Rekap kehadiran bulanan berhasil diunduh (CSV/Excel)!', 'success');
   }
 
@@ -1198,9 +1198,13 @@ export function renderPegawaiModule(container) {
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="kbn-f-sumber">Sumber Dana</label>
               <select class="select" id="kbn-f-sumber">
-                <option value="kas_kasir" ${defaultSumber === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir (Otomatis potong laci shift)</option>
-                <option value="kas_toko" ${defaultSumber === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko (Brankas / Owner)</option>
-                <option value="bank">Transfer Bank</option>
+                ${user.role === 'kasir'
+                  ? `<option value="kas_kasir" selected>Kas Laci Kasir (Otomatis potong laci shift)</option>`
+                  : `
+                    <option value="kas_kasir" ${defaultSumber === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir (Otomatis potong laci shift)</option>
+                    <option value="kas_toko" ${defaultSumber === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko (Brankas / Owner)</option>
+                    <option value="bank">Transfer Bank</option>
+                  `}
               </select>
             </div>
           </div>
@@ -1339,8 +1343,12 @@ export function renderPegawaiModule(container) {
             <div class="field" style="margin-bottom: 0;" id="kbb-tujuan-wrap">
               <label class="field-label" for="kbb-tujuan">Masuk ke Kas</label>
               <select class="select" id="kbb-tujuan">
-                <option value="kas_kasir" ${defaultTujuan === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir</option>
-                <option value="kas_toko" ${defaultTujuan === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko</option>
+                ${user.role === 'kasir'
+                  ? `<option value="kas_kasir" selected>Kas Laci Kasir</option>`
+                  : `
+                    <option value="kas_kasir" ${defaultTujuan === 'kas_kasir' ? 'selected' : ''}>Kas Laci Kasir</option>
+                    <option value="kas_toko" ${defaultTujuan === 'kas_toko' ? 'selected' : ''}>Kas Utama Toko</option>
+                  `}
               </select>
             </div>
           </div>
@@ -1554,7 +1562,7 @@ export function renderPegawaiModule(container) {
       .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
       .join('\n');
     const suffix = state.filterBulanKasbon || hariIniIso_();
-    unduhFilePintar('\uFEFF' + csv, `Laporan-Kasbon-Pegawai-${suffix}.csv`, 'text/csv;charset=utf-8;');
+    unduhFilePintar(`Laporan-Kasbon-Pegawai-${suffix}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
     showToast('Laporan kasbon pegawai berhasil diunduh (CSV/Excel)!', 'success');
   }
 
@@ -2360,7 +2368,7 @@ export function renderPegawaiModule(container) {
                       <td data-label="Jam Kerja" class="mono text-xs">
                         <div class="cell-stack" style="gap: 2px;">
                           <div style="white-space: nowrap;">${escapeHtml(formatJamTampil_(p.jam_masuk_std, '07:30'))}–${escapeHtml(formatJamTampil_(p.jam_pulang_std, '16:30'))}</div>
-                          <div class="text-muted">Tol. ${p.toleransi_telat || 15}m${p.punya_pin ? ' • PIN' : ''}</div>
+                          <div class="text-muted">Tol. ${p.toleransi_telat ?? 15}m${p.punya_pin ? ' • PIN' : ''}</div>
                         </div>
                       </td>
                       <td data-label="Status">

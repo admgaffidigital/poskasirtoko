@@ -875,15 +875,19 @@ export function renderLisensiAdminModule(container) {
 
     body.querySelector('#form-lis-ganti-pin')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.currentTarget);
+      const formEl = e.currentTarget;
+      const fd = new FormData(formEl);
       const btn = body.querySelector('#btn-save-lis-pin');
       btn.disabled = true;
       try {
-        await panggilServerLisensi('admin.gantiPin', {
+        const resPin = await panggilServerLisensi('admin.gantiPin', {
           pin_lama: String(fd.get('pin_lama') || '').trim(),
           pin_baru: String(fd.get('pin_baru') || '').trim()
         }, { adminToken: getAdminToken() });
-        e.currentTarget.reset();
+        if (resPin && resPin.admin_token) {
+          setAdminToken(resPin.admin_token);
+        }
+        formEl?.reset();
         showToast('PIN Super Admin berhasil diubah!', 'success');
       } catch (err) {
         if (err && (err.code === 'WRONG_PIN' || String(err.message || '').toLowerCase().includes('pin lama'))) {
