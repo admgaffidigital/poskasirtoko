@@ -294,7 +294,7 @@ function initPromoPage() {
             ${ICONS.cashier}
             <span>Coba Akun Demo Gratis</span>
           </a>
-          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.download}
             <span>Unduh APK Android</span>
           </a>

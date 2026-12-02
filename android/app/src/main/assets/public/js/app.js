@@ -116,6 +116,16 @@ class App {
   }
 
   async init() {
+    // Bersihkan parameter cache-buster sementara (_upd) pasca-OTA update tanpa menghapus ?kode= atau #hash
+    try {
+      const curUrl = new URL(window.location.href);
+      if (curUrl.searchParams.has('_upd')) {
+        curUrl.searchParams.delete('_upd');
+        const cleanSearch = curUrl.searchParams.toString();
+        const cleanHref = `${curUrl.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${curUrl.hash || ''}`;
+        window.history.replaceState(null, '', cleanHref);
+      }
+    } catch (_) { }
     initTheme();
     syncStatusBarWithTheme();
     setCloudThemeSyncHandler(async (temaPayload) => {
@@ -650,8 +660,8 @@ class App {
           if (reg.waiting) {
             readyWorker = reg.waiting;
           } else if (reg.installing || isNewerRemote) {
-            // Tunggu hingga SW selesai mengunduh aset baru sebelum menentukan status
-            const waited = await this.tungguServiceWorkerSiap(reg, isNewerRemote ? 15000 : 5000);
+            // Tunggu singkat hingga SW selesai mengunduh aset baru (maks 3.5 detik agar tombol update cepat muncul)
+            const waited = await this.tungguServiceWorkerSiap(reg, isNewerRemote ? 3500 : 2500);
             if (waited) readyWorker = waited;
           }
         }
@@ -682,7 +692,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.214'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.215'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -746,10 +756,10 @@ class App {
         console.warn('Registrasi Service Worker gagal:', err);
       });
 
-      // Deteksi jika service worker controller berubah (reload aman: tunda jika ada modal/form aktif kecuali diminta user)
+      // Deteksi jika service worker controller berubah (reload aman: tunda jika ada modal/form aktif atau proses update manual)
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
+        if (refreshing || window.__posManualUpdating) return;
         const adaModalAktif = Boolean(document.querySelector('.overlay:not(.keluar)'));
         if (adaModalAktif && !window.__posUserRequestedUpdate) {
           window.appHasUpdate = true;
@@ -808,32 +818,26 @@ class App {
   }
 
   async terapkanPembaruanSekarang(triggerBtn = null) {
+    if (!navigator.onLine) {
+      showToast('Tidak ada koneksi internet. Hubungkan ke internet terlebih dahulu untuk memperbarui aplikasi.', 'warning');
+      return;
+    }
+
     if (window.appNeedsNativeApk) {
-      const targetUrl = `${window.appApkUrl || CONFIG.APK_DOWNLOAD_URL}?t=${Date.now()}`;
+      const apkBase = window.appApkUrl || CONFIG.APK_DOWNLOAD_URL;
+      const sep = apkBase.includes('?') ? '&' : '?';
+      const targetUrl = `${apkBase}${sep}v=${encodeURIComponent(window.appLatestVersion || CONFIG.VERSION || '')}&t=${Date.now()}`;
       showToast('Membuka unduhan APK terbaru...', 'info');
       bukaTautanEksternal(targetUrl);
       return;
     }
 
     if (triggerBtn) triggerBtn.disabled = true;
+    window.__posManualUpdating = true;
     window.__posUserRequestedUpdate = true;
     showToast('Menerapkan pembaruan aplikasi & memuat ulang...', 'info');
     try {
-      if ('serviceWorker' in navigator) {
-        const reg = (await navigator.serviceWorker.getRegistration()) || window.swRegistration;
-        if (reg) {
-          if (!reg.waiting && reg.installing) {
-            await this.tungguServiceWorkerSiap(reg, 10000);
-          }
-          if (reg.waiting) {
-            reg.waiting.postMessage({ action: 'skipWaiting' });
-          }
-        }
-        if (window.swWaitingWorker) {
-          window.swWaitingWorker.postMessage({ action: 'skipWaiting' });
-        }
-      }
-      // Hapus hanya cache aset statis lama; PERTAHANKAN pos-kasir-images-v1 agar foto produk tetap 0ms!
+      // 1. Hapus seluruh cache aset statis lama; PERTAHANKAN pos-kasir-images-v1 agar foto produk tetap 0ms!
       if ('caches' in window) {
         const keys = await caches.keys();
         await Promise.all(
@@ -842,16 +846,34 @@ class App {
             .map((k) => caches.delete(k))
         );
       }
-      // Bersihkan disk HTTP cache Android WebView agar file JS/CSS baru 100% langsung dimuat
+
+      // 2. Lepas seluruh registrasi Service Worker lama agar tidak mengintersep reload dengan aset versi sebelumnya.
+      //    Saat halaman termuat segar dari server, registerServiceWorker() otomatis mendaftarkan SW versi terbaru.
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+        window.swRegistration = null;
+        window.swWaitingWorker = null;
+      }
+
+      // 3. Bersihkan disk HTTP cache Android WebView agar file HTML/JS/CSS baru 100% langsung dimuat dari server
       if (window.AndroidApp && typeof window.AndroidApp.clearWebCache === 'function') {
         window.AndroidApp.clearWebCache();
       }
     } catch (e) {
       console.warn('Gagal bersihkan cache update:', e);
     }
+
+    // 4. Beri jeda singkat agar UI thread WebView menyelesaikan clearCache(true), lalu navigasi cache-busted
     setTimeout(() => {
-      window.location.reload();
-    }, 850);
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('_upd', String(Date.now()));
+        window.location.replace(nextUrl.toString());
+      } catch (_) {
+        window.location.reload();
+      }
+    }, 450);
   }
 
   segarkanBannerUpdate() {
@@ -893,7 +915,7 @@ class App {
               </div>
             </div>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <a href="./download/poskasirtoko.apk" download="poskasirtoko.apk" class="btn btn-primary btn-sm" style="border-radius: var(--radius-full); text-decoration: none; font-weight: var(--fw-semibold); display: inline-flex; align-items: center; gap: 6px;">
+              <a href="./download/poskasirtoko.apk?v=${encodeURIComponent(CONFIG.VERSION || '')}" download="poskasirtoko.apk" class="btn btn-primary btn-sm" style="border-radius: var(--radius-full); text-decoration: none; font-weight: var(--fw-semibold); display: inline-flex; align-items: center; gap: 6px;">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
                 <span>Unduh File APK (.apk)</span>
               </a>
@@ -976,7 +998,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.214'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.215'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2287,7 +2309,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.214'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.215'}</div>
         </div>
       `;
     };
@@ -2304,7 +2326,7 @@ class App {
           const keys = await caches.keys();
           const currentPrefix = `pos-kasir-static-v${CONFIG.VERSION || ''}`;
           for (const k of keys) {
-            if (k !== currentPrefix) {
+            if (k !== currentPrefix && k !== 'pos-kasir-images-v1') {
               await caches.delete(k);
               swDeleted++;
             }

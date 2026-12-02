@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v1.0.214';
+const CACHE_NAME = 'pos-kasir-static-v1.0.215';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -207,36 +207,31 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
       (async () => {
+        const cached = (await caches.match('./index.html')) || (await caches.match('./'));
+        // Network-First dengan timeout cepat (2.5 detik) agar pembaruan versi selalu langsung terbaca saat online,
+        // namun tetap instan & andal fallback ke cache saat offline atau sinyal sangat lambat.
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
         try {
-          const cached = (await caches.match('./index.html')) || (await caches.match('./'));
-
-          // Ambil versi terbaru ./index.html secara eksplisit di latar belakang (anti keracunan cache dari subpath asing)
-          fetch('./index.html', { credentials: 'same-origin', redirect: 'follow' })
-            .then(async (netRes) => {
-              if (netRes && netRes.status === 200) {
-                const cleanNet = await bersihkanRedirect(netRes);
-                const cache = await caches.open(CACHE_NAME);
-                await cache.put('./', cleanNet.clone());
-                await cache.put('./index.html', cleanNet);
-              }
-            })
-            .catch(() => { /* offline, abaikan */ });
-
-          if (cached) {
-            return await bersihkanRedirect(cached);
-          }
-
-          const networkResponse = await fetch('./index.html', { credentials: 'same-origin', redirect: 'follow' });
+          const networkResponse = await fetch('./index.html', {
+            credentials: 'same-origin',
+            redirect: 'follow',
+            cache: 'no-cache',
+            ...(controller ? { signal: controller.signal } : {})
+          });
+          if (timeoutId) clearTimeout(timeoutId);
           const cleanResponse = await bersihkanRedirect(networkResponse);
           if (cleanResponse && cleanResponse.status === 200) {
             const cache = await caches.open(CACHE_NAME);
             await cache.put('./', cleanResponse.clone());
             await cache.put('./index.html', cleanResponse.clone());
+            return cleanResponse;
           }
+          if (cached) return await bersihkanRedirect(cached);
           return cleanResponse;
         } catch (err) {
-          const fallback = (await caches.match('./index.html')) || (await caches.match('./'));
-          return fallback ? await bersihkanRedirect(fallback) : Response.error();
+          if (timeoutId) clearTimeout(timeoutId);
+          return cached ? await bersihkanRedirect(cached) : Response.error();
         }
       })()
     );
@@ -253,7 +248,7 @@ self.addEventListener('fetch', (event) => {
           return await bersihkanRedirect(cachedResponse);
         }
 
-        const networkResponse = await fetch(req.url, { credentials: 'same-origin', redirect: 'follow' });
+        const networkResponse = await fetch(req.url, { credentials: 'same-origin', redirect: 'follow', cache: 'no-cache' });
         if (!networkResponse || networkResponse.status !== 200) {
           return await bersihkanRedirect(networkResponse);
         }

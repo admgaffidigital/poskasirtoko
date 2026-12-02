@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.215] - 2026-12-02
+### Diperbaiki — Mekanisme Auto-Update OTA APK & PWA (Anti Nyangkut Versi Lama)
+- **[PWA] [APK] Perbaikan Race Condition & Cache Stale saat Menekan Tombol Pembaruan (`app.js`, `sw.js`, `promo.js`)**:
+  - Memperbaiki *race condition* pada `terapkanPembaruanSekarang()` vs listener `controllerchange` (`app.js`): sebelumnya `skipWaiting` memicu `window.location.reload()` sebelum penghapusan cache & `AndroidApp.clearWebCache()` selesai, sehingga APK WebView/PWA bisa kembali memuat versi lama.
+  - Kini `terapkanPembaruanSekarang()` menolak aksi jika offline, memblokir reload dini via flag `__posManualUpdating`, menghapus seluruh cache statis lama (tetap menjaga `pos-kasir-images-v1`), melepas registrasi Service Worker lama (`unregister()`), memanggil `AndroidApp.clearWebCache()`, menunggu flush WebView, lalu melakukan navigasi *cache-busted* (`_upd=<timestamp>` yang otomatis dibersihkan di `init()` tanpa menghapus `?kode=` / `#hash`).
+  - Mengubah strategi navigasi `./index.html` di `sw.js` menjadi **Network-First** dengan timeout cepat 2,5 detik (fallback ke cache saat offline/sinyal lambat) dan menambahkan `cache: 'no-cache'` pada `fetch` cache-miss agar tidak menarik file basi dari HTTP disk cache WebView.
+  - Mempercepat batas tunggu `tungguServiceWorkerSiap` di `periksaPembaruanAplikasi()`, menjaga `pos-kasir-images-v1` saat klik tombol **Bersihkan Cache Lokal** di `#/sistem`, serta menambahkan parameter `?v=<versi>` pada tautan unduhan `poskasirtoko.apk` (`app.js` & `promo.js`).
+  - **File terdampak**: `frontend/js/app.js`, `frontend/sw.js`, `frontend/js/promo.js`, `CHANGELOG.md`.
+  - **Dampak**: Setiap klik **Perbarui & Restart Aplikasi** di APK Android maupun PWA langsung berpindah ke versi terbaru pada percobaan pertama tanpa menghapus sesi login, keranjang, atau cache foto produk.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.214] - 2026-12-02
 ### Diperbaiki — Audit Bug Putaran ke-3 (22 Bug: Performa Bootstrap, Printer/WA, POS, Import CSV, Backend GAS & Master Lisensi)
 - **[PWA] [UI] [CETAK] [POS-JUAL] [PRODUK] Perbaikan 13 Bug Frontend (`app.js`, `ui.js`, `pos.js`, `printer.js`, `produk-import.js`, `kategori.js`)**:
