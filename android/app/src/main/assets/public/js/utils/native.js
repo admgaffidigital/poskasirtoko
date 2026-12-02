@@ -195,7 +195,7 @@ export function tampilkanDialogKeluarAplikasi() {
   const jmlKeranjang = hitungItemKeranjangAktif();
   const pesanUtama = jmlKeranjang > 0
     ? `Masih ada <strong>${jmlKeranjang} item</strong> di keranjang belanja yang belum diselesaikan. Apakah Anda yakin ingin menutup aplikasi?`
-    : 'Apakah Anda yakin ingin menutup aplikasi <strong>POS Kasir Toko</strong>?';
+    : 'Apakah Anda yakin ingin menutup aplikasi <strong>GAFFI DIGITAL</strong>?';
 
   const modal = showModal({
     title: '',
@@ -488,13 +488,13 @@ export function bukaTautanEksternal(url) {
  * - Android APK: memanggil Android PrintManager native (`window.AndroidApp.printHtml`) -> langsung bisa Print / Save as PDF.
  * - Web / PWA: mencetak via iframe tersembunyi (anti popup blocker).
  * @param {string} htmlDoc Dokumen HTML lengkap (<!DOCTYPE html>...)
- * @param {string} [jobName='POS Kasir Toko']
+ * @param {string} [jobName='GAFFI DIGITAL']
  * @returns {boolean} true jika ditangani native Android PrintManager, false jika memakai iframe web
  */
-export function cetakHtmlPintar(htmlDoc, jobName = 'POS Kasir Toko') {
+export function cetakHtmlPintar(htmlDoc, jobName = 'GAFFI DIGITAL') {
   try {
     if (typeof window !== 'undefined' && window.AndroidApp && typeof window.AndroidApp.printHtml === 'function') {
-      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'POS Kasir Toko'));
+      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'GAFFI DIGITAL'));
       if (ok) return true;
     }
   } catch (err) {

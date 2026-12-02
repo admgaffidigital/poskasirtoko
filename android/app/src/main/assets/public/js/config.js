@@ -102,9 +102,9 @@ const LOCAL_OVERRIDE_URL = tenantStoreAwal ? tenantStoreAwal.getItem('pos_overri
 const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_license_server_url') : null;
 
 export const CONFIG = {
-  APP_NAME: 'POS Kasir Toko Bangunan',
-  APP_SHORT_NAME: 'POS Toko',
-  VERSION: '1.0.215',
+  APP_NAME: 'GAFFI DIGITAL',
+  APP_SHORT_NAME: 'Gaffi POS',
+  VERSION: '1.0.216',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',

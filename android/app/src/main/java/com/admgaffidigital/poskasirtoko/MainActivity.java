@@ -137,7 +137,7 @@ public class MainActivity extends BridgeActivity {
             }
             nativeExitDialog = new AlertDialog.Builder(this)
                 .setTitle("Keluar dari Aplikasi?")
-                .setMessage("Apakah Anda yakin ingin menutup aplikasi POS Kasir Toko?")
+                .setMessage("Apakah Anda yakin ingin menutup aplikasi GAFFI DIGITAL?")
                 .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
                 .setPositiveButton("Ya, Tutup Aplikasi", (dialog, which) -> {
                     dialog.dismiss();
@@ -231,7 +231,7 @@ public class MainActivity extends BridgeActivity {
             + "h1{font-size:18px;margin:0 0 8px}p{font-size:14px;color:#cbd5e1;line-height:1.5;margin:0 0 20px}"
             + "button{width:100%;padding:12px 16px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:14px;font-weight:700;cursor:pointer}</style>"
             + "</head><body><div class=\"box\"><h1>Menunggu Koneksi Internet</h1>"
-            + "<p>Aktifkan internet sekali untuk memuat sistem POS Kasir Toko. Setelah termuat, aplikasi dapat berjalan offline.</p>"
+            + "<p>Aktifkan internet sekali untuk memuat sistem GAFFI DIGITAL. Setelah termuat, aplikasi dapat berjalan offline.</p>"
             + "<button onclick=\"window.location.replace('" + LIVE_APP_URL + "')\">Coba Muat Ulang</button>"
             + "</div></body></html>";
         runOnUiThread(() -> {
@@ -475,7 +475,7 @@ public class MainActivity extends BridgeActivity {
             if (htmlContent == null || htmlContent.trim().isEmpty()) return false;
             final String safeJobName = (jobName != null && !jobName.trim().isEmpty())
                 ? jobName.trim()
-                : "POS Kasir Toko";
+                : "GAFFI DIGITAL";
 
             activity.runOnUiThread(() -> {
                 try {

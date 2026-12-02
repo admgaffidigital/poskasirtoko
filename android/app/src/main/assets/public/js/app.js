@@ -450,7 +450,7 @@ class App {
     const nama = (t.nama || peng.toko_nama || 'POS Toko').trim();
     const logoUrl = String(t.logo || peng.toko_logo_url || '').trim();
     // Subtitle ringkas & proporsional untuk header brand navigasi aplikasi (bukan alamat jalan yang panjang)
-    const sub = (nama && nama !== 'POS Toko') ? 'POS Kasir Toko' : 'Sistem Kasir & Stok';
+    const sub = (nama && nama !== 'POS Toko') ? 'GAFFI DIGITAL' : 'Mitra Kasir Toko Bangunan';
 
     const elNama = $('#brand-nama-toko');
     if (elNama) {
@@ -487,7 +487,7 @@ class App {
     if (this.currentRoute && this.currentRoute.title) {
       document.title = `${this.currentRoute.title} | ${nama}`;
     } else {
-      document.title = `${nama} - POS Kasir`;
+      document.title = `${nama} - Gaffi Digital`;
     }
   }
 
@@ -692,7 +692,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.215'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.216'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -911,7 +911,7 @@ class App {
               </div>
               <div>
                 <div class="fw-bold" style="font-size: var(--fs-md);">Pasang Aplikasi Android (APK & PWA)</div>
-                <div class="text-xs text-muted">Jalankan POS Kasir layar penuh layaknya aplikasi native di smartphone Anda</div>
+                <div class="text-xs text-muted">Jalankan GAFFI DIGITAL layar penuh layaknya aplikasi native di smartphone Anda</div>
               </div>
             </div>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -937,7 +937,7 @@ class App {
               <div class="fw-bold text-sm text-primary" style="margin-bottom: 4px;">Pilihan 2: Pasang PWA di Google Chrome HP</div>
               1. Buka Chrome di HP Anda &gt; ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas.<br>
               2. Pilih menu <strong>"Tambahkan ke Layar Utama"</strong> (<em>Add to Home screen</em>) atau <strong>"Instal aplikasi"</strong>.<br>
-              3. Ikon POS Toko akan muncul di beranda HP Anda dan berjalan fullscreen tanpa bar URL browser.
+              3. Ikon Gaffi POS akan muncul di beranda HP Anda dan berjalan fullscreen tanpa bar URL browser.
             </div>
           ` : ''}
         </div>
@@ -995,10 +995,10 @@ class App {
             </div>
             <div>
               <div class="row" style="gap: 6px; align-items: center;">
-                <span class="fw-bold" style="font-size: var(--fs-md);">POS Kasir Toko (Aplikasi Terpasang)</span>
+                <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.215'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.216'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1073,7 +1073,7 @@ class App {
             <div class="brand-logo" id="brand-logo-sidebar" style="cursor: pointer;" title="Perkecil / Perluas Menu (Mode Accurate POS)">${ICONS.store}</div>
             <div class="brand-text">
               <span id="brand-nama-toko" title="${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}">${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}</span>
-              <small id="brand-sub-toko">POS Kasir Toko</small>
+              <small id="brand-sub-toko">GAFFI DIGITAL</small>
             </div>
             <button type="button" class="sidebar-toggle-btn" id="btn-toggle-sidebar" title="Perkecil Menu (Mode Ikon Accurate POS)" aria-label="Buka Tutup Side Menu">
               <span class="sidebar-toggle-icon">${ICONS.chevronLeft}</span>
@@ -2309,7 +2309,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.215'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.216'}</div>
         </div>
       `;
     };

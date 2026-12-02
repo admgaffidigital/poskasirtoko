@@ -229,7 +229,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
     </div>
   </div>
 
-  <div class="foot">Dicetak pada ${escapeHtml(formatTanggal(new Date(), true))} • POS Kasir Toko Bangunan</div>
+  <div class="foot">Dicetak pada ${escapeHtml(formatTanggal(new Date(), true))} • GAFFI DIGITAL — Mitra Kasir Toko Bangunan</div>
 </body>
 </html>`;
 }

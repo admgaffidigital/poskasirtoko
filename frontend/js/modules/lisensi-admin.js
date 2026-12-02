@@ -706,7 +706,7 @@ export function renderLisensiAdminModule(container) {
     const waKlien = normalisasiWa(klien.hp_owner);
 
     const teksUndangan = [
-      `Halo ${klien.nama_owner || 'Bapak/Ibu'}, sistem *POS Kasir Toko Bangunan* untuk *${klien.nama_toko}* sudah AKTIF!`,
+      `Halo ${klien.nama_owner || 'Bapak/Ibu'}, sistem *GAFFI DIGITAL — Mitra Kasir Toko Bangunan* untuk *${klien.nama_toko}* sudah AKTIF!`,
       '',
       `• *Kode Toko:* ${klien.kode_toko}`,
       `• *Paket:* ${String(klien.paket || '').toUpperCase()}${klien.berakhir_pada ? ` (aktif s/d ${klien.berakhir_pada})` : ''}`,
@@ -726,7 +726,7 @@ export function renderLisensiAdminModule(container) {
       body: `
         <div class="stack" style="gap: var(--sp-3);">
           <div class="field">
-            <label class="field-label">Link Aplikasi POS Kasir (Auto-Aktivasi)</label>
+            <label class="field-label">Link Aplikasi GAFFI DIGITAL (Auto-Aktivasi)</label>
             <div class="row" style="gap: 6px;">
               <input type="text" class="input mono text-xs grow" readonly value="${escapeHtml(linkPos)}">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-link-pos">${ICONS.copy}</button>

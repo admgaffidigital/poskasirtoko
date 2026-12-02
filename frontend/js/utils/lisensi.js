@@ -430,7 +430,7 @@ export async function resetKeTokoUtama() {
 function formatTautanWaPerpanjang(st) {
   const wa = String(st?.wa_support || CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
   const teks = [
-    `Halo Admin POS Kasir Toko Bangunan, saya ingin perpanjang / aktivasi langganan:`,
+    `Halo Admin GAFFI DIGITAL, saya ingin perpanjang / aktivasi langganan:`,
     `• Kode Toko: ${st?.kode_toko || '-'}`,
     `• Nama Toko: ${st?.nama_toko || '-'}`,
     st?.berakhir_pada ? `• Berakhir Pada: ${st.berakhir_pada}` : '',
@@ -664,7 +664,7 @@ export function bukaModalAktivasiKodeToko(onChanged) {
             <span class="input-icon">${ICONS.store}</span>
             <input type="text" class="input mono uppercase" id="inp-kode-toko-aktivasi" placeholder="Contoh: TB-BERKAH01" value="${escapeHtml(kodeSekarang)}" required autocomplete="off">
           </div>
-          <div class="field-hint">Minta Kode Toko resmi kepada Admin penyedia POS Kasir setelah pendaftaran.</div>
+          <div class="field-hint">Minta Kode Toko resmi kepada Admin GAFFI DIGITAL setelah pendaftaran.</div>
         </div>
 
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">

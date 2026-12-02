@@ -1119,7 +1119,7 @@ function buatHtmlThermalShift(data) {
       <div class="rcpt-ttd-col"><div>Supervisor</div><div class="rcpt-ttd-sp"></div><div class="rcpt-ttd-ln">Penerima</div></div>
     </div>
     <hr class="rcpt-hr-dash">
-    <div class="rcpt-footer">POS KASIR TOKO BANGUNAN</div>
+    <div class="rcpt-footer">Powered by GAFFI DIGITAL</div>
   `;
 }
 
@@ -2686,7 +2686,7 @@ export function susunTeksXReport(data, ukuran = '58') {
   baris.push('');
   baris.push(formatDuaKolom('   .........', '..............  ', lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push(formatTengah('POS KASIR TOKO BANGUNAN', lebar));
+  baris.push(formatTengah('Powered by GAFFI DIGITAL', lebar));
 
   return baris.join('\n');
 }

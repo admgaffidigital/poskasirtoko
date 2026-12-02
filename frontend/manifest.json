@@ -1,7 +1,7 @@
 {
-  "name": "POS Kasir Toko Bangunan",
-  "short_name": "POS Toko",
-  "description": "Aplikasi Point of Sale Toko Bangunan Modern & Responsif",
+  "name": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan",
+  "short_name": "Gaffi POS",
+  "description": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan: aplikasi kasir (POS), stok, hutang-piutang & laporan khusus toko bangunan dan material.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

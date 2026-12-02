@@ -221,7 +221,7 @@ function initPromoPage() {
   const urlDemoKatalog = `/katalog?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
 
   const waTanyaUmum = buatLinkWa(
-    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan aplikasi *POS Kasir Toko Bangunan* (lihat dari halaman ${urlPromo}). Boleh minta info Trial Gratis 14 Hari & cara daftarnya?`
+    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan aplikasi *GAFFI DIGITAL — Mitra Kasir Toko Bangunan* (lihat dari halaman ${urlPromo}). Boleh minta info Trial Gratis 14 Hari & cara daftarnya?`
   );
 
   root.innerHTML = `
@@ -230,12 +230,12 @@ function initPromoPage() {
       <div class="promo-nav-inner">
         <a href="#top" class="promo-brand">
           <span class="promo-brand-logo">
-            <img src="/assets/icon-192.png" alt="POS Kasir Toko Bangunan">
+            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL">
           </span>
           <div class="promo-brand-text">
             <div class="promo-brand-title">
-              <span class="promo-brand-desktop">POS Kasir Toko Bangunan</span>
-              <span class="promo-brand-mobile">POS Kasir</span>
+              <span class="promo-brand-desktop">GAFFI DIGITAL — Mitra Kasir Toko Bangunan</span>
+              <span class="promo-brand-mobile">GAFFI DIGITAL</span>
             </div>
             <div class="promo-brand-sub">
               <span class="promo-brand-desktop">v${versi} • Web PWA &amp; APK Android</span>
@@ -417,7 +417,7 @@ function initPromoPage() {
 
           <article class="promo-compare-card is-good">
             <div class="row-between items-center">
-              <h3 class="text-md fw-bold" style="margin: 0;">POS Kasir Toko Bangunan</h3>
+              <h3 class="text-md fw-bold" style="margin: 0;">GAFFI DIGITAL</h3>
               <span class="badge badge-success text-2xs">Terkendali &amp; Rapi</span>
             </div>
             <ul class="promo-list">
@@ -470,7 +470,7 @@ function initPromoPage() {
         <div class="promo-pricing-grid">
           ${PAKET_HARGA.map((pk) => {
             const linkWaPaket = buatLinkWa(
-              `Halo Mas ${DEV_INFO.nama}, saya tertarik mendaftar *${pk.nama}* (${pk.harga} ${pk.periode}) untuk POS Kasir Toko Bangunan. Mohon dibantu proses aktivasinya!`
+              `Halo Mas ${DEV_INFO.nama}, saya tertarik mendaftar *${pk.nama}* (${pk.harga} ${pk.periode}) untuk GAFFI DIGITAL. Mohon dibantu proses aktivasinya!`
             );
             return `
               <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
@@ -560,7 +560,7 @@ function initPromoPage() {
     </main>
 
     <footer class="promo-footer">
-      <strong>POS Kasir Toko Bangunan</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>
+      <strong>GAFFI DIGITAL</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>
     </footer>
   `;
 

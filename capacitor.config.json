@@ -1,6 +1,6 @@
 {
   "appId": "com.admgaffidigital.poskasirtoko",
-  "appName": "POS Kasir Toko",
+  "appName": "GAFFI DIGITAL",
   "webDir": "frontend",
   "server": {
     "url": "https://admgaffidigital-poskasirtoko.vercel.app",

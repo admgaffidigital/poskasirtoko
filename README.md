@@ -1,4 +1,6 @@
-# 🏗️ POS Kasir Toko Bangunan
+# 🏗️ GAFFI DIGITAL — Mitra Kasir Toko Bangunan
+
+> **GAFFI DIGITAL** — *Mitra Kasir Toko Bangunan*. Aplikasi kasir (POS) khusus toko bangunan dan material: penjualan multi-satuan, stok, hutang-piutang, RAB, laporan, dan cetak struk. Jalan di HP Android, PC, dan tablet, serta tetap bisa dipakai saat offline.
 
 Aplikasi Point of Sale (POS) untuk toko bangunan: penjualan, pembelian, stok, membership, hutang-piutang, dan laporan dalam satu sistem. Berjalan di **Web** dan **Android (APK)** dengan tampilan ala aplikasi native, responsif, dan ramah mobile.
 

@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.216] - 2026-12-02
+### Diubah — Rebranding Aplikasi: **GAFFI DIGITAL — Mitra Kasir Toko Bangunan**
+- **[UI] [PWA] [APK] [CETAK] [DOCS] Penggantian nama brand aplikasi dari "POS Kasir Toko Bangunan" menjadi "GAFFI DIGITAL" (tagline: *Mitra Kasir Toko Bangunan*, nama pendek ikon: *Gaffi POS*)**:
+  - **PWA & halaman publik**: `manifest.json` (`name`, `short_name`, `description`), `index.html` (judul tab, meta description, judul Apple, splash screen), `promo.html` (title, description, `og:title`), `promo.js` (header, footer, alt logo, pesan WhatsApp), `config.js`/`config.example.js` (`APP_NAME`, `APP_SHORT_NAME`).
+  - **Aplikasi**: sub-judul brand sidebar, judul tab, banner pasang/terpasang APK & PWA, dialog keluar, nama job cetak (`native.js`), pesan admin lisensi (`lisensi.js`, `lisensi-admin.js`), footer PDF evaluasi.
+  - **Struk**: footer struk HTML & ESC/POS kini `Powered by GAFFI DIGITAL`.
+  - **Android**: `strings.xml` (`app_name` = *Gaffi POS*, `title_activity_main` = *GAFFI DIGITAL*), `capacitor.config.json` (`appName`), dialog & teks fallback di `MainActivity.java`. **`appId`/package name & `NATIVE_BUILD` TIDAK diubah** sehingga APK lama tetap bisa di-update OTA tanpa uninstall & tanpa kehilangan data; nama di ikon HP baru berubah setelah APK v1.0.216 dipasang ulang (menimpa).
+  - **Dokumen**: judul & deskripsi `README.md`, deskripsi `package.json`.
+  - **Tidak diubah**: nama toko default (`POS Toko`) & identitas toko milik klien, judul menu fitur "POS Kasir", komentar kode, serta backend GAS (tidak perlu redeploy).
+  - **File terdampak**: 17 file Frontend/Android/Dokumen + `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.215] - 2026-12-02
 ### Diperbaiki — Mekanisme Auto-Update OTA APK & PWA (Anti Nyangkut Versi Lama)
 - **[PWA] [APK] Perbaikan Race Condition & Cache Stale saat Menekan Tombol Pembaruan (`app.js`, `sw.js`, `promo.js`)**:
