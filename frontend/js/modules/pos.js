@@ -2304,7 +2304,7 @@ export function renderPosModule(container) {
             </div>
           </div>
 
-          <div class="list" id="member-list-container" style="max-height: min(380px, 50vh); overflow-y: auto;">
+          <div class="list" id="member-list-container" style="max-height: min(380px, 50vh); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md);">
             <!-- Diisi JavaScript -->
           </div>
         </div>
@@ -2468,13 +2468,13 @@ export function renderPosModule(container) {
             <div class="list-item-icon" style="background: var(--primary-soft); color: var(--primary);">
               ${isMem ? ICONS.award : ICONS.users}
             </div>
-            <div class="grow" style="text-align: left;">
-              <div class="row" style="justify-content: space-between; gap: 6px;">
-                <span class="fw-bold">${escapeHtml(pel.nama)}</span>
-                <span class="badge ${isMem ? 'badge-primary' : 'badge-info'} text-xs">${isMem ? escapeHtml(pel.level || 'Reguler') : 'Umum'}</span>
+            <div class="grow" style="text-align: left; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.35;">
+              <div class="row" style="justify-content: space-between; align-items: center; gap: 6px;">
+                <span class="fw-bold" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(pel.nama)}</span>
+                <span class="badge ${isMem ? 'badge-primary' : 'badge-info'} text-xs" style="flex-shrink: 0;">${isMem ? escapeHtml(pel.level || 'Reguler') : 'Umum'}</span>
               </div>
               <div class="text-xs text-muted mono">${escapeHtml(pel.kode || '')} • ${escapeHtml(pel.hp || '-')}</div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">
+              <div class="text-xs text-muted" style="line-height: 1.35;">
                 ${isMem ? `Poin: <b>${pel.poin || 0}</b> | Limit: <b class="text-success">${formatRupiah(pel.sisa_limit ?? pel.limit_kredit ?? 0)}</b>` : 'Pelanggan Terdaftar'}
                 ${dep > 0 ? ` • <b class="text-success">Titipan: ${formatRupiah(dep)}</b>` : ''}
               </div>

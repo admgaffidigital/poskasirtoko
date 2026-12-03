@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.220] - 2026-12-03
+### Diperbaiki — Baris Daftar Pelanggan/Member Saling Menumpuk di Modal Scroll (`components.css`, `pos.js`)
+- **[UI] [POS-JUAL] Perbaikan `flex-shrink` pada `.list-item` (`frontend/css/components.css`, `frontend/js/modules/pos.js`)**:
+  - Menambahkan `flex-shrink: 0; height: auto;` pada `.list-item` agar saat daftar di dalam container `.list` yang bisa di-scroll berisi puluhan item (seperti 40 pelanggan/member di modal **Pilih Pelanggan / Member**), CSS Flexbox tidak memampatkan tinggi baris hingga baris ke-3 (*Poin / Limit / Titipan*) menabrak nama pelanggan berikutnya.
+  - Merapikan spasi vertikal, *line-height*, dan bingkai `#member-list-container` agar daftar member terbaca lega & bersih.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.219] - 2026-12-03
 ### Diperbaiki — Hotfix Tombol Pilih Semua / Kosongkan Price Tag (`pricetag.js`)
 - **[PRICETAG] Perbaikan `ReferenceError: inputCari is not defined` (`frontend/js/modules/pricetag.js`)**:
