@@ -43,8 +43,125 @@ let stateLaporan = {
   filterPenjualan: { status_bayar: '', metode_bayar: '' },
   filterPembelian: { status_bayar: '', supplier_id: '' },
   filterShift: { status: 'semua' },
-  filterPengiriman: { status_antar: 'semua' }
+  filterPengiriman: { status_antar: 'semua' },
+  perPage: {}
 };
+
+/**
+ * Helper: Pasang paginasi client-side yang ringan dan aman-print pada tabel laporan.
+ * Menggunakan toggle kelas `.lap-page-hidden` pada <tr> sehingga semua event listener tombol aksi
+ * di dalam baris tetap hidup tanpa perlu re-render ulang DOM dan saat cetak PDF semua baris tampil utuh.
+ */
+function pasangPaginasiTabelLaporan(scopeEl, { perPage = 20, label = 'data', key = '' } = {}) {
+  if (!scopeEl) return;
+  const tableWrap = scopeEl.querySelector('.table-wrap');
+  const tbody = tableWrap?.querySelector('tbody');
+  if (!tableWrap || !tbody) return;
+
+  // Hapus bar paginasi lama jika ada
+  const existingBar = tableWrap.parentElement?.querySelector('.lap-pagination-bar');
+  if (existingBar) existingBar.remove();
+
+  // Ambil semua baris data nyata (abaikan baris pesan kosong ber-colspan)
+  const rows = Array.from(tbody.querySelectorAll('tr')).filter(
+    (tr) => !tr.querySelector('td[colspan]')
+  );
+  const total = rows.length;
+  if (total <= 20) return;
+
+  const savedPerPage = key && stateLaporan.perPage[key] !== undefined
+    ? Number(stateLaporan.perPage[key])
+    : perPage;
+  let currentPerPage = Number.isFinite(savedPerPage) ? savedPerPage : perPage;
+  let currentPage = 1;
+
+  const bar = document.createElement('div');
+  bar.className = 'lap-pagination-bar no-print';
+  bar.innerHTML = `
+    <div class="lap-pagination-info"></div>
+    <div class="lap-pagination-controls">
+      <select class="input input-sm lap-pagination-perpage" aria-label="Jumlah baris per halaman">
+        <option value="20" ${currentPerPage === 20 ? 'selected' : ''}>20 / hal</option>
+        <option value="50" ${currentPerPage === 50 ? 'selected' : ''}>50 / hal</option>
+        <option value="100" ${currentPerPage === 100 ? 'selected' : ''}>100 / hal</option>
+        <option value="0" ${currentPerPage === 0 ? 'selected' : ''}>Semua (${formatAngka(total)})</option>
+      </select>
+      <div class="lap-pagination-nav">
+        <button type="button" class="btn btn-secondary btn-sm lap-btn-prev" title="Halaman Sebelumnya">
+          ${ICONS.chevronLeft}
+          <span>Sebelumnya</span>
+        </button>
+        <span class="lap-pagination-indicator mono"></span>
+        <button type="button" class="btn btn-secondary btn-sm lap-btn-next" title="Halaman Berikutnya">
+          <span>Berikutnya</span>
+          ${ICONS.chevronRight}
+        </button>
+      </div>
+    </div>
+  `;
+
+  tableWrap.insertAdjacentElement('afterend', bar);
+
+  const infoEl = bar.querySelector('.lap-pagination-info');
+  const selPerPage = bar.querySelector('.lap-pagination-perpage');
+  const navEl = bar.querySelector('.lap-pagination-nav');
+  const btnPrev = bar.querySelector('.lap-btn-prev');
+  const btnNext = bar.querySelector('.lap-btn-next');
+  const indicatorEl = bar.querySelector('.lap-pagination-indicator');
+  const cardEl = tableWrap.closest('.card');
+
+  const terapkanHalaman = (scrollToTop = false) => {
+    const showAll = currentPerPage <= 0;
+    const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / currentPerPage));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = showAll ? 0 : (currentPage - 1) * currentPerPage;
+    const endIdx = showAll ? total : Math.min(total, startIdx + currentPerPage);
+
+    rows.forEach((tr, idx) => {
+      const visible = showAll || (idx >= startIdx && idx < endIdx);
+      tr.classList.toggle('lap-page-hidden', !visible);
+    });
+
+    infoEl.innerHTML = `Menampilkan <strong>${formatAngka(startIdx + 1)}–${formatAngka(endIdx)}</strong> dari <strong>${formatAngka(total)}</strong> ${escapeHtml(label)}`;
+    indicatorEl.textContent = `Hal ${currentPage} / ${totalPages}`;
+    navEl.style.display = totalPages <= 1 ? 'none' : '';
+    btnPrev.disabled = currentPage <= 1;
+    btnNext.disabled = currentPage >= totalPages;
+
+    if (scrollToTop && cardEl) {
+      const rect = cardEl.getBoundingClientRect();
+      if (rect.top < 72) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
+  selPerPage.addEventListener('change', () => {
+    currentPerPage = Number(selPerPage.value) || 0;
+    if (key) stateLaporan.perPage[key] = currentPerPage;
+    currentPage = 1;
+    terapkanHalaman(false);
+  });
+
+  btnPrev.addEventListener('click', () => {
+    if (currentPage > 1) {
+      currentPage--;
+      terapkanHalaman(true);
+    }
+  });
+
+  btnNext.addEventListener('click', () => {
+    const totalPages = currentPerPage <= 0 ? 1 : Math.ceil(total / currentPerPage);
+    if (currentPage < totalPages) {
+      currentPage++;
+      terapkanHalaman(true);
+    }
+  });
+
+  terapkanHalaman(false);
+}
 
 /**
  * Entry point modul laporan
@@ -1163,11 +1280,11 @@ function renderTabPenjualan(container, data) {
                   <tr style="${isVoided || isReturPenuh ? 'opacity: 0.7; background: var(--bg-surface-variant);' : ''}">
                     <td data-label="No Nota">
                       <div class="cell-stack" style="gap: 2px;">
-                        <span style="font-family: var(--font-mono); font-weight: var(--fw-bold); ${isVoided || isReturPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(j.no_nota)}</span>
+                        <span style="font-family: var(--font-mono); font-weight: var(--fw-bold); white-space: nowrap; ${isVoided || isReturPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(j.no_nota)}</span>
                         ${noReturStr ? `<span class="text-2xs font-mono text-warning">Retur: ${escapeHtml(noReturStr)}</span>` : ''}
                       </div>
                     </td>
-                    <td style="font-size: var(--fs-xs); color: var(--text-muted);" data-label="Tanggal">${formatTanggal(j.tanggal)}</td>
+                    <td style="font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap;" data-label="Tanggal">${formatTanggal(j.tanggal)}</td>
                     <td data-label="Kasir">${escapeHtml(j.kasir_nama || 'Kasir')}</td>
                     <td data-label="Pelanggan">${escapeHtml(j.pelanggan_nama || 'Umum')}</td>
                     <td data-label="Metode"><span class="badge badge-info">${escapeHtml(formatLabelMetodeBayar(j.metode_bayar || 'tunai'))}</span></td>
@@ -1288,6 +1405,8 @@ function renderTabPenjualan(container, data) {
       });
     });
   }
+
+  pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'transaksi penjualan', key: 'penjualan' });
 }
 
 /**
@@ -1721,12 +1840,12 @@ function renderTabPembelian(container, data) {
                   <tr style="${isRetPenuh ? 'opacity: 0.7; background: var(--bg-surface-variant);' : ''}">
                     <td data-label="No Faktur">
                       <div class="cell-stack" style="gap: 2px;">
-                        <span style="font-family: var(--font-mono); font-weight: var(--fw-bold); ${isRetPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(pb.no_faktur)}</span>
+                        <span style="font-family: var(--font-mono); font-weight: var(--fw-bold); white-space: nowrap; ${isRetPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(pb.no_faktur)}</span>
                         ${noRetStr ? `<span class="text-2xs font-mono text-warning">Retur: ${escapeHtml(noRetStr)}</span>` : ''}
                       </div>
                     </td>
                     <td data-label="Ref Supplier"><span style="font-family: var(--font-mono); color: var(--text-muted);">${escapeHtml(pb.no_faktur_supplier || '-')}</span></td>
-                    <td style="font-size: var(--fs-xs); color: var(--text-muted);" data-label="Tanggal">${formatTanggal(pb.tanggal)}</td>
+                    <td style="font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap;" data-label="Tanggal">${formatTanggal(pb.tanggal)}</td>
                     <td style="font-weight: var(--fw-medium);" data-label="Supplier">${escapeHtml(pb.supplier_nama)}</td>
                     <td data-label="Status">
                       <div class="cell-stack" style="gap: 3px; align-items: flex-start;">
@@ -1796,6 +1915,8 @@ function renderTabPembelian(container, data) {
       muatDataTabAktif(container.closest('#modul-laporan-root'));
     });
   }
+
+  pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'faktur pembelian', key: 'pembelian' });
 }
 
 /* ========================================================================== */
@@ -2510,14 +2631,14 @@ function renderTabStokValuasi(container, data) {
             <table class="table table-card-2col">
               <thead>
                 <tr>
-                  <th>SKU / Barcode</th>
+                  <th style="white-space: nowrap;">SKU / Barcode</th>
                   <th>Nama Produk & Material</th>
                   <th>Kategori</th>
-                  <th style="text-align: right;">Stok Fisik</th>
-                  <th style="text-align: right;">Batas Min</th>
-                  <th style="text-align: center;">Status</th>
-                  ${isOwner ? `<th style="text-align: right;">HPP Satuan</th>` : ''}
-                  ${isOwner ? `<th style="text-align: right;">Nilai Aset</th>` : ''}
+                  <th style="text-align: right; white-space: nowrap;">Stok Fisik</th>
+                  <th style="text-align: right; white-space: nowrap;">Batas Min</th>
+                  <th style="text-align: center; white-space: nowrap;">Status</th>
+                  ${isOwner ? `<th style="text-align: right; white-space: nowrap;">HPP Satuan</th>` : ''}
+                  ${isOwner ? `<th style="text-align: right; white-space: nowrap;">Nilai Aset</th>` : ''}
                 </tr>
               </thead>
               <tbody>
@@ -2527,27 +2648,27 @@ function renderTabStokValuasi(container, data) {
                   <tr>
                     <td data-label="SKU / Barcode">
                       <div class="cell-stack">
-                        <div style="font-family: var(--font-mono); font-weight: var(--fw-medium);">${escapeHtml(it.sku || '-')}</div>
-                        ${it.barcode ? `<div style="font-size: var(--fs-xs); color: var(--text-muted);">${escapeHtml(it.barcode)}</div>` : ''}
+                        <div style="font-family: var(--font-mono); font-weight: var(--fw-medium); white-space: nowrap;">${escapeHtml(it.sku || '-')}</div>
+                        ${it.barcode ? `<div style="font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap;">${escapeHtml(it.barcode)}</div>` : ''}
                       </div>
                     </td>
                     <td style="font-weight: var(--fw-medium);" data-label="Produk">${escapeHtml(it.nama)}</td>
                     <td data-label="Kategori"><span class="badge badge-info">${escapeHtml(it.kategori)}</span></td>
-                    <td style="text-align: right; font-weight: var(--fw-bold); color: ${it.stok <= 0 ? 'var(--danger)' : (it.status === 'kritis' ? 'var(--warning)' : 'var(--text-main)')};" data-label="Stok Fisik">
+                    <td class="tabular" style="text-align: right; white-space: nowrap; font-weight: var(--fw-bold); color: ${it.stok <= 0 ? 'var(--danger)' : (it.status === 'kritis' ? 'var(--warning)' : 'var(--text-main)')};" data-label="Stok Fisik">
                       <div>${formatAngka(it.stok)} ${escapeHtml(it.satuan)}</div>
                       ${Number(it.stok_gudang || 0) > 0 ? `<div style="font-size: var(--fs-2xs); font-weight: var(--fw-normal); color: var(--text-muted);">T:${formatAngka(it.stok_toko || 0)} • G:${formatAngka(it.stok_gudang || 0)}</div>` : ''}
                     </td>
-                    <td style="text-align: right; color: var(--text-muted);" data-label="Batas Min">
+                    <td class="tabular" style="text-align: right; white-space: nowrap; color: var(--text-muted);" data-label="Batas Min">
                       ${formatAngka(it.stok_min)} ${escapeHtml(it.satuan)}
                     </td>
-                    <td style="text-align: center;" data-label="Status">
+                    <td style="text-align: center; white-space: nowrap;" data-label="Status">
                       <span class="badge ${it.status === 'habis' ? 'badge-danger' : (it.status === 'kritis' ? 'badge-warning' : 'badge-success')}">
                         ${it.status.toUpperCase()}
                       </span>
                     </td>
-                    ${isOwner ? `<td style="text-align: right;" data-label="HPP Satuan">${formatRupiah(it.hpp)}</td>` : ''}
+                    ${isOwner ? `<td class="tabular" style="text-align: right; white-space: nowrap;" data-label="HPP Satuan">${formatRupiah(it.hpp)}</td>` : ''}
                     ${isOwner ? `
-                      <td style="text-align: right; font-weight: var(--fw-bold); color: var(--success);" data-label="Nilai Aset">
+                      <td class="tabular" style="text-align: right; white-space: nowrap; font-weight: var(--fw-bold); color: var(--success);" data-label="Nilai Aset">
                         ${formatRupiah(it.nilai_aset || 0)}
                       </td>
                     ` : ''}
@@ -2581,6 +2702,8 @@ function renderTabStokValuasi(container, data) {
       }, 400);
     });
   }
+
+  pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'item stok', key: 'stok' });
 }
 
 /* ========================================================================== */
@@ -2857,15 +2980,15 @@ function renderTabShiftKasir(container, data, rootContainer) {
               <table class="table table-card-2col">
                 <thead>
                   <tr>
-                    <th>No. Shift</th>
+                    <th style="white-space: nowrap;">No. Shift</th>
                     <th>Kasir</th>
-                    <th>Waktu Shift</th>
-                    <th class="text-right">Modal Awal</th>
-                    <th class="text-right">Kas Sistem</th>
-                    <th class="text-right">Kas Fisik</th>
-                    <th class="text-right">Selisih</th>
-                    <th>Status</th>
-                    <th class="text-right no-print">Aksi</th>
+                    <th style="white-space: nowrap;">Waktu Shift</th>
+                    <th class="text-right" style="white-space: nowrap;">Modal Awal</th>
+                    <th class="text-right" style="white-space: nowrap;">Kas Sistem</th>
+                    <th class="text-right" style="white-space: nowrap;">Kas Fisik</th>
+                    <th class="text-right" style="white-space: nowrap;">Selisih</th>
+                    <th style="white-space: nowrap;">Status</th>
+                    <th class="text-right no-print" style="white-space: nowrap;">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2883,7 +3006,7 @@ function renderTabShiftKasir(container, data, rootContainer) {
                       <tr>
                         <td data-label="No. Shift">
                           <div class="cell-stack">
-                            <div class="fw-bold mono text-sm">${escapeHtml(sh.no_shift)}</div>
+                            <div class="fw-bold mono text-sm" style="white-space: nowrap;">${escapeHtml(sh.no_shift)}</div>
                             <div class="text-xs text-muted">${sh.total_transaksi || 0} nota aktif • Omset ${formatRupiah(sh.total_penjualan || 0)}</div>
                             ${Number(sh.total_retur_penjualan || 0) > 0 ? `<div class="text-2xs text-danger">Retur -${formatRupiah(sh.total_retur_penjualan)}</div>` : ''}
                           </div>
@@ -2896,15 +3019,15 @@ function renderTabShiftKasir(container, data, rootContainer) {
                         </td>
                         <td data-label="Waktu Shift">
                           <div class="cell-stack">
-                            <div class="text-xs mono">Buka: ${escapeHtml(formatTanggal(sh.waktu_buka, true))}</div>
-                            <div class="text-xs mono text-muted">Tutup: ${sh.waktu_tutup ? escapeHtml(formatTanggal(sh.waktu_tutup, true)) : '-'}</div>
+                            <div class="text-xs mono" style="white-space: nowrap;">Buka: ${escapeHtml(formatTanggal(sh.waktu_buka, true))}</div>
+                            <div class="text-xs mono text-muted" style="white-space: nowrap;">Tutup: ${sh.waktu_tutup ? escapeHtml(formatTanggal(sh.waktu_tutup, true)) : '-'}</div>
                           </div>
                         </td>
-                        <td data-label="Modal Awal" class="text-right mono">${formatRupiah(sh.modal_awal || 0)}</td>
-                        <td data-label="Kas Sistem" class="text-right mono fw-semibold">${formatRupiah(sh.kas_sistem || 0)}</td>
-                        <td data-label="Kas Fisik" class="text-right mono fw-semibold">${isAktif ? '-' : formatRupiah(sh.kas_fisik || 0)}</td>
-                        <td data-label="Selisih" class="text-right">${badgeSelisih}</td>
-                        <td data-label="Status">
+                        <td data-label="Modal Awal" class="text-right mono tabular" style="white-space: nowrap;">${formatRupiah(sh.modal_awal || 0)}</td>
+                        <td data-label="Kas Sistem" class="text-right mono tabular fw-semibold" style="white-space: nowrap;">${formatRupiah(sh.kas_sistem || 0)}</td>
+                        <td data-label="Kas Fisik" class="text-right mono tabular fw-semibold" style="white-space: nowrap;">${isAktif ? '-' : formatRupiah(sh.kas_fisik || 0)}</td>
+                        <td data-label="Selisih" class="text-right" style="white-space: nowrap;">${badgeSelisih}</td>
+                        <td data-label="Status" style="white-space: nowrap;">
                           ${isAktif
         ? '<span class="badge badge-warning">Aktif</span>'
         : '<span class="badge badge-secondary">Ditutup</span>'}
@@ -2962,6 +3085,8 @@ function renderTabShiftKasir(container, data, rootContainer) {
       if (sh) bukaModalTutupShiftAdmin(sh, rootContainer);
     });
   });
+
+  pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'shift kasir', key: 'shift' });
 }
 
 function bukaModalTutupShiftAdmin(sh, rootContainer) {
@@ -3178,9 +3303,9 @@ function renderTabPengiriman(container, data, rootContainer) {
                       <tr style="${isDireturPenuh ? 'opacity: 0.65; background: var(--bg-surface-variant);' : ''}">
                         <td data-label="No. Nota">
                           <div class="cell-stack">
-                            <div class="fw-bold mono text-sm" style="${isDireturPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(k.no_nota)}</div>
+                            <div class="fw-bold mono text-sm" style="white-space: nowrap; ${isDireturPenuh ? 'text-decoration: line-through;' : ''}">${escapeHtml(k.no_nota)}</div>
                             ${noReturStr ? `<div class="text-2xs mono text-danger">Retur: ${escapeHtml(noReturStr)}</div>` : ''}
-                            <div class="text-xs text-muted">${escapeHtml(formatTanggal(k.tanggal, true))}</div>
+                            <div class="text-xs text-muted" style="white-space: nowrap;">${escapeHtml(formatTanggal(k.tanggal, true))}</div>
                           </div>
                         </td>
                         <td data-label="Pelanggan & Alamat">
@@ -3266,6 +3391,8 @@ function renderTabPengiriman(container, data, rootContainer) {
       if (target) bukaModalUpdatePengiriman(target, rootContainer);
     });
   });
+
+  pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'antrean pengiriman', key: 'pengiriman' });
 }
 
 function bukaModalUpdatePengiriman(k, rootContainer) {
@@ -3648,7 +3775,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
             <h3 class="card-title">${ICONS.award} Top 10 Produk Terlaris (${escapeHtml(labelBln)})</h3>
             <span class="badge badge-info badge-sm">Top ${tbTopList.length}</span>
           </div>
-          <div class="dash-list" style="max-height: 440px; overflow-y: auto;">
+          <div class="dash-list">
             ${tbTopList.length ? tbTopList.map((p, idx) => {
     const barPct = Math.max(6, Math.round((Number(p.omset || 0) / tbMaxTopOmset) * 100));
     return `
@@ -3681,7 +3808,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
           <div class="text-xs text-muted" style="padding: var(--sp-2) var(--sp-4); background: var(--surface-2); border-bottom: 1px solid var(--border);">
             Produk aktif berstok yang belum terjual sama sekali di ${escapeHtml(labelBln)} — bahan evaluasi promo / cuci gudang.
           </div>
-          <div class="dash-list" style="max-height: 396px; overflow-y: auto;">
+          <div class="dash-list" style="max-height: 640px; overflow-y: auto;">
             ${(data?.slow_moving || []).length ? data.slow_moving.map((d) => `
               <div class="dash-row">
                 <div class="dash-row-main">

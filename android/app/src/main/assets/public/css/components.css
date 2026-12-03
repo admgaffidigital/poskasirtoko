@@ -8178,3 +8178,94 @@ tr.is-bulk-selected td {
     justify-content: center;
   }
 }
+
+/* ========================================================================== */
+/* PAGINASI TABEL LAPORAN (DESKTOP + MOBILE CARD-2COL + PRINT SAFE)           */
+/* ========================================================================== */
+tr.lap-page-hidden,
+.table tbody tr.lap-page-hidden,
+.table-wrap:not(.keep-table) .table.table-card-2col tbody tr.lap-page-hidden {
+  display: none !important;
+}
+
+@media print {
+  tr.lap-page-hidden,
+  .table tbody tr.lap-page-hidden,
+  .table-wrap:not(.keep-table) .table.table-card-2col tbody tr.lap-page-hidden {
+    display: table-row !important;
+  }
+}
+
+.lap-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.lap-pagination-info {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.lap-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.lap-pagination-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.lap-pagination-perpage {
+  width: auto;
+  min-width: 112px;
+  height: 32px;
+  padding: 0 var(--sp-6) 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.lap-pagination-indicator {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-main);
+  padding: 0 var(--sp-2);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .lap-pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  .lap-pagination-info {
+    text-align: center;
+  }
+
+  .lap-pagination-controls {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .lap-pagination-nav {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
+  .lap-pagination-perpage {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

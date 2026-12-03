@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.221] - 2026-12-03
+### Diperbaiki & Ditingkatkan — Paginasi & Kerapian Tabel Dashboard Laporan (`laporan.js`, `components.css`)
+- **[DASHBOARD] [UI] Paginasi tabel laporan panjang (`frontend/js/modules/laporan.js`, `frontend/css/components.css`)**:
+  - Menambahkan helper `pasangPaginasiTabelLaporan()` untuk membagi tabel operasional panjang secara otomatis per **20 baris/halaman** (dengan pilihan `20 / 50 / 100 / Semua` serta navigasi `Sebelumnya / Berikutnya`) pada tab **Penjualan**, **Pembelian**, **Valuasi Stok**, **Shift Kasir**, dan **Pengiriman**, sehingga halaman tidak lagi memanjang hingga ribuan piksel saat menampung 150–200 baris data.
+  - Menggunakan kelas `.lap-page-hidden` yang aman terhadap mode cetak (`@media print` otomatis menampilkan kembali seluruh baris) dan tetap menjaga seluruh listener tombol aksi & ekspor CSV tetap berfungsi penuh.
+- **[DASHBOARD] [UI] Perbaikan teks nominal & tanggal terpotong baris pada tabel laporan (`frontend/js/modules/laporan.js`)**:
+  - Menambahkan `white-space: nowrap` & `tabular` pada kolom nominal (`Modal Awal`, `Kas Sistem`, `Kas Fisik`, `Selisih`, `HPP Satuan`, `Nilai Aset`, `Stok Fisik`, `Batas Min`), kode nota/shift (`No. Shift`, `No Nota`, `No Faktur`, `SKU`), dan timestamp `Waktu Shift` (`Buka` / `Tutup`) agar `Rp` dan angka nominal tidak lagi terpecah menjadi dua baris.
+- **[DASHBOARD] [UI] Tampilan penuh Top 10 Produk Terlaris di tab Tutup Bulanan (`frontend/js/modules/laporan.js`)**:
+  - Menghapus batas tinggi `max-height: 440px` yang sebelumnya memotong peringkat #7–#10 di kartu **Top 10 Produk Terlaris**, serta menyesuaikan tinggi maksimal daftar **Barang Slow-Moving** (`640px`) agar kedua kartu sejajar rapi.
+  - **File terdampak**: `frontend/js/modules/laporan.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.220] - 2026-12-03
 ### Diperbaiki — Baris Daftar Pelanggan/Member Saling Menumpuk di Modal Scroll (`components.css`, `pos.js`)
 - **[UI] [POS-JUAL] Perbaikan `flex-shrink` pada `.list-item` (`frontend/css/components.css`, `frontend/js/modules/pos.js`)**:
