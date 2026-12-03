@@ -2510,21 +2510,21 @@ function renderTabStokValuasi(container, data) {
 
   const katStokRows = Array.isArray(data?.ringkasan_kategori) && data.ringkasan_kategori.length > 0
     ? data.ringkasan_kategori.map((k) => ({
-        label: k.label || 'Lainnya',
-        value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
-        count: Number(k.count || 0)
-      }))
+      label: k.label || 'Lainnya',
+      value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
+      count: Number(k.count || 0)
+    }))
     : (() => {
-        const katStokMap = new Map();
-        items.forEach((it) => {
-          const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
-          const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
-          cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
-          cur.count++;
-          katStokMap.set(namaKat, cur);
-        });
-        return Array.from(katStokMap.values()).sort((a, b) => b.value - a.value);
-      })();
+      const katStokMap = new Map();
+      items.forEach((it) => {
+        const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
+        const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
+        cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
+        cur.count++;
+        katStokMap.set(namaKat, cur);
+      });
+      return Array.from(katStokMap.values()).sort((a, b) => b.value - a.value);
+    })();
 
   const barKatStokHtml = renderHorizontalBars({
     items: katStokRows
@@ -3419,10 +3419,10 @@ function bukaModalUpdatePengiriman(k, rootContainer) {
         <div id="box-qty-parsial" class="stack" style="gap: 6px; ${k.status_antar === 'sebagian' ? '' : 'display: none;'}">
           <div class="text-xs fw-bold">Atur Jumlah Barang Sudah Dikirim / Diambil:</div>
           ${(k.items || []).map((it) => {
-            const qtyReturIt = Math.max(0, Number(it.qty_retur || 0));
-            const qtyAktifIt = Math.max(0, Math.round((Number(it.qty || 0) - qtyReturIt) * 1000) / 1000);
-            const qtyDibawaVal = Math.min(qtyAktifIt, Math.max(0, Number(it.qty_dibawa || 0)));
-            return `
+      const qtyReturIt = Math.max(0, Number(it.qty_retur || 0));
+      const qtyAktifIt = Math.max(0, Math.round((Number(it.qty || 0) - qtyReturIt) * 1000) / 1000);
+      const qtyDibawaVal = Math.min(qtyAktifIt, Math.max(0, Number(it.qty_dibawa || 0)));
+      return `
             <div class="row" style="justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px;">
               <div style="flex: 1; min-width: 0;">
                 <div class="text-xs fw-semibold">${escapeHtml(it.nama)}</div>
@@ -3434,7 +3434,7 @@ function bukaModalUpdatePengiriman(k, rootContainer) {
               </div>
             </div>
           `;
-          }).join('')}
+    }).join('')}
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2);">
