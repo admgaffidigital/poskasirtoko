@@ -412,7 +412,7 @@ export async function renderPriceTagModule(container) {
     });
 
     const ambilProdukTersaring = () => {
-      const q = (inputCari?.value || '').trim().toLowerCase();
+      const q = (inputSearch?.value || '').trim().toLowerCase();
       if (!q) return semuaProduk;
       return semuaProduk.filter((p) =>
         p.nama.toLowerCase().includes(q) ||
@@ -431,7 +431,7 @@ export async function renderPriceTagModule(container) {
 
     $('#btn-batal-semua-ptag', container)?.addEventListener('click', () => {
       const targetList = ambilProdukTersaring();
-      if ((inputCari?.value || '').trim()) {
+      if ((inputSearch?.value || '').trim()) {
         targetList.forEach((p) => terpilihIds.delete(p.id));
       } else {
         terpilihIds.clear();

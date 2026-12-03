@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.219] - 2026-12-03
+### Diperbaiki — Hotfix Tombol Pilih Semua / Kosongkan Price Tag (`pricetag.js`)
+- **[PRICETAG] Perbaikan `ReferenceError: inputCari is not defined` (`frontend/js/modules/pricetag.js`)**:
+  - Memperbaiki nama variabel pencarian pada `ambilProdukTersaring()` & handler `#btn-batal-semua-ptag` dari `inputCari` menjadi `inputSearch` (sesuai deklarasi `#search-ptag-produk` di baris 399), sehingga tombol **Pilih Semua** dan **Kosongkan** pada modul Cetak Label Harga berfungsi normal kembali.
+  - **File terdampak**: `frontend/js/modules/pricetag.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.218] - 2026-12-02
 ### Diperbaiki — Kerapian Visual Kartu Produk POS & Akurasi Hitungan Kategori
 - **[UI] [POS-JUAL] Anti-Tabrakan Badge Kartu Produk & Hitungan Kategori Penuh (`components.css`, `pos.js`)**:
