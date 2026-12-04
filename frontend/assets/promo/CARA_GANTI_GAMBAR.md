@@ -1,32 +1,21 @@
-# Panduan Mengisi Gambar Galeri Landing Page (`/promo`)
+# Panduan Mengganti Gambar Galeri Landing Page (`/promo`)
 
-Folder ini (`frontend/assets/promo/`) digunakan untuk menampilkan **screenshot asli aplikasi** di bagian **Galeri Tampilan Aplikasi** pada halaman promosi (`/promo`) serta **banner pratinjau WhatsApp/Facebook** (`og-banner.png`).
+Folder ini (`frontend/assets/promo/`) berisi **6 screenshot asli aplikasi** yang tampil di seksi **Galeri Tampilan Aplikasi** pada `/promo`, serta **banner pratinjau WhatsApp/Facebook** (`og-banner.png`).
 
-Anda **tidak perlu mengedit kode apa pun** — cukup simpan screenshot dengan **nama file yang sama persis** di folder ini (format `.jpg`, `.png`, atau `.webp` semuanya didukung otomatis).
-
----
-
-## Daftar 6 Slot Gambar Galeri (Rasio Ideal `16:10` / Desktop `1440×900` atau `1600×1000`)
-
-| No | Nama File (pilih `.jpg` / `.png` / `.webp`) | Judul di Landing Page | Screenshot yang Paling Cocok Diambil |
-|----|---------------------------------------------|-----------------------|--------------------------------------|
-| 1 | `01-pos-kasir.jpg` | **Layar Kasir POS Turbo (0 ms)** | Buka `#/pos` (bisa di Akun Demo `TB-AKUNDEMO`). Pastikan katalog produk berfoto, badge multi-satuan/varian, indikator stok `T:... • G:...`, dan keranjang belanja di sebelah kanan terlihat jelas. |
-| 2 | `02-dashboard-laporan.jpg` | **Dashboard & Tutup Buku Bulanan** | Buka `#/dashboard` → tab **Ringkasan Eksekutif** atau **Tutup Bulanan**. Tampilkan kartu KPI omset/laba, diagram donat struktur omset, perbandingan arus kas, dan Top 10 Produk Terlaris. |
-| 3 | `03-mode-rapat-drawer.jpg` | **Mode Rapat ERP & Panel Rincian Samping** | Aktifkan tombol **Rapat** di Topbar desktop, buka `#/dashboard` → tab **Penjualan**, lalu klik **Rincian** pada salah satu nota agar **Panel Samping (Slide-Over Drawer)** tampil terbuka di kanan sementara tabel tetap terlihat di kiri. |
-| 4 | `04-gudang-stok.jpg` | **Stok Toko vs Gudang & Katalog Produk** | Buka `#/gudang` atau `#/produk` yang memperlihatkan pemisahan stok Etalase Toko vs Gudang, status stok aman/kritis, serta fitur Transfer Stok / Opname. |
-| 5 | `05-piutang-kasbon.jpg` | **Piutang Proyek, Deposit & SDM** | Buka `#/hutang-piutang` (atau `#/pegawai`) yang menampilkan daftar tagihan tempo pelanggan/kontraktor, jatuh tempo, dan tombol pengingat WA 1-klik. |
-| 6 | `06-katalog-online.jpg` | **Etalase Katalog Online Publik (/katalog)** | Buka `/katalog?kode=TB-AKUNDEMO` di browser (desktop atau mode HP) yang menampilkan foto produk, filter kategori, harga transparan tanpa HPP, dan tombol keranjang Order WhatsApp. |
+Jika sewaktu-waktu ingin memperbarui gambar, cukup timpa file dengan **nama yang sama persis** (format `.jpg`, `.png`, atau `.webp` didukung otomatis).
 
 ---
 
-## Banner Share Link WhatsApp / Facebook (`og-banner.png`)
+## Daftar 6 Gambar Galeri Aktif
 
-- **Nama file:** `og-banner.png` (sudah tersedia versi bawaan siap pakai berukuran `1200×630` px).
-- Jika ingin diganti desain sendiri (misal dari Canva), simpan ukuran `1200×630` px dengan nama yang sama persis (`og-banner.png`) untuk menimpa file bawaan.
+| No | Nama File | Judul di Landing Page | Isi Screenshot |
+|----|-----------|-----------------------|----------------|
+| 1 | `01-pos-kasir.jpg` | **Layar Kasir POS Turbo (0 ms)** | Halaman `#/pos` (katalog berfoto, stok Toko & Gudang, multi-satuan/varian, keranjang kanan) |
+| 2 | `02-dashboard-laporan.jpg` | **Dashboard Laba Bersih & Tindakan Cepat** | Halaman `#/dashboard` tab Ringkasan Eksekutif (Laba Bersih Riil, KPI, Tren, Top Produk & Pelanggan, Metode Bayar, Stok Menipis) |
+| 3 | `03-tutup-bulanan.jpg` | **Evaluasi Tutup Buku & Produktivitas Stok** | Halaman `#/dashboard` tab Tutup Bulanan (8 KPI, 2 diagram donat, Arus Kas, Piutang vs Hutang, Top 10 Terlaris & Slow-Moving) |
+| 4 | `04-katalog-produk.jpg` | **Manajemen Katalog & Stok Multi-Lokasi** | Halaman `#/produk` dalam Mode Rapat ERP (foto produk, SKU/barcode, HPP, Ritel, Grosir, Stok `T:... • G:...`) |
+| 5 | `05-pricetag-rak.jpg` | **Cetak Price Tag & Label Harga Rak A4** | Halaman `#/pricetag` (pemilihan produk & pratinjau lembar A4 Grid 24 label Klasik Retail) |
+| 6 | `06-katalog-online.jpg` | **Etalase Katalog Online Publik (/katalog)** | Halaman `/katalog?kode=TB-AKUNDEMO` (etalase pembeli, filter kategori, tombol Pilih Satuan/Varian & Order WA) |
 
----
-
-## Tips Agar Galeri Terlihat Tajam & Ringan
-1. **Ukuran file ideal:** 150 KB – 400 KB per gambar (format `.jpg` kualitas 80–85% atau `.webp` agar halaman `/promo` tetap buka <1 detik di HP).
-2. **Gunakan Akun Demo (`TB-AKUNDEMO`):** Sangat disarankan mengambil screenshot dari Akun Demo agar data asli toko Anda (omset riil, nama pelanggan pribadi, HPP asli) tetap terjaga privasinya.
-3. **Setelah menaruh gambar:** Jalankan commit & push ke GitHub (atau minta asisten menyimpan/rilis) agar otomatis tayang di Vercel.
+## Banner Share Link WhatsApp / Facebook
+- `og-banner.png` (`1200×630` px) — otomatis dipakai saat link `/promo` dibagikan ke WhatsApp & Facebook.

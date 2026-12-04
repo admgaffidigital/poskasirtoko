@@ -36,48 +36,48 @@ const GALERI_APLIKASI = [
     badge: 'POS Kasir',
     ikon: 'cashier',
     judul: 'Layar Kasir POS Turbo (0 ms)',
-    deskripsi: 'Katalog produk berfoto dengan indikator stok Toko & Gudang, multi-satuan/varian, harga grosir otomatis, dan keranjang responsif siap scan barcode.',
-    sorotan: ['Cari 0 ms', 'Multi-Satuan', 'Offline Ready'],
+    deskripsi: 'Katalog produk berfoto dengan indikator stok Toko & Gudang (T / G), multi-satuan & multi-varian, harga grosir otomatis, RAB/Tahan, dan keranjang kanan siap scan barcode.',
+    sorotan: ['Cari 0 ms', 'Multi-Satuan & Varian', 'Stok Toko & Gudang'],
     demoTarget: 'pos'
   },
   {
     no: '02',
     baseName: '02-dashboard-laporan',
-    badge: 'Laporan & Grafik',
+    badge: 'Ringkasan Eksekutif',
     ikon: 'chart',
-    judul: 'Dashboard & Tutup Buku Bulanan',
-    deskripsi: '9 tab laporan lengkap: omset, laba bersih riil, arus kas, valuasi aset stok, Top 10 produk terlaris, barang slow-moving, hingga ekspor PDF A4 & Excel.',
-    sorotan: ['9 Tab Laporan', 'Grafik SVG', 'PDF A4 & Excel'],
+    judul: 'Dashboard Laba Bersih & Tindakan Cepat',
+    deskripsi: 'Pantau Laba Bersih Riil, omset, piutang aktif, hutang supplier, tren harian, produk terlaris, pelanggan terbesar, metode bayar, dan stok kritis dalam satu layar.',
+    sorotan: ['9 Tab Laporan', 'Analisa Otomatis', 'PO Restock 1-Klik'],
     demoTarget: 'pos'
   },
   {
     no: '03',
-    baseName: '03-mode-rapat-drawer',
-    badge: 'UI ERP Modern',
-    ikon: 'density',
-    judul: 'Mode Rapat ERP & Panel Rincian Samping',
-    deskripsi: 'Beralih ke tampilan Rapat (Compact ERP) agar lebih banyak baris data muat di layar, plus Panel Samping (Slide-Over Drawer) untuk cek nota tanpa menutup tabel.',
-    sorotan: ['Compact Mode', 'Slide-Over Drawer', 'Paginasi Cepat'],
+    baseName: '03-tutup-bulanan',
+    badge: 'Tutup Buku Bulanan',
+    ikon: 'award',
+    judul: 'Evaluasi Tutup Buku & Produktivitas Stok',
+    deskripsi: 'Laporan evaluasi bulanan lengkap dengan grafik struktur omset, rasio stok produktif vs slow-moving, arus kas, piutang vs hutang, Top 10 Terlaris, & ekspor PDF A4/Excel.',
+    sorotan: ['Kunci Periode', 'PDF A4 & Excel', 'Deteksi Slow-Moving'],
     demoTarget: 'pos'
   },
   {
     no: '04',
-    baseName: '04-gudang-stok',
-    badge: 'Stok & Gudang',
+    baseName: '04-katalog-produk',
+    badge: 'Mode Rapat ERP',
     ikon: 'package',
-    judul: 'Stok Toko vs Gudang & Katalog Produk',
-    deskripsi: 'Pisahkan stok etalase toko dan gudang utama, catat transfer stok, stock opname per lokasi, kartu stok kronologis, hingga cetak Price Tag rak A4.',
-    sorotan: ['Toko vs Gudang', 'Kartu Stok', 'Price Tag A4'],
+    judul: 'Manajemen Katalog & Stok Multi-Lokasi',
+    deskripsi: 'Tabel padat ala ERP (Mode Rapat) dengan foto produk, SKU/barcode, HPP, harga ritel & grosir, rincian stok Toko vs Gudang, import Excel, dan katalog PDF.',
+    sorotan: ['Compact ERP', 'HPP & Grosir', 'Import Excel & PDF'],
     demoTarget: 'pos'
   },
   {
     no: '05',
-    baseName: '05-piutang-kasbon',
-    badge: 'Keuangan & SDM',
-    ikon: 'wallet',
-    judul: 'Piutang Proyek, Deposit & Kasbon Pegawai',
-    deskripsi: 'Pantau limit kredit kontraktor, jatuh tempo, buku cicilan, saldo titipan/deposit, tagih WA 1-klik, hingga absensi, kasbon, & slip gaji karyawan.',
-    sorotan: ['Tagih WA 1-Klik', 'Deposit Proyek', 'Slip Gaji'],
+    baseName: '05-pricetag-rak',
+    badge: 'Label Rak A4',
+    ikon: 'printer',
+    judul: 'Cetak Price Tag & Label Harga Rak A4',
+    deskripsi: 'Cetak ratusan label harga rak material dalam grid A4 (24 label/lembar) lengkap dengan nama toko, harga ritel tajam, harga grosir minimum, dan opsi barcode SVG.',
+    sorotan: ['A4 Grid 24 Label', 'Harga Grosir', 'Siap Cetak Massal'],
     demoTarget: 'pos'
   },
   {
@@ -86,8 +86,8 @@ const GALERI_APLIKASI = [
     badge: 'Etalase Publik',
     ikon: 'store',
     judul: 'Etalase Katalog Online Publik (/katalog)',
-    deskripsi: 'Bagikan link katalog produk toko ke Bio WhatsApp & Google Maps. Pembeli bisa memilih barang dan mengirim pesanan langsung ke WA tanpa melihat HPP toko.',
-    sorotan: ['Tanpa Login', 'Order ke WA', 'HPP Aman'],
+    deskripsi: 'Bagikan link katalog produk toko ke Bio WhatsApp & Google Maps. Pembeli bisa filter kategori, pilih satuan/varian, dan kirim keranjang pesanan langsung ke WA toko.',
+    sorotan: ['Tanpa Login', 'Order ke WA', 'HPP Aman Terjaga'],
     demoTarget: 'katalog'
   }
 ];
@@ -865,10 +865,12 @@ function initPromoPage() {
       const item = GALERI_APLIKASI[gIdx];
       const src = loadedGallerySrc.get(gIdx) || '';
       const lbImg = lb.querySelector('#lb-img');
+      const lbStage = lb.querySelector('.promo-lightbox-stage');
       if (lbImg) {
         lbImg.src = src;
         lbImg.alt = item.judul;
       }
+      if (lbStage) lbStage.scrollTop = 0;
       const bEl = lb.querySelector('#lb-badge');
       const tEl = lb.querySelector('#lb-title');
       const dEl = lb.querySelector('#lb-desc');

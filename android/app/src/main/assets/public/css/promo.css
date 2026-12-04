@@ -700,15 +700,16 @@
   min-height: 0;
   background: var(--bg);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: var(--sp-3);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 .promo-lightbox-stage img {
   max-width: 100%;
-  max-height: 70dvh;
   width: auto;
   height: auto;
   border-radius: var(--radius-md);

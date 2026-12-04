@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.224] - 2026-12-04
+### Ditambahkan & Disempurnakan — 6 Screenshot Asli Galeri Landing Page `/promo` & Lightbox Scroll Penuh
+- **[UI] Pemasangan 6 Screenshot Asli di Galeri `/promo` (`frontend/assets/promo/01-pos-kasir.jpg` s/d `06-katalog-online.jpg`, `frontend/js/promo.js`)**:
+  - Memasang 6 tangkapan layar asli dari Akun Demo (`TB-AKUNDEMO` Mode Rapat ERP) untuk seluruh slot galeri: **POS Kasir**, **Dashboard Ringkasan Eksekutif**, **Tutup Buku Bulanan**, **Manajemen Katalog & Stok Produk**, **Cetak Price Tag A4**, dan **Etalase Katalog Online Publik** (total ringan ~813 KB).
+  - Menyelaraskan judul, badge, keterangan fitur, dan panduan `CARA_GANTI_GAMBAR.md` agar 100% sesuai dengan isi keenam screenshot.
+- **[UI] Penyempurnaan Lightbox Zoom untuk Screenshot Panjang (`frontend/css/promo.css`, `frontend/js/promo.js`)**:
+  - Memperbaiki `.promo-lightbox-stage` agar screenshot halaman penuh (*full-page*) tampil pada lebar penuh yang tajam dan dapat di-scroll mulus dari atas ke bawah (dengan auto-reset posisi scroll saat berpindah slide `Prev / Next`).
+  - **File terdampak**: `frontend/assets/promo/01-pos-kasir.jpg`, `02-dashboard-laporan.jpg`, `03-tutup-bulanan.jpg`, `04-katalog-produk.jpg`, `05-pricetag-rak.jpg`, `06-katalog-online.jpg`, `frontend/assets/promo/CARA_GANTI_GAMBAR.md`, `frontend/js/promo.js`, `frontend/css/promo.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.223] - 2026-12-04
 ### Ditambahkan & Disempurnakan — Galeri Tampilan Aplikasi, Banner OG Share, & 3 Langkah Aktivasi di Landing Page (`/promo`)
 - **[UI] [DOCS] Galeri Tampilan Asli Aplikasi dengan Lightbox Zoom (`frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/assets/promo/CARA_GANTI_GAMBAR.md`)**:
