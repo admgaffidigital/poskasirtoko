@@ -3737,6 +3737,26 @@ a.list-item:hover {
   }
 }
 
+@keyframes geser-dari-kanan {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes geser-ke-kanan {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
 @keyframes muncul {
   from {
     opacity: 0;
@@ -8269,3 +8289,168 @@ tr.lap-page-hidden,
     width: 100%;
   }
 }
+
+/* ========================================================================== */
+/* PANEL SAMPING ERP (SLIDE-OVER DRAWER) — DESKTOP KANAN / MOBILE SHEET       */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .overlay.is-drawer {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .overlay.is-drawer .dialog {
+    width: 100%;
+    max-width: 580px;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-xl);
+    animation: geser-dari-kanan 0.22s var(--ease) both;
+  }
+
+  .overlay.is-drawer .dialog.dialog-sm {
+    max-width: 460px;
+  }
+
+  .overlay.is-drawer .dialog.dialog-md {
+    max-width: 580px;
+  }
+
+  .overlay.is-drawer .dialog.dialog-lg {
+    max-width: 720px;
+  }
+
+  .overlay.is-drawer .dialog.dialog-xl {
+    max-width: min(860px, 92vw);
+  }
+
+  .overlay.is-drawer.keluar .dialog {
+    animation: geser-ke-kanan 0.18s var(--ease) forwards;
+  }
+
+  .overlay.is-drawer .dialog-handle {
+    display: none;
+  }
+
+  .overlay.is-drawer .dialog-header {
+    background: var(--surface-2);
+    padding: var(--sp-4) var(--sp-5);
+  }
+
+  .overlay.is-drawer .dialog-footer {
+    background: var(--surface-2);
+    padding: var(--sp-3) var(--sp-5);
+  }
+}
+
+/* ========================================================================== */
+/* TOGGLE KERAPATAN TAMPILAN TOPBAR & MODE COMPACT ERP DESKTOP                */
+/* ========================================================================== */
+.density-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+@media (max-width: 520px) {
+  .density-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn-density-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.btn-density-toggle svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-density-toggle:hover {
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.btn-density-toggle.is-compact {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-soft-text);
+}
+
+/* Mode Rapat (Compact ERP) — aktif khusus desktop/tablet >= 768px */
+@media (min-width: 768px) {
+  [data-density="compact"] .table th,
+  [data-density="compact"] .table td {
+    padding: 6px 10px;
+  }
+
+  [data-density="compact"] .table tbody tr {
+    contain-intrinsic-size: 0 34px;
+  }
+
+  [data-density="compact"] .card-header {
+    padding: var(--sp-2) var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  [data-density="compact"] .card-body {
+    padding: var(--sp-3);
+  }
+
+  [data-density="compact"] .card-footer {
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  [data-density="compact"] .stat-card-pro {
+    padding: var(--sp-3);
+    gap: 4px;
+  }
+
+  [data-density="compact"] .stat-card-value {
+    font-size: clamp(1.1rem, 1.8vw, var(--fs-2xl));
+  }
+
+  [data-density="compact"] .btn-sm {
+    min-height: 30px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-xs);
+  }
+
+  [data-density="compact"] .table-actions {
+    gap: 4px;
+  }
+
+  [data-density="compact"] .lap-pagination-bar {
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  [data-density="compact"] .list-item {
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  [data-density="compact"] .dash-row {
+    padding: 6px var(--sp-3);
+  }
+}
+

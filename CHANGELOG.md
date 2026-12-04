@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.222] - 2026-12-04
+### Ditambahkan & Ditingkatkan — Paket Peningkatan UI/UX Ala ERP Accurate Online (`tokens.css`, `layout.css`, `components.css`, `ui.js`, `app.js`, `laporan.js`, `pembelian.js`, `hutang-piutang.js`, `retur.js`, `users.js`)
+- **[UI] Mode Kerapatan *Compact ERP* Desktop (`[data-density="compact"]`)**:
+  - Menambahkan mode kerapatan **Nyaman (Standar, default)** dan **Rapat (Compact ERP)** khusus layar desktop/tablet (`>= 768px`, perangkat HP tetap mempertahankan target sentuh nyaman `44px`) yang tersimpan otomatis per perangkat di `localStorage` (`pos_density`).
+  - Menyediakan tombol toggle cepat **Nyaman / Rapat** di topbar desktop (`#btn-density-top`), pilihan seksi #6 di modal **Tema, Warna & Tipografi**, serta aksi cepat di Command Palette (`Ctrl+K`).
+  - Saat mode Rapat aktif, baris tabel, kartu statistik, header modul, dan kontrol form menjadi lebih ramping ala ERP desktop sehingga lebih banyak baris data muat dalam satu layar.
+- **[UI] [DASHBOARD] [POS-BELI] [HUTANG-PIUTANG] [RETUR] Panel Samping ERP (*Slide-Over Drawer* — `showDrawer()`)**:
+  - Menambahkan komponen reusable `showDrawer()` pada `frontend/js/utils/ui.js` (panel samping kanan penuh tinggi di desktop dengan animasi geser halus & tetap menjadi *bottom sheet* ergonomis di mobile, mendukung tombol `Escape` dan tombol *Back* Android).
+  - Menerapkan Panel Samping ERP pada rincian dokumen **Nota Penjualan** & **Faktur Pembelian** (termasuk tombol baru **Rincian** pada tab Pembelian di Dashboard Laporan), **Riwayat Pembelian**, **Rincian Piutang & Hutang**, serta **Dokumen Retur** agar pengguna tetap dapat melihat konteks tabel di belakangnya.
+- **[UI] Standarisasi Header & Action Bar Modul**:
+  - Menyeragamkan tinggi, perataan vertikal, spasi, dan lebar tombol aksi `.page-header` di seluruh modul desktop (serta membersihkan kelas `grow` pada tombol Tambah Pengguna di `users.js`) agar ritme antar-halaman 100% konsisten.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/utils/ui.js`, `frontend/js/app.js`, `frontend/js/modules/laporan.js`, `frontend/js/modules/pembelian.js`, `frontend/js/modules/hutang-piutang.js`, `frontend/js/modules/retur.js`, `frontend/js/modules/users.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.221] - 2026-12-03
 ### Diperbaiki & Ditingkatkan — Paginasi & Kerapian Tabel Dashboard Laporan (`laporan.js`, `components.css`)
 - **[DASHBOARD] [UI] Paginasi tabel laporan panjang (`frontend/js/modules/laporan.js`, `frontend/css/components.css`)**:

@@ -23,7 +23,9 @@ import {
   jadwalkanSinkronTemaCloud,
   setThemeMode,
   setAccentColor,
-  setFontSizePreset
+  setFontSizePreset,
+  getDensityMode,
+  toggleDensityMode
 } from './utils/ui.js';
 import { $, $$, renderSkeleton, renderEmpty, renderError } from './utils/dom.js';
 import { escapeHtml } from './utils/format.js';
@@ -696,7 +698,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.221'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.222'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1002,7 +1004,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.221'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.222'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1130,6 +1132,12 @@ class App {
                 ${ICONS.search}
                 <span class="btn-cmd-label">Menu</span>
                 <kbd class="btn-cmd-kbd">Ctrl+K</kbd>
+              </button>
+
+              <!-- Toggle Kerapatan Tampilan Desktop (Mode Nyaman / Rapat ERP) -->
+              <button type="button" class="btn-density-toggle d-none-mobile ${getDensityMode() === 'compact' ? 'is-compact' : ''}" id="btn-density-top" title="Ubah Kerapatan Tampilan Desktop (Nyaman / Rapat ERP)" aria-pressed="${getDensityMode() === 'compact' ? 'true' : 'false'}">
+                ${ICONS.density}
+                <span id="lbl-density-top">${getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman'}</span>
               </button>
 
               <!-- Tombol Sinkronisasi Data Cepat di Topbar -->
@@ -1270,6 +1278,38 @@ class App {
     };
 
     $('#btn-sync-top')?.addEventListener('click', triggerSyncHandler);
+
+    const syncDensityBtnUi = (mode) => {
+      const btnD = $('#btn-density-top');
+      const lblD = $('#lbl-density-top');
+      const isCompact = mode === 'compact';
+      if (btnD) {
+        btnD.classList.toggle('is-compact', isCompact);
+        btnD.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
+        btnD.title = isCompact
+          ? 'Mode Rapat (Compact ERP) aktif — klik untuk kembali ke Nyaman'
+          : 'Mode Nyaman (Standar) aktif — klik untuk beralih ke Rapat (Compact ERP)';
+      }
+      if (lblD) lblD.textContent = isCompact ? 'Rapat' : 'Nyaman';
+    };
+    syncDensityBtnUi(getDensityMode());
+
+    $('#btn-density-top')?.addEventListener('click', () => {
+      haptic.light();
+      const next = toggleDensityMode();
+      syncDensityBtnUi(next);
+      showToast(
+        next === 'compact'
+          ? 'Mode Rapat (Compact ERP) diaktifkan — baris tabel & form lebih padat.'
+          : 'Mode Nyaman (Standar) diaktifkan.',
+        'info',
+        2000
+      );
+    });
+
+    window.addEventListener('pos-density-change', (ev) => {
+      syncDensityBtnUi(ev?.detail?.density || getDensityMode());
+    });
 
     $('#btn-offline-queue-top')?.addEventListener('click', () => {
       haptic.light();
@@ -1821,6 +1861,25 @@ class App {
         aksi: () => {
           bukaModalTemaWarna((cfg) => syncStatusBarWithTheme(cfg.theme));
         }
+      },
+      {
+        grup: 'Aksi Cepat',
+        id: 'act-density',
+        judul: getDensityMode() === 'compact' ? 'Ubah Tampilan ke Mode Nyaman (Standar)' : 'Aktifkan Mode Rapat (Compact ERP)',
+        sub: 'Atur kerapatan tabel, kartu & form desktop ala ERP (tersimpan per perangkat)',
+        kataKunci: 'rapat compact erp dense nyaman kerapatan tampilan tabel padat accurate',
+        ikon: ICONS.density,
+        hint: getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman',
+        aksi: () => {
+          const next = toggleDensityMode();
+          showToast(
+            next === 'compact'
+              ? 'Mode Rapat (Compact ERP) diaktifkan.'
+              : 'Mode Nyaman (Standar) diaktifkan.',
+            'info',
+            2000
+          );
+        }
       }
     ];
 
@@ -2313,7 +2372,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.221'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.222'}</div>
         </div>
       `;
     };

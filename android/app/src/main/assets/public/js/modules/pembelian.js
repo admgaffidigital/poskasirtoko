@@ -9,7 +9,7 @@
 
 import { apiCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showDrawer } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatQty, parseRupiah, parseQty, formatTanggal, formatSkuLabel } from '../utils/format.js';
 import { bukaKameraScanner } from '../utils/barcode.js';
@@ -1453,8 +1453,9 @@ async function muatRiwayatPembelian(container, query = '') {
 }
 
 async function bukaModalDetailPembelian(pembelianId) {
-  const modal = showModal({
+  const modal = showDrawer({
     title: 'Memuat Rincian Faktur...',
+    size: 'md',
     body: renderSkeleton(4),
     footer: `
       <button type="button" class="btn btn-primary btn-sm" id="btn-modal-cetak-detail-beli">

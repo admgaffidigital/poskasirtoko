@@ -455,3 +455,15 @@
   --font-sans: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
 }
 
+/* ---- Mode Kerapatan Tampilan ERP Desktop ([data-density="compact"]) ---- */
+/* Hanya aktif di layar tablet/desktop >= 768px agar sentuhan HP tetap ergonomis 44px */
+@media (min-width: 768px) {
+  [data-density="compact"] {
+    --control-h: 36px;
+    --control-h-sm: 30px;
+    --control-h-lg: 42px;
+    --topbar-h: 48px;
+  }
+}
+
+

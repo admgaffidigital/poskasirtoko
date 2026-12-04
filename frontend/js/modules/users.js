@@ -30,8 +30,8 @@ export async function renderUsersModule(container) {
           <h2>Manajemen Pengguna</h2>
           <p>Kelola akun kasir, admin, hak akses peran, dan reset PIN keamanan</p>
         </div>
-        <div class="row" style="gap: var(--sp-2);">
-          <button type="button" class="btn btn-primary grow" id="btn-tambah-user">
+        <div class="row page-header-actions" style="gap: var(--sp-2);">
+          <button type="button" class="btn btn-primary" id="btn-tambah-user">
             ${ICONS.plus}
             <span>Tambah Pengguna</span>
           </button>

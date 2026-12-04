@@ -5,7 +5,7 @@
 
 import { apiCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showDrawer } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
 import { bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakPembelian } from '../utils/printer.js';
@@ -967,10 +967,10 @@ async function bukaModalDetailPiutang(piutangId) {
   modalBody.className = 'stack';
   modalBody.innerHTML = renderSkeleton(3);
 
-  const modalInstance = showModal({
+  const modalInstance = showDrawer({
     title: 'Rincian Piutang & Riwayat Cicilan',
     body: modalBody,
-    width: '560px'
+    size: 'md'
   });
 
   try {
@@ -1073,10 +1073,10 @@ async function bukaModalDetailHutang(hutangId) {
   modalBody.className = 'stack';
   modalBody.innerHTML = renderSkeleton(3);
 
-  const modalInstance = showModal({
+  const modalInstance = showDrawer({
     title: 'Rincian Hutang & Riwayat Pembayaran Supplier',
     body: modalBody,
-    width: '560px'
+    size: 'md'
   });
 
   try {

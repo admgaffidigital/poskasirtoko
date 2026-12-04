@@ -1664,3 +1664,68 @@
     width: 220px !important;
   }
 }
+
+/* ========================================================================== */
+/* STANDARISASI HEADER & ACTION BAR ERP + MODE RAPAT (DESKTOP >= 768PX)       */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .page-header {
+    align-items: center;
+    min-height: 52px;
+  }
+
+  .page-header>div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .page-header>div:last-child:not(:first-child):not(.segmented),
+  .page-header .page-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .page-header>div:last-child:not(:first-child):not(.segmented)>.btn:not(.btn-icon),
+  .page-header .page-header-actions>.btn:not(.btn-icon) {
+    min-height: 38px;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+
+  /* Mode Kerapatan Rapat (Compact ERP) untuk kerangka halaman desktop */
+  [data-density="compact"] .content {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  [data-density="compact"] .stack {
+    gap: var(--sp-3);
+  }
+
+  [data-density="compact"] .page-header {
+    margin-bottom: var(--sp-3);
+    padding-bottom: var(--sp-2);
+    min-height: 44px;
+    gap: var(--sp-2);
+  }
+
+  [data-density="compact"] .page-header h2 {
+    font-size: clamp(1.05rem, 1.6vw, var(--fs-lg));
+  }
+
+  [data-density="compact"] .page-header p {
+    font-size: var(--fs-xs);
+    margin-top: 2px;
+  }
+
+  [data-density="compact"] .page-header>div:last-child:not(:first-child):not(.segmented)>.btn:not(.btn-icon),
+  [data-density="compact"] .page-header .page-header-actions>.btn:not(.btn-icon) {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: var(--fs-xs);
+  }
+}

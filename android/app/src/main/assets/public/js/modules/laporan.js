@@ -8,7 +8,7 @@ import { kirimRequest, hasUsableApiCache } from '../api.js';
 import { store } from '../state.js';
 import { $, $$, escapeHtml, renderSkeleton } from '../utils/dom.js';
 import { formatRupiah, formatQty, formatTanggal, formatAngka } from '../utils/format.js';
-import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showDrawer, showConfirm } from '../utils/ui.js';
 import { haptic, unduhFilePintar } from '../utils/native.js';
 import { bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakPembelian, bukaModalPilihanCetakShift, cetakFakturA5, bukaModalCetakSuratJalan } from '../utils/printer.js';
 import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
@@ -1677,8 +1677,9 @@ async function bukaModalDetailNota(penjualanId, onUpdated) {
       </div>
     `;
 
-    const modal = showModal({
+    const modal = showDrawer({
       title: 'Rincian Transaksi Penjualan',
+      size: 'md',
       body: modalBody,
       footer: footerHtml
     });
@@ -1824,7 +1825,7 @@ function renderTabPembelian(container, data) {
                   <th style="text-align: right;">Total Nilai</th>
                   <th style="text-align: right;">Dibayar</th>
                   <th style="text-align: right;">Sisa Hutang</th>
-                  <th class="no-print" style="text-align: right; width: 100px;">Aksi</th>
+                  <th class="no-print" style="text-align: right; width: 165px;">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -1876,6 +1877,10 @@ function renderTabPembelian(container, data) {
                           ${ICONS.printer}
                           <span>Cetak</span>
                         </button>
+                        <button type="button" class="btn btn-sm btn-secondary btn-detail-laporan-beli" data-id="${pb.id}" title="Lihat Rincian Faktur Pembelian">
+                          ${ICONS.eye}
+                          <span>Rincian</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -1908,6 +1913,14 @@ function renderTabPembelian(container, data) {
     });
   });
 
+  // Tombol Rincian Faktur Pembelian (Panel Samping Drawer ERP)
+  $$('.btn-detail-laporan-beli', container).forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      bukaDrawerDetailPembelianLaporan(id);
+    });
+  });
+
   const selBeli = $('#sel-filter-bayar-beli', container);
   if (selBeli) {
     selBeli.addEventListener('change', () => {
@@ -1917,6 +1930,108 @@ function renderTabPembelian(container, data) {
   }
 
   pasangPaginasiTabelLaporan(container, { perPage: 20, label: 'faktur pembelian', key: 'pembelian' });
+}
+
+/** Panel Samping ERP (Drawer) untuk melihat rincian faktur pembelian di Dashboard Laporan */
+async function bukaDrawerDetailPembelianLaporan(pembelianId) {
+  const drawer = showDrawer({
+    title: 'Memuat Rincian Faktur Pembelian...',
+    size: 'md',
+    body: renderSkeleton(4),
+    footer: `
+      <div class="cluster" style="justify-content: space-between; width: 100%; gap: var(--sp-2);">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-drawer-cetak-beli-lap">
+          ${ICONS.printer}
+          <span>Cetak Faktur</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm btn-close-modal">Tutup</button>
+      </div>
+    `
+  });
+
+  try {
+    const res = await kirimRequest('pembelian.detail', { id: pembelianId });
+    if (!res || !res.ok || !res.data) {
+      throw new Error((res && (res.error || res.message)) || 'Gagal memuat rincian faktur pembelian');
+    }
+    const d = res.data;
+    const pb = d.pembelian || {};
+    const sup = d.supplier || {};
+    const items = d.items || [];
+
+    const titleEl = drawer.el.querySelector('.dialog-title');
+    if (titleEl) titleEl.textContent = `Faktur Pembelian: ${pb.no_faktur || '-'}`;
+
+    drawer.el.querySelector('#btn-drawer-cetak-beli-lap')?.addEventListener('click', () => {
+      bukaModalPilihanCetakPembelian(d);
+    });
+
+    const bodyEl = drawer.el.querySelector('.dialog-body');
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div class="stack" style="gap: var(--sp-3);">
+          <div class="cluster" style="justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2);">
+            <div>
+              <div class="fw-bold mono" style="font-size: var(--fs-lg);">${escapeHtml(pb.no_faktur || '-')}</div>
+              <div class="text-xs text-muted">${formatTanggal(pb.tanggal)}${pb.no_faktur_supplier ? ` • Ref: <span class="mono">${escapeHtml(pb.no_faktur_supplier)}</span>` : ''}</div>
+            </div>
+            <span class="badge ${pb.status_bayar === 'lunas' ? 'badge-success' : (pb.status_bayar === 'sebagian' ? 'badge-warning' : 'badge-danger')}">
+              ${escapeHtml(formatLabelStatusBayar(pb.status_bayar || 'lunas'))}
+            </span>
+          </div>
+
+          <div class="text-sm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-2);">
+            <div>Supplier: <strong>${escapeHtml(sup.nama || pb.supplier_nama || '-')}</strong></div>
+            <div>Metode: <strong>${escapeHtml(formatLabelMetodeBayar(pb.metode_bayar || 'tunai'))}</strong></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Item Barang</th>
+                  <th style="text-align: right; white-space: nowrap;">Qty</th>
+                  <th style="text-align: right; white-space: nowrap;">Harga Beli</th>
+                  <th style="text-align: right; white-space: nowrap;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map((it) => `
+                  <tr>
+                    <td data-label="Item Barang">
+                      <div class="fw-medium">${escapeHtml(it.nama || '-')}</div>
+                    </td>
+                    <td class="tabular" data-label="Qty" style="text-align: right; white-space: nowrap;">${formatQty(it.qty)} ${escapeHtml(it.satuan || '')}</td>
+                    <td class="tabular" data-label="Harga Beli" style="text-align: right; white-space: nowrap;">${formatRupiah(it.harga_beli || 0)}</td>
+                    <td class="tabular fw-semibold" data-label="Subtotal" style="text-align: right; white-space: nowrap;">${formatRupiah(it.subtotal || 0)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: var(--sp-2);">
+            <div class="cluster" style="justify-content: space-between; font-weight: var(--fw-bold); font-size: var(--fs-base);">
+              <span>TOTAL FAKTUR:</span><span class="tabular" style="color: var(--primary);">${formatRupiah(pb.total || 0)}</span>
+            </div>
+            <div class="cluster" style="justify-content: space-between; font-size: var(--fs-sm); color: var(--success); margin-top: 4px;">
+              <span>Sudah Dibayar:</span><span class="tabular fw-semibold">${formatRupiah(pb.bayar || 0)}</span>
+            </div>
+            ${Number(pb.sisa_hutang || 0) > 0 ? `
+              <div class="cluster" style="justify-content: space-between; font-size: var(--fs-sm); color: var(--danger); margin-top: 2px;">
+                <span>Sisa Hutang:</span><span class="tabular fw-bold">${formatRupiah(pb.sisa_hutang)}</span>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    const bodyEl = drawer.el.querySelector('.dialog-body');
+    if (bodyEl) {
+      bodyEl.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message || 'Gagal memuat rincian faktur')}</div>`;
+    }
+  }
 }
 
 /* ========================================================================== */
@@ -2510,21 +2625,21 @@ function renderTabStokValuasi(container, data) {
 
   const katStokRows = Array.isArray(data?.ringkasan_kategori) && data.ringkasan_kategori.length > 0
     ? data.ringkasan_kategori.map((k) => ({
-        label: k.label || 'Lainnya',
-        value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
-        count: Number(k.count || 0)
-      }))
+      label: k.label || 'Lainnya',
+      value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
+      count: Number(k.count || 0)
+    }))
     : (() => {
-        const katStokMap = new Map();
-        items.forEach((it) => {
-          const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
-          const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
-          cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
-          cur.count++;
-          katStokMap.set(namaKat, cur);
-        });
-        return Array.from(katStokMap.values()).sort((a, b) => b.value - a.value);
-      })();
+      const katStokMap = new Map();
+      items.forEach((it) => {
+        const namaKat = String(it.kategori || 'Lainnya').trim() || 'Lainnya';
+        const cur = katStokMap.get(namaKat) || { label: namaKat, value: 0, count: 0 };
+        cur.value += isOwner ? Math.max(0, Number(it.nilai_aset || 0)) : Math.max(0, Number(it.stok || 0));
+        cur.count++;
+        katStokMap.set(namaKat, cur);
+      });
+      return Array.from(katStokMap.values()).sort((a, b) => b.value - a.value);
+    })();
 
   const barKatStokHtml = renderHorizontalBars({
     items: katStokRows
@@ -3419,10 +3534,10 @@ function bukaModalUpdatePengiriman(k, rootContainer) {
         <div id="box-qty-parsial" class="stack" style="gap: 6px; ${k.status_antar === 'sebagian' ? '' : 'display: none;'}">
           <div class="text-xs fw-bold">Atur Jumlah Barang Sudah Dikirim / Diambil:</div>
           ${(k.items || []).map((it) => {
-            const qtyReturIt = Math.max(0, Number(it.qty_retur || 0));
-            const qtyAktifIt = Math.max(0, Math.round((Number(it.qty || 0) - qtyReturIt) * 1000) / 1000);
-            const qtyDibawaVal = Math.min(qtyAktifIt, Math.max(0, Number(it.qty_dibawa || 0)));
-            return `
+      const qtyReturIt = Math.max(0, Number(it.qty_retur || 0));
+      const qtyAktifIt = Math.max(0, Math.round((Number(it.qty || 0) - qtyReturIt) * 1000) / 1000);
+      const qtyDibawaVal = Math.min(qtyAktifIt, Math.max(0, Number(it.qty_dibawa || 0)));
+      return `
             <div class="row" style="justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px;">
               <div style="flex: 1; min-width: 0;">
                 <div class="text-xs fw-semibold">${escapeHtml(it.nama)}</div>
@@ -3434,7 +3549,7 @@ function bukaModalUpdatePengiriman(k, rootContainer) {
               </div>
             </div>
           `;
-          }).join('')}
+    }).join('')}
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2);">

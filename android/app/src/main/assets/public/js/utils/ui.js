@@ -80,7 +80,8 @@ export const ICONS = {
   cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
   fileSpreadsheet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>`,
   hardDrive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></svg>`,
-  banknote: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`
+  banknote: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`,
+  density: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><line x1="3" x2="21" y1="14" y2="14"/><line x1="3" x2="21" y1="18" y2="18"/></svg>`
 };
 
 /* ---------- Toast System ---------- */
@@ -188,6 +189,7 @@ export function showModal({
   body,
   footer = null,
   isSheet = false,
+  variant = '',
   size = 'md',
   width = null,
   closeOnOverlay = false,
@@ -195,8 +197,11 @@ export function showModal({
   modalId = '',
   onClose = null
 }) {
+  const modeClass = variant === 'drawer'
+    ? 'is-drawer'
+    : (isSheet || variant === 'sheet' ? 'is-sheet' : 'is-modal');
   const overlay = document.createElement('div');
-  overlay.className = `overlay ${isSheet ? 'is-sheet' : 'is-modal'}`;
+  overlay.className = `overlay ${modeClass}`;
   overlay.dataset.closable = closable ? 'true' : 'false';
   if (modalId) overlay.dataset.modalId = modalId;
 
@@ -386,6 +391,21 @@ export function showModal({
   }, 100);
 
   return modalRef;
+}
+
+/**
+ * Tampilkan Panel Samping ERP (Slide-Over Drawer) di desktop dan Bottom Sheet di mobile.
+ * Ideal untuk inspeksi rincian nota, faktur pembelian, riwayat piutang/hutang, dan dokumen retur
+ * tanpa menutup penuh konteks tabel di belakangnya.
+ */
+export function showDrawer(options = {}) {
+  return showModal({
+    size: 'md',
+    closeOnOverlay: true,
+    ...options,
+    variant: 'drawer',
+    isSheet: false
+  });
 }
 
 /**
@@ -582,6 +602,11 @@ export const FONT_STYLE_MODES = [
   { id: 'ramping', nama: 'Ramping & Padat', sub: 'Spasi rapat muat banyak' }
 ];
 
+export const DENSITY_MODES = [
+  { id: 'comfortable', nama: 'Nyaman (Standar)', sub: 'Ruang lega & santai di mata' },
+  { id: 'compact', nama: 'Rapat (Compact ERP)', sub: 'Baris tabel & form padat ala desktop ERP' }
+];
+
 export const FONT_FAMILIES = [
   {
     id: 'system',
@@ -666,6 +691,38 @@ export function initTheme() {
   const savedFontFamily = readKey('pos_font_family') || 'system';
   document.documentElement.setAttribute('data-font-family', savedFontFamily);
   ensureFontFamilyLoaded(savedFontFamily);
+
+  // Kerapatan tampilan (Nyaman / Rapat ERP) disimpan per perangkat di localStorage
+  const savedDensity = (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  const validDensity = DENSITY_MODES.some((d) => d.id === savedDensity) ? savedDensity : 'comfortable';
+  document.documentElement.setAttribute('data-density', validDensity);
+}
+
+export function getDensityMode() {
+  const domVal = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-density') : null;
+  const saved = domVal || (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  return DENSITY_MODES.some((d) => d.id === saved) ? saved : 'comfortable';
+}
+
+export function setDensityMode(mode) {
+  const valid = DENSITY_MODES.some((d) => d.id === mode) ? mode : 'comfortable';
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-density', valid);
+  }
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem('pos_density', valid);
+  } catch (_) { }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      window.dispatchEvent(new CustomEvent('pos-density-change', { detail: { density: valid } }));
+    } catch (_) { }
+  }
+  return valid;
+}
+
+export function toggleDensityMode() {
+  const next = getDensityMode() === 'compact' ? 'comfortable' : 'compact';
+  return setDensityMode(next);
 }
 
 export function getThemeConfig() {
@@ -686,7 +743,8 @@ export function getThemeConfig() {
     fontScale: activeScale,
     fontPct: activePct,
     fontStyle: document.documentElement.getAttribute('data-font-style') || readKey('pos_font_style') || 'standar',
-    fontFamily: document.documentElement.getAttribute('data-font-family') || readKey('pos_font_family') || 'system'
+    fontFamily: document.documentElement.getAttribute('data-font-family') || readKey('pos_font_family') || 'system',
+    density: getDensityMode()
   };
 }
 
@@ -929,6 +987,24 @@ export function bukaModalTemaWarna(onChanged = null) {
           </div>
         </div>
 
+        <!-- 6. Kerapatan Tampilan Desktop (Mode ERP) -->
+        <div class="theme-picker-section">
+          <div class="row-between items-center">
+            <div class="theme-picker-label">6. Kerapatan Tampilan (Mode ERP Desktop)</div>
+            <span class="font-slider-badge">Per Perangkat</span>
+          </div>
+          <div class="density-mode-grid" id="picker-density-modes">
+            ${DENSITY_MODES.map((d) => `
+              <button type="button" class="theme-mode-card ${cfg.density === d.id ? 'is-active' : ''}" data-density-id="${d.id}">
+                <div class="theme-mode-info">
+                  <div class="theme-mode-title">${escapeHtml(d.nama)}</div>
+                  <div class="theme-mode-desc">${escapeHtml(d.sub)}</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
         <!-- Pratinjau Langsung -->
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1056,21 +1132,32 @@ export function bukaModalTemaWarna(onChanged = null) {
     });
   });
 
+  modal.el.querySelectorAll('[data-density-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dn = btn.getAttribute('data-density-id') || 'comfortable';
+      setDensityMode(dn);
+      modal.el.querySelectorAll('[data-density-id]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      if (typeof onChanged === 'function') onChanged(getThemeConfig());
+    });
+  });
+
   modal.el.querySelector('#btn-reset-tema-default')?.addEventListener('click', () => {
     setThemeMode('light');
     setAccentColor('orange');
     const defFamily = setFontFamily('system');
     setFontSizePreset('normal');
     setFontStyleMode('standar');
+    setDensityMode('comfortable');
 
     modal.el.querySelectorAll('[data-theme-mode]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-theme-mode') === 'light'));
     modal.el.querySelectorAll('[data-accent-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-accent-id') === 'orange'));
     modal.el.querySelectorAll('[data-font-family-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-family-id') === 'system'));
     modal.el.querySelectorAll('[data-font-style-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-style-id') === 'standar'));
+    modal.el.querySelectorAll('[data-density-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-density-id') === 'comfortable'));
     if (badgeFamilyEl) badgeFamilyEl.textContent = defFamily.nama;
     syncFontUi(100, 'normal');
     emitChange();
-    showToast('Tema, warna, & font dikembalikan ke standar (100% • Oranye Bata • Sistem).', 'info', 2200);
+    showToast('Tema, warna, font & kerapatan dikembalikan ke standar.', 'info', 2200);
   });
 
   modal.el.querySelector('#btn-selesai-tema')?.addEventListener('click', () => modal.close());

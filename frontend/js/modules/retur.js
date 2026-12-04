@@ -5,7 +5,7 @@
 
 import { apiCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showDrawer, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatQty, parseQty, formatTanggal } from '../utils/format.js';
 
@@ -1155,10 +1155,10 @@ async function bukaModalDetailRetur(container, returId, onRefresh) {
   modalBody.className = 'stack';
   modalBody.innerHTML = renderSkeleton(4);
 
-  const modalInstance = showModal({
+  const modalInstance = showDrawer({
     title: 'Rincian Dokumen Retur',
     body: modalBody,
-    width: '600px'
+    size: 'md'
   });
 
   try {
