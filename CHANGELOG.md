@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.223] - 2026-12-04
+### Ditambahkan & Disempurnakan — Galeri Tampilan Aplikasi, Banner OG Share, & 3 Langkah Aktivasi di Landing Page (`/promo`)
+- **[UI] [DOCS] Galeri Tampilan Asli Aplikasi dengan Lightbox Zoom (`frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/assets/promo/CARA_GANTI_GAMBAR.md`)**:
+  - Menambahkan seksi `#galeri` berisi 6 slot galeri terstruktur (`01-pos-kasir`, `02-dashboard-laporan`, `03-mode-rapat-drawer`, `04-gudang-stok`, `05-piutang-kasbon`, `06-katalog-online`) lengkap dengan keterangan & sorotan fitur.
+  - Mendukung pengisian gambar mandiri tanpa edit kode (otomatis mendeteksi `.jpg`, `.png`, atau `.webp` di folder `frontend/assets/promo/`), fallback kartu pratinjau rapi jika gambar belum diisi (anti gambar pecah), serta **Lightbox Zoom** klik-perbesar dengan navigasi `Prev / Next` & tombol `Esc`.
+  - Menyertakan panduan penamaan & rekomendasi screenshot di `frontend/assets/promo/CARA_GANTI_GAMBAR.md`.
+- **[UI] Banner Pratinjau Link WhatsApp & Facebook (`frontend/promo.html`, `frontend/assets/promo/og-banner.png`)**:
+  - Membuat banner OpenGraph `1200×630` (`og-banner.png`) dan menambahkan meta tag `og:image`, `og:url`, serta `twitter:card` agar tautan `/promo` tampil profesional saat dibagikan ke WhatsApp & media sosial.
+- **[UI] Seksi 3 Langkah Aktivasi 5 Menit & Sinkronisasi Teks Fitur (`frontend/js/promo.js`, `frontend/css/promo.css`)**:
+  - Menambahkan seksi `#cara-mulai` (3 langkah aktivasi cepat), memperbarui teks jumlah warna aksen (`7` → `6 Warna Aksen, 6 Pilihan Font, Mode Rapat Compact ERP & Panel Samping Drawer`), serta mencantumkan isi simulasi akun demo `TB-AKUNDEMO` (150 produk & 300 transaksi).
+  - **File terdampak**: `frontend/promo.html`, `frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/assets/promo/og-banner.png`, `frontend/assets/promo/CARA_GANTI_GAMBAR.md`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.222] - 2026-12-04
 ### Ditambahkan & Ditingkatkan — Paket Peningkatan UI/UX Ala ERP Accurate Online (`tokens.css`, `layout.css`, `components.css`, `ui.js`, `app.js`, `laporan.js`, `pembelian.js`, `hutang-piutang.js`, `retur.js`, `users.js`)
 - **[UI] Mode Kerapatan *Compact ERP* Desktop (`[data-density="compact"]`)**:

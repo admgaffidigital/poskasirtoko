@@ -458,3 +458,330 @@
     padding-right: 8px;
   }
 }
+
+/* ========================================================================== */
+/* GALERI TAMPILAN APLIKASI, LIGHTBOX ZOOM, & 3 LANGKAH AKTIVASI              */
+/* ========================================================================== */
+.promo-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-gallery-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.promo-gallery-card:hover {
+  border-color: var(--primary);
+}
+
+.promo-gallery-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.promo-gallery-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  cursor: zoom-in;
+}
+
+.promo-gallery-media.is-fallback .promo-gallery-img,
+.promo-gallery-media.is-fallback .promo-gallery-zoom-btn {
+  display: none;
+}
+
+.promo-gallery-media.has-image .promo-gallery-fallback {
+  display: none;
+}
+
+.promo-gallery-fallback {
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  background: var(--surface-2);
+  box-sizing: border-box;
+}
+
+.promo-gallery-fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.promo-gallery-fb-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.promo-gallery-fb-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.promo-gallery-fb-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.promo-gallery-fb-wire {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promo-gallery-fb-wire .wire-bar {
+  display: block;
+  height: 7px;
+  border-radius: var(--radius-xs);
+  background: var(--border);
+}
+
+.promo-gallery-fb-wire .wire-bar.w-70 {
+  width: 70%;
+}
+
+.promo-gallery-fb-wire .wire-bar.w-90 {
+  width: 90%;
+}
+
+.promo-gallery-fb-wire .wire-bar.w-55 {
+  width: 55%;
+}
+
+.promo-gallery-fb-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.promo-gallery-zoom-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.promo-gallery-zoom-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.promo-gallery-zoom-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.promo-gallery-body {
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.promo-gallery-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.promo-gallery-desc {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--text-muted);
+  flex: 1 1 auto;
+}
+
+.promo-gallery-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.promo-gallery-tag {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  color: var(--primary-soft-text);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+/* Lightbox Zoom Galeri */
+.promo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+
+.promo-lightbox-dialog {
+  width: 100%;
+  max-width: 1040px;
+  max-height: 92dvh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.promo-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.promo-lightbox-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.promo-lightbox-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+  overflow: auto;
+}
+
+.promo-lightbox-stage img {
+  max-width: 100%;
+  max-height: 70dvh;
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.promo-lightbox-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* 3 Langkah Aktivasi */
+.promo-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-step-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: 3px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.promo-step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+}
+
+.promo-step-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.promo-step-num {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 960px) {
+  .promo-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .promo-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+  .promo-lightbox {
+    padding: var(--sp-2);
+  }
+}
+
