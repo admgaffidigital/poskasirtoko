@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.225] - 2026-12-04
+### Diperbaiki — Banner "Update Tersedia" Muncul Terus Setelah Diperbarui (Loop Update OTA) (`app.js`)
+- **[PWA] [APK] Perbaikan deteksi pembaruan palsu pasca-OTA (`frontend/js/app.js`)**:
+  - **Akar masalah**: setelah tombol *Perbarui & Restart* menghapus seluruh Service Worker lama lalu memuat ulang, Service Worker versi terbaru dipasang ulang. Pemeriksaan senyap 3,5 detik setelah boot menangkap Service Worker yang sedang `installed` (sesaat sebelum aktif) dan salah menganggapnya sebagai "pembaruan baru", sehingga banner/pil update muncul lagi dan pembaruan terasa gagal terus. Selain itu, referensi `swWaitingWorker` lama tidak pernah dibersihkan walau worker sudah aktif.
+  - **Perbaikan**: worker SW hanya dihitung sebagai pembaruan bila sudah ada SW aktif yang mengontrol halaman, statusnya benar-benar `installed`, dan halaman tidak baru selesai OTA (jendela aman 30 detik); sumber kebenaran utama tetap `version.json` live.
+  - Klaim pertama Service Worker pasca-OTA (`controllerchange` tanpa kontroler sebelumnya) tidak lagi memicu muat ulang ganda yang mengganggu.
+  - Menambahkan **verifikasi hasil pembaruan** otomatis: setelah aplikasi dimuat ulang akan muncul notifikasi *"Aplikasi berhasil diperbarui ke vX"* atau peringatan jelas bila versi yang termuat masih lama (disertai langkah tutup-paksa & buka ulang).
+  - **File terdampak**: `frontend/js/app.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.224] - 2026-12-04
 ### Ditambahkan & Disempurnakan — 6 Screenshot Asli Galeri Landing Page `/promo` & Lightbox Scroll Penuh
 - **[UI] Pemasangan 6 Screenshot Asli di Galeri `/promo` (`frontend/assets/promo/01-pos-kasir.jpg` s/d `06-katalog-online.jpg`, `frontend/js/promo.js`)**:

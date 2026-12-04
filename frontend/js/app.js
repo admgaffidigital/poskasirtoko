@@ -128,6 +128,18 @@ class App {
         window.history.replaceState(null, '', cleanHref);
       }
     } catch (_) { }
+    // Verifikasi hasil OTA update sebelumnya (jika ada): bandingkan versi yang termuat dengan target
+    let verifikasiUpdate = null;
+    try {
+      const tgt = String(sessionStorage.getItem('pos_update_target') || '').trim();
+      const dari = String(sessionStorage.getItem('pos_update_from') || '').trim();
+      sessionStorage.removeItem('pos_update_target');
+      sessionStorage.removeItem('pos_update_from');
+      if (tgt || dari) {
+        window.__posJustUpdatedAt = Date.now();
+        verifikasiUpdate = { tgt, dari };
+      }
+    } catch (_) { }
     initTheme();
     syncStatusBarWithTheme();
     setCloudThemeSyncHandler(async (temaPayload) => {
@@ -147,6 +159,20 @@ class App {
     } catch (_) { }
     this.updateBrandUI();
     this.bindGlobalEvents();
+    if (verifikasiUpdate) {
+      setTimeout(() => {
+        const verSekarang = String(CONFIG.VERSION || '0.0.0');
+        const target = verifikasiUpdate.tgt || '';
+        const berhasil = target
+          ? this.bandingkanVersiSemver(verSekarang, target) >= 0
+          : this.bandingkanVersiSemver(verSekarang, verifikasiUpdate.dari || '0.0.0') > 0;
+        if (berhasil) {
+          showToast(`Aplikasi berhasil diperbarui ke v${verSekarang}!`, 'success', 3500);
+        } else {
+          showToast(`Pembaruan belum termuat (masih v${verSekarang}). Tutup aplikasi dari daftar aplikasi terbaru lalu buka lagi, atau ketuk "Periksa Pembaruan" sekali lagi.`, 'warning', 7000);
+        }
+      }, 1200);
+    }
     this.setupNavHoverPrefetch();
     this.setupMultiDeviceAutoSync();
     // Verifikasi lisensi / Kode Toko multi-tenant (Mode Default = Toko Utama 0ms tanpa gangguan)
@@ -657,15 +683,22 @@ class App {
       (isNativeApp && remoteNativeBuild > 0 && localNativeBuild > 0 && remoteNativeBuild > localNativeBuild)
     );
 
-    let readyWorker = window.swWaitingWorker || null;
+    // Worker Service Worker baru HANYA dianggap "pembaruan" bila sudah ada SW aktif yang mengontrol halaman ini
+    // DAN halaman tidak baru saja selesai OTA (30 detik). Tanpa guard ini, SW yang baru dipasang pasca-update
+    // (state `installed` sesaat sebelum aktif) salah terbaca sebagai "update baru" sehingga banner update muncul terus.
+    const adaKontrolerAktif = Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller);
+    const barusDiperbarui = Boolean(window.__posJustUpdatedAt && (Date.now() - window.__posJustUpdatedAt) < 30000);
+    const bolehPakaiSw = adaKontrolerAktif && !barusDiperbarui;
+    const swMenungguValid = (window.swWaitingWorker && window.swWaitingWorker.state === 'installed') ? window.swWaitingWorker : null;
+    let readyWorker = bolehPakaiSw ? swMenungguValid : null;
     if (!isLegacyLocalhostApk && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       try {
         const reg = (await navigator.serviceWorker.getRegistration()) || window.swRegistration;
         if (reg) {
           await reg.update();
-          if (reg.waiting) {
+          if (reg.waiting && bolehPakaiSw) {
             readyWorker = reg.waiting;
-          } else if (reg.installing || isNewerRemote) {
+          } else if (bolehPakaiSw && (reg.installing || isNewerRemote)) {
             // Tunggu singkat hingga SW selesai mengunduh aset baru (maks 3.5 detik agar tombol update cepat muncul)
             const waited = await this.tungguServiceWorkerSiap(reg, isNewerRemote ? 3500 : 2500);
             if (waited) readyWorker = waited;
@@ -698,7 +731,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.224'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.225'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -712,8 +745,8 @@ class App {
         // Cek update segera saat registrasi berhasil
         registration.update().catch(() => { });
 
-        // Cek jika sudah ada worker baru yang menunggu
-        if (registration.waiting) {
+        // Cek jika sudah ada worker baru yang menunggu (abaikan pemasangan perdana tanpa SW lama sebagai pengontrol)
+        if (registration.waiting && navigator.serviceWorker.controller) {
           window.swWaitingWorker = registration.waiting;
           window.appHasUpdate = true;
           this.segarkanBannerUpdate();
@@ -764,7 +797,13 @@ class App {
 
       // Deteksi jika service worker controller berubah (reload aman: tunda jika ada modal/form aktif atau proses update manual)
       let refreshing = false;
+      let hadController = Boolean(navigator.serviceWorker.controller);
       navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Klaim pertama kali oleh SW yang baru dipasang (mis. pasca-OTA) tidak perlu memuat ulang halaman lagi
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
         if (refreshing || window.__posManualUpdating) return;
         const adaModalAktif = Boolean(document.querySelector('.overlay:not(.keluar)'));
         if (adaModalAktif && !window.__posUserRequestedUpdate) {
@@ -842,6 +881,11 @@ class App {
     window.__posManualUpdating = true;
     window.__posUserRequestedUpdate = true;
     showToast('Menerapkan pembaruan aplikasi & memuat ulang...', 'info');
+    // Tandai target versi agar setelah reload aplikasi memverifikasi hasil update (sukses / gagal termuat)
+    try {
+      sessionStorage.setItem('pos_update_target', String(window.appLatestVersion || ''));
+      sessionStorage.setItem('pos_update_from', String(CONFIG.VERSION || ''));
+    } catch (_) { }
     try {
       // 1. Hapus seluruh cache aset statis lama; PERTAHANKAN pos-kasir-images-v1 agar foto produk tetap 0ms!
       if ('caches' in window) {
@@ -1004,7 +1048,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.224'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.225'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2372,7 +2416,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.224'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.225'}</div>
         </div>
       `;
     };
