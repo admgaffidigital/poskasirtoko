@@ -70,10 +70,20 @@ export function ambilStatusLisensiAktif() {
   };
 }
 
+const LISENSI_READONLY_ACTIONS = new Set([
+  'lisensi.ping',
+  'lisensi.cek',
+  'admin.login',
+  'admin.listKlien',
+  'admin.riwayatBayar',
+  'admin.konfig'
+]);
+
 /**
  * Panggil Server Master Lisensi GAS (tanpa CORS preflight)
+ * Default timeout 25 detik + auto-retry 1x untuk aksi baca/idempoten saat cold-start GAS.
  */
-export async function panggilServerLisensi(action, payload = {}, { adminToken = '', serverUrl = '', timeoutMs = 12000 } = {}) {
+export async function panggilServerLisensi(action, payload = {}, { adminToken = '', serverUrl = '', timeoutMs = 25000, maxRetry } = {}) {
   const url = String(serverUrl || getLicenseServerUrl() || '').trim();
   if (!url) {
     const err = new Error('URL Server Master Lisensi belum dikonfigurasi. Atur dulu di Panel Super Admin (#/lisensi-admin).');
@@ -81,38 +91,54 @@ export async function panggilServerLisensi(action, payload = {}, { adminToken = 
     throw err;
   }
 
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const retriesAllowed = Number.isInteger(maxRetry)
+    ? Math.max(0, maxRetry)
+    : (LISENSI_READONLY_ACTIONS.has(action) ? 1 : 0);
 
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, admin_token: adminToken, payload }),
-      signal: controller ? controller.signal : undefined
-    });
-    if (timer) clearTimeout(timer);
-    if (!res.ok) {
-      const err = new Error(`Server Lisensi HTTP ${res.status}`);
-      err.code = 'HTTP_ERROR';
-      throw err;
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retriesAllowed; attempt++) {
+    const curTimeout = attempt === 0 ? timeoutMs : Math.max(timeoutMs, 22000);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), curTimeout) : null;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, admin_token: adminToken, payload }),
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) {
+        const err = new Error(`Server Lisensi HTTP ${res.status}`);
+        err.code = 'HTTP_ERROR';
+        throw err;
+      }
+      const json = await res.json();
+      if (!json || json.ok !== true) {
+        const err = new Error((json && json.error) || 'Permintaan ke Server Lisensi gagal.');
+        err.code = (json && json.code) || 'SERVER';
+        throw err;
+      }
+      return json.data;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      let mappedErr = err;
+      if (err && err.name === 'AbortError') {
+        const e = new Error('Server Lisensi tidak merespons (timeout).');
+        e.code = 'TIMEOUT';
+        mappedErr = e;
+      }
+      lastErr = mappedErr;
+      const retryable = mappedErr && (mappedErr.code === 'TIMEOUT' || mappedErr.name === 'TypeError');
+      if (attempt < retriesAllowed && retryable) {
+        await new Promise((r) => setTimeout(r, 450));
+        continue;
+      }
+      throw mappedErr;
     }
-    const json = await res.json();
-    if (!json || json.ok !== true) {
-      const err = new Error((json && json.error) || 'Permintaan ke Server Lisensi gagal.');
-      err.code = (json && json.code) || 'SERVER';
-      throw err;
-    }
-    return json.data;
-  } catch (err) {
-    if (timer) clearTimeout(timer);
-    if (err && err.name === 'AbortError') {
-      const e = new Error('Server Lisensi tidak merespons (timeout).');
-      e.code = 'TIMEOUT';
-      throw e;
-    }
-    throw err;
   }
+  throw lastErr || new Error('Server Lisensi tidak merespons (timeout).');
 }
 
 function bacaKodeDariUrl() {
@@ -228,7 +254,7 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
   }
 
   try {
-    const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kodeAktif }, { timeoutMs: 8500 });
+    const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kodeAktif }, { timeoutMs: 18000 });
     // Simpan kode dari URL hanya setelah terverifikasi valid di server agar link salah ketik tidak mengunci browser permanen
     if (dariUrlBaru) {
       try { store.resetTenantContext ? store.resetTenantContext() : store.clearUserSession(); } catch (_) { }
@@ -372,7 +398,7 @@ export async function aktivasiKodeToko(kodeInput) {
   if (!kode || kode.length < 3) {
     throw new Error('Kode Toko minimal 3 karakter (cth: TB-BERKAH01).');
   }
-  const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 12000 });
+  const data = await panggilServerLisensi('lisensi.cek', { kode_toko: kode }, { timeoutMs: 22000 });
   const isKodeDemo = kode === 'TB-AKUNDEMO' || kode.startsWith('TB-DEMO');
   if (isKodeDemo) {
     setTabIsolatedMode(true);

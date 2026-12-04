@@ -1003,7 +1003,7 @@ async function initKatalogPublik() {
     }
 
     try {
-      const st = await panggilServerLisensi('lisensi.cek', { kode_toko: KODE_TOKO_URL }, { timeoutMs: 8500 });
+      const st = await panggilServerLisensi('lisensi.cek', { kode_toko: KODE_TOKO_URL }, { timeoutMs: 18000 });
       if (!st.diizinkan || !st.api_url) {
         const root = document.getElementById('katalog-app');
         if (root) {

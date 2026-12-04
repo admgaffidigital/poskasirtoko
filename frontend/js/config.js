@@ -104,7 +104,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.get
 export const CONFIG = {
   APP_NAME: 'GAFFI DIGITAL',
   APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '1.0.226',
+  VERSION: '1.0.227',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',

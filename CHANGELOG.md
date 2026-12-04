@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.227] - 2026-12-04
+### Diperbaiki — Timeout Server Master Lisensi saat Cold Start GAS (`tools/lisensi-server/Code.gs`, `lisensi.js`, `lisensi-admin.js`, `katalog-publik.js`)
+- **[BACKEND] [AUTH] Optimasi kecepatan Server Master Lisensi dengan CacheService 300 detik (`tools/lisensi-server/Code.gs`)**:
+  - Memasang cache `CacheService` 5 menit (`lis_cache_konfig_v1` & `lis_cache_klien_v1`) dengan invalidasi otomatis setiap kali konfigurasi atau data klien diubah (`admin.simpanKlien`, `admin.perpanjang`, `admin.setStatus`, `admin.hapusKlien`, `admin.simpanKonfig`, `admin.gantiPin`).
+  - Mengurangi waktu tunggu `tryLock` pembaruan kolom `terakhir_cek` menjadi 600 ms agar permintaan `lisensi.cek` tidak menumpuk saat diakses bersamaan.
+- **[AUTH] Perpanjangan Timeout & Auto-Retry Aman untuk Cold Start GAS (`frontend/js/utils/lisensi.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/katalog-publik.js`)**:
+  - **Akar masalah**: cold start + baca spreadsheet Google Apps Script Master Lisensi terukur mencapai ±8,4 detik, sehingga batas timeout 8,5 detik / 12 detik di sisi klien memutus koneksi tepat sebelum server sempat menjawab.
+  - Menaikkan timeout default `panggilServerLisensi` menjadi **25 detik** (startup `lisensi.cek` **18 detik**, aktivasi & ping **22 detik**) serta menambahkan **auto-retry 1×** khusus untuk aksi baca/idempoten (`lisensi.ping`, `lisensi.cek`, `admin.login`, `admin.listKlien`, `admin.riwayatBayar`, `admin.konfig`) bila terkena timeout sementara.
+  - **File terdampak**: `tools/lisensi-server/Code.gs`, `frontend/js/utils/lisensi.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/katalog-publik.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` dan redeploy ulang `tools/lisensi-server/Code.gs` ke Apps Script Master Lisensi.
+
 ## [1.0.226] - 2026-12-04
 ### Diperbaiki — Gambar Galeri Landing Page `/promo` Tidak Muncul (`promo.css`)
 - **[UI] Perbaikan deadlock lazy-load pada galeri (`frontend/css/promo.css`)**:

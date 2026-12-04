@@ -139,7 +139,7 @@ export function renderLisensiAdminModule(container) {
       }
       btn.disabled = true;
       try {
-        const res = await panggilServerLisensi('lisensi.ping', {}, { serverUrl: url, timeoutMs: 12000 });
+        const res = await panggilServerLisensi('lisensi.ping', {}, { serverUrl: url, timeoutMs: 22000 });
         setLicenseServerUrl(url);
         showToast(`Terhubung ke Server Master Lisensi (${res.nama_penyedia || 'OK'})!`, 'success', 3500);
         render();

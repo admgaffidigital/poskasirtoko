@@ -38,6 +38,10 @@ const LIS_KONFIG_DEFAULT = {
   default_grace_hari: '3'
 };
 
+const LIS_CACHE_TTL_SEC = 300;
+const LIS_CACHE_KEY_KONFIG = 'lis_cache_konfig_v1';
+const LIS_CACHE_KEY_KLIEN = 'lis_cache_klien_v1';
+
 function lisSs_() {
   return SpreadsheetApp.getActiveSpreadsheet();
 }
@@ -162,12 +166,71 @@ function lisBacaSemua_(nama) {
 }
 
 function lisBacaKonfig_() {
+  try {
+    const cachedStr = CacheService.getScriptCache().get(LIS_CACHE_KEY_KONFIG);
+    if (cachedStr) {
+      const parsed = JSON.parse(cachedStr);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) { }
+
   const rows = lisBacaSemua_('Konfig_Lisensi');
   const map = Object.assign({}, LIS_KONFIG_DEFAULT);
   rows.forEach(function (r) {
     if (r.key) map[String(r.key)] = String(r.value === undefined || r.value === null ? '' : r.value);
   });
+  try {
+    CacheService.getScriptCache().put(LIS_CACHE_KEY_KONFIG, JSON.stringify(map), LIS_CACHE_TTL_SEC);
+  } catch (_) { }
   return map;
+}
+
+function lisInvalidasiCacheKonfig_() {
+  try { CacheService.getScriptCache().remove(LIS_CACHE_KEY_KONFIG); } catch (_) { }
+}
+
+function lisInvalidasiCacheKlien_() {
+  try { CacheService.getScriptCache().remove(LIS_CACHE_KEY_KLIEN); } catch (_) { }
+}
+
+function lisBacaKlienCached_() {
+  try {
+    const cachedStr = CacheService.getScriptCache().get(LIS_CACHE_KEY_KLIEN);
+    if (cachedStr) {
+      const parsed = JSON.parse(cachedStr);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) { }
+
+  const rows = lisBacaSemua_('Klien_Lisensi').map(function (k) {
+    return {
+      _row: k._row,
+      id: String(k.id || ''),
+      kode_toko: String(k.kode_toko || ''),
+      nama_toko: String(k.nama_toko || ''),
+      nama_owner: String(k.nama_owner || ''),
+      hp_owner: String(k.hp_owner || ''),
+      alamat: String(k.alamat || ''),
+      api_url: String(k.api_url || ''),
+      paket: String(k.paket || ''),
+      status: String(k.status || ''),
+      mulai_pada: lisFormatYmd_(k.mulai_pada),
+      berakhir_pada: lisFormatYmd_(k.berakhir_pada),
+      grace_hari: k.grace_hari,
+      maks_user: k.maks_user,
+      catatan: String(k.catatan || ''),
+      terakhir_cek: lisFormatIso_(k.terakhir_cek),
+      created_at: lisFormatIso_(k.created_at),
+      updated_at: lisFormatIso_(k.updated_at)
+    };
+  });
+  try {
+    const json = JSON.stringify(rows);
+    if (json.length < 95000) {
+      CacheService.getScriptCache().put(LIS_CACHE_KEY_KLIEN, json, LIS_CACHE_TTL_SEC);
+    }
+  } catch (_) { }
+  return rows;
 }
 
 function lisSetKonfig_(pasangan) {
@@ -186,6 +249,7 @@ function lisSetKonfig_(pasangan) {
       sh.appendRow([k, val]);
     }
   });
+  lisInvalidasiCacheKonfig_();
 }
 
 /**
@@ -472,7 +536,7 @@ function lisAksiCek_(p) {
   if (!kode) lisGagal_('VALIDATION', 'Kode Toko wajib diisi.');
 
   const konfig = lisBacaKonfig_();
-  const semua = lisBacaSemua_('Klien_Lisensi');
+  const semua = lisBacaKlienCached_();
   const klien = semua.find(function (k) {
     return lisNormalisasiKode_(k.kode_toko) === kode;
   });
@@ -483,13 +547,13 @@ function lisAksiCek_(p) {
 
   const st = lisHitungStatusKlien_(klien, konfig);
 
-  // Perbarui kolom terakhir_cek maksimal 1× per jam dengan lock & verifikasi ulang baris agar aman dari hapus paralel
+  // Perbarui kolom terakhir_cek maksimal 1× per jam dengan lock cepat & verifikasi ulang baris agar aman dari hapus paralel
   try {
     const cache = CacheService.getScriptCache();
     const touchKey = 'lis_chk_' + kode;
     if (!cache.get(touchKey)) {
       const touchLock = LockService.getScriptLock();
-      if (touchLock.tryLock(3000)) {
+      if (touchLock.tryLock(600)) {
         try {
           if (!cache.get(touchKey)) {
             const sh = lisPastikanSheet_('Klien_Lisensi');
@@ -762,6 +826,7 @@ function lisAksiAdminSimpanKlien_(p) {
       updated_at: now
     };
     sh.getRange(target._row, 1, 1, cols.length).setValues([lisFormatBarisTulis_(cols, updated)]);
+    lisInvalidasiCacheKlien_();
     return { klien: updated };
   }
 
@@ -785,6 +850,7 @@ function lisAksiAdminSimpanKlien_(p) {
     updated_at: now
   };
   sh.appendRow(lisFormatBarisTulis_(cols, baru));
+  lisInvalidasiCacheKlien_();
   return { klien: baru };
 }
 
@@ -858,6 +924,7 @@ function lisAksiAdminPerpanjang_(p) {
     created_at: now
   };
   shBayar.appendRow(lisFormatBarisTulis_(colsBayar, logBayar));
+  lisInvalidasiCacheKlien_();
 
   return { klien: updated, bayar: logBayar };
 }
@@ -874,6 +941,7 @@ function lisAksiAdminSetStatus_(p) {
   const colUpd = LIS_SKEMA.Klien_Lisensi.indexOf('updated_at') + 1;
   sh.getRange(target._row, colStatus).setValue(status);
   sh.getRange(target._row, colUpd).setValue(lisSekarangIso_());
+  lisInvalidasiCacheKlien_();
   return { id: id, status: status };
 }
 
@@ -885,6 +953,7 @@ function lisAksiAdminHapusKlien_(p) {
 
   const sh = lisPastikanSheet_('Klien_Lisensi');
   sh.deleteRow(target._row);
+  lisInvalidasiCacheKlien_();
   return { id: id, dihapus: true };
 }
 
