@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.226] - 2026-12-04
+### Diperbaiki — Gambar Galeri Landing Page `/promo` Tidak Muncul (`promo.css`)
+- **[UI] Perbaikan deadlock lazy-load pada galeri (`frontend/css/promo.css`)**:
+  - **Akar masalah**: kartu galeri diawali dengan kelas `is-fallback` yang menyembunyikan `<img>` memakai `display: none`, padahal `<img loading="lazy">` yang tidak dirender tidak pernah dimuat browser — sehingga event `load` tidak pernah terpicu dan galeri terjebak selamanya di tampilan placeholder walau file gambar sudah ada di server.
+  - **Perbaikan**: gambar kini diposisikan absolut penuh kartu dan disembunyikan dengan `opacity: 0` (tetap dirender sehingga bisa dimuat); begitu `load` berhasil, kelas `has-image` otomatis menampilkan gambar & menyembunyikan placeholder.
+  - **File terdampak**: `frontend/css/promo.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.225] - 2026-12-04
 ### Diperbaiki — Banner "Update Tersedia" Muncul Terus Setelah Diperbarui (Loop Update OTA) (`app.js`)
 - **[PWA] [APK] Perbaikan deteksi pembaruan palsu pasca-OTA (`frontend/js/app.js`)**:

@@ -494,6 +494,8 @@
 }
 
 .promo-gallery-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -502,7 +504,14 @@
   cursor: zoom-in;
 }
 
-.promo-gallery-media.is-fallback .promo-gallery-img,
+/* PENTING: jangan pakai display:none pada <img loading="lazy"> — gambar yang tidak dirender tidak pernah dimuat
+   browser sehingga event load tak pernah terpicu dan galeri terjebak di tampilan fallback selamanya.
+   Gunakan opacity:0 agar gambar tetap dirender (bisa dimuat) namun tidak terlihat sebelum siap. */
+.promo-gallery-media.is-fallback .promo-gallery-img {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .promo-gallery-media.is-fallback .promo-gallery-zoom-btn {
   display: none;
 }
