@@ -4929,7 +4929,7 @@ export function renderPosModule(container) {
           </button>
         </div>
 
-        <div class="stack" style="gap: var(--sp-2); max-height: 380px; overflow-y: auto;">
+        <div class="stack" style="gap: var(--sp-2); max-height: min(400px, 55vh); overflow-y: auto; padding-right: 4px;">
           ${tabAktifList === 'pending' ? (
           pendingItems.length === 0 ? `
               <div class="empty-state text-center" style="padding: var(--sp-6); color: var(--text-muted);">

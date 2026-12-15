@@ -5270,6 +5270,10 @@ a.list-item:hover {
   width: 100%;
 }
 
+.ptag-preview-box > * {
+  flex-shrink: 0;
+}
+
 .ptag-sheet-wrap {
   display: flex;
   flex-direction: column;

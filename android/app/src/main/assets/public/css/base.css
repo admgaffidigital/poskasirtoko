@@ -416,6 +416,14 @@ input[type="number"] {
   max-width: 100%;
 }
 
+/* Cegah kartu & item daftar menyusut terpotong (overflow:hidden) saat berada di dalam stack gulir */
+.stack > .card,
+.stack-sm > .card,
+.stack[style*="overflow-y"] > *,
+.stack-sm[style*="overflow-y"] > * {
+  flex-shrink: 0;
+}
+
 .row {
   display: flex;
   align-items: center;

@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.234] - 2026-12-15
+### Diperbaiki — Kartu Daftar Pending, Penawaran RAB, & Stack Gulir Terpotong (`base.css`, `components.css`, `pos.js`)
+- **[POS-JUAL] [UI] Perbaikan kartu terpotong vertikal di modal Daftar Pending & Penawaran Harga (RAB)**:
+  - **Akar masalah**: item `.card` di dalam wadah `.stack` bertinggi maksimal (`overflow-y: auto`) menyusut otomatis akibat `flex-shrink: 1` bawaan Flexbox sehingga isi kartu dan tombol aksi (`A5`, `WA`, `Hapus`, `Ke Kasir`) terpotong oleh `overflow: hidden`.
+  - Menambahkan `flex-shrink: 0` untuk `.card` di dalam `.stack` / `.stack-sm`, semua anak langsung `.stack[style*="overflow-y"]`, dan `.ptag-preview-box > *` di `frontend/css/base.css` & `frontend/css/components.css`, serta merapikan `max-height: min(400px, 55vh)` dan `padding-right` di `frontend/js/modules/pos.js`.
+  - **File terdampak**: `frontend/css/base.css`, `frontend/css/components.css`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.233] - 2026-12-15
 ### Ditingkatkan — Penajaman Shadow Elevasi & Garis Batas Bergaya Natif (`tokens.css`, `components.css`, `layout.css`)
 - **[UI] Crisp Elevation & Tactile Borders di tema Terang, Hangat/Nyaman, dan Gelap**:
