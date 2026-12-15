@@ -16,9 +16,20 @@ function ss_() {
 function sheet_(namaSheet) {
   if (!SKEMA[namaSheet]) gagal_(KODE.SERVER, 'Sheet tidak dikenal: ' + namaSheet);
   if (_SHEET_MAP_REQ && _SHEET_MAP_REQ[namaSheet]) return _SHEET_MAP_REQ[namaSheet];
-  let sh = ss_().getSheetByName(namaSheet);
+  const ss = ss_();
+  if (_SHEET_MAP_REQ && !_SHEET_MAP_REQ.__warmed && typeof ss.getSheets === 'function') {
+    _SHEET_MAP_REQ.__warmed = true;
+    try {
+      const daftarSh = ss.getSheets();
+      for (let i = 0; i < daftarSh.length; i++) {
+        _SHEET_MAP_REQ[daftarSh[i].getName()] = daftarSh[i];
+      }
+    } catch (_) { /* abaikan di lingkungan mock */ }
+    if (_SHEET_MAP_REQ[namaSheet]) return _SHEET_MAP_REQ[namaSheet];
+  }
+  let sh = ss.getSheetByName(namaSheet);
   if (!sh) {
-    sh = ss_().insertSheet(namaSheet);
+    sh = ss.insertSheet(namaSheet);
     const skemaCols = kolomSheet_(namaSheet);
     const cols = skemaCols.map(function (k) { return k[0]; });
     sh.getRange(1, 1, 1, cols.length).setValues([cols]);
@@ -321,8 +332,13 @@ function tambahBaris_(namaSheet, daftar, userId) {
     return row;
   });
   const mulai = sh.getLastRow() + 1;
-  pastikanBaris_(sh, mulai + baris.length - 1);
-  sh.getRange(mulai, 1, baris.length, lebar).setValues(baris);
+  try {
+    sh.getRange(mulai, 1, baris.length, lebar).setValues(baris);
+  } catch (errSet) {
+    // Hanya cek & tambah baris getMaxRows() saat grid sheet benar-benar penuh (hemat 5-8 RPC per checkout)
+    pastikanBaris_(sh, mulai + baris.length - 1);
+    sh.getRange(mulai, 1, baris.length, lebar).setValues(baris);
+  }
   return tersimpan;
 }
 

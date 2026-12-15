@@ -133,10 +133,9 @@ function aksiPenjualanCreate_(ctx) {
     }
   }
 
+  const semuaVarian = perluVarian ? bacaSemua_('Varian') : [];
   const varianPeta = {};
-  if (perluVarian) {
-    bacaSemua_('Varian').forEach(function (v) { varianPeta[v.id] = v; });
-  }
+  semuaVarian.forEach(function (v) { varianPeta[v.id] = v; });
 
   const satuanPeta = {};
   if (perluSatuanKonversi) {
