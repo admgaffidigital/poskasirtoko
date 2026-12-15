@@ -524,9 +524,13 @@ export function renderPosModule(container) {
   let initialPosMetaLoaded = false;
 
   let bgCatalogSyncing = false;
-  function segarkanIndeksKatalogLatarBelakang() {
+  let lastBgCatalogSyncAt = 0;
+  function segarkanIndeksKatalogLatarBelakang(paksa = false) {
+    const sekarangMs = Date.now();
     if (bgCatalogSyncing || !navigator.onLine) return;
+    if (!paksa && lastBgCatalogSyncAt && (sekarangMs - lastBgCatalogSyncAt) < 45000) return;
     bgCatalogSyncing = true;
+    lastBgCatalogSyncAt = sekarangMs;
     api.post('produk.list', { aktif_saja: true, semua_aktif: true, page: 1, limit: 1500 }, { skipCache: true })
       .then((resBg) => {
         if (resBg && resBg.ok) {

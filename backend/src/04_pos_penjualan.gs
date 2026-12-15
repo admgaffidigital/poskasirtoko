@@ -116,21 +116,35 @@ function aksiPenjualanCreate_(ctx) {
     }
   }
 
-  // Siapkan indeks data referensi untuk efisiensi batch
+  // Siapkan indeks data referensi secara malas (lazy) agar tidak membaca Varian / Satuan_Konversi bila tidak dibutuhkan
   const semuaProduk = bacaSemua_('Produk');
   const produkPeta = {};
   semuaProduk.forEach(function (pr) { produkPeta[pr.id] = pr; });
 
-  const semuaVarian = bacaSemua_('Varian');
-  const varianPeta = {};
-  semuaVarian.forEach(function (v) { varianPeta[v.id] = v; });
+  let perluVarian = false;
+  let perluSatuanKonversi = false;
+  for (let i = 0; i < rawItems.length; i++) {
+    const rawPr = rawItems[i] && rawItems[i].produk_id ? produkPeta[String(rawItems[i].produk_id).trim()] : null;
+    if (rawPr && !rawPr.deleted) {
+      if (rawPr.punya_varian) perluVarian = true;
+      const satDasar = String(rawPr.satuan_dasar || '').trim().toUpperCase();
+      const satItem = String(rawItems[i].satuan || rawPr.satuan_dasar || '').trim().toUpperCase();
+      if (satItem && satDasar && satItem !== satDasar) perluSatuanKonversi = true;
+    }
+  }
 
-  const semuaSatuan = bacaSemua_('Satuan_Konversi');
+  const varianPeta = {};
+  if (perluVarian) {
+    bacaSemua_('Varian').forEach(function (v) { varianPeta[v.id] = v; });
+  }
+
   const satuanPeta = {};
-  semuaSatuan.forEach(function (s) {
-    const kunci = s.produk_id + '_' + String(s.satuan || '').trim().toUpperCase();
-    satuanPeta[kunci] = s;
-  });
+  if (perluSatuanKonversi) {
+    bacaSemua_('Satuan_Konversi').forEach(function (s) {
+      const kunci = s.produk_id + '_' + String(s.satuan || '').trim().toUpperCase();
+      satuanPeta[kunci] = s;
+    });
+  }
 
   // Validasi & kalkulasi item per item
   let subtotalKotor = 0;
@@ -762,9 +776,6 @@ function aksiPenjualanCreate_(ctx) {
     total_diskon: totalSemuaDiskon,
     potongan_harga: totalPotonganHarga
   });
-
-  // Hapus cache katalog produk
-  cacheHapus_('produk');
 
   // Kasir tidak boleh melihat HPP/harga modal barang pada respons transaksi
   const itemsRespon = (ctx.user && ctx.user.role === ROLE.KASIR)

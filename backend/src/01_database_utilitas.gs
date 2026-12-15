@@ -141,6 +141,14 @@ const MASTER_CACHE_SHEETS = Object.freeze({
   Barang_Rusak: 60
 });
 
+/** Sheet panas berfrekuensi tinggi yang diperbarui write-through di CacheService saat ubahBaris_. */
+const HOT_WRITE_THROUGH_CACHE = Object.freeze({
+  Counter: 1,
+  Produk: 1,
+  Varian: 1,
+  Pelanggan: 1
+});
+
 /** Hapus cache L2 CacheService untuk sheet master saat ada penulisan data. */
 function hapusCacheSheetMaster_(namaSheet) {
   if (MASTER_CACHE_SHEETS[namaSheet]) {
@@ -248,7 +256,16 @@ function pastikanKolomSkema_(sh, namaSheet) {
   if (_HEADER_CACHE_REQ && _HEADER_CACHE_REQ[namaSheet]) {
     return _HEADER_CACHE_REQ[namaSheet];
   }
-  const daftarNama = Object.keys(tipeKolom_(namaSheet));
+  const tipeMap = tipeKolom_(namaSheet);
+  const daftarNama = Object.keys(tipeMap);
+  const skemaSig = daftarNama.join(',');
+  const hdrCacheKey = 'hdr_v1_' + namaSheet;
+  const hdrCached = cacheAmbil_(hdrCacheKey);
+  if (hdrCached && hdrCached.sig === skemaSig && hdrCached.header) {
+    if (_HEADER_CACHE_REQ) _HEADER_CACHE_REQ[namaSheet] = hdrCached.header;
+    return hdrCached.header;
+  }
+
   let header = petaHeader_(sh);
   const kurang = daftarNama.filter(function (nama) { return header[nama] === undefined; });
   if (kurang.length) {
@@ -258,7 +275,6 @@ function pastikanKolomSkema_(sh, namaSheet) {
       sh.insertColumnsAfter(maksKol, mulaiKol + kurang.length - 1 - maksKol);
     }
     sh.getRange(1, mulaiKol, 1, kurang.length).setValues([kurang]);
-    const tipeMap = tipeKolom_(namaSheet);
     const maksBaris = Math.max(sh.getMaxRows(), 2);
     kurang.forEach(function (namaKol, idxK) {
       const tKol = tipeMap[namaKol];
@@ -271,6 +287,7 @@ function pastikanKolomSkema_(sh, namaSheet) {
     header = petaHeader_(sh);
   }
   if (_HEADER_CACHE_REQ) _HEADER_CACHE_REQ[namaSheet] = header;
+  cacheSimpan_(hdrCacheKey, { sig: skemaSig, header: header }, 3600);
   return header;
 }
 
@@ -338,13 +355,20 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
     for (let i = 0; i < semua.length; i++) indeks[semua[i].id] = semua[i];
   }
 
+  const writeThroughMaster = !perluFullRead && !!MASTER_CACHE_SHEETS[namaSheet] && !!HOT_WRITE_THROUGH_CACHE[namaSheet];
   if (_CACHE_BACA_REQ) {
     delete _CACHE_BACA_REQ[namaSheet + '_aktif'];
     delete _CACHE_BACA_REQ[namaSheet + '_semua'];
     delete _CACHE_BACA_REQ['__idx_' + namaSheet + '_aktif'];
     delete _CACHE_BACA_REQ['__idx_' + namaSheet + '_semua'];
   }
-  hapusCacheSheetMaster_(namaSheet);
+  if (writeThroughMaster) {
+    if (namaSheet === 'Produk' || namaSheet === 'Varian' || namaSheet === 'Satuan_Konversi' || namaSheet === 'Kategori' || namaSheet === 'Pengaturan') {
+      cacheHapus_('katalog_publik_v1');
+    }
+  } else {
+    hapusCacheSheetMaster_(namaSheet);
+  }
   const waktu = sekarang_();
   const terlarang = { id: 1, created_at: 1, created_by: 1 };
   const headerKeys = Object.keys(header);
@@ -386,6 +410,18 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
       idxTulis++;
     }
     sh.getRange(mulaiBaris, 1, blok.length, lebar).setValues(blok);
+  }
+  if (writeThroughMaster) {
+    const aktifBaru = [];
+    const rowsBaru = [];
+    for (let i = 0; i < aktif.length; i++) {
+      const cur = indeks[aktif[i].id];
+      if (!cur || cur.deleted) continue;
+      aktifBaru.push(cur);
+      rowsBaru.push(cur._baris);
+    }
+    if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[namaSheet + '_aktif'] = aktifBaru;
+    cacheSimpan_('sh_v1_' + namaSheet, { items: aktifBaru, rows: rowsBaru }, MASTER_CACHE_SHEETS[namaSheet]);
   }
   return hasil;
 }
@@ -452,6 +488,9 @@ function cacheSimpan_(key, nilai, detik) {
   if (teks.length > 600000) return;
   const durasi = detik || APP.CACHE_DETIK_DEFAULT;
   try {
+    if (typeof _CLEARED_CACHE_REQ !== 'undefined' && _CLEARED_CACHE_REQ) {
+      delete _CLEARED_CACHE_REQ[key];
+    }
     if (teks.length <= APP.CACHE_POTONGAN_BYTE) {
       cache.putAll({ [key]: teks, [key + '__n']: '0' }, durasi);
       return;
@@ -498,6 +537,10 @@ function cacheAmbil_(key) {
 function cacheHapus_(key) {
   if (key === 'pengaturan' && _CACHE_BACA_REQ) {
     delete _CACHE_BACA_REQ.__pengaturan;
+  }
+  if (typeof _CLEARED_CACHE_REQ !== 'undefined' && _CLEARED_CACHE_REQ) {
+    if (_CLEARED_CACHE_REQ[key]) return;
+    _CLEARED_CACHE_REQ[key] = 1;
   }
   const cache = CacheService.getScriptCache();
   const n = Number(cache.get(key + '__n') || 0);

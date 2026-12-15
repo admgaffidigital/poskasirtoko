@@ -15,6 +15,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+
+## [1.0.228] - 2026-12-15
+### Diperbaiki — Akselerasi Performa Transaksi POS Kasir (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`, `api.js`, `pos.js`)
+- **[BACKEND] [DB] Eliminasi RPC berlebih pada pipeline transaksi kasir (`backend/src/00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`)**:
+  - **Cache Header Skema L2 (`hdr_v1_<sheet>`)**: Menambahkan cache header kolom di `CacheService` (TTL 3600 detik tervalidasi signature kolom `SKEMA`) di `pastikanKolomSkema_()`, memangkas ~10–16 RPC Google Sheets (`getLastColumn` + `getRange().getValues()`) pada setiap transaksi `penjualan.create`.
+  - **Write-Through Master Cache (`HOT_WRITE_THROUGH_CACHE`)**: `ubahBaris_()` pada sheet berfrekuensi tinggi (`Counter`, `Produk`, `Varian`, `Pelanggan`) kini memperbarui L1 `_CACHE_BACA_REQ` & L2 `CacheService` (`sh_v1_*`) secara *write-through* setelah `setValues` sukses, bukan menghapus cache menjadi dingin — sehingga transaksi kasir berikutnya langsung hit CacheService tanpa membaca ulang seluruh sheet dari Google Sheets.
+  - **Deduplikasi Hapus Cache Per-Request (`_CLEARED_CACHE_REQ`) & Hapus Dead Code**: Menghindari penghapusan berulang key `CacheService` yang sama dalam satu siklus `doPost` dan menghapus pemanggilan mati `cacheHapus_('produk')` di akhir `aksiPenjualanCreate_`.
+  - **Lazy-Load `Varian` & `Satuan_Konversi`**: `aksiPenjualanCreate_()` kini membaca sheet `Varian` hanya jika item di keranjang memiliki varian dan membaca `Satuan_Konversi` hanya jika item memakai satuan non-dasar.
+- **[POS-JUAL] Pencegahan Re-Download Katalog 1500 Item Pasca Checkout (`frontend/js/api.js`, `frontend/js/modules/pos.js`)**:
+  - Memperpanjang jendela segar lokal (`expiry + 90 detik`, `staleExpiry + 300 detik`) pada cache `produk.list` & `pelanggan.list` yang telah diperbarui akurat oleh `patchLocalCacheAfterSale()` serta menambahkan cooldown 45 detik pada `segarkanIndeksKatalogLatarBelakang()` agar kasir langsung siap melayani transaksi beruntun tanpa tertahan unduhan ulang katalog penuh setiap selesai cetak struk.
+  - **File terdampak**: `backend/src/00_konfig_skema_router.gs`, `backend/src/01_database_utilitas.gs`, `backend/src/04_pos_penjualan.gs`, `frontend/js/api.js`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu deploy ulang `backend/src/*.gs` ke Toko Utama & Akun Demo serta jalankan `npm run release`.
+
 ### Diperbaiki — Perawatan & Sinkronisasi Pengujian Server Master Lisensi (`tools/lisensi-server/Code.gs`, `tests/test_lisensi_server.js`)
 - **[BACKEND] [AUTH] Fallback aman `CacheService.remove()`**: Menambahkan guard `typeof c.remove === 'function'` pada `lisInvalidasiCacheKonfig_()` & `lisInvalidasiCacheKlien_()` agar kompatibel baik di runtime GAS maupun mock unit test, serta melengkapi mock `remove()` di `tests/test_lisensi_server.js` sehingga seluruh suite `npm run test:all` lulus 100%.
 

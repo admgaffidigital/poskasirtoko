@@ -666,27 +666,38 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
       }
     };
 
+    const patchedUntil = Date.now() + 90000;
     const prodPrefix = buatCachePrefix('produk.list', token);
     for (const [k, v] of memoryApiCache.entries()) {
       if (k.startsWith(prodPrefix) && v?.data?.items) {
         patchList(v.data.items);
+        // Perpanjang jendela segar lokal pasca patch 0ms agar tidak langsung menembak ulang produk.list 1500 item ke server
+        v.expiry = Math.max(Number(v.expiry || 0), patchedUntil);
+        if (v.staleExpiry !== undefined) {
+          v.staleExpiry = Math.max(Number(v.staleExpiry || 0), patchedUntil + 300000);
+        }
       }
     }
   }
 
-  // Patch data pelanggan (poin, level, deposit, sisa_limit) bila transaksi milik pelanggan/member
+  // Patch data pelanggan (poin, level, deposit, sisa_limit) & jaga kesegaran cache lokal
   const pelBaru = txResult?.pelanggan || null;
   const pelId = pelBaru?.id || txPayload?.pelanggan_id || '';
-  if (pelId) {
-    const totalTempo = Array.isArray(txPayload.pembayaran)
-      ? txPayload.pembayaran.filter((b) => b.metode === 'tempo').reduce((a, b) => a + Number(b.jumlah || 0), 0)
-      : 0;
-    const saldoDepBaru = pelBaru?.saldo_deposit ?? txResult?.penjualan?.saldo_deposit_setelah;
+  const patchedPelUntil = Date.now() + 90000;
+  const pelPrefix = buatCachePrefix('pelanggan.list', token);
+  const patchedPelObjs = pelId ? new WeakSet() : null;
+  const totalTempo = pelId && Array.isArray(txPayload.pembayaran)
+    ? txPayload.pembayaran.filter((b) => b.metode === 'tempo').reduce((a, b) => a + Number(b.jumlah || 0), 0)
+    : 0;
+  const saldoDepBaru = pelId ? (pelBaru?.saldo_deposit ?? txResult?.penjualan?.saldo_deposit_setelah) : null;
 
-    const patchedPelObjs = new WeakSet();
-    const pelPrefix = buatCachePrefix('pelanggan.list', token);
-    for (const [k, v] of memoryApiCache.entries()) {
-      if (k.startsWith(pelPrefix) && Array.isArray(v?.data?.items)) {
+  for (const [k, v] of memoryApiCache.entries()) {
+    if (k.startsWith(pelPrefix) && Array.isArray(v?.data?.items)) {
+      v.expiry = Math.max(Number(v.expiry || 0), patchedPelUntil);
+      if (v.staleExpiry !== undefined) {
+        v.staleExpiry = Math.max(Number(v.staleExpiry || 0), patchedPelUntil + 300000);
+      }
+      if (pelId) {
         for (let i = 0; i < v.data.items.length; i++) {
           const c = v.data.items[i];
           if (!c || c.id !== pelId || patchedPelObjs.has(c)) continue;
