@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.232] - 2026-12-15
+### Diperbaiki — Gerbang Login Klien sebagai Layar Pembuka Default (`auth.js`, `app.js`)
+- **[AUTH] [UI] Gerbang Masuk Toko Klien sebelum form Toko Utama (`frontend/js/modules/auth.js`, `frontend/js/app.js`)**:
+  - Ketika aplikasi dibuka tanpa `kode_toko` aktif dan tanpa sesi token aktif (kecuali URL eksplisit `?utama=1` / `?toko=utama`), aplikasi kini langsung menampilkan layar **Masuk Akun Klien (`Masuk ke Toko Anda`)** dengan input **Kode Toko Klien**, riwayat toko klien 1-klik (`pos_recent_tenant_codes_v1`), tombol **Coba Akun Demo**, serta tautan opsional **Login Toko Utama**.
+  - Menghindari pemanggilan `muatPengaturanToko()` Toko Utama saat perangkat belum terhubung ke Kode Toko dan belum login agar identitas Toko Utama tidak tampil secara default kepada klien baru.
+  - **File terdampak**: `frontend/js/modules/auth.js`, `frontend/js/app.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.231] - 2026-12-15
 ### Ditambahkan — Cetak Faktur Dot-Matrix Draft ESC/P & Price Tag Stiker Roll TSPL (`printer.js`, `pricetag.js`, `components.css`)
 - **[CETAK] Mode cepat Draft ESC/P 80 kolom untuk printer Dot-Matrix (`frontend/js/utils/printer.js`)**:
