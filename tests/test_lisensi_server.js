@@ -69,7 +69,8 @@ function createMockLisensiEnv() {
     CacheService: {
       getScriptCache: () => ({
         get: (k) => (cacheMap.has(k) ? cacheMap.get(k) : null),
-        put: (k, v) => { cacheMap.set(k, String(v)); }
+        put: (k, v) => { cacheMap.set(k, String(v)); },
+        remove: (k) => { cacheMap.delete(k); }
       })
     },
     LockService: {

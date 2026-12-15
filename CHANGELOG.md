@@ -15,6 +15,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Diperbaiki — Perawatan & Sinkronisasi Pengujian Server Master Lisensi (`tools/lisensi-server/Code.gs`, `tests/test_lisensi_server.js`)
+- **[BACKEND] [AUTH] Fallback aman `CacheService.remove()`**: Menambahkan guard `typeof c.remove === 'function'` pada `lisInvalidasiCacheKonfig_()` & `lisInvalidasiCacheKlien_()` agar kompatibel baik di runtime GAS maupun mock unit test, serta melengkapi mock `remove()` di `tests/test_lisensi_server.js` sehingga seluruh suite `npm run test:all` lulus 100%.
 
 ## [1.0.227] - 2026-12-04
 ### Diperbaiki — Timeout Server Master Lisensi saat Cold Start GAS (`tools/lisensi-server/Code.gs`, `lisensi.js`, `lisensi-admin.js`, `katalog-publik.js`)

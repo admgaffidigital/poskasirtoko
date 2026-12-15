@@ -186,11 +186,19 @@ function lisBacaKonfig_() {
 }
 
 function lisInvalidasiCacheKonfig_() {
-  try { CacheService.getScriptCache().remove(LIS_CACHE_KEY_KONFIG); } catch (_) { }
+  try {
+    const c = CacheService.getScriptCache();
+    if (typeof c.remove === 'function') c.remove(LIS_CACHE_KEY_KONFIG);
+    else c.put(LIS_CACHE_KEY_KONFIG, '', 1);
+  } catch (_) { }
 }
 
 function lisInvalidasiCacheKlien_() {
-  try { CacheService.getScriptCache().remove(LIS_CACHE_KEY_KLIEN); } catch (_) { }
+  try {
+    const c = CacheService.getScriptCache();
+    if (typeof c.remove === 'function') c.remove(LIS_CACHE_KEY_KLIEN);
+    else c.put(LIS_CACHE_KEY_KLIEN, '', 1);
+  } catch (_) { }
 }
 
 function lisBacaKlienCached_() {
