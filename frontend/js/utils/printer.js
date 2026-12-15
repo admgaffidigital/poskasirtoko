@@ -3584,7 +3584,185 @@ function pasangPreviewA5Proporsional(modalEl, viewportSelector, iframeSelector, 
   setTimeout(sesuaikanSkala, 120);
 }
 
-/** Buka pratinjau & cetak Faktur Besar A5 (Proyek / Kontraktor / PDF) */
+/**
+ * Susun teks Faktur 80 kolom untuk printer Dot-Matrix (Epson LX-310 / LQ-310 / Continuous Form 9.5" x 5.5")
+ * Format ringkas rata kolom ASCII agar menembus kertas rangkap NCR dengan cepat dan sejajar.
+ */
+export function susunTeksFakturDotMatrix(data, lebar = 80) {
+  const pj = data.penjualan || {};
+  const items = Array.isArray(data.items) ? data.items : [];
+  const pembayaran = Array.isArray(data.pembayaran) ? data.pembayaran : [];
+  const pel = data.pelanggan || null;
+  const kasir = data.kasir || { nama: pj.kasir_nama || 'Kasir' };
+  const toko = ambilInfoTokoDokumen(data);
+  const ringBayar = hitungRingkasanBayarDokumen(data);
+
+  const statusBayar = String(pj.status_bayar || 'lunas').toLowerCase();
+  const labelStatus = ringBayar.statusRetur === 'penuh'
+    ? 'DIRETUR PENUH'
+    : (statusBayar === 'lunas' ? 'LUNAS' : (statusBayar === 'sebagian' ? 'BAYAR SEBAGIAN' : 'BELUM LUNAS / TEMPO'));
+
+  const subtotal = Number(pj.subtotal || items.reduce((s, x) => s + Number(x.subtotal || 0), 0));
+  const diskon = Number(pj.diskon || 0);
+  const pajak = Number(pj.pajak || 0);
+  const ongkir = Number(pj.ongkir || 0);
+  const pembulatan = Number(pj.pembulatan || 0);
+  const total = ringBayar.total;
+  const bayar = ringBayar.bayarRiil;
+  const kembalian = ringBayar.kembalian;
+  const sisaTagihan = ringBayar.sisaTagihan;
+
+  const bagianMetode = [];
+  if (pembayaran.length > 0) {
+    pembayaran.forEach((b) => {
+      const mUp = String(b.metode || 'tunai').toUpperCase();
+      bagianMetode.push(`${mUp === 'DEPOSIT' ? 'SALDO TITIPAN' : mUp} (${formatRupiah(b.jumlah)})`);
+    });
+  } else {
+    bagianMetode.push(String(pj.metode_bayar || 'TUNAI').toUpperCase());
+  }
+
+  const potongPadKanan = (txt, w) => {
+    const s = String(txt || '');
+    return s.length >= w ? s.substring(0, w) : s + ' '.repeat(w - s.length);
+  };
+  const potongPadKiri = (txt, w) => {
+    const s = String(txt || '');
+    return s.length >= w ? s.substring(0, w) : ' '.repeat(w - s.length) + s;
+  };
+  const bungkus = (teks, w) => {
+    const kata = String(teks || '').split(/\s+/).filter(Boolean);
+    if (!kata.length) return [''];
+    const out = [];
+    let cur = '';
+    kata.forEach((k) => {
+      if (!cur) cur = k;
+      else if (cur.length + 1 + k.length <= w) cur += ' ' + k;
+      else { out.push(cur); cur = k; }
+    });
+    if (cur) out.push(cur);
+    return out;
+  };
+
+  const lines = [];
+  lines.push(formatDuaKolom((toko.nama || 'TOKO BANGUNAN').toUpperCase(), 'FAKTUR PENJUALAN', lebar));
+  lines.push(formatDuaKolom(toko.alamat || '-', `No. Nota : ${pj.no_nota || '-'}`, lebar));
+  lines.push(formatDuaKolom(toko.hp ? `Telp/WA: ${toko.hp}` : '', `Status   : [${labelStatus}]`, lebar));
+  lines.push(buatGaris(lebar, '='));
+
+  const pelNama = pel ? pel.nama : (pj.pelanggan_nama || 'Pelanggan Umum');
+  const tglStr = formatTanggal(pj.tanggal || new Date(), true);
+  lines.push(formatDuaKolom(`Pelanggan : ${pelNama}`, `Tanggal  : ${tglStr}`, lebar));
+  lines.push(formatDuaKolom(`Telp/WA   : ${(pel && pel.hp) || pj.pelanggan_hp || '-'}`, `Kasir    : ${kasir.nama || 'Kasir'}`, lebar));
+  const alamatPel = pj.alamat_kirim || (pel && pel.alamat) || '';
+  if (alamatPel) {
+    lines.push(`Alamat    : ${alamatPel}`.substring(0, lebar));
+  }
+  lines.push(buatGaris(lebar, '-'));
+
+  // Kolom 80: No(3) + Sp(1) + Nama(29) + Sp(1) + Qty(11) + Sp(1) + Harga(12) + Sp(1) + Disk(9) + Sp(1) + Sub(11) = 80
+  lines.push(
+    potongPadKanan('No', 3) + ' ' +
+    potongPadKanan('Nama Barang', 29) + ' ' +
+    potongPadKiri('Qty/Sat', 11) + ' ' +
+    potongPadKiri('Harga', 12) + ' ' +
+    potongPadKiri('Diskon', 9) + ' ' +
+    potongPadKiri('Subtotal', 11)
+  );
+  lines.push(buatGaris(lebar, '-'));
+
+  items.forEach((it, idx) => {
+    const namaLines = bungkus(it.nama || 'Barang', 29);
+    const qtySat = `${formatQty(it.qty || 0)} ${String(it.satuan || '').substring(0, 4)}`.trim();
+    const hrgStr = formatRupiah(it.harga || 0, false);
+    const dskStr = Number(it.diskon || 0) > 0 ? '-' + formatRupiah(it.diskon, false) : '-';
+    const subStr = formatRupiah(it.subtotal || 0, false);
+
+    lines.push(
+      potongPadKanan(String(idx + 1) + '.', 3) + ' ' +
+      potongPadKanan(namaLines[0], 29) + ' ' +
+      potongPadKiri(qtySat, 11) + ' ' +
+      potongPadKiri(hrgStr, 12) + ' ' +
+      potongPadKiri(dskStr, 9) + ' ' +
+      potongPadKiri(subStr, 11)
+    );
+    for (let j = 1; j < namaLines.length; j++) {
+      lines.push('    ' + namaLines[j]);
+    }
+    if (pj.pengiriman === 'dikirim' && it.qty_dibawa !== undefined) {
+      const qTot = Number(it.qty || 0);
+      const qBawa = Math.min(qTot, Math.max(0, Number(it.qty_dibawa)));
+      const qSisa = Math.round(Math.max(0, qTot - qBawa) * 1000) / 1000;
+      const ket = qSisa <= 0 ? '[Sudah Dibawa]' : (qBawa <= 0 ? '[Dikirim Toko]' : `[Bawa:${formatQty(qBawa)} Kirim:${formatQty(qSisa)}]`);
+      lines.push('    ' + ket);
+    }
+  });
+
+  lines.push(buatGaris(lebar, '-'));
+  lines.push(formatDuaKolom(`Pembayaran: ${bagianMetode.join(', ')}`.substring(0, 45), formatDuaKolom('Subtotal', formatRupiah(subtotal), 32), lebar));
+  if (diskon > 0) lines.push(formatDuaKolom('', formatDuaKolom('Total Diskon', '-' + formatRupiah(diskon), 32), lebar));
+  if (pajak > 0) lines.push(formatDuaKolom('', formatDuaKolom('PPN / Pajak', formatRupiah(pajak), 32), lebar));
+  if (ongkir > 0) lines.push(formatDuaKolom('', formatDuaKolom('Ongkos Kirim', formatRupiah(ongkir), 32), lebar));
+  if (pembulatan !== 0) lines.push(formatDuaKolom('', formatDuaKolom('Pembulatan', formatRupiah(pembulatan), 32), lebar));
+
+  const jtStr = sisaTagihan > 0 && ringBayar.jatuhTempo ? `Jatuh Tempo: ${formatTanggal(ringBayar.jatuhTempo)}` : '';
+  lines.push(formatDuaKolom(jtStr, formatDuaKolom('GRAND TOTAL', formatRupiah(total), 32), lebar));
+  if (ringBayar.totalRetur > 0) {
+    lines.push(formatDuaKolom('', formatDuaKolom('Retur Disetujui', '-' + formatRupiah(ringBayar.totalRetur), 32), lebar));
+    lines.push(formatDuaKolom('', formatDuaKolom('TOTAL BERSIH', formatRupiah(ringBayar.totalBersih), 32), lebar));
+  }
+  if (bayar > 0) lines.push(formatDuaKolom('', formatDuaKolom('Dibayar', formatRupiah(bayar), 32), lebar));
+  if (sisaTagihan > 0) lines.push(formatDuaKolom('', formatDuaKolom('SISA TAGIHAN', formatRupiah(sisaTagihan), 32), lebar));
+  if (kembalian > 0) lines.push(formatDuaKolom('', formatDuaKolom('Kembalian', formatRupiah(kembalian), 32), lebar));
+  if (pj.catatan) lines.push(`Catatan: ${pj.catatan}`.substring(0, lebar));
+
+  lines.push('');
+  lines.push(formatDuaKolom('   Penerima / Pembeli', 'Hormat Kami   ', lebar));
+  lines.push('');
+  lines.push('');
+  lines.push(formatDuaKolom(' ( ...................... )', `( ${String(toko.nama || 'Toko').substring(0, 22)} )`, lebar));
+  if (toko.nota_footer) {
+    lines.push(buatGaris(lebar, '-'));
+    String(toko.nota_footer).split('\n').forEach((f) => lines.push(f.substring(0, lebar)));
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Konversi teks faktur 80 kolom ke perintah biner Epson ESC/P (LX-310 / LQ-310 / Continuous Form 5.5 inch)
+ */
+export function teksKeEscPDotMatrix(teksFaktur, opsi = {}) {
+  const bytes = [];
+  // ESC @ (Reset), ESC 2 (1/6" line spacing), ESC P (10 CPI Draft), ESC C 33 (panjang halaman 5.5 inch = 33 baris)
+  bytes.push(0x1b, 0x40, 0x1b, 0x32, 0x1b, 0x50, 0x1b, 0x43, 33);
+
+  const baris = String(teksFaktur || '').split('\n');
+  baris.forEach((line, idx) => {
+    const trimmed = line.trim();
+    const isBold = idx === 0 || /^(GRAND TOTAL|SISA TAGIHAN|TOTAL BERSIH)\b/i.test(trimmed) || trimmed.includes('GRAND TOTAL');
+    if (isBold) bytes.push(0x1b, 0x45); // Bold ON
+    for (let i = 0; i < line.length; i++) {
+      const code = line.charCodeAt(i);
+      bytes.push(code > 127 ? 63 : code);
+    }
+    if (isBold) bytes.push(0x1b, 0x46); // Bold OFF
+    bytes.push(0x0d, 0x0a); // CRLF
+  });
+
+  if (opsi.formFeed !== false) {
+    bytes.push(0x0c); // Form Feed (FF) maju tepat ke sobekan kertas continuous berikutnya
+  }
+  return new Uint8Array(bytes);
+}
+
+/** Cetak Faktur ke Printer Dot-Matrix USB (Draft Cepat ESC/P 80 Kolom) */
+export async function cetakFakturDotMatrixUsb(dataStruk) {
+  const teks = susunTeksFakturDotMatrix(dataStruk, 80);
+  const bytes = teksKeEscPDotMatrix(teks, { formFeed: true });
+  return await cetakDirectUsbDesktop(bytes, `${dataStruk?.penjualan?.no_nota || 'Faktur'} (Dot-Matrix)`);
+}
+
+/** Buka pratinjau & cetak Faktur Besar A5 (Proyek / Kontraktor / PDF / Dot-Matrix) */
 export function cetakFakturA5(dataStruk) {
   const htmlDoc = buatHtmlFakturA5(dataStruk);
   const pj = dataStruk.penjualan || {};
@@ -3596,7 +3774,7 @@ export function cetakFakturA5(dataStruk) {
       <div class="stack" style="gap: var(--sp-3);">
         <div class="alert alert-info" style="font-size: var(--fs-xs); margin: 0; padding: 8px 12px;">
           ${ICONS.clipboard}
-          <div>Format <strong>Faktur Resmi A5 Landscape</strong> siap dicetak di printer kantor (Inkjet/Laser/Dot-Matrix) atau disimpan ke PDF.</div>
+          <div>Format <strong>Faktur Resmi A5 Landscape</strong> siap dicetak grafis (Inkjet/Laser/PDF) atau mode cepat <strong>Draft ESC/P Dot-Matrix (Continuous Form)</strong> via USB Desktop.</div>
         </div>
         <div class="a5-preview-stage">
           <div class="a5-preview-viewport" id="vp-preview-faktur-a5">
@@ -3606,12 +3784,18 @@ export function cetakFakturA5(dataStruk) {
       </div>
     `,
     footer: `
-      <div class="row" style="width: 100%; justify-content: space-between; align-items: center; gap: var(--sp-2);">
+      <div class="row" style="width: 100%; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap;">
         <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-faktur-a5">Tutup</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-print-faktur-a5-now" style="flex: 1; max-width: 240px; justify-content: center; gap: 6px;">
-          ${ICONS.printer}
-          <span>Cetak / Simpan PDF (A5)</span>
-        </button>
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; flex: 1;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-print-faktur-dotmatrix" title="Cetak teks cepat Draft ESC/P 80 kolom (Epson LX-310 / LQ-310 Continuous Form)">
+            ${ICONS.printer}
+            <span>Dot-Matrix Draft (ESC/P)</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-print-faktur-a5-now" style="justify-content: center; gap: 6px;">
+            ${ICONS.printer}
+            <span>Cetak Grafis / PDF (A5)</span>
+          </button>
+        </div>
       </div>
     `
   });
@@ -3619,6 +3803,9 @@ export function cetakFakturA5(dataStruk) {
   pasangPreviewA5Proporsional(modal.el, '#vp-preview-faktur-a5', '#iframe-preview-faktur-a5', htmlDoc);
 
   modal.el.querySelector('#btn-tutup-faktur-a5')?.addEventListener('click', () => modal.close());
+  modal.el.querySelector('#btn-print-faktur-dotmatrix')?.addEventListener('click', async () => {
+    await cetakFakturDotMatrixUsb(dataStruk);
+  });
   modal.el.querySelector('#btn-print-faktur-a5-now')?.addEventListener('click', () => {
     cetakHtmlViaIframe(htmlDoc);
   });

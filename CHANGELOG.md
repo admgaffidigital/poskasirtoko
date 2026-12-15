@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.231] - 2026-12-15
+### Ditambahkan — Cetak Faktur Dot-Matrix Draft ESC/P & Price Tag Stiker Roll TSPL (`printer.js`, `pricetag.js`, `components.css`)
+- **[CETAK] Mode cepat Draft ESC/P 80 kolom untuk printer Dot-Matrix (`frontend/js/utils/printer.js`)**:
+  - Menambahkan `susunTeksFakturDotMatrix()`, `teksKeEscPDotMatrix()`, dan `cetakFakturDotMatrixUsb()` (`ESC @`, Bold judul & Grand Total, serta `Form Feed` ke sobekan kertas *continuous form* 9.5" × 5.5" / NCR) serta tombol **`Dot-Matrix Draft (ESC/P)`** di modal `cetakFakturA5()`.
+- **[PRICETAG] [CETAK] Mode Printer Stiker Roll & TSPL (`frontend/js/modules/pricetag.js`, `frontend/css/components.css`)**:
+  - Menambahkan 5 template **Stiker Roll 1 label per potong** (`50×30 mm`, `58×40 mm`, `60×40 mm`, `70×30 mm`, `100×60 mm`) dengan `@page` dinamis dan tombol **`Cetak Label Roll USB (TSPL)`** via `cetakDirectUsbDesktop()`.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/js/modules/pricetag.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.230] - 2026-12-15
 ### Diperbaiki — Alur Login Klien Langsung, Persistensi Kode Klien, & Deep Link APK (`auth.js`, `lisensi.js`, `config.js`, `AndroidManifest.xml`, `MainActivity.java`)
 - **[AUTH] [UI] Pemisahan visual Login Klien vs Toko Utama (`frontend/js/modules/auth.js`)**:

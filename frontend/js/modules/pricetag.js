@@ -10,6 +10,7 @@ import { $, renderSkeleton } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatTanggal, formatQty } from '../utils/format.js';
 import { generateBarcodeSvg } from '../utils/barcode.js';
 import { cetakHtmlPintar } from '../utils/native.js';
+import { cetakDirectUsbDesktop } from '../utils/printer.js';
 
 export async function renderPriceTagModule(container) {
   container.innerHTML = `
@@ -19,7 +20,11 @@ export async function renderPriceTagModule(container) {
           <h2>Cetak Price Tag & Label Rak</h2>
           <p>Pembuat label harga rak material bangunan dengan barcode, satuan jual, dan harga grosir</p>
         </div>
-        <div class="row" style="gap: var(--sp-2);">
+        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" id="btn-cetak-label-tspl" style="display: none;" title="Cetak langsung ke printer label barcode thermal USB (TSPL)">
+            ${ICONS.printer}
+            <span>Cetak Label Roll USB (TSPL)</span>
+          </button>
           <button type="button" class="btn btn-primary" id="btn-cetak-label-semua">
             ${ICONS.printer}
             <span>Cetak Label Terpilih</span>
@@ -60,10 +65,19 @@ export async function renderPriceTagModule(container) {
               <div class="field grow" style="min-width: 180px;">
                 <label class="field-label" for="select-template-label">Ukuran Kertas / Label Rak</label>
                 <select class="select" id="select-template-label">
-                  <option value="a4" selected>Kertas HVS A4 Grid (24 Label — 3x8)</option>
-                  <option value="standar">Standar Rak Toko (60 x 40 mm — 3x6)</option>
-                  <option value="kompak">Kompak Gondola (70 x 30 mm — 2x9)</option>
-                  <option value="display">Display Pallet / Promo (100 x 60 mm — 2x4)</option>
+                  <optgroup label="Kertas Lembar A4 (Printer Biasa / Inkjet / Laser)">
+                    <option value="a4" selected>Kertas HVS A4 Grid (24 Label — 3x8)</option>
+                    <option value="standar">Lembar A4 Standar (60 x 40 mm — 3x6)</option>
+                    <option value="kompak">Lembar A4 Kompak (70 x 30 mm — 2x9)</option>
+                    <option value="display">Lembar A4 Display (100 x 60 mm — 2x4)</option>
+                  </optgroup>
+                  <optgroup label="Printer Stiker Roll Khusus (1 Label per Potong)">
+                    <option value="roll_50x30">Stiker Roll 50 x 30 mm (1 Label/Baris)</option>
+                    <option value="roll_58x40">Stiker Roll 58 x 40 mm (1 Label/Baris)</option>
+                    <option value="roll_60x40">Stiker Roll 60 x 40 mm (1 Label/Baris)</option>
+                    <option value="roll_70x30">Stiker Roll 70 x 30 mm (1 Label/Baris)</option>
+                    <option value="roll_100x60">Stiker Roll 100 x 60 mm (1 Label/Baris)</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -123,17 +137,22 @@ export async function renderPriceTagModule(container) {
     <div id="print-area-ptag" class="only-print"></div>
   `;
 
-  // Suntikkan / perbarui style print khusus Price Tag presisi milimeter A4
-  const existingStyle = document.getElementById('style-pricetag-print');
-  if (existingStyle) existingStyle.remove();
-  const styleEl = document.createElement('style');
-  styleEl.id = 'style-pricetag-print';
-  styleEl.innerHTML = `
+  // Suntikkan / perbarui style print khusus Price Tag presisi milimeter A4 atau Stiker Roll
+  const perbaruiStylePrintPtag = (meta) => {
+    const existingStyle = document.getElementById('style-pricetag-print');
+    if (existingStyle) existingStyle.remove();
+    const isRoll = Boolean(meta && meta.isRoll);
+    const pageRule = isRoll
+      ? `@page { size: ${meta.wMm}mm ${meta.hMm}mm; margin: 1.5mm; }`
+      : '@page { size: A4 portrait; margin: 7mm; }';
+    const styleEl = document.createElement('style');
+    styleEl.id = 'style-pricetag-print';
+    styleEl.innerHTML = `
     @media screen {
       .only-print { display: none !important; }
     }
     @media print {
-      @page { size: A4 portrait; margin: 7mm; }
+      ${pageRule}
       body { background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body * { visibility: hidden; }
       .no-print, .sidebar, .topbar, .bottomnav, .bottom-nav { display: none !important; }
@@ -177,6 +196,14 @@ export async function renderPriceTagModule(container) {
         gap: 5mm;
         justify-content: center;
       }
+      #print-area-ptag .ptag-print-page.is-roll {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      #print-area-ptag .ptag-print-page.is-roll .ptag-label {
+        width: 100%;
+        height: ${isRoll ? Math.max(20, meta.hMm - 3.5) : 36}mm;
+      }
       #print-area-ptag .ptag-label {
         box-shadow: none !important;
         page-break-inside: avoid;
@@ -184,7 +211,21 @@ export async function renderPriceTagModule(container) {
       }
     }
   `;
-  document.head.appendChild(styleEl);
+    document.head.appendChild(styleEl);
+  };
+
+  const TEMPLATE_META = {
+    a4: { label: 'A4 Grid (3 x 8 = 24 Label)', perPage: 24, gridClass: 'is-a4', sizeClass: 'size-a4', barcodeH: 26, isRoll: false },
+    standar: { label: 'Standar 60 x 40 mm (18 / A4)', perPage: 18, gridClass: 'is-standar', sizeClass: 'size-standar', barcodeH: 30, isRoll: false },
+    kompak: { label: 'Kompak 70 x 30 mm (18 / A4)', perPage: 18, gridClass: 'is-kompak', sizeClass: 'size-kompak', barcodeH: 24, isRoll: false },
+    display: { label: 'Display 100 x 60 mm (8 / A4)', perPage: 8, gridClass: 'is-display', sizeClass: 'size-display', barcodeH: 36, isRoll: false },
+    roll_50x30: { label: 'Roll 50 x 30 mm (1/baris)', perPage: 1, gridClass: 'is-roll', sizeClass: 'size-kompak', barcodeH: 24, isRoll: true, wMm: 50, hMm: 30 },
+    roll_58x40: { label: 'Roll 58 x 40 mm (1/baris)', perPage: 1, gridClass: 'is-roll', sizeClass: 'size-standar', barcodeH: 28, isRoll: true, wMm: 58, hMm: 40 },
+    roll_60x40: { label: 'Roll 60 x 40 mm (1/baris)', perPage: 1, gridClass: 'is-roll', sizeClass: 'size-standar', barcodeH: 30, isRoll: true, wMm: 60, hMm: 40 },
+    roll_70x30: { label: 'Roll 70 x 30 mm (1/baris)', perPage: 1, gridClass: 'is-roll', sizeClass: 'size-kompak', barcodeH: 24, isRoll: true, wMm: 70, hMm: 30 },
+    roll_100x60: { label: 'Roll 100 x 60 mm (1/baris)', perPage: 1, gridClass: 'is-roll', sizeClass: 'size-display', barcodeH: 38, isRoll: true, wMm: 100, hMm: 60 }
+  };
+  perbaruiStylePrintPtag(TEMPLATE_META.a4);
 
   let semuaProduk = [];
   const terpilihIds = new Set();
@@ -201,13 +242,7 @@ export async function renderPriceTagModule(container) {
   const chkBarcode = $('#check-show-barcode', container);
   const chkGrosir = $('#check-show-grosir', container);
   const chkToko = $('#check-show-toko', container);
-
-  const TEMPLATE_META = {
-    a4: { label: 'A4 Grid (3 x 8 = 24 Label)', perPage: 24, gridClass: 'is-a4', sizeClass: 'size-a4', barcodeH: 26 },
-    standar: { label: 'Standar 60 x 40 mm (18 / A4)', perPage: 18, gridClass: 'is-standar', sizeClass: 'size-standar', barcodeH: 30 },
-    kompak: { label: 'Kompak 70 x 30 mm (18 / A4)', perPage: 18, gridClass: 'is-kompak', sizeClass: 'size-kompak', barcodeH: 24 },
-    display: { label: 'Display 100 x 60 mm (8 / A4)', perPage: 8, gridClass: 'is-display', sizeClass: 'size-display', barcodeH: 36 }
-  };
+  const btnCetakTspl = $('#btn-cetak-label-tspl', container);
 
   // Fungsi Render Pratinjau Lembar Presisi & Print Area WYSIWYG
   const updatePreview = () => {
@@ -226,6 +261,8 @@ export async function renderPriceTagModule(container) {
 
     const tpl = selTemplate.value in TEMPLATE_META ? selTemplate.value : 'a4';
     const meta = TEMPLATE_META[tpl];
+    perbaruiStylePrintPtag(meta);
+    if (btnCetakTspl) btnCetakTspl.style.display = meta.isRoll ? 'inline-flex' : 'none';
     const gaya = selGaya?.value || 'retail';
     const toneClass = gaya === 'brand' ? 'tone-brand' : (gaya === 'mono' ? 'tone-mono' : 'tone-retail');
     const showBarcode = chkBarcode.checked;
@@ -296,10 +333,12 @@ export async function renderPriceTagModule(container) {
     const totalLabel = cardsHtml.length;
     const totalHalaman = Math.max(1, Math.ceil(totalLabel / meta.perPage));
     if (lblSummary) {
-      lblSummary.textContent = `${totalLabel} label siap cetak • ${totalHalaman} lembar kertas A4`;
+      lblSummary.textContent = meta.isRoll
+        ? `${totalLabel} stiker roll siap cetak (${meta.wMm} × ${meta.hMm} mm • 1 label/baris)`
+        : `${totalLabel} label siap cetak • ${totalHalaman} lembar kertas A4`;
     }
 
-    // Bagi ke dalam halaman-halaman presisi (WYSIWYG sama persis dengan hasil cetak A4)
+    // Bagi ke dalam halaman-halaman presisi (WYSIWYG sama persis dengan hasil cetak A4 atau Stiker Roll)
     const previewPages = [];
     const printPages = [];
     for (let pIdx = 0; pIdx < totalHalaman; pIdx++) {
@@ -307,7 +346,7 @@ export async function renderPriceTagModule(container) {
       previewPages.push(`
         <div class="ptag-sheet-wrap">
           <div class="ptag-sheet-meta">
-            <span class="fw-semibold">Lembar A4 #${pIdx + 1} dari ${totalHalaman}</span>
+            <span class="fw-semibold">${meta.isRoll ? `Stiker Roll #${pIdx + 1} dari ${totalHalaman} (${meta.wMm}×${meta.hMm} mm)` : `Lembar A4 #${pIdx + 1} dari ${totalHalaman}`}</span>
             <span>${Math.min(meta.perPage, totalLabel - pIdx * meta.perPage)} label</span>
           </div>
           <div class="ptag-paper">
@@ -448,16 +487,98 @@ export async function renderPriceTagModule(container) {
     chkGrosir?.addEventListener('change', updatePreview);
     chkToko?.addEventListener('change', updatePreview);
 
-    // Tombol Cetak Presisi A4 (Android Native Print & Browser Print)
+    // Susun perintah biner TSPL untuk printer label stiker roll barcode (Xprinter XP-360B/420B, Gprinter, TSC)
+    const susunPerintahTspl = () => {
+      const tpl = selTemplate.value in TEMPLATE_META ? selTemplate.value : 'roll_50x30';
+      const meta = TEMPLATE_META[tpl];
+      const wMm = meta.wMm || 50;
+      const hMm = meta.hMm || 30;
+      const dotW = Math.round(wMm * 8); // 203 DPI = 8 dots/mm
+      const salinanParsed = parseInt(inputSalinan.value, 10);
+      const salinan = Math.max(1, Math.min(100, Number.isFinite(salinanParsed) ? salinanParsed : 1));
+      const showBarcode = chkBarcode.checked;
+      const showGrosir = chkGrosir.checked;
+      const showToko = chkToko.checked;
+      const namaToko = (store.getNamaToko ? store.getNamaToko() : (store.get('toko')?.nama || 'TOKO')).toUpperCase();
+      const bersihTspl = (s) => String(s || '').replace(/"/g, "'").replace(/[^\x20-\x7E]/g, ' ').trim();
+
+      const cmds = [];
+      terpilihIds.forEach((id) => {
+        const prod = semuaProduk.find((p) => p.id === id);
+        if (!prod) return;
+        const nama = bersihTspl(prod.nama || 'PRODUK').toUpperCase();
+        const maksKarakter = wMm >= 90 ? 34 : (wMm >= 65 ? 26 : 22);
+        const baris1 = nama.slice(0, maksKarakter);
+        const baris2 = nama.slice(maksKarakter, maksKarakter * 2);
+        const satuan = bersihTspl((prod.satuan_dasar || 'PCS').toUpperCase());
+        const hargaRitelNum = Number(prod.harga_ritel) || 0;
+        const hargaGrosirNum = Number(prod.harga_grosir) || 0;
+        const minGrosir = Number(prod.min_grosir_qty) || 0;
+        const hargaTeks = bersihTspl(`Rp ${formatRupiah(hargaRitelNum, false)} /${satuan}`);
+        const grosirTeks = (showGrosir && hargaGrosirNum > 0 && hargaGrosirNum !== hargaRitelNum)
+          ? bersihTspl(minGrosir > 0 ? `Grosir Rp ${formatRupiah(hargaGrosirNum, false)} (min ${formatQty(minGrosir)})` : `Grosir Rp ${formatRupiah(hargaGrosirNum, false)}`)
+          : '';
+        const kodeBc = bersihTspl(prod.barcode || prod.sku || prod.id.substring(0, 8)).replace(/[^A-Za-z0-9\-_]/g, '') || '000000';
+
+        cmds.push(`SIZE ${wMm} mm,${hMm} mm`);
+        cmds.push('GAP 2 mm,0 mm');
+        cmds.push('DIRECTION 1');
+        cmds.push('CLS');
+        let y = 12;
+        if (showToko) {
+          cmds.push(`TEXT 14,${y},"1",0,1,1,"${bersihTspl(namaToko).slice(0, maksKarakter)}"`);
+          y += 18;
+        }
+        cmds.push(`TEXT 14,${y},"2",0,1,1,"${baris1}"`);
+        y += 24;
+        if (baris2) {
+          cmds.push(`TEXT 14,${y},"2",0,1,1,"${baris2}"`);
+          y += 22;
+        }
+        const scaleHarga = wMm >= 90 ? '2' : '1';
+        cmds.push(`TEXT 14,${y},"3",0,${scaleHarga},${scaleHarga},"${hargaTeks}"`);
+        y += wMm >= 90 ? 44 : 28;
+        if (grosirTeks && y + 18 < Math.round(hMm * 8)) {
+          cmds.push(`TEXT 14,${y},"1",0,1,1,"${grosirTeks}"`);
+          y += 18;
+        }
+        if (showBarcode && y + 40 < Math.round(hMm * 8)) {
+          const hBar = Math.max(24, Math.min(48, Math.round(hMm * 8) - y - 22));
+          cmds.push(`BARCODE ${Math.max(14, Math.min(24, Math.floor(dotW * 0.04)))},${y},"128",${hBar},1,0,2,2,"${kodeBc}"`);
+        }
+        cmds.push(`PRINT ${salinan},1`);
+      });
+
+      const teks = cmds.join('\r\n') + '\r\n';
+      const arr = new Uint8Array(teks.length);
+      for (let i = 0; i < teks.length; i++) arr[i] = teks.charCodeAt(i) & 0x7f;
+      return arr;
+    };
+
+    btnCetakTspl?.addEventListener('click', async () => {
+      if (terpilihIds.size === 0) {
+        showToast('Pilih minimal satu produk untuk dicetak label harganya', 'warning');
+        return;
+      }
+      const bytes = susunPerintahTspl();
+      await cetakDirectUsbDesktop(bytes, 'Price Tag TSPL Roll');
+    });
+
+    // Tombol Cetak Presisi A4 / Roll (Android Native Print & Browser Print)
     $('#btn-cetak-label-semua', container)?.addEventListener('click', () => {
       if (terpilihIds.size === 0) {
         showToast('Pilih minimal satu produk untuk dicetak label harganya', 'warning');
         return;
       }
+      const tpl = selTemplate.value in TEMPLATE_META ? selTemplate.value : 'a4';
+      const meta = TEMPLATE_META[tpl];
       if (printArea && window.AndroidApp && typeof window.AndroidApp.printHtml === 'function') {
         const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#1e293b';
+        const pageRuleAndroid = meta.isRoll
+          ? `@page { size: ${meta.wMm}mm ${meta.hMm}mm; margin: 1.5mm; }`
+          : '@page { size: A4 portrait; margin: 7mm; }';
         const htmlLabel = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Price Tag POS</title><style>
-          @page { size: A4 portrait; margin: 7mm; }
+          ${pageRuleAndroid}
           * { box-sizing: border-box; }
           body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #ffffff; color: #111827; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .ptag-print-page { display: grid; width: 100%; page-break-after: always; break-after: page; }
@@ -466,6 +587,8 @@ export async function renderPriceTagModule(container) {
           .ptag-print-page.is-standar { grid-template-columns: repeat(3, 60mm); gap: 4mm; justify-content: center; }
           .ptag-print-page.is-kompak { grid-template-columns: repeat(2, 70mm); gap: 3.5mm; justify-content: center; }
           .ptag-print-page.is-display { grid-template-columns: repeat(2, 92mm); gap: 5mm; justify-content: center; }
+          .ptag-print-page.is-roll { grid-template-columns: 1fr; gap: 0; }
+          .ptag-print-page.is-roll .ptag-label { width: 100%; height: ${meta.isRoll ? Math.max(20, meta.hMm - 3.5) : 36}mm; }
           .ptag-label { background: #fff; border: 1.5px solid #111827; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; page-break-inside: avoid; break-inside: avoid; }
           .ptag-label.tone-brand { border-color: ${primaryColor}; }
           .ptag-label-head { display: flex; justify-content: space-between; align-items: center; padding: 3px 6px; background: #111827; color: #fff; font-size: 8px; font-weight: 700; text-transform: uppercase; }

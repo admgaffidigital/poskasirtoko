@@ -5318,6 +5318,13 @@ a.list-item:hover {
   gap: 12px;
 }
 
+.ptag-grid.is-roll {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  max-width: 320px;
+  margin: 0 auto;
+  gap: 8px;
+}
+
 @media (max-width: 640px) {
   .ptag-grid.is-a4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
