@@ -530,6 +530,57 @@ async function runTests() {
   const stokSetelahSetuju = env.cariById_('Produk', besiId).stok;
   assert(stokSetelahSetuju === 101, 'Setelah disetujui Owner, stok bertambah menjadi 101 batang');
 
+  // ==========================================
+  // [TEST 9] Penjualan Produk Bervarian, Multi-Satuan & Write-Through Cache Beruntun
+  // ==========================================
+  console.log('\n[TEST 9] Penjualan Produk Bervarian & Write-Through Cache Beruntun');
+  const prVar = env.aksiProdukCreate_({
+    ...ctxOwner,
+    payload: {
+      nama: 'Amplas Bulat Uji Varian',
+      satuan_dasar: 'PCS',
+      punya_varian: true,
+      hpp: 1000,
+      harga_ritel: 2000,
+      varian: [
+        { nama_varian: 'P60', hpp: 1000, harga_ritel: 2000, stok: 10 },
+        { nama_varian: 'P80', hpp: 1000, harga_ritel: 2000, stok: 15 }
+      ],
+      satuan_konversi: [
+        { satuan: 'BOX', faktor: 5, harga_ritel: 9500 }
+      ]
+    }
+  });
+  const prVarObj = prVar.produk || prVar;
+  const varList = env.bacaSemua_('Varian').filter(v => v.produk_id === prVarObj.id && !v.deleted);
+  const varP60 = varList.find(v => v.nama_varian === 'P60');
+  const varP80 = varList.find(v => v.nama_varian === 'P80');
+  assert(prVarObj.stok === 25 && varP60 && varP80, 'Produk varian awal tercatat stok induk 25');
+
+  // Simulasikan 2 request doPost terpisah berturut-turut (reset cache L1 per-request)
+  env._CACHE_BACA_REQ = {}; env._HEADER_CACHE_REQ = {}; env._CLEARED_CACHE_REQ = {}; env._SHEET_MAP_REQ = {};
+  const jualVar1 = env.aksiPenjualanCreate_({
+    ...ctxOwner,
+    payload: {
+      items: [{ produk_id: prVarObj.id, varian_id: varP60.id, satuan: 'BOX', faktor: 5, qty: 1, harga: 9500 }],
+      pembayaran: [{ metode: 'tunai', jumlah: 10000 }]
+    }
+  });
+  assert(env.cariById_('Varian', varP60.id).stok === 5, 'Penjualan 1 BOX (5 PCS) varian P60 mengurangi stok varian menjadi 5');
+  assert(env.cariById_('Produk', prVarObj.id).stok === 20, 'Stok induk produk varian otomatis tersinkron menjadi 20');
+
+  env._CACHE_BACA_REQ = {}; env._HEADER_CACHE_REQ = {}; env._CLEARED_CACHE_REQ = {}; env._SHEET_MAP_REQ = {};
+  const jualVar2 = env.aksiPenjualanCreate_({
+    ...ctxOwner,
+    payload: {
+      items: [{ produk_id: prVarObj.id, varian_id: varP80.id, satuan: 'PCS', faktor: 1, qty: 2, harga: 2000 }],
+      pembayaran: [{ metode: 'tunai', jumlah: 5000 }]
+    }
+  });
+  assert(jualVar2.penjualan.no_nota !== jualVar1.penjualan.no_nota, 'Nomor nota transaksi beruntun tetap unik lewat Counter write-through');
+  assert(env.cariById_('Varian', varP80.id).stok === 13, 'Penjualan ke-2 (P80) membaca write-through cache dan mengurangi stok P80 menjadi 13');
+  assert(env.cariById_('Produk', prVarObj.id).stok === 18, 'Stok induk akhir setelah 2 transaksi varian = 18');
+
   // Selesai
   console.log('\n=============================================');
   console.log(`TOTAL UJI FASE 4: ${passed + failed} | LULUS: ${passed} | GAGAL: ${failed}`);
