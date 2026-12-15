@@ -17,7 +17,7 @@
   min-height: var(--control-h);
   min-width: var(--touch);
   padding: 0 var(--sp-4);
-  border: 1px solid var(--btn-border);
+  border: 1.5px solid var(--btn-border);
   border-radius: var(--radius-md);
   background: var(--btn-bg);
   color: var(--btn-text);
@@ -101,18 +101,19 @@
   --btn-text: var(--text-on-primary);
   --btn-border: var(--primary);
   --btn-bg-hover: var(--primary-hover);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.16);
 }
 
 [data-theme="dark"] .btn-primary {
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.3);
 }
 
 .btn-secondary {
   --btn-bg: var(--primary-soft);
   --btn-text: var(--primary-soft-text);
-  --btn-border: rgba(var(--primary-rgb), 0.28);
+  --btn-border: rgba(var(--primary-rgb), 0.36);
   --btn-bg-hover: rgba(var(--primary-rgb), 0.16);
+  box-shadow: var(--shadow-xs);
 }
 
 [data-theme="dark"] .btn-secondary {
@@ -303,9 +304,10 @@
   box-sizing: border-box;
   min-height: var(--control-h);
   padding: 0 14px;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-xs);
   color: var(--text);
   font-size: var(--fs-md);
   /* ≥16px mencegah zoom otomatis di iOS */
@@ -861,7 +863,7 @@ input[type="file"].input {
 /* ---------- Kartu ---------- */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: box-shadow var(--dur-fast), border-color var(--dur-fast);
@@ -872,7 +874,7 @@ input[type="file"].input {
 }
 
 [data-theme="dark"] .card {
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
   border-color: var(--border);
 }
 
@@ -1036,7 +1038,7 @@ input[type="file"].input {
   justify-content: space-between;
   padding: var(--sp-4);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
@@ -2695,7 +2697,7 @@ a.list-item:hover {
   max-height: calc(92dvh - var(--safe-top));
   background: var(--surface);
   border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border-strong);
   border-bottom: 0;
   box-shadow: var(--shadow-xl);
   padding-bottom: 0;
@@ -2712,7 +2714,7 @@ a.list-item:hover {
   .is-modal .dialog {
     max-width: 520px;
     border-radius: var(--radius-xl);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--border-strong);
     padding-bottom: 0;
     -webkit-backface-visibility: visible;
     backface-visibility: visible;
@@ -4134,12 +4136,12 @@ a.list-item:hover {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform 0.08s var(--ease);
   user-select: none;
   touch-action: manipulation;
   height: 100%;
@@ -4150,11 +4152,12 @@ a.list-item:hover {
 
 .pos-product-card:hover {
   border-color: var(--primary);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .pos-product-card:active {
   background: var(--surface-2);
+  transform: scale(0.98);
 }
 
 /* Visual Hero Banner Atas Kartu Grid (Tinggi Seragam Kompak 96px Mobile / 118px Desktop) */
@@ -8216,6 +8219,7 @@ tr.lap-page-hidden,
 }
 
 @media print {
+
   tr.lap-page-hidden,
   .table tbody tr.lap-page-hidden,
   .table-wrap:not(.keep-table) .table.table-card-2col tbody tr.lap-page-hidden {
@@ -8407,6 +8411,7 @@ tr.lap-page-hidden,
 
 /* Mode Rapat (Compact ERP) — aktif khusus desktop/tablet >= 768px */
 @media (min-width: 768px) {
+
   [data-density="compact"] .table th,
   [data-density="compact"] .table td {
     padding: 6px 10px;
@@ -8460,4 +8465,3 @@ tr.lap-page-hidden,
     padding: 6px var(--sp-3);
   }
 }
-

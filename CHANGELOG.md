@@ -15,12 +15,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
-### Diperbaiki — Pemangkasan RPC Google Sheets saat Checkout & Perbaikan Lazy-Load Varian (`01_database_utilitas.gs`, `04_pos_penjualan.gs`)
+
+## [1.0.233] - 2026-12-15
+### Ditingkatkan — Penajaman Shadow Elevasi & Garis Batas Bergaya Natif (`tokens.css`, `components.css`, `layout.css`)
+- **[UI] Crisp Elevation & Tactile Borders di tema Terang, Hangat/Nyaman, dan Gelap**:
+  - Memperkuat kontras `--border` / `--border-strong` dan skala `--shadow-xs` hingga `--shadow-xl` serta `--shadow-card` dengan bayangan ganda presisi (tetap 0 gradient & 0 `backdrop-filter`).
+  - Menyetel garis `1.5px` selektif pada `.btn`, input form, `.card`, `.stat-card-pro`, `.pos-product-card`, `.dialog`, `.topbar`, dan `.bottomnav` serta efek sentuh taktil pada tombol dan kartu katalog POS.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/css/layout.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
+### Diperbaiki — Pemangkasan RPC Google Sheets saat Checkout & Perbaikan Lazy-Load Varian (`01_database_utilitas.gs`, `04_pos_penjualan.gs`, `test_fase4.js`)
 - **[BACKEND] [POS-JUAL] Pengurangan ~11–16 RPC Google Sheets per transaksi `penjualan.create`**:
   - `sheet_()` kini memuat seluruh 38 objek sheet dalam **1 kali panggilan `ss.getSheets()`** per request (menggantikan 7–12 panggilan `getSheetByName()` berulang).
   - `tambahBaris_()` kini langsung menulis `setValues()` dan hanya mengecek/memperluas `getMaxRows()` saat batas baris benar-benar penuh (menghemat 5–8 RPC `getMaxRows()` per checkout).
-  - Memperbaiki referensi `semuaVarian` pada penghitungan stok induk produk bervarian saat `perluVarian` aktif di `aksiPenjualanCreate_()`.
-  - **File terdampak**: `backend/src/01_database_utilitas.gs`, `backend/src/04_pos_penjualan.gs`, `CHANGELOG.md`.
+  - Memperbaiki referensi `semuaVarian` pada penghitungan stok induk produk bervarian saat `perluVarian` aktif di `aksiPenjualanCreate_()` dan menambahkan uji regresi Test 9 di `tests/test_fase4.js`.
+  - **File terdampak**: `backend/src/01_database_utilitas.gs`, `backend/src/04_pos_penjualan.gs`, `tests/test_fase4.js`, `CHANGELOG.md`.
   - **Cara undo**: `git revert <commit_hash>` dan redeploy ulang `backend/src/*.gs`.
 
 ## [1.0.232] - 2026-12-15
