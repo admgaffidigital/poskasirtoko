@@ -12,7 +12,14 @@ import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $ } from '../utils/dom.js';
 import { escapeHtml } from '../utils/format.js';
-import { ambilKodeTokoAktif, bukaModalAktivasiKodeToko } from '../utils/lisensi.js';
+import {
+  ambilKodeTokoAktif,
+  ambilStatusLisensiAktif,
+  ambilInfoTenantLokal,
+  ambilRiwayatKodeToko,
+  aktivasiKodeToko,
+  bukaModalAktivasiKodeToko
+} from '../utils/lisensi.js';
 
 function navigasiAman(path) {
   if (typeof window !== 'undefined' && typeof window.__posNavigate === 'function') {
@@ -68,7 +75,17 @@ export function pastikanLogin(onSuccess) {
 export function tampilkanModalLogin(onSuccess) {
   if (modalLoginRef) return;
 
-  const namaToko = store.getNamaToko ? store.getNamaToko() : 'POS Kasir';
+  const kodeTokoAktif = ambilKodeTokoAktif();
+  const statusLis = ambilStatusLisensiAktif();
+  const infoTenant = ambilInfoTenantLokal();
+  const namaTokoState = store.getNamaToko ? store.getNamaToko() : 'POS Toko';
+  const namaTokoLis = statusLis?.nama_toko || infoTenant?.nama_toko || '';
+  const namaToko = kodeTokoAktif
+    ? ((namaTokoState && namaTokoState !== 'POS Toko') ? namaTokoState : (namaTokoLis || kodeTokoAktif))
+    : namaTokoState;
+  const isDemoTenant = kodeTokoAktif === 'TB-AKUNDEMO' || kodeTokoAktif.startsWith('TB-DEMO');
+  const riwayatKlien = !kodeTokoAktif ? ambilRiwayatKodeToko() : [];
+
   const logoToko = store.getLogoToko ? store.getLogoToko() : '';
   const logoHtml = logoToko
     ? `<div class="brand-logo" style="margin: 0 auto var(--sp-2); width: 56px; height: 56px; background: var(--surface); border: 1px solid var(--border); padding: 4px; overflow: hidden;">
@@ -77,12 +94,51 @@ export function tampilkanModalLogin(onSuccess) {
     : `<div class="brand-logo" style="margin: 0 auto var(--sp-2); width: 48px; height: 48px;">
           ${ICONS.store}
         </div>`;
+
+  const bannerModeHtml = kodeTokoAktif
+    ? `<div class="row-between" style="background: var(--primary-soft); border: 1px solid var(--primary); border-radius: var(--radius-md); padding: 8px 12px; gap: var(--sp-2);">
+         <div class="stack" style="gap: 2px; min-width: 0;">
+           <span class="text-2xs fw-bold uppercase" style="color: var(--primary); letter-spacing: 0.04em;">
+             ${isDemoTenant ? 'Mode Demo Terisolasi' : 'Login Akun Klien Terhubung'}
+           </span>
+           <span class="text-xs fw-bold mono" style="color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+             ${escapeHtml(kodeTokoAktif)}${namaToko && namaToko !== kodeTokoAktif ? ` • ${escapeHtml(namaToko)}` : ''}
+           </span>
+         </div>
+         <button type="button" class="btn btn-secondary btn-xs" id="btn-login-aktivasi-kode" style="flex-shrink: 0;">
+           Ganti Toko
+         </button>
+       </div>`
+    : `<div class="stack" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; gap: 8px;">
+         <div class="row-between" style="gap: var(--sp-2);">
+           <div class="stack" style="gap: 2px; min-width: 0;">
+             <span class="text-2xs fw-bold uppercase text-muted" style="letter-spacing: 0.04em;">Mode Aktif: Toko Utama</span>
+             <span class="text-xs text-muted">Anda pelanggan langganan? Masuk langsung ke toko Anda:</span>
+           </div>
+         </div>
+         <button type="button" class="btn btn-outline-primary btn-sm btn-block" id="btn-login-aktivasi-kode">
+           ${ICONS.store}
+           <span>Masuk Akun Klien (Masukkan Kode Toko)</span>
+         </button>
+         ${riwayatKlien.length > 0 ? `
+           <div class="row" style="gap: 6px; flex-wrap: wrap;">
+             ${riwayatKlien.map((r) => `
+               <button type="button" class="btn btn-secondary btn-xs btn-login-quick-klien" data-kode="${escapeHtml(r.kode_toko)}">
+                 <span>Lanjut: <strong class="mono">${escapeHtml(r.kode_toko)}</strong></span>
+               </button>
+             `).join('')}
+           </div>
+         ` : ''}
+       </div>`;
+
   const formHtml = `
     <form id="form-login" class="stack" autocomplete="off">
-      <div class="text-center" style="margin-bottom: var(--sp-2)">
+      ${bannerModeHtml}
+
+      <div class="text-center" style="margin-top: var(--sp-1); margin-bottom: var(--sp-1);">
         ${logoHtml}
         <h3>Masuk ke ${escapeHtml(namaToko)}</h3>
-        <p class="text-xs text-muted">Masukkan username dan PIN 6 digit Anda</p>
+        <p class="text-xs text-muted">Masukkan username dan PIN 6 digit ${kodeTokoAktif ? `toko ${escapeHtml(kodeTokoAktif)}` : 'Anda'}</p>
       </div>
 
       <div class="field">
@@ -105,21 +161,11 @@ export function tampilkanModalLogin(onSuccess) {
       <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-login" style="margin-top: var(--sp-2)">
         <span>Masuk ke Sistem</span>
       </button>
-
-      <div class="text-center" style="margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px dashed var(--border);">
-        ${ambilKodeTokoAktif()
-          ? `<div class="text-2xs text-muted" style="margin-bottom: 4px;">Terhubung ke Kode Toko: <strong class="mono" style="color: var(--primary);">${escapeHtml(ambilKodeTokoAktif())}</strong></div>`
-          : ''}
-        <button type="button" class="btn btn-ghost btn-xs" id="btn-login-aktivasi-kode" style="color: var(--primary);">
-          ${ICONS.store}
-          <span>${ambilKodeTokoAktif() ? 'Ganti Kode Toko / Mode Toko' : 'Aktivasi Kode Toko (Klien Langganan)'}</span>
-        </button>
-      </div>
     </form>
   `;
 
   modalLoginRef = showModal({
-    title: 'Login Pengguna',
+    title: kodeTokoAktif ? `Login Klien — ${kodeTokoAktif}` : 'Login Pengguna (Toko Utama)',
     body: formHtml,
     closeOnOverlay: false,
     closable: false,
@@ -131,6 +177,23 @@ export function tampilkanModalLogin(onSuccess) {
   modalLoginRef.el.querySelector('#btn-login-aktivasi-kode')?.addEventListener('click', () => {
     bukaModalAktivasiKodeToko(() => {
       window.location.reload();
+    });
+  });
+
+  modalLoginRef.el.querySelectorAll('.btn-login-quick-klien').forEach((btnQuick) => {
+    btnQuick.addEventListener('click', async () => {
+      const kodeDipilih = btnQuick.getAttribute('data-kode') || '';
+      if (!kodeDipilih) return;
+      btnQuick.disabled = true;
+      btnQuick.setAttribute('aria-busy', 'true');
+      try {
+        await aktivasiKodeToko(kodeDipilih);
+        window.location.reload();
+      } catch (err) {
+        showToast(err.message || 'Gagal menghubungkan ke toko klien.', 'error', 4000);
+        btnQuick.disabled = false;
+        btnQuick.removeAttribute('aria-busy');
+      }
     });
   });
 

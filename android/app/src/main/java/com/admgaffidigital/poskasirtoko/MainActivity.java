@@ -101,6 +101,8 @@ public class MainActivity extends BridgeActivity {
             });
         }
 
+        tanganiDeepLinkIntent(getIntent(), webView);
+
         // Intersep tombol & gestur Kembali Android secara native (prioritas tertinggi LIFO)
         // Menjamin setiap tekanan Back menutup lapisan UI berurutan & selalu menampilkan dialog keluar di halaman utama
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -121,6 +123,35 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        tanganiDeepLinkIntent(intent, webView);
+    }
+
+    /**
+     * Muat URL deep link (misal https://admgaffidigital-poskasirtoko.vercel.app/?kode=TB-XXX) langsung di WebView APK.
+     */
+    private void tanganiDeepLinkIntent(Intent intent, WebView webView) {
+        if (intent == null || webView == null) return;
+        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        String host = data.getHost();
+        if (!"admgaffidigital-poskasirtoko.vercel.app".equalsIgnoreCase(host)) return;
+        final String targetUrl = data.toString();
+        if (targetUrl.contains("kode=") || targetUrl.contains("toko=")) {
+            webView.post(() -> {
+                try {
+                    webView.loadUrl(targetUrl);
+                } catch (Exception ignored) {
+                }
+            });
+        }
     }
 
     /**

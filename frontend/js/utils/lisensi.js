@@ -17,6 +17,7 @@ import { bukaTautanEksternal } from './native.js';
 
 const KEY_TENANT_KODE = 'pos_tenant_kode';
 const KEY_TENANT_CACHE = 'pos_tenant_cache_v1';
+const KEY_RECENT_TENANTS = 'pos_recent_tenant_codes_v1';
 const CACHE_OFFLINE_MAX_MS = 24 * 60 * 60 * 1000; // 24 jam toleransi offline
 
 let statusLisensiMemori = null;
@@ -55,6 +56,47 @@ function simpanInfoTenantLokal(data) {
         ...data,
         _cachedAt: Date.now()
       }));
+    }
+  } catch (_) { }
+}
+
+function adalahKodeDemo(kode) {
+  const k = normalisasiKodeToko(kode);
+  return k === 'TB-AKUNDEMO' || k.startsWith('TB-DEMO');
+}
+
+export function ambilRiwayatKodeToko() {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(KEY_RECENT_TENANTS);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((it) => it && it.kode_toko && !adalahKodeDemo(it.kode_toko))
+      .slice(0, 3);
+  } catch (_) {
+    return [];
+  }
+}
+
+function simpanRiwayatKodeToko(kode, namaToko = '') {
+  if (typeof localStorage === 'undefined') return;
+  const k = normalisasiKodeToko(kode);
+  if (!k || adalahKodeDemo(k)) return;
+  try {
+    const lama = ambilRiwayatKodeToko().filter((it) => it.kode_toko !== k);
+    const baru = [{ kode_toko: k, nama_toko: String(namaToko || k).trim(), terakhirAt: Date.now() }, ...lama].slice(0, 3);
+    localStorage.setItem(KEY_RECENT_TENANTS, JSON.stringify(baru));
+  } catch (_) { }
+}
+
+function sinkronkanNamaTokoAwalDariLisensi(statusObj) {
+  if (!statusObj || !statusObj.diizinkan || !statusObj.nama_toko) return;
+  try {
+    const curToko = store.get('toko') || {};
+    const curNama = String(curToko.nama || '').trim();
+    if (!curNama || curNama === 'POS Toko') {
+      store.setToko({ ...curToko, nama: String(statusObj.nama_toko).trim() });
     }
   } catch (_) { }
 }
@@ -238,6 +280,7 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
       setApiUrl(cached.api_url);
       setApiLicenseLocked(false);
       statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      sinkronkanNamaTokoAwalDariLisensi(statusLisensiMemori);
       return statusLisensiMemori;
     }
     kunciApiUrlSementara();
@@ -270,6 +313,8 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
       setApiUrl(statusObj.api_url);
       setApiLicenseLocked(false);
       sinkronkanKodeDiUrl(kodeAktif);
+      simpanRiwayatKodeToko(kodeAktif, statusObj.nama_toko);
+      sinkronkanNamaTokoAwalDariLisensi(statusObj);
     } else {
       kunciApiUrlSementara();
     }
@@ -305,6 +350,7 @@ async function verifikasiTenantKeServer(kodeAktif, { dariUrlBaru = false } = {})
       setApiUrl(cached.api_url);
       setApiLicenseLocked(false);
       statusLisensiMemori = { ...cached, mode: 'tenant', dariCache: true };
+      sinkronkanNamaTokoAwalDariLisensi(statusLisensiMemori);
       return statusLisensiMemori;
     }
 
@@ -425,6 +471,8 @@ export async function aktivasiKodeToko(kodeInput) {
     setApiUrl(statusObj.api_url);
     setApiLicenseLocked(false);
     sinkronkanKodeDiUrl(kode);
+    simpanRiwayatKodeToko(kode, statusObj.nama_toko);
+    sinkronkanNamaTokoAwalDariLisensi(statusObj);
   } else {
     kunciApiUrlSementara();
   }
@@ -669,6 +717,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
 export function bukaModalAktivasiKodeToko(onChanged) {
   const kodeSekarang = ambilKodeTokoAktif();
   const infoLokal = ambilInfoTenantLokal();
+  const riwayatKode = ambilRiwayatKodeToko().filter((r) => r.kode_toko !== kodeSekarang);
   const serverUrlAda = Boolean(getLicenseServerUrl());
 
   const modal = showModal({
@@ -704,6 +753,20 @@ export function bukaModalAktivasiKodeToko(onChanged) {
           <div class="field-hint">Minta Kode Toko resmi kepada Admin GAFFI DIGITAL setelah pendaftaran.</div>
         </div>
 
+        ${riwayatKode.length > 0 ? `
+          <div class="stack" style="gap: 6px;">
+            <div class="text-xs text-muted fw-semibold">Toko Klien Tersimpan di Perangkat Ini:</div>
+            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+              ${riwayatKode.map((r) => `
+                <button type="button" class="btn btn-secondary btn-xs btn-quick-kode-klien" data-kode="${escapeHtml(r.kode_toko)}">
+                  <span class="mono fw-bold" style="color: var(--primary);">${escapeHtml(r.kode_toko)}</span>
+                  ${r.nama_toko && r.nama_toko !== r.kode_toko ? `<span>• ${escapeHtml(r.nama_toko)}</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="submit" class="btn btn-primary grow" id="btn-submit-aktivasi-kode" ${!serverUrlAda ? 'disabled' : ''}>
             ${ICONS.check}
@@ -717,6 +780,18 @@ export function bukaModalAktivasiKodeToko(onChanged) {
         </div>
       </form>
     `
+  });
+
+  modal.el.querySelectorAll('.btn-quick-kode-klien').forEach((btnQuick) => {
+    btnQuick.addEventListener('click', () => {
+      const inp = modal.el.querySelector('#inp-kode-toko-aktivasi');
+      const form = modal.el.querySelector('#form-aktivasi-kode-toko');
+      const kodeDipilih = btnQuick.getAttribute('data-kode') || '';
+      if (inp && kodeDipilih) {
+        inp.value = kodeDipilih;
+        form?.requestSubmit ? form.requestSubmit() : modal.el.querySelector('#btn-submit-aktivasi-kode')?.click();
+      }
+    });
   });
 
   modal.el.querySelector('#form-aktivasi-kode-toko')?.addEventListener('submit', async (e) => {

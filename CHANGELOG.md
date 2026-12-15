@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.230] - 2026-12-15
+### Diperbaiki — Alur Login Klien Langsung, Persistensi Kode Klien, & Deep Link APK (`auth.js`, `lisensi.js`, `config.js`, `AndroidManifest.xml`, `MainActivity.java`)
+- **[AUTH] [UI] Pemisahan visual Login Klien vs Toko Utama (`frontend/js/modules/auth.js`)**:
+  - Ketika perangkat terhubung ke Kode Toko klien, modal login langsung tampil berlabel `Login Klien — <KODE_TOKO>`, menampilkan banner identitas toko klien beserta nama toko dari server lisensi (tidak lagi polos `"Masuk ke POS Toko"`).
+  - Ketika perangkat berada di Mode Toko Utama, layar login kini menampilkan tombol jelas **Masuk Akun Klien (Masukkan Kode Toko)** dan tombol 1-klik **Lanjut: &lt;KODE&gt;** untuk riwayat toko klien yang pernah diakses pada perangkat tersebut.
+- **[AUTH] Perbaikan persistensi `localStorage` & sinkronisasi nama toko awal (`frontend/js/config.js`, `frontend/js/utils/lisensi.js`)**:
+  - Membersihkan `pos_tab_isolated_mode` saat membuka URL berkode klien nyata (non-demo) agar tidak ikut tersimpan sementara di `sessionStorage` dan hilang saat aplikasi ditutup.
+  - Menambahkan `ambilRiwayatKodeToko()` (`pos_recent_tenant_codes_v1`, maks 3 toko non-demo), sinkronisasi nama toko awal dari lisensi ke state, dan tombol cepat toko tersimpan di modal Aktivasi Kode Toko.
+- **[APK] Dukungan Deep Link HTTPS Android (`android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/admgaffidigital/poskasirtoko/MainActivity.java`)**:
+  - Menambahkan `intent-filter` untuk `https://admgaffidigital-poskasirtoko.vercel.app` serta `onNewIntent` & `tanganiDeepLinkIntent()` agar link klien `?kode=TB-XXX` bisa langsung dibuka di dalam WebView APK.
+  - **File terdampak**: `frontend/js/modules/auth.js`, `frontend/js/utils/lisensi.js`, `frontend/js/config.js`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/admgaffidigital/poskasirtoko/MainActivity.java`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.229] - 2026-12-15
 ### Diperbaiki — Kerapihan Tombol Stepper Qty pada Modal Varian & Satuan di Tampilan HP (`pos.js`)
 - **[POS-JUAL] [UI] Perbaikan tombol `+` Qty yang turun ke baris kedua di layar sempit (`frontend/js/modules/pos.js`)**:

@@ -36,6 +36,12 @@ function deteksiModeIsolasiTabAwal() {
       return true;
     }
 
+    // Jika URL membawa kode toko klien nyata (non-demo), keluar dari mode isolasi tab agar tersimpan permanen di localStorage
+    if (kode) {
+      sessionStorage.removeItem(TAB_ISOLATED_FLAG);
+      return false;
+    }
+
     return sessionStorage.getItem(TAB_ISOLATED_FLAG) === '1';
   } catch (_) {
     return false;
@@ -104,7 +110,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.get
 export const CONFIG = {
   APP_NAME: 'GAFFI DIGITAL',
   APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '1.0.229',
+  VERSION: '1.0.230',
   LIVE_APP_URL: 'https://admgaffidigital-poskasirtoko.vercel.app',
   APK_DOWNLOAD_URL: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
   SUPPORT_WA: '6285733242474',
