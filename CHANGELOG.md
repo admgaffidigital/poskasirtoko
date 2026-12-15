@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.229] - 2026-12-15
+### Diperbaiki — Kerapihan Tombol Stepper Qty pada Modal Varian & Satuan di Tampilan HP (`pos.js`)
+- **[POS-JUAL] [UI] Perbaikan tombol `+` Qty yang turun ke baris kedua di layar sempit (`frontend/js/modules/pos.js`)**:
+  - **Akar masalah**: stepper `-` `[Qty]` `+` menggunakan `.row` (`flex-wrap: wrap`) di kolom setengah lebar (`flex: 1`) dengan input `width: 90px` sehingga tombol `+` terbungkus ke bawah tombol `-` pada lebar layar ponsel.
+  - Menggunakan `.row-nowrap` dengan `flex-shrink: 0`, tombol `btn-icon btn-sm`, dan lebar input `72px` (`min-width: 60px`) serta `justify-content: space-between` dengan `Subtotal Estimasi` agar stepper Qty dan estimasi subtotal sejajar rapi dalam satu baris.
+  - **File terdampak**: `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [1.0.228] - 2026-12-15
 ### Diperbaiki — Akselerasi Performa Transaksi POS Kasir (`00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`, `api.js`, `pos.js`)
 - **[BACKEND] [DB] Eliminasi RPC berlebih pada pipeline transaksi kasir (`backend/src/00_konfig_skema_router.gs`, `01_database_utilitas.gs`, `04_pos_penjualan.gs`)**:

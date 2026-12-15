@@ -1360,16 +1360,16 @@ export function renderPosModule(container) {
             </div>
           </div>
 
-          <div class="row" style="gap: var(--sp-3); align-items: center;">
-            <div style="flex: 1;">
-              <label class="form-label">Jumlah Beli (Qty):</label>
-              <div class="row" style="gap: var(--sp-1);">
-                <button type="button" class="btn btn-secondary btn-icon" id="btn-modal-min">-</button>
-                <input type="number" id="input-modal-qty" class="input text-center fw-bold" value="1" min="0.001" step="any" inputmode="decimal" style="width: 90px;" />
-                <button type="button" class="btn btn-secondary btn-icon" id="btn-modal-plus">+</button>
+          <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap;">
+            <div style="flex: 0 0 auto;">
+              <label class="form-label" for="input-modal-qty">Jumlah Beli (Qty):</label>
+              <div class="row-nowrap" style="gap: var(--sp-1); align-items: center;">
+                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-min" aria-label="Kurangi jumlah" style="flex-shrink: 0;">-</button>
+                <input type="number" id="input-modal-qty" class="input text-center fw-bold mono" value="1" min="0.001" step="any" inputmode="decimal" style="width: 72px; min-width: 60px; min-height: var(--control-h-sm); height: var(--control-h-sm); padding: 0 6px; flex-shrink: 0;" />
+                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-plus" aria-label="Tambah jumlah" style="flex-shrink: 0;">+</button>
               </div>
             </div>
-            <div style="flex: 1; text-align: right;">
+            <div style="flex: 1 1 130px; min-width: 0; text-align: right;">
               <div class="text-xs text-muted">Subtotal Estimasi:</div>
               <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
                 Rp 0
