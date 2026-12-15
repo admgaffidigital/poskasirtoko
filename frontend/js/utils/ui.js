@@ -174,6 +174,15 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
 /* ---------- Modal & Dialog System ---------- */
 
 /**
+ * Kunci scroll halaman saat minimal satu overlay modal aktif agar backdrop tetap penuh
+ * dan area di bawah viewport tidak ikut tergulir atau terpotong.
+ */
+function sinkronkanKunciScrollModal() {
+  const masihAdaModal = document.querySelectorAll('.overlay:not(.keluar)').length > 0;
+  document.documentElement.classList.toggle('pos-modal-open', masihAdaModal);
+}
+
+/**
  * Tampilkan modal atau bottom sheet
  * @param {Object} options
  * @param {string} options.title
@@ -255,6 +264,7 @@ export function showModal({
 
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
+  sinkronkanKunciScrollModal();
 
   let isClosing = false;
   const baseClose = () => {
@@ -265,8 +275,10 @@ export function showModal({
       try { onClose(); } catch (_) { }
     }
     overlay.classList.add('keluar');
+    sinkronkanKunciScrollModal();
     setTimeout(() => {
       if (overlay.parentElement) overlay.remove();
+      sinkronkanKunciScrollModal();
     }, 200);
   };
 
@@ -452,8 +464,10 @@ export function closeTopOverlay() {
   }
 
   topOverlay.classList.add('keluar');
+  sinkronkanKunciScrollModal();
   setTimeout(() => {
     if (topOverlay.parentElement) topOverlay.remove();
+    sinkronkanKunciScrollModal();
   }, 200);
   return 'closed_modal';
 }

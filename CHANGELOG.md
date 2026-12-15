@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.235] - 2026-12-15
+### Diperbaiki — Wrapping Bon Pengambilan Gudang & Kunci Scroll Backdrop Modal (`printer.js`, `base.css`, `ui.js`)
+- **[CETAK] [UI] Wrapping teks `Bon Pengambilan / Mutasi Stok` & eliminasi scrollbar horizontal**:
+  - Menambahkan helper `bungkusBaris` di `susunTeksBonMutasiGudang()` agar `No Mutasi`, `Tanggal`, `Petugas`, `Pembawa`, nama barang, dan `Catatan` otomatis dibungkus sesuai `lebar` kertas thermal (`32`/`48` kolom), serta mengatur `white-space: pre-wrap; word-break: break-word; overflow-x: hidden; overflow-y: auto` pada `#pre-bon-gudang` di `frontend/js/utils/printer.js`.
+- **[UI] Penguncian scroll halaman belakang saat modal aktif (backdrop penuh)**:
+  - Menambahkan `html.pos-modal-open { overflow: hidden !important; }` di `frontend/css/base.css` dan `sinkronkanKunciScrollModal()` di `frontend/js/utils/ui.js` (terhubung ke `showModal`, `baseClose`, dan `closeTopOverlay`) sehingga halaman tinggi di belakang modal tetap terkunci dan backdrop `.overlay` tidak terpotong di bagian bawah.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/css/base.css`, `frontend/js/utils/ui.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.234] - 2026-12-15
 ### Diperbaiki — Kartu Daftar Pending, Penawaran RAB, & Stack Gulir Terpotong (`base.css`, `components.css`, `pos.js`)
 - **[POS-JUAL] [UI] Perbaikan kartu terpotong vertikal di modal Daftar Pending & Penawaran Harga (RAB)**:

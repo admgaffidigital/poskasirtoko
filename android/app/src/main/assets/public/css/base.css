@@ -8,6 +8,10 @@
   box-sizing: border-box;
 }
 
+html.pos-modal-open {
+  overflow: hidden !important;
+}
+
 html {
   font-size: calc(16px * var(--font-scale));
   -webkit-text-size-adjust: 100%;

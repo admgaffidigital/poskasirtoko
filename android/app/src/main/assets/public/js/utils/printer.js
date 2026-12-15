@@ -4078,20 +4078,44 @@ export function susunTeksBonMutasiGudang(mutasi, ukuran = '58') {
   const items = Array.isArray(mutasi?.items) ? mutasi.items : (Array.isArray(mutasi?.items_json) ? mutasi.items_json : []);
   const labelArah = mutasi?.arah === 'toko_ke_gudang' ? 'TOKO -> GUDANG' : 'GUDANG -> TOKO';
 
+  const bungkusBaris = (teks, indent = 0) => {
+    const str = String(teks || '').trim();
+    if (!str) return [''];
+    if (str.length <= lebar) return [str];
+    const prefix = indent > 0 ? ' '.repeat(indent) : '';
+    const maxLen = Math.max(8, lebar - indent);
+    const hasil = [];
+    let sisa = str;
+    let pertama = true;
+    while (sisa.length > 0) {
+      const batas = pertama ? lebar : maxLen;
+      if (sisa.length <= batas) {
+        hasil.push((pertama ? '' : prefix) + sisa);
+        break;
+      }
+      let potong = sisa.lastIndexOf(' ', batas);
+      if (potong <= 0) potong = batas;
+      hasil.push((pertama ? '' : prefix) + sisa.slice(0, potong).trimEnd());
+      sisa = sisa.slice(potong).trimStart();
+      pertama = false;
+    }
+    return hasil;
+  };
+
   const baris = [];
   baris.push(formatTengah((toko.nama || 'TOKO').toUpperCase(), lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatTengah('BON PENGAMBILAN / MUTASI STOK', lebar));
   baris.push(formatTengah(labelArah, lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push('No Mutasi: ' + (mutasi?.no_mutasi || '-'));
-  baris.push('Tanggal  : ' + formatTanggal(mutasi?.tanggal, true));
-  baris.push('Petugas  : ' + (mutasi?.petugas_nama || store.get('user')?.nama || 'Petugas'));
-  if (mutasi?.pembawa) baris.push('Pembawa  : ' + mutasi.pembawa);
+  baris.push(...bungkusBaris('No Mutasi: ' + (mutasi?.no_mutasi || '-'), 2));
+  baris.push(...bungkusBaris('Tanggal  : ' + formatTanggal(mutasi?.tanggal, true), 2));
+  baris.push(...bungkusBaris('Petugas  : ' + (mutasi?.petugas_nama || store.get('user')?.nama || 'Petugas'), 2));
+  if (mutasi?.pembawa) baris.push(...bungkusBaris('Pembawa  : ' + mutasi.pembawa, 2));
   baris.push(buatGaris(lebar, '-'));
 
   items.forEach((it, i) => {
-    baris.push(`${i + 1}. ${it.nama || 'Barang'}`);
+    baris.push(...bungkusBaris(`${i + 1}. ${it.nama || 'Barang'}`, 3));
     const qtyLabel = `${formatQty(it.qty)} ${it.satuan || ''}`;
     const infoDasar = Number(it.faktor || 1) > 1 ? `(${formatQty(it.qty_dasar)} ${it.satuan_dasar || ''})` : '';
     baris.push(formatDuaKolom('   Ambil: ' + qtyLabel, infoDasar, lebar));
@@ -4102,7 +4126,7 @@ export function susunTeksBonMutasiGudang(mutasi, ukuran = '58') {
   baris.push(formatDuaKolom('Total Unit Dasar', `${formatQty(mutasi?.total_qty_dasar || 0)}`, lebar));
   if (mutasi?.catatan) {
     baris.push(buatGaris(lebar, '-'));
-    baris.push('Catatan: ' + mutasi.catatan);
+    baris.push(...bungkusBaris('Catatan: ' + mutasi.catatan, 2));
   }
   baris.push(buatGaris(lebar, '='));
   baris.push(formatDuaKolom('Petugas Gudang', 'Penerima/Kasir', lebar));
@@ -4138,7 +4162,7 @@ export function cetakBonMutasiGudang(mutasi) {
             <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-bon" data-uk="80">80mm</button>
           </div>
         </div>
-        <pre id="pre-bon-gudang" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 50vh;">${escapeHtml(susunTeksBonMutasiGudang(mutasi, ukuranAktif))}</pre>
+        <pre id="pre-bon-gudang" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; white-space: pre-wrap; word-break: break-word; overflow-x: hidden; overflow-y: auto; max-height: 50vh;">${escapeHtml(susunTeksBonMutasiGudang(mutasi, ukuranAktif))}</pre>
       </div>
     `,
     footer: `
