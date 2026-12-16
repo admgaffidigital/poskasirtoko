@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.236] - 2026-12-16
+### Ditambahkan — Kalkulator Margin 2-Arah Varian & Konversi Satuan (`hpp-calculator.js`, `produk.js`, `components.css`)
+- **[PRODUK] [UI] Kalkulator Margin Ritel & Grosir Presisi untuk Varian dan Satuan Kemasan**:
+  - Menambahkan helper presisi bersama `hitungHargaDariMargin()`, `hitungMarginDariHarga()`, dan `formatBadgeMarginMeta()` di `frontend/js/utils/hpp-calculator.js` dengan pembulatan adaptif dan proteksi margin positif agar tidak tergerus menjadi rugi/impas.
+  - Menambahkan panel **Kalkulator Margin Serentak Varian** (`Terapkan ke Semua` & `Ikut Margin Induk`), indikator `Ikut Induk: Rp ...` real-time, kalkulator margin 2-arah (`Margin %` ↔ `Harga Rp`) dengan chip preset cepat (`+10%..+50%` ritel & `+5%..+15%` / `= Ritel` grosir) per baris varian, serta sinkronisasi otomatis saat HPP Induk berubah di `frontend/js/modules/produk.js` dan `frontend/css/components.css`.
+  - Menambahkan hitungan `Modal Kemasan (HPP × Faktor)`, input `Margin (%)` 2-arah, badge laba/margin, dan shortcut `= Ritel x Faktor` pada baris **Konversi Satuan Kemasan**.
+  - Menambahkan unit & integration tests di `tests/test_kalkulator_hpp.js` (`8/8` lulus).
+  - **File terdampak**: `frontend/js/utils/hpp-calculator.js`, `frontend/js/modules/produk.js`, `frontend/css/components.css`, `tests/test_kalkulator_hpp.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.235] - 2026-12-15
 ### Diperbaiki — Wrapping Bon Pengambilan Gudang & Kunci Scroll Backdrop Modal (`printer.js`, `base.css`, `ui.js`)
 - **[CETAK] [UI] Wrapping teks `Bon Pengambilan / Mutasi Stok` & eliminasi scrollbar horizontal**:

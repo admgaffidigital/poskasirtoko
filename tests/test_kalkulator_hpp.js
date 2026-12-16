@@ -17,7 +17,10 @@ const assert = require('assert');
 const {
   parseDiskonBertingkat,
   bulatkanHpp,
-  hitungHppPresisi
+  hitungHppPresisi,
+  hitungHargaDariMargin,
+  hitungMarginDariHarga,
+  formatBadgeMarginMeta
 } = require('../frontend/js/utils/hpp-calculator.js');
 
 console.log('🧪 Memulai Pengujian Kalkulator HPP Presisi & Pembulatan...');
@@ -131,6 +134,56 @@ tes('Integrasi Kalkulator HPP di Form Produk, Quick Edit, UI Icons, CSS, & Servi
   assert.ok(prdJs.includes("renderKalkulatorHppPanel('qe'"), 'Modal Edit Cepat wajib memiliki panel Kalkulator HPP');
   assert.ok(css.includes('.hpp-calc-panel'), 'components.css wajib memuat gaya .hpp-calc-panel');
   assert.ok(swJs.includes('./js/utils/hpp-calculator.js'), 'sw.js wajib meng-cache hpp-calculator.js');
+});
+
+// 7. Kalkulator Margin 2-Arah Presisi (Induk, Varian, & Konversi Satuan)
+tes('hitungHargaDariMargin & hitungMarginDariHarga bekerja presisi untuk HPP besar maupun kecil', () => {
+  // HPP standar Rp 50.000 + margin 20% = Rp 60.000
+  assert.strictEqual(hitungHargaDariMargin(50000, 20), 60000);
+  // HPP Rp 12.000 + margin 12.5% = Rp 13.500
+  assert.strictEqual(hitungHargaDariMargin(12000, 12.5), 13500);
+  // Barang eceran kecil HPP Rp 90 + 20% = 108 -> adaptif Rp 10 -> Rp 110 (tidak tergerus atau melonjak)
+  assert.strictEqual(hitungHargaDariMargin(90, 20), 110);
+  // Proteksi margin positif kecil: Rp 1.000 + 3% = 1.030 -> tidak boleh turun menjadi Rp 1.000 (laba 0)
+  assert.strictEqual(hitungHargaDariMargin(1000, 3), 1100);
+  assert.strictEqual(hitungHargaDariMargin(0, 20), 0);
+
+  const profitInfo = hitungMarginDariHarga(50000, 62500);
+  assert.strictEqual(profitInfo.status, 'profit');
+  assert.strictEqual(profitInfo.laba, 12500);
+  assert.ok(Math.abs(profitInfo.marginPct - 25) < 1e-6);
+
+  const lossInfo = hitungMarginDariHarga(50000, 45000);
+  assert.strictEqual(lossInfo.status, 'loss');
+  assert.strictEqual(lossInfo.laba, -5000);
+  assert.ok(Math.abs(lossInfo.marginPct - (-10)) < 1e-6);
+
+  const impasInfo = hitungMarginDariHarga(50000, 50000);
+  assert.strictEqual(impasInfo.status, 'breakeven');
+
+  const noHppInfo = hitungMarginDariHarga(0, 15000);
+  assert.strictEqual(noHppInfo.status, 'no_hpp');
+
+  const bProfit = formatBadgeMarginMeta(profitInfo);
+  assert.ok(bProfit.className.includes('badge-success') && bProfit.text.includes('+25.0%'));
+  const bLoss = formatBadgeMarginMeta(lossInfo);
+  assert.ok(bLoss.className.includes('badge-danger') && bLoss.text.includes('RUGI'));
+  const bIkut = formatBadgeMarginMeta(profitInfo, { isGrosir: true, ikutRitel: true });
+  assert.ok(bIkut.className.includes('badge-warning') && bIkut.text.includes('Ikut Ritel'));
+});
+
+// 8. Integrasi UI Kalkulator Margin Varian & Satuan Kemasan di produk.js & components.css
+tes('Integrasi Kalkulator Margin Varian, Sinkronisasi Serentak, & Margin Kemasan', () => {
+  const prdJs = fs.readFileSync(path.join(__dirname, '../frontend/js/modules/produk.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../frontend/css/components.css'), 'utf8');
+
+  assert.ok(prdJs.includes('btn-terapkan-margin-semua-varian'), 'produk.js wajib memiliki tombol terapkan margin ke semua varian');
+  assert.ok(prdJs.includes('btn-samakan-margin-induk'), 'produk.js wajib memiliki tombol ikut margin induk');
+  assert.ok(prdJs.includes('var-margin-ritel') && prdJs.includes('var-margin-grosir'), 'Baris varian wajib memiliki input margin ritel & grosir 2-arah');
+  assert.ok(prdJs.includes('btn-chip-var-ritel') && prdJs.includes('btn-chip-var-grosir'), 'Baris varian wajib memiliki chip preset margin cepat');
+  assert.ok(prdJs.includes('_syncDariHppInduk'), 'Baris varian wajib tersinkron saat HPP induk berubah');
+  assert.ok(prdJs.includes('sat-margin') && prdJs.includes('btn-sat-kali-ritel'), 'Baris satuan kemasan wajib memiliki kalkulator margin & shortcut kali ritel');
+  assert.ok(css.includes('.var-bulk-sync-bar') && css.includes('.var-price-grid'), 'components.css wajib memuat gaya .var-bulk-sync-bar & .var-price-grid');
 });
 
 console.log('\n=============================================');

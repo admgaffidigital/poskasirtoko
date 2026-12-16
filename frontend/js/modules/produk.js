@@ -8,7 +8,14 @@ import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { formatRupiah, formatQty, parseRupiah, parseQty, escapeHtml, optimalkanUrlFoto } from '../utils/format.js';
-import { renderKalkulatorHppToggle, renderKalkulatorHppPanel, ikatKalkulatorHpp } from '../utils/hpp-calculator.js';
+import {
+  renderKalkulatorHppToggle,
+  renderKalkulatorHppPanel,
+  ikatKalkulatorHpp,
+  hitungHargaDariMargin,
+  hitungMarginDariHarga,
+  formatBadgeMarginMeta
+} from '../utils/hpp-calculator.js';
 import { bukaModalKatalogPdf } from '../utils/katalog-pdf.js';
 import { bukaModalImportExportProduk } from '../utils/produk-import.js';
 import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
@@ -2509,7 +2516,33 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
             <span class="section-title">Daftar Varian Produk</span>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-tambah-baris-varian">${ICONS.plus}<span>Varian</span></button>
           </div>
-          <span class="field-hint">Tiap varian memiliki nama spesifikasi, barcode, harga ritel, dan stok fisik tersendiri.</span>
+          <span class="field-hint">Tiap varian memiliki spesifikasi, HPP modal (atau ikut induk), kalkulator margin 2-arah presisi, dan stok fisik tersendiri.</span>
+
+          <div class="var-bulk-sync-bar">
+            <div class="var-bulk-head">
+              <span class="fw-semibold text-xs" style="color: var(--primary);">Kalkulator Margin Serentak Varian</span>
+              <span class="text-2xs font-mono text-muted" id="var-induk-ref-hint">Induk: HPP Rp 0 | Ritel 0%</span>
+            </div>
+            <div class="var-bulk-controls">
+              <div class="var-bulk-field">
+                <label class="text-2xs text-muted fw-semibold" for="var-bulk-margin-ritel">Margin Ritel (%)</label>
+                <div class="input-prefix">
+                  <span>%</span>
+                  <input type="number" step="0.1" class="input input-num fw-semibold" id="var-bulk-margin-ritel" placeholder="20">
+                </div>
+              </div>
+              <div class="var-bulk-field">
+                <label class="text-2xs text-muted fw-semibold" for="var-bulk-margin-grosir">Margin Grosir (%)</label>
+                <div class="input-prefix">
+                  <span>%</span>
+                  <input type="number" step="0.1" class="input input-num fw-semibold" id="var-bulk-margin-grosir" placeholder="Opsional">
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-terapkan-margin-semua-varian">Terapkan ke Semua</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-samakan-margin-induk">Ikut Margin Induk</button>
+            </div>
+          </div>
+
           <div id="wadah-varian" class="stack-sm"></div>
         </div>
 
@@ -2595,16 +2628,22 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     areaVarian.classList.toggle('hidden', !checkVarian.checked);
   });
 
-  // Format ribuan otomatis pada input HPP & Ritel
-  const formatInputRp = (el) => {
+  // Format ribuan otomatis pada input HPP, Ritel, & Grosir
+  const formatInputRp = (el, { allowEmpty = false } = {}) => {
+    if (!el) return;
     el.addEventListener('input', () => {
-      const val = parseRupiah(el.value);
-      el.value = formatRupiah(val, false);
+      const raw = el.value.trim();
+      if (allowEmpty && !raw) {
+        el.value = '';
+        return;
+      }
+      const val = parseRupiah(raw);
+      el.value = (allowEmpty && val <= 0) ? '' : formatRupiah(val, false);
     });
   };
   formatInputRp($('#prd-hpp', form));
   formatInputRp($('#prd-ritel', form));
-  formatInputRp($('#prd-grosir', form));
+  formatInputRp($('#prd-grosir', form), { allowEmpty: true });
 
   // -------------------------------------------------------------
   // Kalkulator Otomatis Persentase Margin & Laba (2-Arah)
@@ -2626,52 +2665,69 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
   const inpMarginGrosir = $('#prd-margin-grosir', form);
   const badgeMarginGrosir = $('#badge-margin-grosir', form);
 
-  const updateBadgeMargin = (badge, hpp, harga, isGrosir = false) => {
+  const terapkanBadgeMargin = (badge, hpp, harga, opsi = {}) => {
     if (!badge) return;
-    if (hpp <= 0 && harga <= 0) {
-      badge.className = 'badge text-xs font-mono';
-      badge.style.background = 'var(--surface-3)';
-      badge.style.color = 'var(--text-muted)';
-      badge.textContent = 'Margin: 0% | Laba: Rp 0';
-      return;
-    }
-    const laba = harga - hpp;
-    const marginPct = hpp > 0 ? ((laba / hpp) * 100) : 0;
-    const pctStr = (marginPct >= 0 ? '+' : '') + marginPct.toFixed(1) + '%';
+    const info = hitungMarginDariHarga(hpp, harga);
+    const meta = formatBadgeMarginMeta(info, opsi);
+    badge.className = meta.className;
+    badge.style.background = '';
+    badge.style.color = '';
+    badge.textContent = meta.text;
+  };
 
-    if (laba < 0) {
-      badge.className = 'badge badge-danger text-xs font-mono';
-      badge.textContent = `RUGI ${formatRupiah(Math.abs(laba))} (${pctStr})`;
-    } else if (laba === 0) {
-      badge.className = 'badge badge-warning text-xs font-mono';
-      badge.textContent = `Balik Modal (Rp 0 / 0%)`;
-    } else {
-      badge.className = isGrosir ? 'badge badge-warning text-xs font-mono' : 'badge badge-success text-xs font-mono';
-      badge.textContent = `Margin: ${pctStr} | Laba: ${formatRupiah(laba)}`;
-    }
+  const perbaruiInfoAcuanIndukVarian = () => {
+    const hintEl = $('#var-induk-ref-hint', form);
+    if (!hintEl) return;
+    const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+    const mrRitel = inpMarginRitel?.value !== ''
+      ? `${parseFloat(inpMarginRitel.value) >= 0 ? '+' : ''}${parseFloat(inpMarginRitel.value).toFixed(1)}%`
+      : '0%';
+    const mrGrosir = inpMarginGrosir?.value !== ''
+      ? ` | Grosir ${parseFloat(inpMarginGrosir.value) >= 0 ? '+' : ''}${parseFloat(inpMarginGrosir.value).toFixed(1)}%`
+      : '';
+    hintEl.textContent = `Induk: HPP ${formatRupiah(hppInduk)} | Ritel ${mrRitel}${mrGrosir}`;
+  };
+
+  const sinkronSemuaAnakDariInduk = () => {
+    perbaruiInfoAcuanIndukVarian();
+    form.querySelectorAll('.baris-varian').forEach((row) => {
+      if (typeof row._syncDariHppInduk === 'function') row._syncDariHppInduk();
+    });
+    form.querySelectorAll('.baris-satuan').forEach((row) => {
+      if (typeof row._syncSatuanMargin === 'function') row._syncSatuanMargin();
+    });
   };
 
   const syncDariHarga = (target) => {
     const hpp = parseRupiah(inpHpp.value) || 0;
+    const hargaRitel = parseRupiah(inpRitel.value) || 0;
     if (target === 'ritel') {
-      const harga = parseRupiah(inpRitel.value) || 0;
-      if (hpp > 0 && harga > 0) {
-        const pct = ((harga - hpp) / hpp) * 100;
+      if (hpp > 0 && hargaRitel > 0) {
+        const pct = ((hargaRitel - hpp) / hpp) * 100;
         inpMarginRitel.value = pct.toFixed(1);
       } else {
         inpMarginRitel.value = '';
       }
-      updateBadgeMargin(badgeMarginRitel, hpp, harga, false);
+      terapkanBadgeMargin(badgeMarginRitel, hpp, hargaRitel, { isGrosir: false });
+      // Refresh badge grosir jika grosir mengikuti ritel (kosong)
+      if (!parseRupiah(inpGrosir.value) && hargaRitel > 0) {
+        terapkanBadgeMargin(badgeMarginGrosir, hpp, hargaRitel, { isGrosir: true, ikutRitel: true });
+      }
     } else if (target === 'grosir') {
-      const harga = parseRupiah(inpGrosir.value) || 0;
-      if (hpp > 0 && harga > 0) {
-        const pct = ((harga - hpp) / hpp) * 100;
+      const hargaGrosir = parseRupiah(inpGrosir.value) || 0;
+      if (hpp > 0 && hargaGrosir > 0) {
+        const pct = ((hargaGrosir - hpp) / hpp) * 100;
         inpMarginGrosir.value = pct.toFixed(1);
       } else {
         inpMarginGrosir.value = '';
       }
-      updateBadgeMargin(badgeMarginGrosir, hpp, harga, true);
+      if (hargaGrosir > 0) {
+        terapkanBadgeMargin(badgeMarginGrosir, hpp, hargaGrosir, { isGrosir: true });
+      } else {
+        terapkanBadgeMargin(badgeMarginGrosir, hpp, hargaRitel, { isGrosir: true, ikutRitel: hargaRitel > 0 });
+      }
     }
+    perbaruiInfoAcuanIndukVarian();
   };
 
   const syncDariMargin = (target) => {
@@ -2679,20 +2735,24 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     if (target === 'ritel') {
       const pct = parseFloat(inpMarginRitel.value);
       if (hpp > 0 && !isNaN(pct)) {
-        const hitungan = hpp * (1 + pct / 100);
-        const bulat = Math.round(hitungan / 100) * 100;
+        const bulat = hitungHargaDariMargin(hpp, pct);
         inpRitel.value = formatRupiah(bulat, false);
-        updateBadgeMargin(badgeMarginRitel, hpp, bulat, false);
+        terapkanBadgeMargin(badgeMarginRitel, hpp, bulat, { isGrosir: false });
+        if (!parseRupiah(inpGrosir.value)) {
+          terapkanBadgeMargin(badgeMarginGrosir, hpp, bulat, { isGrosir: true, ikutRitel: true });
+        }
+      } else if (!parseRupiah(inpRitel.value)) {
+        terapkanBadgeMargin(badgeMarginRitel, hpp, 0, { isGrosir: false });
       }
     } else if (target === 'grosir') {
       const pct = parseFloat(inpMarginGrosir.value);
       if (hpp > 0 && !isNaN(pct)) {
-        const hitungan = hpp * (1 + pct / 100);
-        const bulat = Math.round(hitungan / 100) * 100;
+        const bulat = hitungHargaDariMargin(hpp, pct);
         inpGrosir.value = formatRupiah(bulat, false);
-        updateBadgeMargin(badgeMarginGrosir, hpp, bulat, true);
+        terapkanBadgeMargin(badgeMarginGrosir, hpp, bulat, { isGrosir: true });
       }
     }
+    perbaruiInfoAcuanIndukVarian();
   };
 
   inpHpp?.addEventListener('input', () => {
@@ -2700,11 +2760,23 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     else syncDariHarga('ritel');
 
     if (inpMarginGrosir?.value !== '') syncDariMargin('grosir');
-    else if (inpGrosir?.value) syncDariHarga('grosir');
+    else syncDariHarga('grosir');
+
+    sinkronSemuaAnakDariInduk();
   });
 
-  inpRitel?.addEventListener('input', () => syncDariHarga('ritel'));
-  inpMarginRitel?.addEventListener('input', () => syncDariMargin('ritel'));
+  inpRitel?.addEventListener('input', () => {
+    syncDariHarga('ritel');
+    form.querySelectorAll('.baris-satuan').forEach((row) => {
+      if (typeof row._syncSatuanMargin === 'function') row._syncSatuanMargin();
+    });
+  });
+  inpMarginRitel?.addEventListener('input', () => {
+    syncDariMargin('ritel');
+    form.querySelectorAll('.baris-satuan').forEach((row) => {
+      if (typeof row._syncSatuanMargin === 'function') row._syncSatuanMargin();
+    });
+  });
 
   inpGrosir?.addEventListener('input', () => syncDariHarga('grosir'));
   inpMarginGrosir?.addEventListener('input', () => syncDariMargin('grosir'));
@@ -2728,7 +2800,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
 
   // Hitung awal saat form dibuka
   syncDariHarga('ritel');
-  if (inpGrosir?.value) syncDariHarga('grosir');
+  syncDariHarga('grosir');
 
   // Quick generator SKU & Barcode induk
   $('#btn-auto-sku', form)?.addEventListener('click', () => {
@@ -2803,7 +2875,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     showToast('Foto produk dihapus dari formulir.', 'info');
   });
 
-  // Render Varian Awal
+  // Render Varian Awal + Kalkulator Margin 2-Arah & Sinkronisasi
   const wadahVarian = $('#wadah-varian', form);
   const renderBarisVarian = (v = {}) => {
     const row = document.createElement('div');
@@ -2827,40 +2899,282 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
           <input type="text" class="input mono var-barcode" placeholder="Auto Barcode" value="${escapeHtml(v.barcode || '')}" title="Kosongkan jika ingin dibuat otomatis">
         </div>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-2); align-items: end;">
+
+      <div class="var-meta-grid">
         <div>
-          <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">HPP / Modal Varian</label>
+          <div class="row-between items-center" style="margin-bottom: 2px; gap: 4px;">
+            <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 0;">HPP / Modal Varian</label>
+            <span class="text-2xs font-mono text-muted var-hpp-hint">Ikut Induk</span>
+          </div>
           <div class="input-prefix">
             <span>Rp</span>
-            <input type="text" class="input input-num var-hpp" placeholder="Ikut Induk" value="${v.hpp ? formatRupiah(v.hpp, false) : ''}">
+            <input type="text" class="input input-num fw-semibold var-hpp" placeholder="Ikut Induk" value="${v.hpp ? formatRupiah(v.hpp, false) : ''}">
           </div>
         </div>
         <div>
-          <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Harga Ritel Varian *</label>
-          <div class="input-prefix">
-            <span>Rp</span>
-            <input type="text" class="input input-num var-ritel" placeholder="0" value="${v.harga_ritel ? formatRupiah(v.harga_ritel, false) : ''}">
-          </div>
+          <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Stok Varian</label>
+          <input type="number" step="any" class="input input-num var-stok" placeholder="0" value="${v.stok !== undefined ? v.stok : ''}">
         </div>
-        <div>
-          <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Harga Grosir Varian</label>
-          <div class="input-prefix">
-            <span>Rp</span>
-            <input type="text" class="input input-num var-grosir" placeholder="Sama Ritel" value="${v.harga_grosir ? formatRupiah(v.harga_grosir, false) : ''}">
-          </div>
-        </div>
-        <div class="row" style="gap: 6px; align-items: flex-end;">
-          <div style="flex: 1; min-width: 0;">
-            <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Stok Varian</label>
-            <input type="number" step="any" class="input input-num var-stok" placeholder="0" value="${v.stok !== undefined ? v.stok : ''}">
-          </div>
+        <div class="var-delete-wrap">
           <button type="button" class="btn btn-outline-danger btn-icon btn-sm btn-hapus-baris-varian" title="Hapus Varian" aria-label="Hapus Varian" style="height: 38px; width: 38px; flex-shrink: 0;">${ICONS.trash}</button>
         </div>
       </div>
+
+      <div class="var-price-grid">
+        <div class="var-price-box">
+          <div class="var-price-head">
+            <span class="text-xs fw-bold" style="color: var(--primary);">Harga Ritel Varian *</span>
+            <span class="badge badge-subtle text-2xs font-mono var-badge-ritel">Margin: 0% | Laba: Rp 0</span>
+          </div>
+          <div class="var-price-inputs">
+            <div>
+              <label class="form-label text-2xs text-muted" style="margin-bottom: 2px;">Margin (%)</label>
+              <div class="input-prefix">
+                <span>%</span>
+                <input type="number" step="0.1" class="input input-num fw-semibold var-margin-ritel" placeholder="20">
+              </div>
+            </div>
+            <div>
+              <label class="form-label text-2xs text-muted" style="margin-bottom: 2px;">Harga Ritel (Rp) *</label>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" class="input input-num fw-bold var-ritel" placeholder="0" value="${v.harga_ritel ? formatRupiah(v.harga_ritel, false) : ''}">
+              </div>
+            </div>
+          </div>
+          <div class="cluster" style="gap: 4px;">
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="10">+10%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="15">+15%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="20">+20%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="25">+25%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="30">+30%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-ritel" data-margin="50">+50%</button>
+          </div>
+        </div>
+
+        <div class="var-price-box">
+          <div class="var-price-head">
+            <span class="text-xs fw-bold" style="color: var(--warning-text);">Harga Grosir Varian</span>
+            <span class="badge badge-subtle text-2xs font-mono var-badge-grosir">Ikut Ritel</span>
+          </div>
+          <div class="var-price-inputs">
+            <div>
+              <label class="form-label text-2xs text-muted" style="margin-bottom: 2px;">Margin (%)</label>
+              <div class="input-prefix">
+                <span>%</span>
+                <input type="number" step="0.1" class="input input-num fw-semibold var-margin-grosir" placeholder="10">
+              </div>
+            </div>
+            <div>
+              <label class="form-label text-2xs text-muted" style="margin-bottom: 2px;">Harga Grosir (Rp)</label>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" class="input input-num fw-semibold var-grosir" placeholder="Sama Ritel" value="${v.harga_grosir ? formatRupiah(v.harga_grosir, false) : ''}">
+              </div>
+            </div>
+          </div>
+          <div class="cluster" style="gap: 4px;">
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-grosir" data-margin="5">+5%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-grosir" data-margin="8">+8%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-grosir" data-margin="10">+10%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-grosir" data-margin="12">+12%</button>
+            <button type="button" class="btn btn-xs btn-outline btn-chip-var-grosir" data-margin="15">+15%</button>
+            <button type="button" class="btn btn-xs btn-ghost btn-var-grosir-sama" title="Kosongkan agar otomatis mengikuti Harga Ritel varian">= Ritel</button>
+          </div>
+        </div>
+      </div>
     `;
-    formatInputRp(row.querySelector('.var-hpp'));
-    formatInputRp(row.querySelector('.var-ritel'));
-    formatInputRp(row.querySelector('.var-grosir'));
+
+    const elHppVar = row.querySelector('.var-hpp');
+    const elHppHint = row.querySelector('.var-hpp-hint');
+    const elRitelVar = row.querySelector('.var-ritel');
+    const elMarginRitelVar = row.querySelector('.var-margin-ritel');
+    const elBadgeRitelVar = row.querySelector('.var-badge-ritel');
+    const elGrosirVar = row.querySelector('.var-grosir');
+    const elMarginGrosirVar = row.querySelector('.var-margin-grosir');
+    const elBadgeGrosirVar = row.querySelector('.var-badge-grosir');
+
+    formatInputRp(elHppVar, { allowEmpty: true });
+    formatInputRp(elRitelVar, { allowEmpty: true });
+    formatInputRp(elGrosirVar, { allowEmpty: true });
+
+    let modeRitel = 'harga';
+    let modeGrosir = 'harga';
+
+    const ambilHppEfektif = () => {
+      const vHpp = parseRupiah(elHppVar.value) || 0;
+      const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+      return vHpp > 0 ? vHpp : hppInduk;
+    };
+
+    const perbaruiHintHpp = () => {
+      if (!elHppHint) return;
+      const vHpp = parseRupiah(elHppVar.value) || 0;
+      const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+      if (vHpp > 0) {
+        elHppHint.textContent = 'HPP Khusus';
+      } else {
+        elHppHint.textContent = hppInduk > 0 ? `Ikut Induk: ${formatRupiah(hppInduk)}` : 'Ikut Induk';
+      }
+    };
+
+    const refreshBadgeGrosir = (hpp) => {
+      const gHarga = parseRupiah(elGrosirVar.value) || 0;
+      const rHarga = parseRupiah(elRitelVar.value) || 0;
+      if (gHarga > 0) {
+        terapkanBadgeMargin(elBadgeGrosirVar, hpp, gHarga, { isGrosir: true, compact: true });
+      } else {
+        terapkanBadgeMargin(elBadgeGrosirVar, hpp, rHarga, {
+          isGrosir: true,
+          ikutRitel: rHarga > 0,
+          compact: true,
+          placeholder: 'Ikut Ritel'
+        });
+      }
+    };
+
+    const syncVarianDariHarga = (target) => {
+      const hpp = ambilHppEfektif();
+      perbaruiHintHpp();
+      if (target === 'ritel') {
+        const harga = parseRupiah(elRitelVar.value) || 0;
+        if (hpp > 0 && harga > 0) {
+          elMarginRitelVar.value = (((harga - hpp) / hpp) * 100).toFixed(1);
+        } else {
+          elMarginRitelVar.value = '';
+        }
+        terapkanBadgeMargin(elBadgeRitelVar, hpp, harga, { isGrosir: false, compact: true });
+        refreshBadgeGrosir(hpp);
+      } else if (target === 'grosir') {
+        const harga = parseRupiah(elGrosirVar.value) || 0;
+        if (hpp > 0 && harga > 0) {
+          elMarginGrosirVar.value = (((harga - hpp) / hpp) * 100).toFixed(1);
+        } else {
+          elMarginGrosirVar.value = '';
+        }
+        refreshBadgeGrosir(hpp);
+      }
+    };
+
+    const syncVarianDariMargin = (target) => {
+      const hpp = ambilHppEfektif();
+      perbaruiHintHpp();
+      if (target === 'ritel') {
+        const pct = parseFloat(elMarginRitelVar.value);
+        if (hpp > 0 && !isNaN(pct)) {
+          const bulat = hitungHargaDariMargin(hpp, pct);
+          elRitelVar.value = formatRupiah(bulat, false);
+          terapkanBadgeMargin(elBadgeRitelVar, hpp, bulat, { isGrosir: false, compact: true });
+          refreshBadgeGrosir(hpp);
+        } else {
+          terapkanBadgeMargin(elBadgeRitelVar, hpp, parseRupiah(elRitelVar.value) || 0, { isGrosir: false, compact: true });
+        }
+      } else if (target === 'grosir') {
+        const pct = parseFloat(elMarginGrosirVar.value);
+        if (hpp > 0 && !isNaN(pct)) {
+          const bulat = hitungHargaDariMargin(hpp, pct);
+          elGrosirVar.value = formatRupiah(bulat, false);
+          refreshBadgeGrosir(hpp);
+        } else {
+          refreshBadgeGrosir(hpp);
+        }
+      }
+    };
+
+    elHppVar.addEventListener('input', () => {
+      if (modeRitel === 'margin' && elMarginRitelVar.value !== '') syncVarianDariMargin('ritel');
+      else syncVarianDariHarga('ritel');
+
+      if (modeGrosir === 'margin' && elMarginGrosirVar.value !== '') syncVarianDariMargin('grosir');
+      else syncVarianDariHarga('grosir');
+    });
+
+    elRitelVar.addEventListener('input', () => {
+      modeRitel = 'harga';
+      syncVarianDariHarga('ritel');
+    });
+    elMarginRitelVar.addEventListener('input', () => {
+      modeRitel = 'margin';
+      syncVarianDariMargin('ritel');
+    });
+
+    elGrosirVar.addEventListener('input', () => {
+      modeGrosir = 'harga';
+      syncVarianDariHarga('grosir');
+    });
+    elMarginGrosirVar.addEventListener('input', () => {
+      modeGrosir = 'margin';
+      syncVarianDariMargin('grosir');
+    });
+
+    row.querySelectorAll('.btn-chip-var-ritel').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (ambilHppEfektif() <= 0) {
+          showToast('Isi HPP Induk atau HPP Varian terlebih dahulu untuk menghitung harga otomatis.', 'warning', 2800);
+          elHppVar.focus();
+          return;
+        }
+        modeRitel = 'margin';
+        elMarginRitelVar.value = parseFloat(chip.getAttribute('data-margin'));
+        syncVarianDariMargin('ritel');
+      });
+    });
+
+    row.querySelectorAll('.btn-chip-var-grosir').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (ambilHppEfektif() <= 0) {
+          showToast('Isi HPP Induk atau HPP Varian terlebih dahulu untuk menghitung harga otomatis.', 'warning', 2800);
+          elHppVar.focus();
+          return;
+        }
+        modeGrosir = 'margin';
+        elMarginGrosirVar.value = parseFloat(chip.getAttribute('data-margin'));
+        syncVarianDariMargin('grosir');
+      });
+    });
+
+    row.querySelector('.btn-var-grosir-sama')?.addEventListener('click', () => {
+      modeGrosir = 'harga';
+      elGrosirVar.value = '';
+      elMarginGrosirVar.value = '';
+      syncVarianDariHarga('grosir');
+    });
+
+    row._terapkanMargin = (pctRitel, pctGrosir = null) => {
+      const hpp = ambilHppEfektif();
+      if (pctRitel !== null && !isNaN(pctRitel)) {
+        modeRitel = 'margin';
+        elMarginRitelVar.value = pctRitel;
+        if (hpp > 0) syncVarianDariMargin('ritel');
+      }
+      if (pctGrosir !== null && !isNaN(pctGrosir)) {
+        modeGrosir = 'margin';
+        elMarginGrosirVar.value = pctGrosir;
+        if (hpp > 0) syncVarianDariMargin('grosir');
+      } else if (pctGrosir === '') {
+        modeGrosir = 'harga';
+        elGrosirVar.value = '';
+        elMarginGrosirVar.value = '';
+        syncVarianDariHarga('grosir');
+      }
+    };
+
+    row._syncDariHppInduk = () => {
+      perbaruiHintHpp();
+      // Jika varian memakai HPP Induk (HPP varian tidak diisi khusus), perbarui hitungan & badge
+      if ((parseRupiah(elHppVar.value) || 0) <= 0) {
+        if (modeRitel === 'margin' && elMarginRitelVar.value !== '') syncVarianDariMargin('ritel');
+        else syncVarianDariHarga('ritel');
+
+        if (modeGrosir === 'margin' && elMarginGrosirVar.value !== '') syncVarianDariMargin('grosir');
+        else syncVarianDariHarga('grosir');
+      }
+    };
+
+    // Hitung awal saat baris dirender
+    syncVarianDariHarga('ritel');
+    syncVarianDariHarga('grosir');
+
     row.querySelector('.btn-hapus-baris-varian').addEventListener('click', () => row.remove());
     wadahVarian.appendChild(row);
   };
@@ -2870,7 +3184,82 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
   }
   $('#btn-tambah-baris-varian', form)?.addEventListener('click', () => renderBarisVarian());
 
-  // Render Satuan Konversi Awal
+  // Kalkulator Margin Serentak untuk Seluruh Baris Varian
+  $('#btn-terapkan-margin-semua-varian', form)?.addEventListener('click', () => {
+    const baris = form.querySelectorAll('.baris-varian');
+    if (baris.length === 0) {
+      showToast('Tambahkan minimal 1 baris varian terlebih dahulu.', 'warning');
+      return;
+    }
+    const rawRitel = $('#var-bulk-margin-ritel', form)?.value;
+    const rawGrosir = $('#var-bulk-margin-grosir', form)?.value;
+    const pctRitel = rawRitel !== '' && rawRitel !== undefined ? parseFloat(rawRitel) : null;
+    const pctGrosir = rawGrosir !== '' && rawGrosir !== undefined ? parseFloat(rawGrosir) : null;
+    if ((pctRitel === null || isNaN(pctRitel)) && (pctGrosir === null || isNaN(pctGrosir))) {
+      showToast('Masukkan persentase Margin Ritel atau Grosir yang ingin diterapkan.', 'warning');
+      $('#var-bulk-margin-ritel', form)?.focus();
+      return;
+    }
+
+    const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+    let adaYangTanpaHpp = false;
+    baris.forEach((row) => {
+      const vHpp = parseRupiah(row.querySelector('.var-hpp')?.value || '') || 0;
+      if (vHpp <= 0 && hppInduk <= 0) adaYangTanpaHpp = true;
+      if (typeof row._terapkanMargin === 'function') {
+        row._terapkanMargin(pctRitel, pctGrosir);
+      }
+    });
+
+    if (adaYangTanpaHpp) {
+      showToast('Margin diisi ke baris varian, namun sebagian varian belum memiliki HPP Induk / HPP Varian.', 'warning', 3800);
+    } else {
+      showToast(`Margin berhasil diterapkan presisi ke ${baris.length} varian.`, 'success', 2400);
+    }
+  });
+
+  $('#btn-samakan-margin-induk', form)?.addEventListener('click', () => {
+    const baris = form.querySelectorAll('.baris-varian');
+    if (baris.length === 0) {
+      showToast('Tambahkan minimal 1 baris varian terlebih dahulu.', 'warning');
+      return;
+    }
+    const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+    const hargaRitelInduk = parseRupiah(inpRitel?.value || '') || 0;
+    const hargaGrosirInduk = parseRupiah(inpGrosir?.value || '') || 0;
+
+    let pctRitel = inpMarginRitel?.value !== '' ? parseFloat(inpMarginRitel.value) : null;
+    if ((pctRitel === null || isNaN(pctRitel)) && hppInduk > 0 && hargaRitelInduk > 0) {
+      pctRitel = parseFloat((((hargaRitelInduk - hppInduk) / hppInduk) * 100).toFixed(1));
+    }
+
+    let pctGrosir = inpMarginGrosir?.value !== '' ? parseFloat(inpMarginGrosir.value) : null;
+    if ((pctGrosir === null || isNaN(pctGrosir)) && hppInduk > 0 && hargaGrosirInduk > 0) {
+      pctGrosir = parseFloat((((hargaGrosirInduk - hppInduk) / hppInduk) * 100).toFixed(1));
+    }
+    if (pctGrosir === null && hargaGrosirInduk <= 0) {
+      pctGrosir = '';
+    }
+
+    if (pctRitel === null || isNaN(pctRitel)) {
+      showToast('Atur HPP & Harga/Margin Produk Induk terlebih dahulu di tab Harga & Stok.', 'warning', 3500);
+      return;
+    }
+
+    const elBulkR = $('#var-bulk-margin-ritel', form);
+    const elBulkG = $('#var-bulk-margin-grosir', form);
+    if (elBulkR) elBulkR.value = pctRitel;
+    if (elBulkG) elBulkG.value = (pctGrosir !== null && pctGrosir !== '' && !isNaN(pctGrosir)) ? pctGrosir : '';
+
+    baris.forEach((row) => {
+      if (typeof row._terapkanMargin === 'function') {
+        row._terapkanMargin(pctRitel, pctGrosir);
+      }
+    });
+    showToast(`Seluruh ${baris.length} varian disinkronkan dengan Margin Induk (${pctRitel}%).`, 'success', 2600);
+  });
+
+  // Render Satuan Konversi Awal + Kalkulator Margin per Kemasan
   const wadahSatuan = $('#wadah-satuan', form);
   const renderBarisSatuan = (s = {}) => {
     const row = document.createElement('div');
@@ -2896,20 +3285,103 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
           <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Barcode Kemasan (Auto)</label>
           <input type="text" class="input mono sat-barcode" placeholder="Auto Barcode" value="${escapeHtml(s.barcode || '')}" title="Kosongkan jika ingin dibuat otomatis">
         </div>
+        <div style="width: 110px;">
+          <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Margin (%)</label>
+          <div class="input-prefix">
+            <span>%</span>
+            <input type="number" step="0.1" class="input input-num fw-semibold sat-margin" placeholder="20">
+          </div>
+        </div>
         <div style="flex: 1; min-width: 140px;">
           <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Harga per Kemasan (Rp) *</label>
           <div class="input-prefix">
             <span>Rp</span>
-            <input type="text" class="input input-num sat-ritel" placeholder="0" value="${s.harga_ritel ? formatRupiah(s.harga_ritel, false) : ''}">
+            <input type="text" class="input input-num fw-bold sat-ritel" placeholder="0" value="${s.harga_ritel ? formatRupiah(s.harga_ritel, false) : ''}">
           </div>
         </div>
         <button type="button" class="btn btn-ghost btn-sm text-danger btn-hapus-baris-satuan" title="Hapus Satuan Kemasan" style="height: 38px; margin-bottom: 1px;">Hapus</button>
       </div>
+      <div class="sat-calc-bar">
+        <span class="text-2xs font-mono text-muted sat-modal-hint">Modal Kemasan: Rp 0</span>
+        <div class="row" style="gap: 6px; align-items: center; flex-wrap: wrap;">
+          <span class="badge badge-subtle text-2xs font-mono sat-badge-margin">Margin: 0% | Laba: Rp 0</span>
+          <button type="button" class="btn btn-xs btn-outline btn-sat-kali-ritel" title="Hitung otomatis Harga Ritel Induk x Isi Faktor">= Ritel x Faktor</button>
+        </div>
+      </div>
     `;
+
+    const elFaktor = row.querySelector('.sat-faktor');
+    const elMarginSat = row.querySelector('.sat-margin');
+    const elRitelSat = row.querySelector('.sat-ritel');
+    const elModalHint = row.querySelector('.sat-modal-hint');
+    const elBadgeSat = row.querySelector('.sat-badge-margin');
+
     row.querySelector('.sat-nama')?.addEventListener('input', (e) => {
       e.target.value = e.target.value.toUpperCase();
     });
-    formatInputRp(row.querySelector('.sat-ritel'));
+    formatInputRp(elRitelSat, { allowEmpty: true });
+
+    let modeSat = 'harga';
+
+    const ambilModalKemasan = () => {
+      const hppInduk = parseRupiah(inpHpp?.value || '') || 0;
+      const faktor = parseQty(elFaktor?.value || '') || 0;
+      return hppInduk > 0 && faktor > 0 ? Math.round(hppInduk * faktor) : 0;
+    };
+
+    const syncSatuan = (sumber = modeSat) => {
+      const modal = ambilModalKemasan();
+      const faktor = parseQty(elFaktor?.value || '') || 0;
+      if (elModalHint) {
+        elModalHint.textContent = modal > 0
+          ? `Modal Kemasan (${formatQty(faktor)}x): ${formatRupiah(modal)}`
+          : 'Modal Kemasan: Isi HPP Induk & Faktor';
+      }
+
+      if (sumber === 'margin') {
+        const pct = parseFloat(elMarginSat.value);
+        if (modal > 0 && !isNaN(pct)) {
+          const bulat = hitungHargaDariMargin(modal, pct);
+          elRitelSat.value = formatRupiah(bulat, false);
+          terapkanBadgeMargin(elBadgeSat, modal, bulat, { isGrosir: false, compact: true });
+          return;
+        }
+      }
+
+      const harga = parseRupiah(elRitelSat.value) || 0;
+      if (modal > 0 && harga > 0) {
+        elMarginSat.value = (((harga - modal) / modal) * 100).toFixed(1);
+      } else {
+        elMarginSat.value = '';
+      }
+      terapkanBadgeMargin(elBadgeSat, modal, harga, { isGrosir: false, compact: true });
+    };
+
+    elFaktor?.addEventListener('input', () => syncSatuan(modeSat === 'margin' && elMarginSat.value !== '' ? 'margin' : 'harga'));
+    elRitelSat?.addEventListener('input', () => {
+      modeSat = 'harga';
+      syncSatuan('harga');
+    });
+    elMarginSat?.addEventListener('input', () => {
+      modeSat = 'margin';
+      syncSatuan('margin');
+    });
+
+    row.querySelector('.btn-sat-kali-ritel')?.addEventListener('click', () => {
+      const faktor = parseQty(elFaktor?.value || '') || 0;
+      const ritelInduk = parseRupiah(inpRitel?.value || '') || 0;
+      if (faktor <= 0 || ritelInduk <= 0) {
+        showToast('Isi Faktor Kemasan dan Harga Ritel Induk terlebih dahulu.', 'warning', 2800);
+        return;
+      }
+      modeSat = 'harga';
+      elRitelSat.value = formatRupiah(Math.round(ritelInduk * faktor), false);
+      syncSatuan('harga');
+    });
+
+    row._syncSatuanMargin = () => syncSatuan(modeSat === 'margin' && elMarginSat.value !== '' ? 'margin' : 'harga');
+    syncSatuan('harga');
+
     row.querySelector('.btn-hapus-baris-satuan').addEventListener('click', () => row.remove());
     wadahSatuan.appendChild(row);
   };

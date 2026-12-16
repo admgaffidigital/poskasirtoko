@@ -219,6 +219,109 @@ export function hitungHppPresisi({
 }
 
 /**
+ * Hitung harga jual dari HPP dan persentase margin dengan pembulatan presisi adaptif.
+ * @param {number} hpp
+ * @param {number} marginPct
+ * @param {number|null} [kelipatan=null]
+ * @returns {number}
+ */
+export function hitungHargaDariMargin(hpp, marginPct, kelipatan = null) {
+  const modal = Number(hpp);
+  const pct = Number(marginPct);
+  if (!Number.isFinite(modal) || modal <= 0 || !Number.isFinite(pct)) return 0;
+
+  const eksak = modal * (1 + pct / 100);
+  if (!Number.isFinite(eksak) || eksak <= 0) return 0;
+
+  let step = Number(kelipatan) > 0 ? Math.round(Number(kelipatan)) : 0;
+  if (!step) {
+    if (eksak >= 1000) step = 100;
+    else if (eksak >= 200) step = 50;
+    else if (eksak >= 50) step = 10;
+    else step = 1;
+  }
+
+  let hasil = bulatkanHpp(eksak, step, 'round');
+  // Jaga agar margin positif tidak tergerus menjadi <= HPP akibat pembulatan ke bawah
+  if (pct > 0 && hasil <= modal) {
+    hasil = bulatkanHpp(eksak, step, 'ceil');
+  }
+  return Math.max(0, hasil);
+}
+
+/**
+ * Hitung persentase margin & nominal laba dari HPP dan harga jual.
+ * @param {number} hpp
+ * @param {number} harga
+ * @returns {{ status: 'empty'|'no_hpp'|'loss'|'breakeven'|'profit', hpp: number, harga: number, laba: number, marginPct: number|null }}
+ */
+export function hitungMarginDariHarga(hpp, harga) {
+  const modal = Number(hpp) || 0;
+  const jual = Number(harga) || 0;
+  if (jual <= 0) {
+    return { status: 'empty', hpp: Math.max(0, modal), harga: 0, laba: 0, marginPct: null };
+  }
+  if (modal <= 0) {
+    return { status: 'no_hpp', hpp: 0, harga: jual, laba: jual, marginPct: null };
+  }
+  const laba = jual - modal;
+  const marginPct = (laba / modal) * 100;
+  const status = laba < 0 ? 'loss' : (laba === 0 ? 'breakeven' : 'profit');
+  return { status, hpp: modal, harga: jual, laba, marginPct };
+}
+
+/**
+ * Susun teks dan class badge status margin & laba untuk form harga induk/varian/satuan.
+ * @param {{ status: string, hpp: number, harga: number, laba: number, marginPct: number|null }} info
+ * @param {{ isGrosir?: boolean, ikutRitel?: boolean, compact?: boolean, placeholder?: string }} [opsi]
+ * @returns {{ text: string, className: string }}
+ */
+export function formatBadgeMarginMeta(info, opsi = {}) {
+  const {
+    isGrosir = false,
+    ikutRitel = false,
+    compact = false,
+    placeholder = 'Margin: 0% | Laba: Rp 0'
+  } = opsi;
+  const sizeCls = compact ? 'text-2xs' : 'text-xs';
+
+  if (!info || info.status === 'empty') {
+    return {
+      text: placeholder,
+      className: `badge badge-subtle ${sizeCls} font-mono`
+    };
+  }
+  if (info.status === 'no_hpp') {
+    return {
+      text: 'Isi HPP dulu (Margin: -)',
+      className: `badge badge-subtle ${sizeCls} font-mono`
+    };
+  }
+
+  const pctStr = `${info.marginPct >= 0 ? '+' : ''}${info.marginPct.toFixed(1)}%`;
+  const awalan = ikutRitel ? 'Ikut Ritel | ' : '';
+
+  if (info.status === 'loss') {
+    return {
+      text: `${awalan}RUGI ${formatRupiah(Math.abs(info.laba))} (${pctStr})`,
+      className: `badge badge-danger ${sizeCls} font-mono`
+    };
+  }
+  if (info.status === 'breakeven') {
+    return {
+      text: `${awalan}Balik Modal (Rp 0 / 0%)`,
+      className: `badge badge-warning ${sizeCls} font-mono`
+    };
+  }
+  return {
+    text: `${awalan}Margin: ${pctStr} | Laba: ${formatRupiah(info.laba)}`,
+    className: isGrosir
+      ? `badge badge-warning ${sizeCls} font-mono`
+      : `badge badge-success ${sizeCls} font-mono`
+  };
+}
+
+/**
  * Render HTML tombol toggle + panel inline Kalkulator HPP
  * @param {object} opts
  * @param {string} opts.prefix - Prefix ID unik (cth: 'prd' atau 'qe')
