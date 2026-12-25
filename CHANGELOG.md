@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.238] - 2026-12-25
+### Diperbaiki — Proporsi Kartu, Skala Grid, & Responsivitas Katalog Online (`katalog-publik.css`, `katalog-publik.js`)
+- **[UI] [PWA] Perbaikan ukuran & konsistensi tampilan etalase Katalog Online**:
+  - Mengubah `.kp-grid` menjadi `repeat(auto-fill, minmax(176px, 1fr))` (desktop) dan `repeat(2, minmax(0, 1fr))` (mobile) serta mengganti kotak foto `aspect-ratio: 1 / 1` yang terlalu besar menjadi tinggi seragam **`122px`** desktop / **`102px`** mobile dengan `object-fit: contain; padding: 6px` agar konsisten dengan kartu **POS Kasir** dan tidak membesar saat hasil pencarian sedikit.
+  - Merampingkan header (`.kp-logo` `38px`), hero pencarian (`.kp-hero`), tipografi kartu, badge status/grosir, kotak ikon placeholder (`.kp-card-icon-wrap`), serta tombol sentuhan ramah mobile (`36px`).
+  - Memposisikan `.kp-floating-bar` secara kompak di kanan bawah pada desktop dan tetap terpusat di bawah pada mobile (`<= 767px`).
+  - **File terdampak**: `frontend/css/katalog-publik.css`, `frontend/js/katalog-publik.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.237] - 2026-12-25
 ### Diperbaiki — Pratinjau Struk Thermal Center, Presisi 58/80mm, & Konsistensi Word-Wrap (`printer.js`, `components.css`)
 - **[CETAK] [UI] Penyeragaman pratinjau kertas struk terpusat (`.thermal-preview-stage` + `.thermal-preview-paper`)**:

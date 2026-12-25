@@ -267,9 +267,9 @@ function bukaModalPilihOpsiProduk(produk) {
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <div class="row" style="gap: var(--sp-3); align-items: center;">
-          <div style="width: 78px; height: 78px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+          <div style="width: 72px; height: 72px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
             ${fotoUrl
-        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: cover;">`
+        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
         : `<span style="color: var(--text-muted);">${ICONS.box}</span>`}
           </div>
           <div class="grow" style="min-width: 0;">
@@ -738,10 +738,10 @@ function renderGridProduk() {
 
     return `
       <article class="kp-card" data-prd-id="${escapeHtml(p.id)}">
-        <div class="kp-card-media btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">
+        <div class="kp-card-media ${foto ? 'has-photo' : ''} btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">
           ${foto
         ? `<img src="${escapeHtml(foto)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-        : `<div class="kp-card-placeholder">${ICONS.box}<span>Foto belum tersedia</span></div>`}
+        : `<div class="kp-card-placeholder"><div class="kp-card-icon-wrap">${ICONS.box}</div><span>Belum ada foto</span></div>`}
           <div class="kp-card-badges">
             ${statusPill}
             ${grosirPill}
