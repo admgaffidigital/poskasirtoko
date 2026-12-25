@@ -294,7 +294,7 @@
 .kp-card-media {
   position: relative;
   width: 100%;
-  height: 122px;
+  height: 130px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
   display: grid;
@@ -309,10 +309,12 @@
 }
 
 .kp-card-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 6px;
+  padding: 26px 8px 6px;
   background: var(--surface);
   display: block;
 }
@@ -322,6 +324,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
+  padding-top: 18px;
   color: var(--text-muted);
   font-size: 10.5px;
 }
@@ -590,7 +593,10 @@
     gap: var(--sp-2);
   }
   .kp-card-media {
-    height: 102px;
+    height: 112px;
+  }
+  .kp-card-media img {
+    padding: 24px 6px 6px;
   }
   .kp-card-body {
     padding: 8px;

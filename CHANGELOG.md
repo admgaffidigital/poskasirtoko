@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.239] - 2026-12-25
+### Diperbaiki — Clipping Foto Produk & Jarak Aman Badge di Katalog Online (`katalog-publik.css`)
+- **[UI] [PWA] Perbaikan proporsi foto produk agar utuh dan bebas tumpang tindih badge**:
+  - Menambahkan `position: absolute; inset: 0; object-fit: contain;` pada `.kp-card-media img` di `frontend/css/katalog-publik.css` agar gambar berasio persegi tidak meluber melebihi tinggi wadah Grid dan terpotong atas–bawah.
+  - Memberi ruang atas `padding: 26px 8px 6px` (`height: 130px` desktop) / `24px 6px 6px` (`height: 112px` mobile) serta `padding-top: 18px` pada `.kp-card-placeholder` supaya badge `Tersedia`/`Hubungi Toko`/`Grosir` tidak menutupi bagian atas foto maupun ikon produk.
+  - **File terdampak**: `frontend/css/katalog-publik.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.238] - 2026-12-25
 ### Diperbaiki — Proporsi Kartu, Skala Grid, & Responsivitas Katalog Online (`katalog-publik.css`, `katalog-publik.js`)
 - **[UI] [PWA] Perbaikan ukuran & konsistensi tampilan etalase Katalog Online**:
