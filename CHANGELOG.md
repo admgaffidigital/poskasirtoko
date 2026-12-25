@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.237] - 2026-12-25
+### Diperbaiki — Pratinjau Struk Thermal Center, Presisi 58/80mm, & Konsistensi Word-Wrap (`printer.js`, `components.css`)
+- **[CETAK] [UI] Penyeragaman pratinjau kertas struk terpusat (`.thermal-preview-stage` + `.thermal-preview-paper`)**:
+  - Menyeragamkan modal pratinjau `Bukti Kasbon Pegawai`, `Slip Gaji Pegawai`, `Bukti Penukaran Poin`, dan `Bon Pengambilan Gudang` (`size: 'md'`) di `frontend/js/utils/printer.js` agar menggunakan panggung kertas terpusat dan badge indikator kolom dinamis (`32 kolom` / `48 kolom`).
+  - Menyempurnakan `.thermal-preview-stage` & `.thermal-preview-paper` di `frontend/css/components.css` (`margin: 0 auto`, `font-family: var(--font-mono)`, `max-height: min(44vh, 360px)`, `box-sizing: border-box`).
+- **[CETAK] Pembungkusan baris otomatis presisi sesuai lebar kertas (`58mm` / `80mm`)**:
+  - Menambahkan helper bersama `bungkusTeksLebar(teks, lebar, indent)` dan menghapus pemotongan paksa `.slice(0, lebar)` pada alamat toko agar `formatTengah()` dan baris panjang (`Ket`, `Catatan`, `Nama`, `Jabatan`, `Periode`, `Alamat`) membungkus rapi tanpa melampaui batas `32`/`48` kolom.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.236] - 2026-12-16
 ### Ditambahkan — Kalkulator Margin 2-Arah Varian & Konversi Satuan (`hpp-calculator.js`, `produk.js`, `components.css`)
 - **[PRODUK] [UI] Kalkulator Margin Ritel & Grosir Presisi untuk Varian dan Satuan Kemasan**:

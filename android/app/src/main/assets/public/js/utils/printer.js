@@ -107,6 +107,37 @@ export function formatTengah(teks, lebar) {
 }
 
 /**
+ * Bungkus teks panjang menjadi array baris maksimal `lebar` karakter agar rata & presisi di kertas 58/80mm.
+ * @param {string} teks
+ * @param {number} lebar
+ * @param {number} [indent=0]
+ * @returns {string[]}
+ */
+export function bungkusTeksLebar(teks, lebar, indent = 0) {
+  const str = String(teks || '').trim();
+  if (!str) return [''];
+  if (str.length <= lebar) return [str];
+  const prefix = indent > 0 ? ' '.repeat(indent) : '';
+  const maxLen = Math.max(8, lebar - indent);
+  const hasil = [];
+  let sisa = str;
+  let pertama = true;
+  while (sisa.length > 0) {
+    const batas = pertama ? lebar : maxLen;
+    if (sisa.length <= batas) {
+      hasil.push((pertama ? '' : prefix) + sisa);
+      break;
+    }
+    let potong = sisa.lastIndexOf(' ', batas);
+    if (potong <= 0) potong = batas;
+    hasil.push((pertama ? '' : prefix) + sisa.slice(0, potong).trimEnd());
+    sisa = sisa.slice(potong).trimStart();
+    pertama = false;
+  }
+  return hasil;
+}
+
+/**
  * Helper konsisten: hitung ringkasan pembayaran riil, cicilan piutang, sisa tagihan,
  * dan status retur agar Struk Thermal, Faktur A5, dan WhatsApp 100% sinkron & bebas korupsi bayar.
  */
@@ -4078,44 +4109,20 @@ export function susunTeksBonMutasiGudang(mutasi, ukuran = '58') {
   const items = Array.isArray(mutasi?.items) ? mutasi.items : (Array.isArray(mutasi?.items_json) ? mutasi.items_json : []);
   const labelArah = mutasi?.arah === 'toko_ke_gudang' ? 'TOKO -> GUDANG' : 'GUDANG -> TOKO';
 
-  const bungkusBaris = (teks, indent = 0) => {
-    const str = String(teks || '').trim();
-    if (!str) return [''];
-    if (str.length <= lebar) return [str];
-    const prefix = indent > 0 ? ' '.repeat(indent) : '';
-    const maxLen = Math.max(8, lebar - indent);
-    const hasil = [];
-    let sisa = str;
-    let pertama = true;
-    while (sisa.length > 0) {
-      const batas = pertama ? lebar : maxLen;
-      if (sisa.length <= batas) {
-        hasil.push((pertama ? '' : prefix) + sisa);
-        break;
-      }
-      let potong = sisa.lastIndexOf(' ', batas);
-      if (potong <= 0) potong = batas;
-      hasil.push((pertama ? '' : prefix) + sisa.slice(0, potong).trimEnd());
-      sisa = sisa.slice(potong).trimStart();
-      pertama = false;
-    }
-    return hasil;
-  };
-
   const baris = [];
   baris.push(formatTengah((toko.nama || 'TOKO').toUpperCase(), lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatTengah('BON PENGAMBILAN / MUTASI STOK', lebar));
   baris.push(formatTengah(labelArah, lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push(...bungkusBaris('No Mutasi: ' + (mutasi?.no_mutasi || '-'), 2));
-  baris.push(...bungkusBaris('Tanggal  : ' + formatTanggal(mutasi?.tanggal, true), 2));
-  baris.push(...bungkusBaris('Petugas  : ' + (mutasi?.petugas_nama || store.get('user')?.nama || 'Petugas'), 2));
-  if (mutasi?.pembawa) baris.push(...bungkusBaris('Pembawa  : ' + mutasi.pembawa, 2));
+  baris.push(...bungkusTeksLebar('No Mutasi: ' + (mutasi?.no_mutasi || '-'), lebar, 2));
+  baris.push(...bungkusTeksLebar('Tanggal  : ' + formatTanggal(mutasi?.tanggal, true), lebar, 2));
+  baris.push(...bungkusTeksLebar('Petugas  : ' + (mutasi?.petugas_nama || store.get('user')?.nama || 'Petugas'), lebar, 2));
+  if (mutasi?.pembawa) baris.push(...bungkusTeksLebar('Pembawa  : ' + mutasi.pembawa, lebar, 2));
   baris.push(buatGaris(lebar, '-'));
 
   items.forEach((it, i) => {
-    baris.push(...bungkusBaris(`${i + 1}. ${it.nama || 'Barang'}`, 3));
+    baris.push(...bungkusTeksLebar(`${i + 1}. ${it.nama || 'Barang'}`, lebar, 3));
     const qtyLabel = `${formatQty(it.qty)} ${it.satuan || ''}`;
     const infoDasar = Number(it.faktor || 1) > 1 ? `(${formatQty(it.qty_dasar)} ${it.satuan_dasar || ''})` : '';
     baris.push(formatDuaKolom('   Ambil: ' + qtyLabel, infoDasar, lebar));
@@ -4126,7 +4133,7 @@ export function susunTeksBonMutasiGudang(mutasi, ukuran = '58') {
   baris.push(formatDuaKolom('Total Unit Dasar', `${formatQty(mutasi?.total_qty_dasar || 0)}`, lebar));
   if (mutasi?.catatan) {
     baris.push(buatGaris(lebar, '-'));
-    baris.push(...bungkusBaris('Catatan: ' + mutasi.catatan, 2));
+    baris.push(...bungkusTeksLebar('Catatan: ' + mutasi.catatan, lebar, 2));
   }
   baris.push(buatGaris(lebar, '='));
   baris.push(formatDuaKolom('Petugas Gudang', 'Penerima/Kasir', lebar));
@@ -4152,17 +4159,22 @@ export function cetakBonMutasiGudang(mutasi) {
 
   const modal = showModal({
     title: `Bon Pengambilan Gudang — ${mutasi?.no_mutasi || ''}`,
-    size: 'sm',
+    size: 'md',
     body: `
       <div class="stack" style="gap: var(--sp-3);">
-        <div class="row-between items-center" style="gap: var(--sp-2);">
-          <span class="text-xs text-muted">Lebar Kertas Thermal:</span>
+        <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <div class="row items-center" style="gap: var(--sp-2);">
+            <span class="text-xs text-muted">Lebar Kertas Thermal:</span>
+            <span class="badge badge-neutral text-2xs font-mono" id="badge-kolom-bon">${LEBAR_KERTAS[ukuranAktif] || 32} kolom</span>
+          </div>
           <div class="row" style="gap: 4px;">
             <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-bon" data-uk="58">58mm</button>
             <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-bon" data-uk="80">80mm</button>
           </div>
         </div>
-        <pre id="pre-bon-gudang" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; white-space: pre-wrap; word-break: break-word; overflow-x: hidden; overflow-y: auto; max-height: 50vh;">${escapeHtml(susunTeksBonMutasiGudang(mutasi, ukuranAktif))}</pre>
+        <div class="thermal-preview-stage">
+          <pre id="pre-bon-gudang" class="thermal-preview-paper mono">${escapeHtml(susunTeksBonMutasiGudang(mutasi, ukuranAktif))}</pre>
+        </div>
       </div>
     `,
     footer: `
@@ -4180,12 +4192,14 @@ export function cetakBonMutasiGudang(mutasi) {
   });
 
   const preEl = modal.el.querySelector('#pre-bon-gudang');
+  const badgeKolom = modal.el.querySelector('#badge-kolom-bon');
   modal.el.querySelectorAll('.btn-uk-bon').forEach((btn) => {
     btn.addEventListener('click', () => {
       ukuranAktif = btn.getAttribute('data-uk') || '58';
       modal.el.querySelectorAll('.btn-uk-bon').forEach((b) => {
         b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-bon`;
       });
+      if (badgeKolom) badgeKolom.textContent = `${LEBAR_KERTAS[ukuranAktif] || 32} kolom`;
       if (preEl) preEl.textContent = susunTeksBonMutasiGudang(mutasi, ukuranAktif);
     });
   });
@@ -4233,15 +4247,15 @@ export function susunTeksSlipGaji(slip, ukuran = '58') {
 
   const baris = [];
   baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
-  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat, lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatTengah('SLIP GAJI PEGAWAI', lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push('No Slip : ' + (slip?.no_slip || '-'));
-  baris.push('Nama    : ' + (slip?.pegawai_nama || '-'));
-  baris.push('Jabatan : ' + (slip?.jabatan || '-'));
-  baris.push('Periode : ' + (slip?.periode_label || '-'));
-  baris.push('Skema   : ' + formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji));
+  baris.push(...bungkusTeksLebar('No Slip : ' + (slip?.no_slip || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Nama    : ' + (slip?.pegawai_nama || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Jabatan : ' + (slip?.jabatan || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Periode : ' + (slip?.periode_label || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Skema   : ' + formatLabelSkemaGaji_(slip?.periode_tipe || slip?.skema_gaji), lebar, 10));
   baris.push('Status  : ' + (slip?.status_bayar === 'lunas' ? 'LUNAS' : 'DRAFT'));
   baris.push(buatGaris(lebar, '-'));
   baris.push('REKAP KEHADIRAN:');
@@ -4287,10 +4301,10 @@ export function susunTeksSlipGaji(slip, ukuran = '58') {
   baris.push(formatDuaKolom('TERIMA BERSIH', formatRupiah(slip?.total_bersih || 0), lebar));
   baris.push(buatGaris(lebar, '='));
   if (slip?.status_bayar === 'lunas') {
-    baris.push('Dibayar : ' + formatTanggal(slip?.tanggal_bayar || slip?.created_at, true));
-    baris.push('Sumber  : ' + formatLabelSumberKasGaji_(slip?.sumber_dana));
+    baris.push(...bungkusTeksLebar('Dibayar : ' + formatTanggal(slip?.tanggal_bayar || slip?.created_at, true), lebar, 10));
+    baris.push(...bungkusTeksLebar('Sumber  : ' + formatLabelSumberKasGaji_(slip?.sumber_dana), lebar, 10));
   }
-  if (slip?.catatan) baris.push('Catatan : ' + slip.catatan);
+  if (slip?.catatan) baris.push(...bungkusTeksLebar('Catatan : ' + slip.catatan, lebar, 10));
   baris.push('');
   baris.push(formatDuaKolom('Penerima', 'Owner/Toko', lebar));
   baris.push('');
@@ -4523,12 +4537,15 @@ export function bukaModalCetakSlipGaji(slip) {
           <div class="text-xs text-muted">
             No. <strong class="mono">${escapeHtml(slip?.no_slip || '-')}</strong> • Terima Bersih: <strong class="mono" style="color: var(--primary);">${formatRupiah(slip?.total_bersih || 0)}</strong>
           </div>
-          <div class="row" style="gap: 4px;">
+          <div class="row items-center" style="gap: 4px;">
+            <span class="badge badge-neutral text-2xs font-mono" id="badge-kolom-slip">${LEBAR_KERTAS[ukuranAktif] || 32} kolom</span>
             <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-slip" data-uk="58">58mm</button>
             <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-slip" data-uk="80">80mm</button>
           </div>
         </div>
-        <pre id="pre-slip-gaji" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksSlipGaji(slip, ukuranAktif))}</pre>
+        <div class="thermal-preview-stage">
+          <pre id="pre-slip-gaji" class="thermal-preview-paper mono">${escapeHtml(susunTeksSlipGaji(slip, ukuranAktif))}</pre>
+        </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-primary btn-sm grow" id="btn-slip-pdf-a5" style="justify-content: center; gap: 6px;">
             ${ICONS.clipboard}
@@ -4563,12 +4580,14 @@ export function bukaModalCetakSlipGaji(slip) {
   });
 
   const preEl = modal.el.querySelector('#pre-slip-gaji');
+  const badgeKolom = modal.el.querySelector('#badge-kolom-slip');
   modal.el.querySelectorAll('.btn-uk-slip').forEach((btn) => {
     btn.addEventListener('click', () => {
       ukuranAktif = btn.getAttribute('data-uk') || '58';
       modal.el.querySelectorAll('.btn-uk-slip').forEach((b) => {
         b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-slip`;
       });
+      if (badgeKolom) badgeKolom.textContent = `${LEBAR_KERTAS[ukuranAktif] || 32} kolom`;
       if (preEl) preEl.textContent = susunTeksSlipGaji(slip, ukuranAktif);
     });
   });
@@ -4614,15 +4633,15 @@ export function susunTeksBuktiKasbon(kasbon, ukuran = '58') {
 
   const baris = [];
   baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
-  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat, lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatTengah('BUKTI KASBON PEGAWAI', lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push('No Bon  : ' + (kasbon?.no_kasbon || '-'));
-  baris.push('Tanggal : ' + formatTanggal(kasbon?.tanggal, true));
-  baris.push('Pegawai : ' + (kasbon?.pegawai_nama || '-'));
-  if (kasbon?.jabatan) baris.push('Jabatan : ' + kasbon.jabatan);
-  baris.push('Sumber  : ' + formatLabelSumberKasGaji_(kasbon?.sumber_dana));
+  baris.push(...bungkusTeksLebar('No Bon  : ' + (kasbon?.no_kasbon || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Tanggal : ' + formatTanggal(kasbon?.tanggal, true), lebar, 10));
+  baris.push(...bungkusTeksLebar('Pegawai : ' + (kasbon?.pegawai_nama || '-'), lebar, 10));
+  if (kasbon?.jabatan) baris.push(...bungkusTeksLebar('Jabatan : ' + kasbon.jabatan, lebar, 10));
+  baris.push(...bungkusTeksLebar('Sumber  : ' + formatLabelSumberKasGaji_(kasbon?.sumber_dana), lebar, 10));
   baris.push('Status  : ' + labelStatusKasbon_(kasbon?.status));
   if (kasbon?.jatuh_tempo) baris.push('Tempo   : ' + formatTanggal(kasbon.jatuh_tempo));
   baris.push(buatGaris(lebar, '-'));
@@ -4631,7 +4650,7 @@ export function susunTeksBuktiKasbon(kasbon, ukuran = '58') {
   baris.push(buatGaris(lebar, '='));
   baris.push(formatDuaKolom('SISA KASBON', formatRupiah(kasbon?.sisa || 0), lebar));
   baris.push(buatGaris(lebar, '='));
-  if (kasbon?.keterangan) baris.push('Ket     : ' + kasbon.keterangan);
+  if (kasbon?.keterangan) baris.push(...bungkusTeksLebar('Ket     : ' + kasbon.keterangan, lebar, 10));
   if (riwayat.length > 0) {
     baris.push(buatGaris(lebar, '-'));
     baris.push('RIWAYAT PEMBAYARAN:');
@@ -4690,12 +4709,15 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
           <div class="text-xs text-muted">
             No. <strong class="mono">${escapeHtml(kasbon?.no_kasbon || '-')}</strong> • Sisa: <strong class="mono" style="color: ${Number(kasbon?.sisa) > 0 ? 'var(--danger-text)' : 'var(--success-text)'};">${formatRupiah(kasbon?.sisa || 0)}</strong>
           </div>
-          <div class="row" style="gap: 4px;">
+          <div class="row items-center" style="gap: 4px;">
+            <span class="badge badge-neutral text-2xs font-mono" id="badge-kolom-kasbon">${LEBAR_KERTAS[ukuranAktif] || 32} kolom</span>
             <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon" data-uk="58">58mm</button>
             <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon" data-uk="80">80mm</button>
           </div>
         </div>
-        <pre id="pre-bukti-kasbon" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksBuktiKasbon(kasbon, ukuranAktif))}</pre>
+        <div class="thermal-preview-stage">
+          <pre id="pre-bukti-kasbon" class="thermal-preview-paper mono">${escapeHtml(susunTeksBuktiKasbon(kasbon, ukuranAktif))}</pre>
+        </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-primary btn-sm grow" id="btn-kbn-wa" style="justify-content: center; gap: 6px;">
             ${ICONS.messageCircle}
@@ -4726,12 +4748,14 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   });
 
   const preEl = modal.el.querySelector('#pre-bukti-kasbon');
+  const badgeKolom = modal.el.querySelector('#badge-kolom-kasbon');
   modal.el.querySelectorAll('.btn-uk-kasbon').forEach((btn) => {
     btn.addEventListener('click', () => {
       ukuranAktif = btn.getAttribute('data-uk') || '58';
       modal.el.querySelectorAll('.btn-uk-kasbon').forEach((b) => {
         b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-kasbon`;
       });
+      if (badgeKolom) badgeKolom.textContent = `${LEBAR_KERTAS[ukuranAktif] || 32} kolom`;
       if (preEl) preEl.textContent = susunTeksBuktiKasbon(kasbon, ukuranAktif);
     });
   });
@@ -4768,23 +4792,23 @@ export function susunTeksBuktiTukarPoin(data, ukuran = '58') {
 
   const baris = [];
   baris.push(formatTengah((toko.nama || 'TOKO BANGUNAN').toUpperCase(), lebar));
-  if (toko.alamat) baris.push(formatTengah(toko.alamat.slice(0, lebar), lebar));
+  if (toko.alamat) baris.push(formatTengah(toko.alamat, lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatTengah('BUKTI PENUKARAN POIN', lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push('No Bukti: ' + (data?.no_tukar || '-'));
-  baris.push('Tanggal : ' + formatTanggal(data?.tanggal || new Date(), true));
-  baris.push('Member  : ' + (data?.pelanggan_nama || '-'));
-  if (data?.pelanggan_kode) baris.push('Kode    : ' + data.pelanggan_kode + (data?.pelanggan_level ? ' (' + data.pelanggan_level + ')' : ''));
-  if (data?.petugas_nama) baris.push('Petugas : ' + data.petugas_nama);
+  baris.push(...bungkusTeksLebar('No Bukti: ' + (data?.no_tukar || '-'), lebar, 10));
+  baris.push(...bungkusTeksLebar('Tanggal : ' + formatTanggal(data?.tanggal || new Date(), true), lebar, 10));
+  baris.push(...bungkusTeksLebar('Member  : ' + (data?.pelanggan_nama || '-'), lebar, 10));
+  if (data?.pelanggan_kode) baris.push(...bungkusTeksLebar('Kode    : ' + data.pelanggan_kode + (data?.pelanggan_level ? ' (' + data.pelanggan_level + ')' : ''), lebar, 10));
+  if (data?.petugas_nama) baris.push(...bungkusTeksLebar('Petugas : ' + data.petugas_nama, lebar, 10));
   baris.push(buatGaris(lebar, '-'));
   baris.push('HADIAH DITUKARKAN:');
-  baris.push(String(data?.hadiah_nama || 'Hadiah').slice(0, lebar));
+  baris.push(...bungkusTeksLebar(String(data?.hadiah_nama || 'Hadiah'), lebar, 2));
   baris.push(formatDuaKolom(`Qty: ${data?.qty || 1} unit`, `-${Number(data?.poin_ditukar || 0).toLocaleString('id-ID')} Poin`, lebar));
   baris.push(buatGaris(lebar, '='));
   baris.push(formatDuaKolom('SISA POIN MEMBER', `${Number(data?.sisa_poin || 0).toLocaleString('id-ID')} Poin`, lebar));
   baris.push(buatGaris(lebar, '='));
-  if (data?.catatan) baris.push('Catatan : ' + data.catatan);
+  if (data?.catatan) baris.push(...bungkusTeksLebar('Catatan : ' + data.catatan, lebar, 10));
   baris.push('');
   baris.push(formatTengah('Terima kasih atas loyalitas', lebar));
   baris.push(formatTengah('Anda sebagai Member setia!', lebar));
@@ -4833,12 +4857,15 @@ export function bukaModalCetakBuktiTukarPoin(data) {
           <div class="text-xs text-muted">
             No. <strong class="mono">${escapeHtml(data?.no_tukar || '-')}</strong> • Sisa Poin: <strong class="mono" style="color: var(--primary);">${Number(data?.sisa_poin || 0).toLocaleString('id-ID')} Poin</strong>
           </div>
-          <div class="row" style="gap: 4px;">
+          <div class="row items-center" style="gap: 4px;">
+            <span class="badge badge-neutral text-2xs font-mono" id="badge-kolom-tukar">${LEBAR_KERTAS[ukuranAktif] || 32} kolom</span>
             <button type="button" class="btn btn-xs ${ukuranAktif === '58' ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar" data-uk="58">58mm</button>
             <button type="button" class="btn btn-xs ${ukuranAktif === '80' ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar" data-uk="80">80mm</button>
           </div>
         </div>
-        <pre id="pre-bukti-tukar" style="margin: 0; padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; max-height: 44vh;">${escapeHtml(susunTeksBuktiTukarPoin(data, ukuranAktif))}</pre>
+        <div class="thermal-preview-stage">
+          <pre id="pre-bukti-tukar" class="thermal-preview-paper mono">${escapeHtml(susunTeksBuktiTukarPoin(data, ukuranAktif))}</pre>
+        </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-primary btn-sm grow" id="btn-tk-wa" style="justify-content: center; gap: 6px;">
             ${ICONS.messageCircle}
@@ -4869,12 +4896,14 @@ export function bukaModalCetakBuktiTukarPoin(data) {
   });
 
   const preEl = modal.el.querySelector('#pre-bukti-tukar');
+  const badgeKolom = modal.el.querySelector('#badge-kolom-tukar');
   modal.el.querySelectorAll('.btn-uk-tukar').forEach((btn) => {
     btn.addEventListener('click', () => {
       ukuranAktif = btn.getAttribute('data-uk') || '58';
       modal.el.querySelectorAll('.btn-uk-tukar').forEach((b) => {
         b.className = `btn btn-xs ${b.getAttribute('data-uk') === ukuranAktif ? 'btn-primary' : 'btn-secondary'} btn-uk-tukar`;
       });
+      if (badgeKolom) badgeKolom.textContent = `${LEBAR_KERTAS[ukuranAktif] || 32} kolom`;
       if (preEl) preEl.textContent = susunTeksBuktiTukarPoin(data, ukuranAktif);
     });
   });
