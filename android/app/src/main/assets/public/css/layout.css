@@ -75,6 +75,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   background: var(--primary);
   color: #fff;
@@ -84,6 +85,8 @@
 .brand-logo svg {
   width: 20px;
   height: 20px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-text {
@@ -154,6 +157,8 @@
 .nav-link svg {
   width: 20px;
   height: 20px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .nav-link:hover {
@@ -463,6 +468,8 @@
 .btn-cmd-trigger svg {
   width: 15px;
   height: 15px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .btn-cmd-kbd {
@@ -486,9 +493,12 @@
 @media (max-width: 767px) {
   .btn-cmd-trigger {
     width: 36px;
+    height: 36px;
     min-width: 36px;
+    min-height: 36px;
     padding: 0;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .btn-cmd-label {
@@ -503,11 +513,19 @@
   color: var(--text-muted);
   width: 36px;
   height: 36px;
+  min-width: 36px;
   min-height: 36px;
   padding: 0;
   border-radius: var(--radius-md);
   flex-shrink: 0;
   cursor: pointer;
+}
+
+.btn-sidebar-toggle-top svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .btn-sidebar-toggle-top:hover {
@@ -539,12 +557,15 @@
 .topbar-logo .brand-logo {
   width: 34px;
   height: 34px;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
 }
 
 .topbar-logo .brand-logo svg {
   width: 18px;
   height: 18px;
+  display: block;
+  flex-shrink: 0;
 }
 
 @media (min-width: 768px) {
@@ -582,13 +603,18 @@
   }
 
   #btn-user-top {
-    padding: 0 6px !important;
-    min-width: 32px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 !important;
+    gap: 0 !important;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .topbar-actions {
-    gap: 2px;
+    gap: var(--sp-1);
   }
 }
 

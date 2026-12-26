@@ -229,11 +229,17 @@
 .btn-icon {
   padding: 0;
   width: var(--control-h);
+  min-width: var(--control-h);
+  height: var(--control-h);
+  flex-shrink: 0;
 }
 
 .btn-icon.btn-sm {
   width: var(--control-h-sm);
   min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  flex-shrink: 0;
 }
 
 /* Spinner di dalam tombol saat memuat */

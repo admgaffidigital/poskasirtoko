@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.244] - 2026-12-26
+### Diperbaiki — Simetri Tombol & Ikon Header Aplikasi Agar Tidak Gepeng (`layout.css`, `components.css`)
+- **[UI] Fix tombol ikon header topbar yang lonjong/gepeng di mobile**:
+  - Menyetel `#btn-user-top` dan `.btn-cmd-trigger` (`#btn-cmd-palette`) pada viewport `< 768px` menjadi lingkaran simetris tepat `36px × 36px` (`width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; flex-shrink: 0`) di `frontend/css/layout.css`, menggantikan ukuran sebelumnya (`32px × 36px` dan `36px × 34px`) yang terlihat gepeng di bar atas.
+  - Menambahkan `aspect-ratio: 1 / 1` pada `.brand-logo` / `.topbar-logo .brand-logo`, `flex-shrink: 0` pada ikon SVG header & navigasi (`.brand-logo svg`, `.btn-cmd-trigger svg`, `.btn-sidebar-toggle-top svg`, `.nav-link svg`), serta mengunci tinggi dan `flex-shrink: 0` pada `.btn-icon` dan `.btn-icon.btn-sm` di `frontend/css/components.css`.
+  - **File terdampak**: `frontend/css/layout.css`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.243] - 2026-12-26
 ### Diperbaiki — Badge MoM Kartu KPI Tutup Bulanan Tidak Terpotong di Mobile (`components.css`, `laporan.js`)
 - **[UI] [DASHBOARD] Fix overflow badge MoM & skala nilai KPI pada kartu 2-kolom mobile**:
