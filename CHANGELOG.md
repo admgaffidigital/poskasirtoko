@@ -15,6 +15,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Ditingkatkan — Pembaruan Skrip Generator Data Dummy Akun Demo (`scripts/seed-akun-demo.js`)
+- **[DOCS] [DB] Kelengkapan data modul terbaru & proteksi transaksi bulan berjalan pada `TB-AKUNDEMO`**:
+  - Menambahkan pengisian otomatis pembelian bulan berjalan (min 4 faktur) & penjualan bulan berjalan (min 15 nota) agar Dashboard dan Tutup Bulanan demo tetap terisi saat pergantian bulan.
+  - Menambahkan generator data dummy untuk **Stok Opname** (`opname.create`), **Barang Rusak** (`rusak.create`), **Status Pengiriman `diantar`** (`pengiriman.updateStatus`), **Penukaran Hadiah Loyalti** (`member.tukarPoin`), serta **Absensi Harian Pegawai** (`absensi.simpanManual`).
+  - Menambahkan dukungan opsional `--owner-pin=PIN` (atau `DEMO_OWNER_PIN`) untuk mengisi **Pegawai** (`pegawai.create`), **Slip Gaji** (`gaji.create`), dan **Arsip Tutup Buku Bulanan** (`tutupBuku.tutupBulanan`), dengan fallback aman skip tanpa error jika dijalankan memakai akun `demo` (`admin`).
+  - **File terdampak**: `scripts/seed-akun-demo.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
 
 ## [1.0.244] - 2026-12-26
 ### Diperbaiki — Simetri Tombol & Ikon Header Aplikasi Agar Tidak Gepeng (`layout.css`, `components.css`)

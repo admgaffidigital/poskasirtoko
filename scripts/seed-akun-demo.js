@@ -31,6 +31,8 @@ if (!DEMO_URL.includes('AKfycbwq7fOmrtAjyhKeJoniWRfUKPUWIW6_Ww5ret82ijzZA5h2f-kP
 const args = process.argv.slice(2);
 const IS_SMOKE = args.includes('--smoke');
 const SALES_ARG = args.find((a) => a.startsWith('--sales='));
+const OWNER_PIN_ARG = args.find((a) => a.startsWith('--owner-pin='));
+const OWNER_PIN = OWNER_PIN_ARG ? OWNER_PIN_ARG.split('=')[1].trim() : (process.env.DEMO_OWNER_PIN || '');
 const TARGET_SALES = IS_SMOKE ? 3 : (SALES_ARG ? Math.max(1, parseInt(SALES_ARG.split('=')[1], 10) || 300) : 300);
 
 // PRNG deterministik agar dataset rapi & konsisten
@@ -584,10 +586,24 @@ async function main() {
   const mulai = Date.now();
   console.log(`=== SEED AKUN DEMO (TB-AKUNDEMO) — mode=${IS_SMOKE ? 'SMOKE' : 'SEDANG'}, target_sales=${TARGET_SALES} ===`);
 
-  // 1. Login
-  const login = await api('auth.login', { username: DEMO_USER, pin: DEMO_PIN });
-  activeToken = login.token;
-  console.log(`[1/11] Login OK: ${login.user?.nama} (${login.user?.role})`);
+  // 1. Login (gunakan owner jika --owner-pin diberikan agar modul Owner seperti Gaji & Tutup Buku juga bisa di-seed)
+  let activeRole = 'admin';
+  if (OWNER_PIN) {
+    try {
+      const loginOwner = await api('auth.login', { username: 'owner', pin: OWNER_PIN });
+      activeToken = loginOwner.token;
+      activeRole = loginOwner.user?.role || 'owner';
+      console.log(`[1/16] Login Owner OK: ${loginOwner.user?.nama} (${activeRole})`);
+    } catch (e) {
+      console.log(`[1/16] Login Owner gagal (${e.message}), fallback ke demo admin...`);
+    }
+  }
+  if (!activeToken) {
+    const login = await api('auth.login', { username: DEMO_USER, pin: DEMO_PIN });
+    activeToken = login.token;
+    activeRole = login.user?.role || 'admin';
+    console.log(`[1/16] Login OK: ${login.user?.nama} (${activeRole})`);
+  }
 
   const pengRes = await api('pengaturan.get');
   const pengaturan = pengRes.pengaturan || {};
@@ -766,17 +782,31 @@ async function main() {
   }
   console.log(`[5b/11] Deposit ditambah: ${depositTargets.length} member | Hadiah loyalti baru: ${hadCreated}`);
 
-  // 6. Pembelian / Kulakan (24 faktur disebar mundur 60 hari!) + sebagian bayar hutang
-  const beliInit = (await api('pembelian.list', { limit: 200 })).items || [];
+  // 6. Pembelian / Kulakan (24 faktur historis + min 4 faktur pada bulan berjalan!) + sebagian bayar hutang
+  const beliInit = (await api('pembelian.list', { limit: 250 })).items || [];
+  const nowRef = new Date();
+  const ymNow = `${nowRef.getFullYear()}-${pad2(nowRef.getMonth() + 1)}`;
+  const prevRef = new Date(nowRef.getFullYear(), nowRef.getMonth() - 1, 1);
+  const ymLalu = `${prevRef.getFullYear()}-${pad2(prevRef.getMonth() + 1)}`;
+  const beliBulanIni = beliInit.filter((b) => String(b.tanggal || b.created_at || '').startsWith(ymNow)).length;
+
   const targetBeli = IS_SMOKE ? 1 : 24;
-  const needBeli = Math.max(0, targetBeli - beliInit.length);
+  const needHistBeli = Math.max(0, targetBeli - beliInit.length);
+  const needBulanIniBeli = IS_SMOKE ? 0 : Math.max(0, 4 - beliBulanIni);
+  const needBeli = Math.max(needHistBeli, needBulanIniBeli);
   const prodNonVar = allProducts.filter((p) => !p.punya_varian && Number(p.hpp || 0) > 0 && p.sku !== 'ALM-006' && p.sku !== 'ALM-007');
   const prodWithVar = allProducts.filter((p) => p.punya_varian && Array.isArray(p.varian) && p.varian.length > 0);
   let beliCreated = 0;
 
   for (let i = 0; i < needBeli; i++) {
     const sup = allSuppliers[i % allSuppliers.length];
-    const daysAgo = IS_SMOKE ? 2 : Math.max(1, Math.round(58 - (i * 56) / Math.max(1, needBeli - 1)));
+    const paksaBulanIni = i < needBulanIniBeli;
+    const maxHariDiBulan = Math.max(1, nowRef.getDate() - 1);
+    const daysAgo = IS_SMOKE
+      ? 2
+      : (paksaBulanIni
+        ? randInt(0, Math.min(12, maxHariDiBulan))
+        : Math.max(1, Math.round(58 - (i * 56) / Math.max(1, needBeli - 1))));
     const itemCount = randInt(2, 4);
     const pickedIds = new Set();
     const items = [];
@@ -942,16 +972,44 @@ async function main() {
   }
   console.log(`[8/11] Penawaran/RAB baru: ${rabCreated}`);
 
-  // 9. Biaya Operasional (12 catatan) & Kasbon Pegawai (4 catatan)
+  // 9. Biaya Operasional (12 catatan) & Pegawai + Kasbon Pegawai
   const biayaInit = (await api('biaya.list')).items || [];
+  const biayaBulanIni = biayaInit.filter((b) => String(b.tanggal || b.created_at || '').startsWith(ymNow)).length;
   const targetBiaya = IS_SMOKE ? 1 : BIAYA_TEMPLATE.length;
   let biayaCreated = 0;
   for (let i = biayaInit.length; i < targetBiaya; i++) {
     await api('biaya.create', BIAYA_TEMPLATE[i]);
     biayaCreated++;
   }
+  if (!IS_SMOKE && biayaBulanIni === 0 && biayaInit.length >= targetBiaya) {
+    for (let i = 0; i < 3; i++) {
+      await api('biaya.create', BIAYA_TEMPLATE[i % BIAYA_TEMPLATE.length]);
+      biayaCreated++;
+    }
+  }
 
-  const pgwList = (await api('pegawai.list')).items || [];
+  let pgwList = (await api('pegawai.list')).items || [];
+  let pgwCreated = 0;
+  if (!IS_SMOKE && pgwList.length < 3 && activeRole === 'owner') {
+    const pgwTemplates = [
+      { nama: 'EKO', jabatan: 'Staf Gudang & Kirim', hp: '081234500101', skema_gaji: 'harian', gaji_pokok: 110000, uang_makan: 20000, tarif_lembur: 18000, pin_absen: '1122' },
+      { nama: 'PUTRI', jabatan: 'Kasir', hp: '081234500102', skema_gaji: 'harian', gaji_pokok: 100000, uang_makan: 20000, tarif_lembur: 15000, pin_absen: '2233' },
+      { nama: 'BUDI SANTOSO', jabatan: 'Sopir Armada', hp: '081234500103', skema_gaji: 'harian', gaji_pokok: 120000, uang_makan: 25000, tarif_lembur: 20000, pin_absen: '3344' }
+    ];
+    const pgwNamaSet = new Set(pgwList.map((p) => String(p.nama || '').trim().toUpperCase()));
+    for (const pt of pgwTemplates) {
+      if (pgwList.length + pgwCreated >= 3) break;
+      if (pgwNamaSet.has(pt.nama.toUpperCase())) continue;
+      try {
+        await api('pegawai.create', pt);
+        pgwCreated++;
+      } catch (e) {
+        console.log('   [warn pegawai.create]', e.message);
+        break;
+      }
+    }
+    if (pgwCreated > 0) pgwList = (await api('pegawai.list')).items || [];
+  }
   const kasbonInit = (await api('kasbon.list')).items || [];
   let kasbonCreated = 0;
   const targetKasbon = IS_SMOKE ? 0 : 4;
@@ -976,7 +1034,7 @@ async function main() {
       kasbonCreated++;
     }
   }
-  console.log(`[9/11] Biaya operasional baru: ${biayaCreated} | Kasbon baru: ${kasbonCreated}`);
+  console.log(`[9/16] Biaya operasional baru: ${biayaCreated} | Pegawai baru: ${pgwCreated} | Kasbon baru: ${kasbonCreated}`);
 
   // 10. Buka Shift Kasir + Penjualan (target 300 nota realistis)
   let shiftAktif = (await api('shift.aktif')).shift;
@@ -1010,9 +1068,12 @@ async function main() {
   const memberDeposit = new Map(memberFresh.map((m) => [m.id, Number(m.saldo_deposit ?? 0)]));
 
   const existingSalesRes = await api('penjualan.list', { limit: 500 });
-  const existingSalesCount = Number(existingSalesRes.total ?? (existingSalesRes.items || []).length);
-  const needSales = Math.max(0, TARGET_SALES - existingSalesCount);
-  console.log(`[10/11] Penjualan eksisting=${existingSalesCount}, akan dibuat=${needSales} nota...`);
+  const existingSalesItems = existingSalesRes.items || [];
+  const existingSalesCount = Number(existingSalesRes.total ?? existingSalesItems.length);
+  const salesBulanIni = existingSalesItems.filter((s) => String(s.tanggal || s.created_at || '').startsWith(ymNow)).length;
+  const minBulanIniSales = (IS_SMOKE || SALES_ARG) ? 0 : Math.max(0, 15 - salesBulanIni);
+  const needSales = Math.max(Math.max(0, TARGET_SALES - existingSalesCount), minBulanIniSales);
+  console.log(`[10/16] Penjualan eksisting=${existingSalesCount} (bulan ini=${salesBulanIni}), akan dibuat=${needSales} nota...`);
 
   const createdSales = [];
   let salesFailed = 0;
@@ -1269,6 +1330,202 @@ async function main() {
     }
   }
 
+  let opnameCreated = 0;
+  let rusakCreated = 0;
+  let kirimUpdated = 0;
+  let tukarDone = 0;
+  let absensiCreated = 0;
+  let gajiCreated = 0;
+  let tutupBulanDone = false;
+
+  if (!IS_SMOKE) {
+    // 12. Stok Opname (2 disetujui + 1 menunggu persetujuan)
+    const opInit = (await api('opname.list')).items || [];
+    if (opInit.length < 3) {
+      const opPool = (await fetchAllProduk()).filter((p) => !p.punya_varian && Number(p.stok_toko || 0) >= 20);
+      for (let i = opInit.length; i < 3 && i < opPool.length; i++) {
+        const pr = opPool[i + 2] || opPool[i];
+        const stToko = Number(pr.stok_toko || 0);
+        const selisih = i === 0 ? -1 : (i === 1 ? 2 : -1);
+        const disetujui = i < 2;
+        try {
+          await api('opname.create', {
+            produk_id: pr.id,
+            lokasi: 'toko',
+            qty_fisik: Math.max(0, stToko + selisih),
+            alasan: i === 0 ? 'Audit rak rutin — selisih hitung fisik (Demo)' : (i === 1 ? 'Temuan barang terselip di rak belakang (Demo)' : 'Draft opname mingguan menunggu ACC (Demo)'),
+            langsung_setuju: disetujui
+          });
+          opnameCreated++;
+        } catch (e) {
+          console.log('   [warn opname.create]', e.message);
+        }
+      }
+    }
+
+    // 13. Barang Rusak (3 laporan: write-off & klaim supplier)
+    const rskInit = (await api('rusak.list')).items || [];
+    if (rskInit.length < 3) {
+      const rskPool = (await fetchAllProduk()).filter((p) => !p.punya_varian && Number(p.stok_toko || 0) >= 15 && p.sku !== 'ALM-006' && p.sku !== 'ALM-007');
+      const rskSpecs = [
+        { kat: 'Semen Membatu / Lembap', tindak: 'write_off', ket: 'Kemasan robek & mengeras kena rembesan hujan (Demo)' },
+        { kat: 'Pecah / Retak Pengiriman', tindak: 'klaim_supplier', ket: 'Sudut retak saat bongkar muat gudang — klaim retur supplier (Demo)' },
+        { kat: 'Kemasan Penyok / Bocor', tindak: 'klaim_supplier', ket: 'Kaleng penyok & tutup rembes dari ekspedisi supplier (Demo)' }
+      ];
+      for (let i = rskInit.length; i < 3 && i < rskPool.length; i++) {
+        const pr = rskPool[i + 5] || rskPool[i];
+        const sp = rskSpecs[i % rskSpecs.length];
+        try {
+          await api('rusak.create', {
+            produk_id: pr.id,
+            lokasi: 'toko',
+            qty: 1,
+            satuan: pr.satuan_dasar,
+            kategori_rusak: sp.kat,
+            tindak_lanjut: sp.tindak,
+            keterangan: sp.ket
+          });
+          rusakCreated++;
+        } catch (e) {
+          console.log('   [warn rusak.create]', e.message);
+        }
+      }
+    }
+
+    // 14. Status Pengiriman "diantar" agar antrean armada tidak hanya belum_dikirim / selesai
+    try {
+      const krmRes = await api('pengiriman.list', { limit: 150 });
+      const krmItems = krmRes.items || [];
+      const adaDiantar = krmItems.some((k) => k.status_antar === 'diantar');
+      if (!adaDiantar) {
+        const belumList = krmItems.filter((k) => k.status_antar === 'belum_dikirim').slice(0, 2);
+        for (let i = 0; i < belumList.length; i++) {
+          const k = belumList[i];
+          await api('pengiriman.updateStatus', {
+            id: k.id,
+            status_antar: 'diantar',
+            sopir: i === 0 ? 'Pak Budi (Truk Engkel)' : 'Mas Eko (Pick Up L300)',
+            catatan_kirim: 'Armada sedang dalam perjalanan menuju lokasi proyek (Demo)'
+          });
+          kirimUpdated++;
+        }
+      }
+    } catch (e) {
+      console.log('   [warn pengiriman.updateStatus]', e.message);
+    }
+
+    // 15. Penukaran Hadiah Loyalti Member (maks 2 riwayat)
+    try {
+      const tukarInit = (await api('member.riwayatTukar', { limit: 50 })).items || [];
+      if (tukarInit.length < 2) {
+        const hadList = ((await api('hadiah.list')).items || []).filter((h) => h.aktif !== false && Number(h.stok || 0) >= 1).sort((a, b) => Number(a.poin_dibutuhkan) - Number(b.poin_dibutuhkan));
+        const pelPoin = ((await api('pelanggan.list', { limit: 200 })).items || []).filter((p) => p.tipe === 'member' && p.aktif !== false && Number(p.poin || 0) >= 25).sort((a, b) => Number(b.poin) - Number(a.poin));
+        for (let i = tukarInit.length; i < 2 && i < pelPoin.length; i++) {
+          const m = pelPoin[i];
+          const cocokHad = hadList.find((h) => Number(h.poin_dibutuhkan || 0) <= Number(m.poin || 0));
+          if (!cocokHad) continue;
+          await api('member.tukarPoin', {
+            pelanggan_id: m.id,
+            hadiah_id: cocokHad.id,
+            qty: 1,
+            catatan: 'Apresiasi poin belanja material member (Demo)'
+          });
+          tukarDone++;
+        }
+      }
+    } catch (e) {
+      console.log('   [warn member.tukarPoin]', e.message);
+    }
+
+    // 16. Absensi Harian (bulan berjalan) & Slip Gaji Pegawai
+    if (pgwList.length > 0) {
+      try {
+        const absRec = await api('absensi.rekapBulanan', { bulan: ymNow });
+        const absAda = new Set((absRec.items || []).map((a) => `${a.pegawai_id}:${String(a.tanggal || '').substring(0, 10)}`));
+        const maxDay = Math.min(8, Math.max(1, nowRef.getDate() - 1));
+        for (let dOff = 1; dOff <= maxDay; dOff++) {
+          const tgl = `${ymNow}-${pad2(nowRef.getDate() - dOff)}`;
+          for (let j = 0; j < pgwList.length; j++) {
+            const pgw = pgwList[j];
+            if (absAda.has(`${pgw.id}:${tgl}`)) continue;
+            const st = (dOff === 4 && j === 1) ? 'izin' : ((dOff === 6 && j === 2) ? 'setengah_hari' : 'hadir');
+            await api('absensi.simpanManual', {
+              pegawai_id: pgw.id,
+              tanggal: tgl,
+              status: st,
+              jam_masuk: st === 'izin' ? '' : (dOff === 2 && j === 0 ? '07:50' : '07:28'),
+              jam_pulang: st === 'izin' ? '' : (st === 'setengah_hari' ? '12:00' : '16:35'),
+              lembur_jam: (st === 'hadir' && dOff % 3 === 0) ? 1.5 : 0,
+              catatan: st === 'izin' ? 'Izin keperluan keluarga (Demo)' : 'Rekap absensi harian toko (Demo)'
+            });
+            absensiCreated++;
+          }
+        }
+      } catch (e) {
+        console.log('   [warn absensi.simpanManual]', e.message);
+      }
+
+      if (activeRole === 'owner') {
+        try {
+          const gajiInit = (await api('gaji.list')).items || [];
+          if (gajiInit.length < 2) {
+            const tglAkhir = formatYmdOffset(-1);
+            const tglAwal = `${ymNow}-01`;
+            for (let i = gajiInit.length; i < 2 && i < pgwList.length; i++) {
+              const pgw = pgwList[i];
+              const draft = await api('gaji.hitungDraft', {
+                pegawai_id: pgw.id,
+                tgl_mulai: tglAwal,
+                tgl_selesai: tglAkhir,
+                periode_tipe: pgw.skema_gaji || 'harian'
+              });
+              const rekapG = draft.rekap || draft;
+              if (Number(rekapG.gaji_pokok || 0) <= 0) continue;
+              await api('gaji.create', {
+                pegawai_id: pgw.id,
+                periode_tipe: pgw.skema_gaji || 'harian',
+                tgl_mulai: tglAwal,
+                tgl_selesai: tglAkhir,
+                periode_label: `Periode ${ymNow} (Demo)`,
+                bonus_list: i === 0 ? [{ nama: 'Bonus Kerajinan & Target Kirim', nominal: 100000 }] : [],
+                potongan_list: [],
+                kasbon_potong_list: [],
+                langsung_bayar: i === 0,
+                sumber_dana: 'kas_toko',
+                catatan: i === 0 ? 'Slip gaji sudah dibayar lunas (Demo)' : 'Draft slip gaji siap verifikasi & bayar (Demo)'
+              });
+              gajiCreated++;
+            }
+          }
+        } catch (e) {
+          console.log('   [warn gaji.create]', e.message);
+        }
+      } else {
+        console.log('   [skip gaji.create] Membutuhkan role owner (gunakan --owner-pin=PIN jika ingin mengisi Slip Gaji).');
+      }
+    }
+
+    // 17. Arsip Tutup Buku Bulan Sebelumnya jika punya aktivitas dan belum dikunci
+    if (activeRole === 'owner') {
+      try {
+        const evalLalu = await api('tutupBuku.evaluasiBulanan', { periode: ymLalu });
+        const rl = evalLalu.ringkasan || {};
+        const adaAktivitas = Number(rl.omset_bersih || 0) > 0 || Number(rl.total_pembelian || 0) > 0 || Number(rl.total_biaya || 0) > 0;
+        if (evalLalu.status_buku !== 'terkunci' && Number(rl.shift_aktif_count || 0) === 0 && adaAktivitas) {
+          await api('tutupBuku.tutupBulanan', {
+            periode: ymLalu,
+            catatan: 'Arsip evaluasi bulanan otomatis untuk perbandingan multi-bulan (Demo)'
+          });
+          tutupBulanDone = true;
+        }
+      } catch (e) {
+        console.log('   [warn tutupBuku.tutupBulanan]', e.message);
+      }
+    } else {
+      console.log('   [skip tutupBuku.tutupBulanan] Membutuhkan role owner (gunakan --owner-pin=PIN jika ingin mengunci arsip bulan lalu).');
+    }
+  }
+
   const totalSec = Math.round((Date.now() - mulai) / 1000);
   console.log(`\n=== SELESAI DALAM ${totalSec} DETIK ===`);
   console.log(JSON.stringify({
@@ -1282,11 +1539,19 @@ async function main() {
     transfer_gudang_baru: trCreated,
     penawaran_baru: rabCreated,
     biaya_baru: biayaCreated,
+    pegawai_baru: pgwCreated,
     kasbon_baru: kasbonCreated,
     penjualan_baru: createdSales.length,
     penjualan_gagal: salesFailed,
     piutang_dibayar: piutangPaid,
-    retur_selesai: returDone
+    retur_selesai: returDone,
+    opname_baru: opnameCreated,
+    barang_rusak_baru: rusakCreated,
+    pengiriman_diantar_baru: kirimUpdated,
+    tukar_hadiah_baru: tukarDone,
+    absensi_baru: absensiCreated,
+    slip_gaji_baru: gajiCreated,
+    arsip_tutup_bulan_lalu: tutupBulanDone
   }, null, 2));
 }
 
