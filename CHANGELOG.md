@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.242] - 2026-12-26
+### Ditingkatkan — Penyempurnaan Tampilan Tablet & Desktop, Fix Toggle Sidebar Tablet, & Floating Tooltip Mini-Rail (`tokens.css`, `layout.css`, `components.css`, `app.js`)
+- **[UI] Fix sidebar tablet & floating tooltip mode mini-rail**:
+  - Memperbaiki handler toggle sidebar di `frontend/js/app.js` agar pada layar Tablet (`768px–1023px`) tombol menu (`#btn-toggle-sidebar-top` / `#btn-toggle-sidebar` / `#brand-logo-sidebar`) membuka/menutup sidebar sebagai overlay drawer (`.sidebar.is-expanded` + `.sidebar-backdrop.is-visible`) tanpa menggeser tata letak konten utama, dan otomatis tertutup saat backdrop atau menu diklik.
+  - Menambahkan elemen `#sidebar-rail-tooltip` dengan gaya solid di `frontend/css/layout.css` serta pendengar pointer/focus di `frontend/js/app.js` agar nama menu muncul melayang presisi di samping ikon saat mode mini-rail aktif (Tablet tertutup atau Desktop collapsed) tanpa terpotong scroll vertikal.
+- **[UI] [POS-JUAL] [DASHBOARD] Proporsi tata letak Tablet & Desktop widescreen**:
+  - Memperhalus lebar sidebar `--sidebar-w: 248px` dan `--rail-w: 68px` serta memperluas `--content-max: 1440px` pada layar `>= 1400px` di `frontend/css/tokens.css`.
+  - Menyesuaikan panel keranjang POS (`.pos-cart-panel`) di Tablet menjadi `clamp(304px, 38vw, 355px)` agar katalog produk lebih lega (2–3 kolom `minmax(150px, 1fr)`), serta menyeimbangkan proporsi panel keranjang Desktop (`410px` / `445px` / `470px`) dan kartu katalog `>= 1366px` (`minmax(172px, 1fr)`) di `frontend/css/components.css`.
+  - Menjadikan `.dash-kpi-grid` simetris 2 kolom pada Tablet (`768px–1023px`) dan 3 kolom mulai `>= 1024px`, serta memperluas modal `dialog-lg` (`860px`) dan `dialog-xl` (`min(1060px, calc(100vw - 48px))`) pada desktop `>= 1200px`.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/app.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.241] - 2026-12-26
 ### Ditingkatkan — Kenyamanan UX, Ergonomi Keyboard, Scrollbar Halus, & Preload Modul Inti (`app.js`, `pos.js`, `ui.js`, `components.css`)
 - **[UI] [POS-JUAL] Kenyamanan navigasi keyboard & entri kasir super cepat**:

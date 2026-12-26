@@ -3931,21 +3931,27 @@ a.list-item:hover {
   }
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .pos-cart-panel {
+    width: clamp(304px, 38vw, 355px) !important;
+  }
+}
+
 @media (min-width: 1024px) {
   .pos-cart-panel {
-    width: 430px !important;
+    width: 410px !important;
   }
 }
 
 @media (min-width: 1366px) {
   .pos-cart-panel {
-    width: 460px !important;
+    width: 445px !important;
   }
 }
 
 @media (min-width: 1600px) {
   .pos-cart-panel {
-    width: 480px !important;
+    width: 470px !important;
   }
 }
 
@@ -4129,9 +4135,23 @@ a.list-item:hover {
   }
 }
 
+@media (min-width: 768px) {
+  .pos-grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--sp-3);
+  }
+}
+
 @media (min-width: 1024px) {
   .pos-grid-container {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--sp-3);
+  }
+}
+
+@media (min-width: 1366px) {
+  .pos-grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
     gap: var(--sp-3);
   }
 }
@@ -7068,7 +7088,7 @@ tr.is-bulk-selected td {
   gap: var(--sp-3);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .dash-kpi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -8639,6 +8659,16 @@ tr.lap-page-hidden,
 @media (hover: hover) {
   .table tbody tr:hover td {
     background: var(--surface-2);
+  }
+}
+
+@media (min-width: 1200px) {
+  .is-modal .dialog.dialog-lg {
+    max-width: 860px;
+  }
+
+  .is-modal .dialog.dialog-xl {
+    max-width: min(1060px, calc(100vw - 48px));
   }
 }
 

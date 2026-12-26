@@ -192,6 +192,49 @@
   --btn-bg-hover: rgba(255, 255, 255, 0.06);
 }
 
+/* Backdrop Sidebar Overlay (Mobile Drawer & Tablet Expanded Drawer) */
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: calc(var(--z-modal) - 1);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.sidebar-backdrop.is-visible {
+  display: block;
+  opacity: 1;
+}
+
+/* Floating Tooltip untuk Mode Mini-Rail (Tablet & Desktop Collapsed) */
+.sidebar-rail-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
+  padding: 6px 11px;
+  border-radius: var(--r-md);
+  background: var(--slate-900);
+  color: #ffffff;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(-50%) translateX(-4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.sidebar-rail-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
 /* Mobile Drawer (< 768px) */
 @media (max-width: 767px) {
   .sidebar {
@@ -209,28 +252,29 @@
   .sidebar.is-mobile-open {
     transform: translateX(0);
   }
-
-  .sidebar-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    z-index: calc(var(--z-modal) - 1);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-
-  .sidebar-backdrop.is-visible {
-    display: block;
-    opacity: 1;
-  }
 }
 
-/* Tablet (768px - 1023px): Rail default (Accurate POS mini mode) */
+/* Tablet (768px - 1023px): Rail default (Accurate POS mini mode) + Overlay Expandable */
 @media (min-width: 768px) and (max-width: 1023px) {
   .sidebar {
     display: flex;
     width: var(--rail-w);
+  }
+
+  .sidebar.is-expanded {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-w);
+    z-index: var(--z-modal);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .sidebar.is-expanded ~ .main {
+    margin-left: var(--rail-w);
+    width: calc(100% - var(--rail-w));
+    max-width: calc(100% - var(--rail-w));
   }
 
   .sidebar:not(.is-expanded) .brand-text,
@@ -265,6 +309,10 @@
 
 /* Desktop (>= 1024px): Penuh default, collapsible ke mini-rail (Accurate POS mode) */
 @media (min-width: 1024px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
   .sidebar {
     display: flex;
     width: var(--sidebar-w);

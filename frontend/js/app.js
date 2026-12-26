@@ -742,7 +742,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.241'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.242'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1059,7 +1059,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.241'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.242'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1127,6 +1127,7 @@ class App {
       <div class="app">
         <!-- Backdrop Mobile Sidebar Drawer -->
         <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+        <div class="sidebar-rail-tooltip" id="sidebar-rail-tooltip" role="tooltip" aria-hidden="true"></div>
 
         <!-- Sidebar Desktop / Tablet Rail -->
         <aside class="sidebar" id="sidebar">
@@ -1389,16 +1390,58 @@ class App {
       }
     });
 
-    // Kontrol Buka/Tutup Sidebar (Mode Accurate POS untuk Desktop/Tablet & Drawer untuk Mobile)
+    const hideSidebarTooltip = () => {
+      const tipEl = $('#sidebar-rail-tooltip');
+      if (!tipEl) return;
+      tipEl.classList.remove('is-visible');
+      tipEl.setAttribute('aria-hidden', 'true');
+    };
+
+    const isMiniRailMode = () => {
+      const w = window.innerWidth;
+      if (w >= 768 && w <= 1023) {
+        return !$('#sidebar')?.classList.contains('is-expanded');
+      }
+      if (w >= 1024) {
+        return Boolean($('.app')?.classList.contains('sidebar-collapsed'));
+      }
+      return false;
+    };
+
+    const showSidebarTooltip = (link) => {
+      const tipEl = $('#sidebar-rail-tooltip');
+      if (!tipEl || !link || !isMiniRailMode()) {
+        hideSidebarTooltip();
+        return;
+      }
+      const label = (link.getAttribute('data-tooltip') || '').trim();
+      if (!label) {
+        hideSidebarTooltip();
+        return;
+      }
+      const rect = link.getBoundingClientRect();
+      tipEl.textContent = label;
+      tipEl.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+      tipEl.style.left = `${Math.round(rect.right + 10)}px`;
+      tipEl.classList.add('is-visible');
+      tipEl.setAttribute('aria-hidden', 'false');
+    };
+
+    // Kontrol Buka/Tutup Sidebar (Mobile Drawer, Tablet Overlay Drawer, & Desktop Collapsible Rail)
     const toggleSidebarHandler = () => {
       const appContainer = $('.app');
       const sidebarEl = $('#sidebar');
       const backdropEl = $('#sidebar-backdrop');
-      const isMobile = window.innerWidth < 768;
+      const w = window.innerWidth;
 
-      if (isMobile) {
+      hideSidebarTooltip();
+
+      if (w < 768) {
         const isOpen = sidebarEl?.classList.toggle('is-mobile-open');
         backdropEl?.classList.toggle('is-visible', Boolean(isOpen));
+      } else if (w <= 1023) {
+        const isExpanded = sidebarEl?.classList.toggle('is-expanded');
+        backdropEl?.classList.toggle('is-visible', Boolean(isExpanded));
       } else {
         const isCollapsed = appContainer?.classList.toggle('sidebar-collapsed');
         try {
@@ -1411,26 +1454,65 @@ class App {
       haptic.light();
     };
 
-    const tutupMobileSidebar = () => {
-      $('#sidebar')?.classList.remove('is-mobile-open');
+    const tutupOverlaySidebar = () => {
+      $('#sidebar')?.classList.remove('is-mobile-open', 'is-expanded');
       $('#sidebar-backdrop')?.classList.remove('is-visible');
+      hideSidebarTooltip();
     };
 
     $('#btn-toggle-sidebar-top')?.addEventListener('click', toggleSidebarHandler);
     $('#btn-toggle-sidebar')?.addEventListener('click', toggleSidebarHandler);
     $('#brand-logo-sidebar')?.addEventListener('click', () => {
-      if ($('.app')?.classList.contains('sidebar-collapsed')) {
+      const w = window.innerWidth;
+      if (w >= 768 && w <= 1023 && !$('#sidebar')?.classList.contains('is-expanded')) {
+        toggleSidebarHandler();
+      } else if (w >= 1024 && $('.app')?.classList.contains('sidebar-collapsed')) {
         toggleSidebarHandler();
       }
     });
-    $('#sidebar-backdrop')?.addEventListener('click', tutupMobileSidebar);
+    $('#sidebar-backdrop')?.addEventListener('click', tutupOverlaySidebar);
 
-    // Menutup mobile drawer ketika link menu sidebar diklik pada layar mobile
-    $('#sidebar-nav')?.addEventListener('click', (e) => {
-      if (e.target.closest('a') && window.innerWidth < 768) {
-        tutupMobileSidebar();
+    const sidebarNavEl = $('#sidebar-nav');
+    if (sidebarNavEl) {
+      // Menutup drawer ketika link menu sidebar diklik pada layar mobile / tablet
+      sidebarNavEl.addEventListener('click', (e) => {
+        hideSidebarTooltip();
+        if (e.target.closest('a') && window.innerWidth <= 1023) {
+          tutupOverlaySidebar();
+        }
+      });
+
+      // Floating tooltip untuk mode mini-rail agar tidak terpotong scroll container
+      sidebarNavEl.addEventListener('mouseover', (e) => {
+        const link = e.target.closest('.nav-link[data-tooltip]');
+        if (link) showSidebarTooltip(link);
+      });
+      sidebarNavEl.addEventListener('mouseout', (e) => {
+        const link = e.target.closest('.nav-link[data-tooltip]');
+        if (link && !link.contains(e.relatedTarget)) {
+          hideSidebarTooltip();
+        }
+      });
+      sidebarNavEl.addEventListener('focusin', (e) => {
+        const link = e.target.closest('.nav-link[data-tooltip]');
+        if (link) showSidebarTooltip(link);
+      });
+      sidebarNavEl.addEventListener('focusout', (e) => {
+        const link = e.target.closest('.nav-link[data-tooltip]');
+        if (link && !link.contains(e.relatedTarget)) {
+          hideSidebarTooltip();
+        }
+      });
+      sidebarNavEl.addEventListener('scroll', hideSidebarTooltip, { passive: true });
+    }
+
+    window.addEventListener('resize', () => {
+      hideSidebarTooltip();
+      if (window.innerWidth >= 1024) {
+        $('#sidebar')?.classList.remove('is-mobile-open', 'is-expanded');
+        $('#sidebar-backdrop')?.classList.remove('is-visible');
       }
-    });
+    }, { passive: true });
 
     // Prefetch modul rute secara proaktif saat pointer hover / sentuh navigasi (0ms transisi)
     const handleNavPrefetch = (e) => {
@@ -2440,7 +2522,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.241'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.242'}</div>
         </div>
       `;
     };
