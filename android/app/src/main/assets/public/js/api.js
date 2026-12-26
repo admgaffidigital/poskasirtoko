@@ -104,7 +104,9 @@ const CACHE_CONFIG = {
   'absensi.harian': 30000,         // 30 detik
   'absensi.rekapBulanan': 60000,   // 1 menit
   'gaji.list': 60000,              // 1 menit
-  'kasbon.list': 45000             // 45 detik
+  'kasbon.list': 45000,            // 45 detik
+  'produk.__syncVer': 86400000,    // 24 jam (otomatis terhapus bila prefix 'produk.' di-invalidate)
+  'pelanggan.__syncVer': 86400000  // 24 jam (otomatis terhapus bila prefix 'pelanggan.' di-invalidate)
 };
 
 // Aksi yang disimpan ke localStorage agar instan (0ms) saat halaman di-reload (F5)
@@ -112,7 +114,9 @@ const PERSISTABLE_ACTIONS = new Set([
   'kategori.list',
   'pengaturan.get',
   'produk.list',
+  'produk.__syncVer',
   'pelanggan.list',
+  'pelanggan.__syncVer',
   'supplier.list',
   'hadiah.list',
   'gudang.ringkasan',
@@ -237,6 +241,16 @@ function muatCachePersisten() {
   } catch (_) { }
 }
 
+function adalahEntriBeratLocalStorage(key, act) {
+  if (act === 'produk.list') {
+    return key.includes('"semua_aktif":true') || key.includes('"limit":1500') || key.includes('"limit":500') || key.includes('"limit":250');
+  }
+  if (act === 'pelanggan.list') {
+    return key.includes('"semua":true') || key.includes('"limit":500');
+  }
+  return false;
+}
+
 function jadwalkanSimpanCachePersisten() {
   if (isTabIsolatedMode()) return;
   if (persistTimer) clearTimeout(persistTimer);
@@ -255,6 +269,12 @@ function jadwalkanSimpanCachePersisten() {
         if (PERSISTABLE_ACTIONS.has(act) && v && now < v.staleExpiry) {
           if (idbBatch.length < 120) {
             idbBatch.push({ key: k, value: v });
+          }
+          // Entri berat (katalog/pelanggan penuh) cukup disimpan asinkron ke IndexedDB agar main-thread & localStorage ringan
+          if (adalahEntriBeratLocalStorage(k, act)) {
+            const itemsLen = Array.isArray(v?.data?.items) ? v.data.items.length : 0;
+            idbEstBytes += k.length + (itemsLen * 420);
+            continue;
           }
           // Simpan subset ringkas di localStorage untuk first-paint sinkron 0ms
           if (typeof localStorage !== 'undefined' && lsCount < 40) {
@@ -428,6 +448,80 @@ export function seedApiCache(action, payload = {}, data, explicitToken = null) {
   }
 }
 
+export function getBootstrapKnownSync(explicitToken = null) {
+  const token = ambilTokenAktif(explicitToken);
+  if (!token) return null;
+  const known = {};
+  if (hasFullLocalCatalog(token)) {
+    const ePrd = memoryApiCache.get(buatCacheKey('produk.__syncVer', token, ''));
+    if (ePrd && ePrd.data && Date.now() < (ePrd.staleExpiry || 0)) {
+      known.produk = String(ePrd.data);
+    }
+  }
+  if (hasUsableApiCache('pelanggan.list', { semua: true }, token)) {
+    const ePel = memoryApiCache.get(buatCacheKey('pelanggan.__syncVer', token, ''));
+    if (ePel && ePel.data && Date.now() < (ePel.staleExpiry || 0)) {
+      known.pelanggan = String(ePel.data);
+    }
+  }
+  return Object.keys(known).length > 0 ? known : null;
+}
+
+let chainingCatalogToken = '';
+function lengkapiKatalogLokalJikaTerpotong(token, apiUrlSnap) {
+  if (!token || chainingCatalogToken === token || typeof navigator === 'undefined' || !navigator.onLine) return;
+  const fullKey = buatCacheKey('produk.list', token, JSON.stringify(FULL_CATALOG_PAYLOAD));
+  const fullEntry = memoryApiCache.get(fullKey);
+  if (!fullEntry || !fullEntry.data || !fullEntry.data.has_more || !Array.isArray(fullEntry.data.items)) return;
+
+  chainingCatalogToken = token;
+  const startGen = cacheGeneration;
+  const jalankan = async () => {
+    try {
+      const seen = new Set(fullEntry.data.items.map((x) => x && x.id).filter(Boolean));
+      const gabungan = [...fullEntry.data.items];
+      let page = 2;
+      let hasMore = true;
+      const totalTarget = Number(fullEntry.data.total || gabungan.length);
+
+      while (hasMore && page <= 5 && startGen === cacheGeneration && navigator.onLine) {
+        const res = await apiCall('produk.list', { aktif_saja: true, semua_aktif: true, page, limit: FULL_CATALOG_PAYLOAD.limit }, { token, skipCache: true });
+        if (startGen !== cacheGeneration) return;
+        const batch = Array.isArray(res?.items) ? res.items : [];
+        if (!batch.length) break;
+        batch.forEach((pr) => {
+          if (pr && pr.id && !seen.has(pr.id)) {
+            seen.add(pr.id);
+            gabungan.push(pr);
+          }
+        });
+        hasMore = Boolean(res?.has_more) && gabungan.length < totalTarget;
+        page++;
+      }
+
+      if (startGen === cacheGeneration && !hasMore) {
+        seedApiCache('produk.list', FULL_CATALOG_PAYLOAD, {
+          items: gabungan,
+          total: gabungan.length,
+          page: 1,
+          limit: FULL_CATALOG_PAYLOAD.limit,
+          has_more: false
+        }, token);
+      }
+    } catch (_) {
+      // Abaikan gangguan latar belakang; query akan fallback ke server
+    } finally {
+      if (chainingCatalogToken === token) chainingCatalogToken = '';
+    }
+  };
+
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => { jalankan(); }, { timeout: 2500 });
+  } else {
+    setTimeout(() => { jalankan(); }, 900);
+  }
+}
+
 /**
  * Semai seluruh paket hasil endpoint gabungan sistem.bootstrap ke cache lokal (RAM + IndexedDB)
  * sehingga seluruh modul langsung terbuka 0ms tanpa waterfall request.
@@ -435,6 +529,7 @@ export function seedApiCache(action, payload = {}, data, explicitToken = null) {
 export function seedBootstrapBundle(bundle, explicitToken = null) {
   if (!bundle || typeof bundle !== 'object') return;
   const token = ambilTokenAktif(explicitToken);
+  const now = Date.now();
 
   if (bundle.pengaturan) {
     seedApiCache('pengaturan.get', {}, { pengaturan: bundle.pengaturan }, token);
@@ -443,7 +538,21 @@ export function seedBootstrapBundle(bundle, explicitToken = null) {
     seedApiCache('kategori.list', {}, bundle.kategori, token);
     seedApiCache('kategori.list', { aktif_saja: true }, bundle.kategori, token);
   }
-  if (bundle.produk_aktif && Array.isArray(bundle.produk_aktif.items)) {
+  if (bundle.sync_ver && typeof bundle.sync_ver === 'object') {
+    if (bundle.sync_ver.produk) seedApiCache('produk.__syncVer', {}, String(bundle.sync_ver.produk), token);
+    if (bundle.sync_ver.pelanggan) seedApiCache('pelanggan.__syncVer', {}, String(bundle.sync_ver.pelanggan), token);
+  }
+
+  if (bundle.produk_unchanged) {
+    const prodPrefix = buatCachePrefix('produk.list', token);
+    const prdTtl = CACHE_CONFIG['produk.list'] || 120000;
+    for (const [k, v] of memoryApiCache.entries()) {
+      if (k.startsWith(prodPrefix) && v) {
+        v.expiry = now + prdTtl;
+        v.staleExpiry = hitungStaleExpiry('produk.list', prdTtl, now);
+      }
+    }
+  } else if (bundle.produk_aktif && Array.isArray(bundle.produk_aktif.items)) {
     const items = bundle.produk_aktif.items;
     const total = bundle.produk_aktif.total ?? items.length;
     const hasMore = Boolean(bundle.produk_aktif.has_more);
@@ -463,8 +572,21 @@ export function seedBootstrapBundle(bundle, explicitToken = null) {
       limit: 30,
       has_more: total > 30
     }, token);
+    if (hasMore) {
+      lengkapiKatalogLokalJikaTerpotong(token);
+    }
   }
-  if (bundle.pelanggan && Array.isArray(bundle.pelanggan.items)) {
+
+  if (bundle.pelanggan_unchanged) {
+    const pelPrefix = buatCachePrefix('pelanggan.list', token);
+    const pelTtl = CACHE_CONFIG['pelanggan.list'] || 300000;
+    for (const [k, v] of memoryApiCache.entries()) {
+      if (k.startsWith(pelPrefix) && v) {
+        v.expiry = now + pelTtl;
+        v.staleExpiry = hitungStaleExpiry('pelanggan.list', pelTtl, now);
+      }
+    }
+  } else if (bundle.pelanggan && Array.isArray(bundle.pelanggan.items)) {
     const allItems = bundle.pelanggan.items;
     const activeItems = allItems.filter((it) => it.aktif !== false);
     const activeMembers = activeItems.filter((it) => it.tipe === 'member');
@@ -509,13 +631,14 @@ export function hasFullLocalCatalog(explicitToken = null) {
 
 /**
  * Query katalog produk aktif 100% lokal di RAM (< 5ms, tanpa request ke GAS).
- * Mengembalikan null bila indeks lokal belum siap agar pemanggil otomatis fallback ke server.
+ * Mengembalikan null bila indeks lokal belum siap atau meminta item nonaktif agar otomatis fallback ke server.
  */
 export function queryLocalCatalog(payload = {}, explicitToken = null) {
+  const p = payload || {};
+  if (p.status === 'nonaktif' || p.status === 'semua' || p.aktif_saja === false) return null;
   const entry = ambilEntriKatalogLokal(explicitToken);
   if (!entry) return null;
 
-  const p = payload || {};
   let list = entry.data.items;
 
   if (p.kategori_id && p.kategori_id !== 'semua') {
@@ -530,6 +653,17 @@ export function queryLocalCatalog(payload = {}, explicitToken = null) {
       }
     }
     list = list.filter((pr) => targetKatIds.has(pr.kategori_id));
+  }
+
+  if (p.filter_stok === 'menipis') {
+    list = list.filter((pr) => {
+      const s = Number(pr.stok || 0);
+      return s > 0 && s <= Number(pr.stok_min || 0);
+    });
+  } else if (p.filter_stok === 'habis') {
+    list = list.filter((pr) => Number(pr.stok || 0) <= 0);
+  } else if (p.filter_stok === 'tersedia') {
+    list = list.filter((pr) => Number(pr.stok || 0) > 0);
   }
 
   const q = String(p.q || '').trim().toLowerCase();
@@ -554,6 +688,20 @@ export function queryLocalCatalog(payload = {}, explicitToken = null) {
     });
   }
 
+  const sortBy = String(p.sort || 'terbaru').toLowerCase();
+  if (sortBy && sortBy !== 'terbaru') {
+    list = [...list].sort((a, b) => {
+      if (sortBy === 'terlama') return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      if (sortBy === 'nama_asc') return String(a.nama || '').localeCompare(String(b.nama || ''));
+      if (sortBy === 'nama_desc') return String(b.nama || '').localeCompare(String(a.nama || ''));
+      if (sortBy === 'stok_asc') return Number(a.stok || 0) - Number(b.stok || 0);
+      if (sortBy === 'stok_desc') return Number(b.stok || 0) - Number(a.stok || 0);
+      if (sortBy === 'harga_asc') return Number(a.harga_ritel || 0) - Number(b.harga_ritel || 0);
+      if (sortBy === 'harga_desc') return Number(b.harga_ritel || 0) - Number(a.harga_ritel || 0);
+      return 0;
+    });
+  }
+
   const page = Math.max(parseInt(p.page, 10) || 1, 1);
   const limit = Math.max(parseInt(p.limit, 10) || 30, 1);
   const mulai = (page - 1) * limit;
@@ -568,6 +716,15 @@ export function queryLocalCatalog(payload = {}, explicitToken = null) {
     fromLocalIndex: true,
     isStale: Date.now() >= (entry.expiry || 0)
   };
+}
+
+/**
+ * Ambil seluruh array produk aktif dari indeks lokal (0ms) untuk modal & utilitas massal
+ * (Price Tag, Katalog PDF, Restock Assistant, Product Picker). Mengembalikan null jika belum lengkap.
+ */
+export function ambilSemuaProdukLokalAktif(explicitToken = null) {
+  const entry = ambilEntriKatalogLokal(explicitToken);
+  return entry ? entry.data.items : null;
 }
 
 /**

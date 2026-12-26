@@ -3177,6 +3177,71 @@ async function runAudit() {
     assert(rKsr.data.supplier === null, 'Data supplier tidak boleh dikirim pada sistem.bootstrap Kasir');
   });
 
+  // =========================================================================
+  // TEST 34: CACHE MATRIX L2, DELTA SYNC BOOTSTRAP, & INVALIDASI EPOCH LAPORAN
+  // =========================================================================
+  test('34. Performa Delta Sync (known_sync), Matrix L2 Cache, & Epoch Cache Laporan', () => {
+    const envPerf = setupMockEnv();
+    envPerf.setupDatabase();
+    const ownerRow = envPerf.bacaSemua_('Users').find((u) => u.role === 'owner');
+    const saltP = 'salt_perf_own';
+    envPerf.ubahBaris_('Users', [{ id: ownerRow.id, data: { salt: saltP, pin_hash: envPerf.hashPin_('123456', saltP), wajib_ganti_pin: false } }], ownerRow.id);
+
+    const callApi = (action, token, payload) => {
+      const res = envPerf.doPost({ postData: { contents: JSON.stringify({ action, token, payload }) } });
+      return JSON.parse(res.content);
+    };
+
+    const tok = callApi('auth.login', '', { username: ownerRow.username, pin: '123456' }).data.token;
+    const kat = callApi('kategori.create', tok, { nama: 'Besi' }).data;
+    const prd = callApi('produk.create', tok, {
+      sku: 'BSI-10', nama: 'Besi Beton 10mm', kategori_id: kat.id,
+      satuan_dasar: 'BTG', hpp: 55000, harga_ritel: 70000, stok: 20, aktif: true
+    }).data;
+    callApi('pelanggan.create', tok, { nama: 'Mandor Jaya', hp: '08123456000', tipe: 'member' });
+
+    // 34a. Bootstrap pertama mengembalikan produk + pelanggan + sync_ver
+    const b1 = callApi('sistem.bootstrap', tok, {});
+    assert(b1.ok === true && b1.data.sync_ver && b1.data.sync_ver.produk && b1.data.sync_ver.pelanggan,
+      'sistem.bootstrap wajib mengembalikan sync_ver produk & pelanggan');
+    assert(Array.isArray(b1.data.produk_aktif.items) && b1.data.produk_aktif.items.length === 1, 'Bootstrap 1 wajib kirim array produk');
+
+    // 34b. Bootstrap ulang dengan known_sync sama persis -> delta skip (produk_aktif & pelanggan null, unchanged=true)
+    const b2 = callApi('sistem.bootstrap', tok, { known_sync: b1.data.sync_ver });
+    assert(b2.ok === true && b2.data.produk_unchanged === true && b2.data.produk_aktif === null,
+      'Saat sync_ver produk belum berubah, sistem.bootstrap wajib mengirim produk_unchanged=true & produk_aktif=null');
+    assert(b2.data.pelanggan_unchanged === true && b2.data.pelanggan === null,
+      'Saat sync_ver pelanggan belum berubah, sistem.bootstrap wajib mengirim pelanggan_unchanged=true & pelanggan=null');
+
+    // 34c. Matrix L2 CacheService mempertahankan tipe data dan _baris setelah baca ulang
+    envPerf._CACHE_BACA_REQ = {};
+    const prdL2 = envPerf.bacaSemua_('Produk');
+    assert(prdL2.length === 1 && prdL2[0].sku === 'BSI-10' && prdL2[0].hpp === 55000 && prdL2[0]._baris >= 2,
+      'Pembacaan ulang sheet Produk dari Matrix L2 Cache wajib akurat tipe & _baris');
+
+    // 34d. Dashboard cache & invalidasi epoch otomatis saat ada penjualan baru
+    const d1 = callApi('laporan.dashboard', tok, {});
+    assert(d1.ok === true && d1.data.ringkasan.total_penjualan === 0, 'Dashboard awal omset 0');
+
+    callApi('shift.buka', tok, { modal_awal: 100000, catatan: 'Shift Perf' });
+    const jual = callApi('penjualan.create', tok, {
+      items: [{ produk_id: prd.id, qty: 2, satuan: 'BTG', faktor: 1, harga: 70000 }],
+      pembayaran: [{ metode: 'tunai', jumlah: 140000 }]
+    });
+    assert(jual.ok === true, 'Penjualan wajib sukses: ' + JSON.stringify(jual));
+
+    // Setelah penjualan, dashboard wajib langsung mencerminkan omset baru (tidak basi di CacheService)
+    const d2 = callApi('laporan.dashboard', tok, {});
+    assert(d2.ok === true && d2.data.ringkasan.total_penjualan === 140000,
+      `Dashboard pasca penjualan wajib langsung Rp 140000, aktual: ${d2.data.ringkasan.total_penjualan}`);
+
+    // Setelah penjualan, sync_ver produk wajib berubah karena stok berkurang sehingga bootstrap menarik data baru
+    const b3 = callApi('sistem.bootstrap', tok, { known_sync: b1.data.sync_ver });
+    assert(b3.ok === true && b3.data.produk_unchanged === false && Array.isArray(b3.data.produk_aktif.items),
+      'Pasca penjualan, known_sync lama wajib dianggap kedaluwarsa dan mengirim stok produk terbaru');
+    assert(b3.data.produk_aktif.items[0].stok === 18, `Stok produk setelah jual 2 BTG wajib 18, aktual: ${b3.data.produk_aktif.items[0].stok}`);
+  });
+
   console.log('\n=============================================');
   console.log(`TOTAL UJI AUDIT: ${passed + failed} | LULUS: ${passed} | GAGAL: ${failed}`);
   console.log('=============================================');

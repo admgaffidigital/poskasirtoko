@@ -4,7 +4,7 @@
  * (digunakan oleh POS Pembelian, Stok Opname, dan Kartu Stok).
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, ambilSemuaProdukLokalAktif } from '../api.js';
 import { ICONS, showModal } from './ui.js';
 import { escapeHtml, formatRupiah, formatQty, formatSkuLabel } from './format.js';
 
@@ -394,11 +394,14 @@ export function bukaModalPilihProduk({
     });
   });
 
-  // Muat kategori & produk secara paralel
+  // Muat kategori & produk secara paralel (0ms jika indeks katalog lokal sudah tersedia)
   (async () => {
     try {
+      const localProds = aktifSaja ? ambilSemuaProdukLokalAktif() : null;
       const [resProd, resKat] = await Promise.all([
-        apiCall('produk.list', { limit: 250, aktif_saja: aktifSaja }),
+        localProds
+          ? Promise.resolve({ items: localProds, total: localProds.length })
+          : apiCall('produk.list', { limit: 250, aktif_saja: aktifSaja }),
         apiCall('kategori.list', {}).catch(() => ({ items: [] }))
       ]);
       if (isClosed) return;

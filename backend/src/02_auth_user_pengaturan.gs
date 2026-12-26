@@ -148,16 +148,25 @@ function aksiSistemBootstrap_(ctx) {
   const peng = ambilPengaturan_();
   const isOwnerOrAdmin = ctx.user.role === ROLE.OWNER || ctx.user.role === ROLE.ADMIN;
   const limitProduk = Math.min(Math.max(parseInt(p.limit_produk, 10) || 1500, 30), 2500);
+  const knownSync = (p.known_sync && typeof p.known_sync === 'object') ? p.known_sync : {};
+  const syncVerProduk = ambilTokenEpoch_('sync_ver_produk', 21600) + ':' + String(ctx.user.role || '');
+  const syncVerPelanggan = ambilTokenEpoch_('sync_ver_pelanggan', 21600);
+  const produkUnchanged = Boolean(knownSync.produk && knownSync.produk === syncVerProduk);
+  const pelangganUnchanged = Boolean(knownSync.pelanggan && knownSync.pelanggan === syncVerPelanggan);
 
   const kategori = aksiKategoriList_();
-  const produkAktif = aksiProdukList_({
-    user: ctx.user,
-    payload: { aktif_saja: true, semua_aktif: true, page: 1, limit: limitProduk }
-  });
-  const pelanggan = aksiPelangganList_({
-    user: ctx.user,
-    payload: { semua: true, aktif_saja: false }
-  });
+  const produkAktif = produkUnchanged
+    ? null
+    : aksiProdukList_({
+      user: ctx.user,
+      payload: { aktif_saja: true, semua_aktif: true, page: 1, limit: limitProduk }
+    });
+  const pelanggan = pelangganUnchanged
+    ? null
+    : aksiPelangganList_({
+      user: ctx.user,
+      payload: { semua: true, aktif_saja: false }
+    });
   const shift = aksiShiftAktif_({
     user: ctx.user,
     payload: {}
@@ -184,6 +193,12 @@ function aksiSistemBootstrap_(ctx) {
     kategori: kategori,
     produk_aktif: produkAktif,
     pelanggan: pelanggan,
+    produk_unchanged: produkUnchanged,
+    pelanggan_unchanged: pelangganUnchanged,
+    sync_ver: {
+      produk: syncVerProduk,
+      pelanggan: syncVerPelanggan
+    },
     shift: shift,
     pending: pending,
     hadiah: hadiah,

@@ -5,7 +5,7 @@
 
 import { CONFIG, setApiUrl } from './config.js';
 import { ROUTES, cariRute } from './routes.js';
-import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, hydrateApiCacheFromIdb, markOperationalCacheSoftStale, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
+import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, getBootstrapKnownSync, hydrateApiCacheFromIdb, markOperationalCacheSoftStale, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
 import { store } from './state.js';
 import {
   ICONS,
@@ -294,7 +294,9 @@ class App {
     const run = (async () => {
       let res = null;
       try {
-        res = await apiCall('sistem.bootstrap', {}, { skipCache });
+        const knownSync = getBootstrapKnownSync();
+        const bootPayload = knownSync ? { known_sync: knownSync } : {};
+        res = await apiCall('sistem.bootstrap', bootPayload, { skipCache });
       } catch (err) {
         const code = String(err?.code || '').toUpperCase();
         if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'TOKEN_EXPIRED' || code === 'UNAUTHORIZED') {
@@ -316,7 +318,7 @@ class App {
           }
         }
         if (res.toko) store.setToko(res.toko);
-        if (res.produk_aktif || res.kategori || res.pelanggan) {
+        if (res.produk_aktif || res.kategori || res.pelanggan || res.produk_unchanged || res.pelanggan_unchanged || res.sync_ver) {
           seedBootstrapBundle(res);
         }
         this.updateUserUI(res.user);
@@ -734,7 +736,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.239'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.240'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1051,7 +1053,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.239'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.240'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2419,7 +2421,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.239'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.240'}</div>
         </div>
       `;
     };

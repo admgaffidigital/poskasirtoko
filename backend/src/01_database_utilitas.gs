@@ -160,14 +160,104 @@ const HOT_WRITE_THROUGH_CACHE = Object.freeze({
   Pelanggan: 1
 });
 
+/** Tandai epoch laporan & sinkronisasi berubah ketika data master/transaksi dimutasi. */
+const REPORT_IMPACT_SHEETS = Object.freeze({
+  Penjualan: 1, Penjualan_Item: 1, Penjualan_Bayar: 1,
+  Pembelian: 1, Pembelian_Item: 1,
+  Produk: 1, Varian: 1, Kategori: 1,
+  Piutang: 1, Hutang: 1, Pembayaran: 1,
+  Retur: 1, Retur_Item: 1, Biaya: 1, Deposit_Log: 1,
+  Shift_Kasir: 1, Tutup_Buku: 1, Barang_Rusak: 1,
+  Penggajian_Pegawai: 1, Kasbon_Pegawai: 1, Kasbon_Bayar: 1,
+  Pelanggan: 1, Supplier: 1
+});
+
+function tandaiEpochMutasi_(namaSheet) {
+  if (namaSheet === 'Produk' || namaSheet === 'Varian' || namaSheet === 'Satuan_Konversi' || namaSheet === 'Kategori' || namaSheet === 'Pengaturan') {
+    cacheHapus_('katalog_publik_v1');
+    if (namaSheet !== 'Pengaturan') cacheHapus_('sync_ver_produk');
+  }
+  if (namaSheet === 'Pelanggan') {
+    cacheHapus_('sync_ver_pelanggan');
+  }
+  if (REPORT_IMPACT_SHEETS[namaSheet]) {
+    if (_CACHE_BACA_REQ) delete _CACHE_BACA_REQ.__ep_lap_epoch_v1;
+    cacheHapus_('lap_epoch_v1');
+  }
+}
+
 /** Hapus cache L2 CacheService untuk sheet master saat ada penulisan data. */
 function hapusCacheSheetMaster_(namaSheet) {
   if (MASTER_CACHE_SHEETS[namaSheet]) {
     cacheHapus_('sh_v1_' + namaSheet);
   }
-  if (namaSheet === 'Produk' || namaSheet === 'Varian' || namaSheet === 'Satuan_Konversi' || namaSheet === 'Kategori' || namaSheet === 'Pengaturan') {
-    cacheHapus_('katalog_publik_v1');
+  tandaiEpochMutasi_(namaSheet);
+}
+
+/** Ambil atau buat token versi epoch di CacheService (L1 in-request + L2 script cache). */
+function ambilTokenEpoch_(key, ttlDetik) {
+  const l1Key = '__ep_' + key;
+  if (_CACHE_BACA_REQ && _CACHE_BACA_REQ[l1Key]) {
+    return _CACHE_BACA_REQ[l1Key];
   }
+  let tok = cacheAmbil_(key);
+  if (!tok) {
+    tok = String(Date.now()) + '_' + uuid_().slice(0, 6);
+    cacheSimpan_(key, tok, ttlDetik || 21600);
+  }
+  if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[l1Key] = tok;
+  return tok;
+}
+
+/** Kemas array objek sheet menjadi format matriks ringkas (~45% lebih kecil di CacheService). */
+function kemasCacheMaster_(items, rows) {
+  if (!items || !items.length) return { v: 2, c: [], r: [], m: [] };
+  const colSet = {};
+  for (let i = 0; i < items.length; i++) {
+    const keys = Object.keys(items[i]);
+    for (let j = 0; j < keys.length; j++) colSet[keys[j]] = 1;
+  }
+  const cols = Object.keys(colSet);
+  const m = new Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const row = new Array(cols.length);
+    for (let j = 0; j < cols.length; j++) {
+      const val = it[cols[j]];
+      row[j] = val === undefined ? null : val;
+    }
+    m[i] = row;
+  }
+  return { v: 2, c: cols, r: rows, m: m };
+}
+
+/** Bongkar kembali format matriks v2 (atau format v1 lama) menjadi array objek bertipe + _baris. */
+function bongkarCacheMaster_(cached) {
+  if (!cached) return null;
+  if (cached.v === 2 && Array.isArray(cached.c) && Array.isArray(cached.r) && Array.isArray(cached.m) && cached.r.length === cached.m.length) {
+    const cols = cached.c;
+    const rows = cached.r;
+    const m = cached.m;
+    const out = new Array(m.length);
+    for (let i = 0; i < m.length; i++) {
+      const obj = {};
+      const vals = m[i];
+      for (let j = 0; j < cols.length; j++) {
+        if (vals[j] !== null && vals[j] !== undefined) obj[cols[j]] = vals[j];
+      }
+      Object.defineProperty(obj, '_baris', { value: rows[i], enumerable: false });
+      out[i] = obj;
+    }
+    return out;
+  }
+  if (Array.isArray(cached.items) && Array.isArray(cached.rows) && cached.items.length === cached.rows.length) {
+    return cached.items.map(function (it, idx) {
+      const obj = Object.assign({}, it);
+      Object.defineProperty(obj, '_baris', { value: cached.rows[idx], enumerable: false });
+      return obj;
+    });
+  }
+  return null;
 }
 
 /**
@@ -191,12 +281,8 @@ function bacaSemua_(namaSheet, opsi) {
   const pakaiCacheMaster = !opsi.termasukTerhapus && !opsi.lewatCache && !!MASTER_CACHE_SHEETS[namaSheet];
   if (pakaiCacheMaster) {
     const cached = cacheAmbil_('sh_v1_' + namaSheet);
-    if (cached && Array.isArray(cached.items) && Array.isArray(cached.rows) && cached.items.length === cached.rows.length) {
-      const dipulihkan = cached.items.map(function (it, idx) {
-        const obj = Object.assign({}, it);
-        Object.defineProperty(obj, '_baris', { value: cached.rows[idx], enumerable: false });
-        return obj;
-      });
+    const dipulihkan = bongkarCacheMaster_(cached);
+    if (dipulihkan) {
       if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[cacheKey] = dipulihkan;
       return dipulihkan;
     }
@@ -207,7 +293,7 @@ function bacaSemua_(namaSheet, opsi) {
   const lastCol = sh.getLastColumn();
   if (lastRow < 2 || lastCol < 1) {
     if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[cacheKey] = [];
-    if (pakaiCacheMaster) cacheSimpan_('sh_v1_' + namaSheet, { items: [], rows: [] }, MASTER_CACHE_SHEETS[namaSheet]);
+    if (pakaiCacheMaster) cacheSimpan_('sh_v1_' + namaSheet, { v: 2, c: [], r: [], m: [] }, MASTER_CACHE_SHEETS[namaSheet]);
     return [];
   }
   const nilai = sh.getRange(1, 1, lastRow, lastCol).getValues();
@@ -229,10 +315,11 @@ function bacaSemua_(namaSheet, opsi) {
   }
   if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[cacheKey] = hasil;
   if (pakaiCacheMaster) {
-    cacheSimpan_('sh_v1_' + namaSheet, {
-      items: hasil,
-      rows: hasil.map(function (o) { return o._baris; })
-    }, MASTER_CACHE_SHEETS[namaSheet]);
+    cacheSimpan_(
+      'sh_v1_' + namaSheet,
+      kemasCacheMaster_(hasil, hasil.map(function (o) { return o._baris; })),
+      MASTER_CACHE_SHEETS[namaSheet]
+    );
   }
   return hasil;
 }
@@ -379,9 +466,7 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
     delete _CACHE_BACA_REQ['__idx_' + namaSheet + '_semua'];
   }
   if (writeThroughMaster) {
-    if (namaSheet === 'Produk' || namaSheet === 'Varian' || namaSheet === 'Satuan_Konversi' || namaSheet === 'Kategori' || namaSheet === 'Pengaturan') {
-      cacheHapus_('katalog_publik_v1');
-    }
+    tandaiEpochMutasi_(namaSheet);
   } else {
     hapusCacheSheetMaster_(namaSheet);
   }
@@ -437,7 +522,7 @@ function ubahBaris_(namaSheet, perubahan, userId) { // eslint-disable-line no-un
       rowsBaru.push(cur._baris);
     }
     if (_CACHE_BACA_REQ) _CACHE_BACA_REQ[namaSheet + '_aktif'] = aktifBaru;
-    cacheSimpan_('sh_v1_' + namaSheet, { items: aktifBaru, rows: rowsBaru }, MASTER_CACHE_SHEETS[namaSheet]);
+    cacheSimpan_('sh_v1_' + namaSheet, kemasCacheMaster_(aktifBaru, rowsBaru), MASTER_CACHE_SHEETS[namaSheet]);
   }
   return hasil;
 }

@@ -7,7 +7,7 @@
  * - Pencatatan tunai, DP, atau hutang tempo
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, queryLocalCatalog, findLocalProductByCode, hasFullLocalCatalog } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showDrawer } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
@@ -492,17 +492,20 @@ async function initFormInputBeli(container) {
     });
   });
 
-  // Scanner Barcode Kamera
+  // Scanner Barcode Kamera (0ms lookup lokal jika indeks tersedia)
   $('#btn-scan-barcode-beli', container)?.addEventListener('click', () => {
     bukaKameraScanner(async (kode) => {
       inputCari.value = kode;
       try {
-        const res = await apiCall('produk.list', { q: kode, limit: 10, aktif_saja: true });
-        const prods = res.items || [];
+        const localExact = findLocalProductByCode(kode);
+        const localList = !localExact ? queryLocalCatalog({ q: kode, limit: 10, aktif_saja: true }) : null;
+        const prods = localExact
+          ? [localExact.produk]
+          : (localList ? localList.items : ((await apiCall('produk.list', { q: kode, limit: 10, aktif_saja: true })).items || []));
         if (prods.length > 0) {
           const kodeLow = String(kode || '').trim().toLowerCase();
           let p = prods[0];
-          let vMatch = null;
+          let vMatch = localExact?.varian || null;
           for (const pr of prods) {
             if (Array.isArray(pr.varian)) {
               const foundV = pr.varian.find((v) => !v.deleted && (
@@ -559,7 +562,8 @@ async function initFormInputBeli(container) {
     }
     timeoutCari = setTimeout(async () => {
       try {
-        const res = await apiCall('produk.list', { q, limit: 25, aktif_saja: true });
+        const localRes = queryLocalCatalog({ q, limit: 25, aktif_saja: true });
+        const res = localRes || await apiCall('produk.list', { q, limit: 25, aktif_saja: true });
         const prods = res.items || [];
         if (!prods.length) {
           dropdown.innerHTML = `
@@ -670,7 +674,7 @@ async function initFormInputBeli(container) {
       } catch (err) {
         console.warn('Gagal cari produk:', err);
       }
-    }, 250);
+    }, hasFullLocalCatalog() ? 40 : 250);
   });
 
   // Sembunyikan dropdown bila klik di luar (bersihkan listener lama agar bebas memory leak)

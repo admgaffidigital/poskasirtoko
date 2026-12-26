@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.240] - 2026-12-26
+### Ditingkatkan — Performa Kecepatan, Matrix Cache v2, Delta Sync, & Lookup Katalog 0ms (`backend/src/*`, `api.js`, `app.js`, 6 Modul)
+- **[BACKEND] [DB] Matrix L2 CacheService & Epoch Cache Laporan**:
+  - Menambahkan `kemasCacheMaster_()` dan `bongkarCacheMaster_()` di `backend/src/01_database_utilitas.gs` (~45% lebih hemat byte dalam batas 600 KB `CacheService` dengan dukungan fallback v1).
+  - Menambahkan `tandaiEpochMutasi_()` & `ambilTokenEpoch_()` serta pembungkus `denganCacheLaporan_()` di `backend/src/08_laporan_biaya.gs` untuk `laporan.dashboard`, `laporan.labaRugi`, `laporan.arusKas`, dan `laporan.stokValuasi` dengan auto-invalidation seketika saat ada mutasi data.
+- **[BACKEND] [AUTH] Delta Sync pada `sistem.bootstrap` (`known_sync`)**:
+  - `aksiSistemBootstrap_` di `backend/src/02_auth_user_pengaturan.gs` mengirim `produk_unchanged: true` / `pelanggan_unchanged: true` tanpa mengulang payload penuh apabila `sync_ver` klien masih cocok dengan epoch server.
+- **[UI] [POS-JUAL] [PRODUK] Offload IndexedDB, Background Chained Loader >1.500 SKU, & Lookup Lokal 0ms di 6 Modul**:
+  - Mengoptimalkan `frontend/js/api.js` (`adalahEntriBeratLocalStorage`, `getBootstrapKnownSync`, `lengkapiKatalogLokalJikaTerpotong`, dan `ambilSemuaProdukLokalAktif`) serta `frontend/js/app.js` agar entri besar katalog/pelanggan masuk asinkron ke IndexedDB dan tidak membebani `localStorage`/main-thread.
+  - Memperluas lookup katalog lokal 0ms ke `frontend/js/modules/produk.js`, `pembelian.js`, `opname.js`, `pricetag.js`, `frontend/js/utils/produk-picker.js`, `restock-assistant.js`, dan `katalog-pdf.js`, serta menambahkan `<link rel="preconnect">` di `frontend/katalog.html`.
+  - Menambahkan uji **Test 34** di `tests/test_debug_final.js` (`34/34` lulus).
+  - **File terdampak**: `backend/src/01_database_utilitas.gs`, `backend/src/02_auth_user_pengaturan.gs`, `backend/src/08_laporan_biaya.gs`, `frontend/js/api.js`, `frontend/js/app.js`, `frontend/js/modules/produk.js`, `frontend/js/modules/pembelian.js`, `frontend/js/modules/opname.js`, `frontend/js/modules/pricetag.js`, `frontend/js/utils/produk-picker.js`, `frontend/js/utils/restock-assistant.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/katalog.html`, `tests/test_debug_final.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.239] - 2026-12-25
 ### Diperbaiki — Clipping Foto Produk & Jarak Aman Badge di Katalog Online (`katalog-publik.css`)
 - **[UI] [PWA] Perbaikan proporsi foto produk agar utuh dan bebas tumpang tindih badge**:

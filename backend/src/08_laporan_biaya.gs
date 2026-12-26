@@ -178,10 +178,23 @@ function agregasiBayarBersih_(penjualanFinal, semuaJualBayar) {
   return hasil;
 }
 
+/** Pembungkus cache L2 hasil agregasi laporan (auto-invalidate per mutasi via lap_epoch_v1). */
+function denganCacheLaporan_(prefix, roleFlag, kunciBagian, hitungFn) {
+  const ep = ambilTokenEpoch_('lap_epoch_v1', 3600);
+  const rawKey = prefix + '_' + ep + '_' + roleFlag + '_' + kunciBagian;
+  const cacheKey = rawKey.length <= 140 ? rawKey : (prefix + '_' + ep + '_' + roleFlag + '_' + sha256Hex_(kunciBagian).slice(0, 20));
+  const cached = cacheAmbil_(cacheKey);
+  if (cached) return cached;
+  const res = hitungFn();
+  if (res) cacheSimpan_(cacheKey, res, 180);
+  return res;
+}
+
 function aksiLaporanDashboard_(ctx) {
   const p = ctx.payload || {};
   const isOwner = ctx.user.role === ROLE.OWNER;
   const rentang = hitungRentangTanggal_(p.dari, p.sampai, p.periode);
+  return denganCacheLaporan_('lap_dash', isOwner ? 'o' : 'n', rentang.dari + '_' + rentang.sampai, function () {
 
   // 1. Data Penjualan Final dalam Rentang Tanggal
   const semuaPenjualan = bacaSemua_('Penjualan');
@@ -544,6 +557,7 @@ function aksiLaporanDashboard_(ctx) {
     metode_bayar: metodeBayarAgg,
     tren: trenBersih
   };
+  });
 }
 
 /**
@@ -869,6 +883,7 @@ function aksiLaporanLabaRugi_(ctx) {
 
   const p = ctx.payload || {};
   const rentang = hitungRentangTanggal_(p.dari, p.sampai, p.periode);
+  return denganCacheLaporan_('lap_lr', 'o', rentang.dari + '_' + rentang.sampai, function () {
 
   const semuaPenjualan = bacaSemua_('Penjualan');
   const penjualanFinal = semuaPenjualan.filter(function (j) {
@@ -1068,6 +1083,7 @@ function aksiLaporanLabaRugi_(ctx) {
     analisis_biaya: rincianBiayaList,
     produk_margin_teratas: produkLabaTertinggi
   };
+  });
 }
 
 /**
@@ -1076,6 +1092,7 @@ function aksiLaporanLabaRugi_(ctx) {
 function aksiLaporanArusKas_(ctx) {
   const p = ctx.payload || {};
   const rentang = hitungRentangTanggal_(p.dari, p.sampai, p.periode);
+  return denganCacheLaporan_('lap_ak', 'a', rentang.dari + '_' + rentang.sampai, function () {
 
   // 1. Kas Masuk Penjualan Langsung (bersih tanpa kelebihan uang kembalian)
   const semuaPenjualan = bacaSemua_('Penjualan');
@@ -1285,6 +1302,7 @@ function aksiLaporanArusKas_(ctx) {
       subtotal_bank: totalKeluarBank
     }
   };
+  });
 }
 
 /**
@@ -1293,6 +1311,8 @@ function aksiLaporanArusKas_(ctx) {
 function aksiLaporanStokValuasi_(ctx) {
   const p = ctx.payload || {};
   const isOwner = ctx.user.role === ROLE.OWNER;
+  const extraKunci = [p.status_stok || '', p.kategori_id || '', p.q || '', p.page || 1, p.limit || 50].join('|');
+  return denganCacheLaporan_('lap_val', isOwner ? 'o' : 'n', extraKunci, function () {
 
   const semuaProduk = bacaSemua_('Produk');
   const semuaVarian = bacaSemua_('Varian');
@@ -1457,6 +1477,7 @@ function aksiLaporanStokValuasi_(ctx) {
     page: page,
     limit: limit
   };
+  });
 }
 
 /* ========================================================================== */

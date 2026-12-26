@@ -8,7 +8,7 @@
  * - 4 Tema Warna Cetak + Preset Katalog Tersimpan + Pratinjau Live A4 + Simpan PDF / Bagikan WA
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, ambilSemuaProdukLokalAktif } from '../api.js';
 import { getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { formatRupiah, formatQty, formatTanggal, escapeHtml, optimalkanUrlFoto } from './format.js';
@@ -762,6 +762,10 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
 
 /** Muat 100% seluruh produk aktif lintas halaman (limit: 500 per request) agar tidak terpotong 50 item */
 async function muatSeluruhProdukLengkap() {
+  const localProds = ambilSemuaProdukLokalAktif();
+  if (Array.isArray(localProds) && localProds.length > 0) {
+    return localProds;
+  }
   const hasil = [];
   const seen = new Set();
   let page = 1;

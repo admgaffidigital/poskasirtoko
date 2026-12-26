@@ -3,7 +3,7 @@
  * Sesuai Fase 5 Roadmap POS Kasir Toko Bangunan
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, ambilSemuaProdukLokalAktif } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast } from '../utils/ui.js';
 import { $, renderSkeleton } from '../utils/dom.js';
@@ -361,9 +361,12 @@ export async function renderPriceTagModule(container) {
     printArea.innerHTML = printPages.join('');
   };
 
-  // Muat daftar produk dari backend
+  // Muat daftar produk dari indeks lokal (0ms) atau fallback ke backend
   try {
-    const resP = await apiCall('produk.list', { limit: 250, aktif_saja: true });
+    const localProds = ambilSemuaProdukLokalAktif();
+    const resP = localProds
+      ? { items: localProds }
+      : await apiCall('produk.list', { limit: 250, aktif_saja: true });
     semuaProduk = resP.items || [];
 
     // Terima produk bertanda yang dikirim dari halaman Manajemen Produk (Mode Tandai & Pilih)

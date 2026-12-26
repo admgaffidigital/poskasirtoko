@@ -4,7 +4,7 @@
  * menghitung saran jumlah order & estimasi modal kulakan (HPP), lalu 1-klik kirim PO ke WA Supplier.
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, ambilSemuaProdukLokalAktif } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showModal, showToast } from './ui.js';
 import { escapeHtml, formatRupiah, formatQty, formatTanggal } from './format.js';
@@ -161,8 +161,11 @@ export async function bukaModalAsistenRestock() {
   let catatanPo = '';
 
   try {
+    const localProds = ambilSemuaProdukLokalAktif();
     const [resPrd, resSup] = await Promise.all([
-      apiCall('produk.list', { aktif_saja: true, limit: 500, page: 1 }),
+      localProds
+        ? Promise.resolve({ items: localProds, has_more: false })
+        : apiCall('produk.list', { aktif_saja: true, limit: 500, page: 1 }),
       apiCall('supplier.list', { aktif_saja: true, limit: 200 }).catch(() => ({ items: [] }))
     ]);
     let daftarProduk = Array.isArray(resPrd.items) ? [...resPrd.items] : [];

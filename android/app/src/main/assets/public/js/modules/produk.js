@@ -3,7 +3,7 @@
  * Sesuai aturan README bagian 6.4, 7 (Aturan Bisnis 1, 10, 11, 17) & Hak Akses
  */
 
-import { apiCall } from '../api.js';
+import { apiCall, queryLocalCatalog } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
@@ -828,13 +828,15 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
   try {
     const { view: _viewMode, ...payloadProduk } = filterState;
     if (!isAppend) {
-      const res = await apiCall('produk.list', payloadProduk);
+      const localRes = queryLocalCatalog(payloadProduk);
+      const res = localRes || await apiCall('produk.list', payloadProduk);
       cacheDaftarProduk = urutkanDaftarProdukLokal(res.items || [], filterState.sort);
       window._totalProdukTerakhir = res.total || 0;
     } else {
       filterState.page++;
       const { view: _v2, ...payloadNext } = filterState;
-      const res = await apiCall('produk.list', payloadNext);
+      const localNext = queryLocalCatalog(payloadNext);
+      const res = localNext || await apiCall('produk.list', payloadNext);
       const itemsBaru = res.items || [];
       itemsBaru.forEach((p) => {
         if (!cacheDaftarProduk.some((x) => x.id === p.id)) {
