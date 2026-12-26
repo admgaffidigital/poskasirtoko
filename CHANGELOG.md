@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.243] - 2026-12-26
+### Diperbaiki — Badge MoM Kartu KPI Tutup Bulanan Tidak Terpotong di Mobile (`components.css`, `laporan.js`)
+- **[UI] [DASHBOARD] Fix overflow badge MoM & skala nilai KPI pada kartu 2-kolom mobile**:
+  - Menambahkan aturan pembungkus teks responsif (`.tb-kpi-desc .badge`, `.stat-card-desc .badge` dengan `white-space: normal; max-width: 100%; word-break: break-word`) serta ukuran kompak mobile (`10px`, `padding: 2px 6px`) di `frontend/css/components.css` agar badge perbandingan bulan lalu seperti `+100.0% vs November 2026` tidak lagi terpotong tepi kanan kartu KPI `.stat-card-pro`.
+  - Menggunakan `clamp(0.96rem, 4vw, 1.15rem)` + `overflow-wrap: anywhere` pada `.stat-card-pro .stat-card-value` di viewport `< 768px` dan kelas `badge-xs` pada helper `badgeMoM()` di `frontend/js/modules/laporan.js`.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/modules/laporan.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.242] - 2026-12-26
 ### Ditingkatkan — Penyempurnaan Tampilan Tablet & Desktop, Fix Toggle Sidebar Tablet, & Floating Tooltip Mini-Rail (`tokens.css`, `layout.css`, `components.css`, `app.js`)
 - **[UI] Fix sidebar tablet & floating tooltip mode mini-rail**:

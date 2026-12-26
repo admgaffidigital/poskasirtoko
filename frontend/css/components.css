@@ -1179,8 +1179,9 @@ input[type="file"].input {
   }
 
   .stat-card-pro .stat-card-value {
-    font-size: 1.15rem;
+    font-size: clamp(0.96rem, 4vw, 1.15rem);
     margin-bottom: 2px;
+    overflow-wrap: anywhere;
   }
 
   .stat-card-pro .stat-card-desc {
@@ -7423,6 +7424,28 @@ tr.is-bulk-selected td {
   font-size: var(--fs-xs);
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+.tb-kpi-desc .badge,
+.stat-card-desc .badge {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.25;
+}
+
+@media (max-width: 767px) {
+  .tb-kpi-desc {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+
+  .tb-kpi-desc .badge,
+  .stat-card-desc .badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    min-height: 18px;
+  }
 }
 
 

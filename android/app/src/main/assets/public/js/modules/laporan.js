@@ -3635,7 +3635,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
     const sign = n > 0 ? '+' : '';
     const isGood = invertGood ? n <= 0 : n >= 0;
     const cls = n === 0 ? 'badge-neutral' : (isGood ? 'badge-success' : 'badge-danger');
-    return `<span class="badge ${cls} text-xs mono">${sign}${n.toFixed(1)}% vs ${escapeHtml(labelLalu)}</span>`;
+    return `<span class="badge badge-xs ${cls} mono">${sign}${n.toFixed(1)}% vs ${escapeHtml(labelLalu)}</span>`;
   };
 
   const nowD = new Date();
