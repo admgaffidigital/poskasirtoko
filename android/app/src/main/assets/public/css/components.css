@@ -8581,3 +8581,64 @@ tr.lap-page-hidden,
     justify-content: flex-end;
   }
 }
+
+/* ---------- Kenyamanan Navigasi Keyboard, Fokus, & Scrollbar Halus ---------- */
+.btn:focus-visible,
+.cat-pill:focus-visible,
+.sidebar-link:focus-visible,
+.pos-product-card:focus-visible,
+.list-item:focus-visible,
+.cmd-palette-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.table-wrap,
+.dialog-body,
+.pos-cart-items,
+.pos-catalog-scroll,
+.cmd-palette-list,
+.sidebar-nav,
+.thermal-preview-stage {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.table-wrap::-webkit-scrollbar,
+.dialog-body::-webkit-scrollbar,
+.pos-cart-items::-webkit-scrollbar,
+.pos-catalog-scroll::-webkit-scrollbar,
+.cmd-palette-list::-webkit-scrollbar,
+.sidebar-nav::-webkit-scrollbar,
+.thermal-preview-stage::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.table-wrap::-webkit-scrollbar-thumb,
+.dialog-body::-webkit-scrollbar-thumb,
+.pos-cart-items::-webkit-scrollbar-thumb,
+.pos-catalog-scroll::-webkit-scrollbar-thumb,
+.cmd-palette-list::-webkit-scrollbar-thumb,
+.sidebar-nav::-webkit-scrollbar-thumb,
+.thermal-preview-stage::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.table-wrap::-webkit-scrollbar-track,
+.dialog-body::-webkit-scrollbar-track,
+.pos-cart-items::-webkit-scrollbar-track,
+.pos-catalog-scroll::-webkit-scrollbar-track,
+.cmd-palette-list::-webkit-scrollbar-track,
+.sidebar-nav::-webkit-scrollbar-track,
+.thermal-preview-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .table tbody tr:hover td {
+    background: var(--surface-2);
+  }
+}
+

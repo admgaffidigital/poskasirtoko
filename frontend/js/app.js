@@ -457,10 +457,16 @@ class App {
         return;
       }
       this._warmupRunning = true;
-      // Prefetch ringan modul JS yang paling sering diakses berikutnya
-      preloadRouteModule('pos');
-      preloadRouteModule('produk');
-      if (isOwnerOrAdmin) preloadRouteModule('dashboard');
+      // Prefetch modul JS yang paling sering diakses berikutnya agar pindah halaman 0ms instan
+      const modulPrioritas = isOwnerOrAdmin
+        ? ['pos', 'produk', 'dashboard', 'pembelian', 'gudang', 'hutang-piutang', 'laporan', 'pelanggan']
+        : ['pos', 'produk', 'pelanggan'];
+      modulPrioritas.forEach((rid, idx) => {
+        if (idx < 3) preloadRouteModule(rid);
+        else setTimeout(() => {
+          if (store.get('token')) preloadRouteModule(rid);
+        }, idx * 140);
+      });
 
       for (let i = 0; i < queue.length; i++) {
         if (!store.get('token') || !navigator.onLine) break;
@@ -736,7 +742,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.240'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.241'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1053,7 +1059,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.240'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.241'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1443,7 +1449,7 @@ class App {
       this.bukaCommandPalette();
     });
 
-    // Keyboard shortcut global: F5/Ctrl+R sinkronisasi; Ctrl+B sidebar; Ctrl+K Quick Command Palette
+    // Keyboard shortcut global: F5/Ctrl+R sinkronisasi; Ctrl+B sidebar; Ctrl+K Command Palette; '/' fokus cari cepat
     window.addEventListener('keydown', (e) => {
       const stLis = ambilStatusLisensiAktif();
       if (stLis && !stLis.diizinkan && String(window.location.hash || '').split('?')[0] !== '#/lisensi-admin') {
@@ -1458,6 +1464,19 @@ class App {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         this.bukaCommandPalette();
+      } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (document.querySelector('.overlay:not(.keluar)')) return;
+        const aktif = document.activeElement;
+        const tag = aktif ? String(aktif.tagName || '').toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || aktif?.isContentEditable) return;
+        const targetCari = document.querySelector(
+          '#page-content #pos-search, #page-content input[type="search"], #page-content [id^="cari-"], #page-content [id^="search-"]'
+        );
+        if (targetCari && targetCari.offsetParent !== null) {
+          e.preventDefault();
+          targetCari.focus();
+          if (typeof targetCari.select === 'function') targetCari.select();
+        }
       }
     });
 
@@ -2421,7 +2440,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.240'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.241'}</div>
         </div>
       `;
     };

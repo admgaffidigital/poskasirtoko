@@ -843,6 +843,7 @@ export function renderPosModule(container) {
   }
 
   // ---------- Render Produk Katalog ----------
+  let lastFilteredCatalog = [];
   function renderKatalog() {
     let filtered = state.katalog;
 
@@ -868,6 +869,7 @@ export function renderPosModule(container) {
       });
     }
 
+    lastFilteredCatalog = filtered;
     if (filtered.length === 0) {
       elProductArea.innerHTML = `
         <div class="empty-state text-center" style="padding: var(--sp-8); color: var(--text-muted); width: 100%; border: 1px dashed var(--border); border-radius: var(--radius-xl); background: var(--surface);">
@@ -5242,6 +5244,27 @@ export function renderPosModule(container) {
       state.page = 1;
       muatDataKatalog(true);
     }, delayMs);
+  });
+
+  elSearch?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const raw = String(elSearch.value || '').trim();
+    if (!raw) return;
+    e.preventDefault();
+    const localExact = findLocalProductByCode(raw);
+    if (localExact) {
+      cariDanTambahBarcode(raw);
+      elSearch.select();
+      return;
+    }
+    if (lastFilteredCatalog.length === 1) {
+      pilihProduk(lastFilteredCatalog[0]);
+      elSearch.select();
+      return;
+    }
+    if (!/\s/.test(raw) && raw.length >= 4) {
+      cariDanTambahBarcode(raw);
+    }
   });
 
   elSearchClear?.addEventListener('click', () => {

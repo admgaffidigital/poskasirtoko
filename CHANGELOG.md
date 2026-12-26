@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [1.0.241] - 2026-12-26
+### Ditingkatkan — Kenyamanan UX, Ergonomi Keyboard, Scrollbar Halus, & Preload Modul Inti (`app.js`, `pos.js`, `ui.js`, `components.css`)
+- **[UI] [POS-JUAL] Kenyamanan navigasi keyboard & entri kasir super cepat**:
+  - Menambahkan shortcut global `/` di `frontend/js/app.js` untuk langsung memfokuskan kotak pencarian aktif pada halaman mana pun.
+  - Menambahkan dukungan tekan `Enter` di kolom cari POS Kasir (`frontend/js/modules/pos.js`) untuk langsung menambahkan barang (kecocokan barcode/SKU eksak atau saat hasil filter tersisa 1 item) tanpa melepas keyboard.
+  - Menambahkan pemulihan fokus otomatis (`previouslyFocusedEl.focus()`) saat modal ditutup di `frontend/js/utils/ui.js`.
+- **[UI] [PWA] Preload modul inti 0ms & kenyamanan visual desktop/mobile**:
+  - Memperluas background idle preload di `frontend/js/app.js` untuk `pelanggan`, `pembelian`, `gudang`, `hutang-piutang`, dan `laporan` secara bertahap agar perpindahan menu berlangsung instan.
+  - Menambahkan `:focus-visible` ring presisi, scrollbar tipis modern pada kontainer gulir utama, serta sorot baris tabel saat hover desktop di `frontend/css/components.css`.
+  - **File terdampak**: `frontend/js/app.js`, `frontend/js/modules/pos.js`, `frontend/js/utils/ui.js`, `frontend/css/components.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>` lalu jalankan `npm run release`.
+
 ## [1.0.240] - 2026-12-26
 ### Ditingkatkan — Performa Kecepatan, Matrix Cache v2, Delta Sync, & Lookup Katalog 0ms (`backend/src/*`, `api.js`, `app.js`, 6 Modul)
 - **[BACKEND] [DB] Matrix L2 CacheService & Epoch Cache Laporan**:

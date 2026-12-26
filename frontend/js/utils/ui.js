@@ -262,6 +262,9 @@ export function showModal({
     }
   }
 
+  const previouslyFocusedEl = (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement)
+    ? document.activeElement
+    : null;
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
   sinkronkanKunciScrollModal();
@@ -279,6 +282,12 @@ export function showModal({
     setTimeout(() => {
       if (overlay.parentElement) overlay.remove();
       sinkronkanKunciScrollModal();
+      const sisaOverlay = document.querySelector('.overlay:not(.keluar)');
+      if (!sisaOverlay && previouslyFocusedEl && previouslyFocusedEl.isConnected && typeof previouslyFocusedEl.focus === 'function') {
+        try {
+          if (window.innerWidth >= 768) previouslyFocusedEl.focus({ preventScroll: true });
+        } catch (_) { }
+      }
     }, 200);
   };
 
