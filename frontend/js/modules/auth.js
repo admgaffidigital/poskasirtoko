@@ -93,7 +93,7 @@ function tampilkanModalSambutanDaftar(res, onLanjut) {
 
         <div class="card card-body" style="background: var(--surface-2); border: 1.5px solid var(--primary); padding: var(--sp-4);">
           <div class="text-2xs uppercase fw-bold text-muted" style="letter-spacing: 0.06em;">Kode Toko Resmi Anda</div>
-          <div class="mono fw-bold" style="font-size: 28px; color: var(--primary); letter-spacing: 0.08em; margin: 6px 0;">
+          <div class="mono fw-bold" style="font-size: var(--fs-3xl); color: var(--primary); letter-spacing: 0.08em; margin: 6px 0;">
             ${escapeHtml(kodeToko)}
           </div>
           <div class="row" style="justify-content: center; gap: 6px; margin-top: 4px;">

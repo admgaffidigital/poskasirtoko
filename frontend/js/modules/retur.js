@@ -73,7 +73,7 @@ export async function renderReturModule(container) {
       <div id="panel-retur-beli" class="card card-body stack" style="${isBeli ? 'display: flex;' : 'display: none;'}">
         ${!isOwnerOrAdmin ? `
           <div class="text-center" style="padding: var(--sp-6);">
-            <div style="font-size: 40px; margin-bottom: var(--sp-2); color: var(--warning-text);">${ICONS.alertTriangle}</div>
+            <div style="font-size: var(--fs-4xl); margin-bottom: var(--sp-2); color: var(--warning-text);">${ICONS.alertTriangle}</div>
             <h3 style="margin-bottom: var(--sp-2);">Akses Terbatas</h3>
             <p class="text-muted" style="max-width: 480px; margin: 0 auto;">
               Modul Retur Pembelian ke Supplier hanya dapat diakses oleh Pemilik Toko (Owner) dan Administrator.

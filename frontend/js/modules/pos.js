@@ -1031,7 +1031,7 @@ export function renderPosModule(container) {
     if (state.hasMore) {
       html += `
         <div class="pos-load-more-wrap" style="grid-column: 1 / -1; width: 100%; text-align: center; padding: var(--sp-4) var(--sp-2);">
-          <button type="button" class="btn btn-secondary btn-pos-load-more" id="btn-load-more-pos" style="min-width: 250px; font-weight: 600; padding: 12px 24px; border-radius: var(--radius-lg); gap: 8px; box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; justify-content: center;">
+          <button type="button" class="btn btn-secondary btn-pos-load-more" id="btn-load-more-pos" style="min-width: 250px; font-weight: var(--fw-semibold); padding: 12px 24px; border-radius: var(--radius-lg); gap: 8px; box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; justify-content: center;">
             ${ICONS.plus}
             <span>Muat Lebih Banyak (${items.length} dari ${state.totalProduk || items.length} produk)</span>
           </button>
@@ -1140,7 +1140,7 @@ export function renderPosModule(container) {
     if (state.hasMore) {
       html += `
         <div class="pos-load-more-wrap" style="width: 100%; text-align: center; padding: var(--sp-4) var(--sp-2);">
-          <button type="button" class="btn btn-secondary btn-pos-load-more" id="btn-load-more-pos" style="min-width: 250px; font-weight: 600; padding: 12px 24px; border-radius: var(--radius-lg); gap: 8px; box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; justify-content: center;">
+          <button type="button" class="btn btn-secondary btn-pos-load-more" id="btn-load-more-pos" style="min-width: 250px; font-weight: var(--fw-semibold); padding: 12px 24px; border-radius: var(--radius-lg); gap: 8px; box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; justify-content: center;">
             ${ICONS.plus}
             <span>Muat Lebih Banyak (${items.length} dari ${state.totalProduk || items.length} produk)</span>
           </button>
@@ -2891,7 +2891,7 @@ export function renderPosModule(container) {
       footer: `
         <div class="row" style="width: 100%; justify-content: space-between; align-items: center;">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-bayar">Batal</button>
-          <button type="button" class="btn btn-primary btn-lg" id="btn-proses-transaksi" style="font-weight: 600;">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-proses-transaksi" style="font-weight: var(--fw-semibold);">
             ${ICONS.check} Konfirmasi & Simpan Transaksi
           </button>
         </div>

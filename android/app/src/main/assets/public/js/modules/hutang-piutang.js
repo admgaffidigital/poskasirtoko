@@ -113,7 +113,7 @@ export async function renderHutangPiutangModule(container) {
       <div id="panel-hutang" class="stack" style="${isHutangTab ? 'display: flex;' : 'display: none;'}">
         ${!isOwnerOrAdmin ? `
           <div class="card card-body text-center" style="padding: var(--sp-6);">
-            <div style="font-size: 40px; margin-bottom: var(--sp-2); color: var(--warning-text);">${ICONS.alertTriangle}</div>
+            <div style="font-size: var(--fs-4xl); margin-bottom: var(--sp-2); color: var(--warning-text);">${ICONS.alertTriangle}</div>
             <h3 style="margin-bottom: var(--sp-2);">Akses Terbatas</h3>
             <p class="text-muted" style="max-width: 480px; margin: 0 auto;">
               Modul Hutang Supplier hanya dapat diakses oleh Pemilik Toko (Owner) dan Administrator.
@@ -712,7 +712,7 @@ function bukaModalBayarPiutang(container, piutang) {
       <div class="field">
         <label class="field-label" for="pt-nominal">Nominal Pembayaran *</label>
         <div class="input-group">
-          <span class="input-icon" style="font-size: 13px; font-weight: 600;">Rp</span>
+          <span class="input-icon" style="font-size: var(--fs-sm); font-weight: var(--fw-semibold);">Rp</span>
           <input type="text" class="input fw-bold" id="pt-nominal" value="${formatRupiah(piutang.sisa, false)}" required autocomplete="off">
         </div>
         <div class="row" style="gap: var(--sp-2); margin-top: var(--sp-1);">
@@ -860,7 +860,7 @@ function bukaModalBayarHutang(container, hutang) {
       <div class="field">
         <label class="field-label" for="ht-nominal">Nominal Pembayaran Hutang *</label>
         <div class="input-group">
-          <span class="input-icon" style="font-size: 13px; font-weight: 600;">Rp</span>
+          <span class="input-icon" style="font-size: var(--fs-sm); font-weight: var(--fw-semibold);">Rp</span>
           <input type="text" class="input fw-bold" id="ht-nominal" value="${formatRupiah(hutang.sisa, false)}" required autocomplete="off">
         </div>
         <div class="row" style="gap: var(--sp-2); margin-top: var(--sp-1);">

@@ -255,7 +255,7 @@ async function bukaModalInputOpname(container) {
         <div class="row" style="gap: var(--sp-2);">
           <div class="field grow">
             <label class="field-label">Stok Sistem Saat Ini</label>
-            <input type="text" class="input tabular" id="op-stok-sistem" value="-" readonly style="background: var(--surface-2); font-weight: 600;">
+            <input type="text" class="input tabular" id="op-stok-sistem" value="-" readonly style="background: var(--surface-2); font-weight: var(--fw-semibold);">
           </div>
           <div class="field grow">
             <label class="field-label" for="op-qty-fisik">Hasil Hitung Fisik <span class="wajib">*</span></label>

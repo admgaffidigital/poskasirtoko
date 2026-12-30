@@ -209,7 +209,7 @@
 .btn-sm {
   min-height: var(--control-h-sm);
   padding: 0 var(--sp-3);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: var(--fw-medium);
   border-radius: var(--radius-sm);
 }
@@ -748,7 +748,7 @@ input[type="file"].input {
   padding: var(--sp-3) var(--sp-4);
   margin: 0 auto;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   white-space: pre;
   width: max-content;
@@ -908,7 +908,7 @@ input[type="file"].input {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: clamp(1rem, 1.5vw, var(--fs-lg));
+  font-size: clamp(var(--fs-md), 1.5vw, var(--fs-lg));
   font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
 }
@@ -993,7 +993,7 @@ input[type="file"].input {
 }
 
 .stat-value {
-  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  font-size: clamp(var(--fs-lg), 2vw, var(--fs-2xl));
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -1022,7 +1022,7 @@ input[type="file"].input {
 
   .card.stat .stat-value,
   .stat .stat-value {
-    font-size: 1.15rem;
+    font-size: var(--fs-lg);
     margin-bottom: 2px;
   }
 
@@ -1145,7 +1145,7 @@ input[type="file"].input {
 }
 
 .stat-card-value {
-  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  font-size: clamp(var(--fs-lg), 2vw, var(--fs-2xl));
   font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -1181,17 +1181,17 @@ input[type="file"].input {
   }
 
   .stat-card-pro .stat-card-title {
-    font-size: 10px;
+    font-size: var(--fs-2xs);
   }
 
   .stat-card-pro .stat-card-value {
-    font-size: clamp(0.96rem, 4vw, 1.15rem);
+    font-size: clamp(var(--fs-md), 4vw, var(--fs-lg));
     margin-bottom: 2px;
     overflow-wrap: anywhere;
   }
 
   .stat-card-pro .stat-card-desc {
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
   }
 }
 
@@ -1228,7 +1228,7 @@ input[type="file"].input {
   min-height: 17px;
   height: auto;
   padding: 2px 5px;
-  font-size: max(10.5px, var(--fs-2xs));
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   line-height: 1.2;
   gap: 3px;
@@ -1334,7 +1334,7 @@ input[type="file"].input {
   position: sticky;
   top: 0;
   z-index: 2;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   color: var(--text-muted);
   text-transform: uppercase;
@@ -1467,7 +1467,7 @@ input[type="file"].input {
   height: 28px;
   min-height: 28px;
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   border-radius: var(--radius-sm);
   gap: 4px;
   display: inline-flex;
@@ -1507,7 +1507,7 @@ input[type="file"].input {
 }
 
 .table.table-guide th {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   vertical-align: middle;
 }
 
@@ -1601,7 +1601,7 @@ input[type="file"].input {
   color: var(--primary);
   font-weight: var(--fw-bold);
   font-family: var(--font-mono);
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
   line-height: 1;
   flex-shrink: 0;
 }
@@ -2973,7 +2973,7 @@ a.list-item:hover {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   text-transform: none;
   letter-spacing: 0;
@@ -3420,7 +3420,7 @@ a.list-item:hover {
 }
 
 .theme-mode-desc {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   line-height: 1.25;
   margin-top: 2px;
@@ -3495,7 +3495,7 @@ a.list-item:hover {
 }
 
 .theme-accent-sub {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   line-height: 1.2;
 }
@@ -3589,13 +3589,13 @@ a.list-item:hover {
 }
 
 .font-preset-name {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   line-height: 1.2;
 }
 
 .font-preset-pct {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   font-family: var(--font-mono);
   color: var(--text-muted);
 }
@@ -3673,7 +3673,7 @@ a.list-item:hover {
   border: 1px solid var(--border);
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
   color: var(--text);
   flex-shrink: 0;
@@ -4376,7 +4376,7 @@ a.list-item:hover {
 }
 
 .pos-card-grosir-tag {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   color: var(--success-text);
   line-height: 1.2;
@@ -4989,11 +4989,12 @@ a.list-item:hover {
 }
 
 .pos-grand-total {
-  font-size: 1.45rem;
-  font-weight: 800;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
   color: var(--primary);
   line-height: 1.1;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .pos-cart-action-btns {
@@ -5015,7 +5016,7 @@ a.list-item:hover {
 .pos-btn-pay {
   height: 46px;
   border-radius: var(--radius-md);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-base);
   box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.24);
   transition: all var(--dur-fast) var(--ease);
@@ -5658,7 +5659,7 @@ a.list-item:hover {
 }
 
 .about-hero-title {
-  font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+  font-size: clamp(var(--fs-xl), 2.3vw, var(--fs-3xl));
   font-weight: var(--fw-bold);
   line-height: 1.25;
   color: var(--text);
@@ -6072,7 +6073,7 @@ a.list-item:hover {
     width: 100% !important;
     min-height: 32px !important;
     padding: 4px 2px !important;
-    font-size: 11.5px !important;
+    font-size: var(--fs-xs) !important;
     text-align: center !important;
   }
 }
@@ -6478,7 +6479,7 @@ a.list-item:hover {
 }
 
 .hpp-calc-micro-label {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -6500,7 +6501,7 @@ a.list-item:hover {
 .hpp-calc-mini-chips .btn-xs {
   min-height: 22px;
   padding: 0 7px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
 }
 
 .hpp-calc-adv-toggle {
@@ -6576,7 +6577,7 @@ a.list-item:hover {
 .hpp-calc-mode-seg button {
   min-height: 26px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
 }
 
 .hpp-calc-result {
@@ -6611,7 +6612,7 @@ a.list-item:hover {
 }
 
 .hpp-calc-final-val {
-  font-size: 1.35rem;
+  font-size: var(--fs-xl);
   font-weight: var(--fw-bold);
   color: var(--primary);
   line-height: 1.2;
@@ -6785,7 +6786,7 @@ a.list-item:hover {
 }
 
 .cmd-palette-group {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -6866,7 +6867,7 @@ a.list-item:hover {
 
 .cmd-palette-hint {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   padding: 2px 6px;
   border-radius: var(--radius-xs);
@@ -6882,7 +6883,7 @@ a.list-item:hover {
   gap: var(--sp-2);
   padding-top: var(--sp-2);
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   flex-wrap: wrap;
 }
@@ -7066,7 +7067,7 @@ tr.is-bulk-selected td {
   border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--text-on-primary);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   box-shadow: var(--shadow-xs);
@@ -7082,7 +7083,7 @@ tr.is-bulk-selected td {
   border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--text-on-primary);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -7116,7 +7117,7 @@ tr.is-bulk-selected td {
 }
 
 .dash-kpi-hero .stat-card-value {
-  font-size: clamp(1.35rem, 3.2vw, var(--fs-3xl));
+  font-size: clamp(var(--fs-xl), 3.2vw, var(--fs-3xl));
 }
 
 .dash-list {
@@ -7442,13 +7443,13 @@ tr.is-bulk-selected td {
 
 @media (max-width: 767px) {
   .tb-kpi-desc {
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
     gap: 4px;
   }
 
   .tb-kpi-desc .badge,
   .stat-card-desc .badge {
-    font-size: 10px;
+    font-size: var(--fs-2xs);
     padding: 2px 6px;
     min-height: 18px;
   }
@@ -8498,11 +8499,12 @@ tr.lap-page-hidden,
   }
 
   [data-density="compact"] .stat-card-value {
-    font-size: clamp(1.1rem, 1.8vw, var(--fs-2xl));
+    font-size: clamp(var(--fs-lg), 1.8vw, var(--fs-2xl));
   }
 
   [data-density="compact"] .btn-sm {
     min-height: 30px;
+    font-size: var(--fs-xs);
     padding: 0 var(--sp-2);
     font-size: var(--fs-xs);
   }

@@ -326,7 +326,7 @@
   gap: 5px;
   padding-top: 18px;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
 }
 
 .kp-card-icon-wrap {
@@ -363,7 +363,7 @@
   align-items: center;
   padding: 2px 6px;
   border-radius: var(--radius-full);
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   line-height: 1.2;
   font-weight: var(--fw-bold);
   border: 1px solid var(--border);
@@ -406,7 +406,7 @@
 }
 
 .kp-card-cat {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -436,14 +436,14 @@
 }
 
 .kp-card-unit {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-weight: var(--fw-normal);
 }
 
 .kp-card-grosir {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--success);
   font-weight: var(--fw-semibold);
   line-height: 1.25;

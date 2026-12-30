@@ -261,7 +261,7 @@ export async function renderPelangganModule(container) {
         body: `
           <div class="stack">
             <div class="text-xs text-muted">Daftar kontak pelanggan/member yang Anda tandai:</div>
-            <textarea class="input" id="txt-bulk-pel-wa" rows="8" style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(teks)}</textarea>
+            <textarea class="input" id="txt-bulk-pel-wa" rows="8" style="font-family: var(--font-mono); font-size: var(--fs-xs);">${escapeHtml(teks)}</textarea>
           </div>
         `,
         footer: `

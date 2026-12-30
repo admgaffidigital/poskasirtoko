@@ -75,7 +75,7 @@ export async function renderLoyaltiModule(container) {
       <div id="panel-tukar" class="stack" style="display: none;">
         <div class="card card-body stack" style="max-width: 680px; margin: 0 auto; width: 100%;">
           <div class="row" style="align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-3);">
-            <div style="font-size: 24px; color: var(--warning-text);">${ICONS.award}</div>
+            <div style="font-size: var(--fs-2xl); color: var(--warning-text);">${ICONS.award}</div>
             <div>
               <h3 style="margin: 0;">Penukaran Hadiah Member</h3>
               <p class="text-xs text-muted" style="margin: 0;">Cari member, pilih hadiah, verifikasi poin &amp; stok, lalu cetak / kirim WA bukti penukaran</p>
@@ -281,7 +281,7 @@ async function muatDataHadiah(container) {
             <div class="card card-body stack" style="justify-content: space-between; border-top: 4px solid var(--primary);">
               <div class="stack" style="gap: var(--sp-1);">
                 <div class="row" style="justify-content: space-between; align-items: flex-start;">
-                  <div style="font-size: 28px; color: var(--warning-text);">${ICONS.award}</div>
+                  <div style="font-size: var(--fs-3xl); color: var(--warning-text);">${ICONS.award}</div>
                   <div>${statusBadge}</div>
                 </div>
 

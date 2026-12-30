@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.0.5] - 2026-12-31
+### Ditingkatkan — Standarisasi Penuh Tipografi, Ukuran Font & Skala Huruf 100% Konsisten
+- **[UI] Standarisasi 100% Token Tipografi (`--fs-*`, `--fw-*`, `--font-sans`, `--font-mono`)**:
+  - Menyelaraskan default `--font-sans` di `frontend/css/tokens.css` agar identik dengan `[data-font-family="system"]` sehingga `index.html`, `katalog.html`, dan `promo.html` merender jenis font yang sama persis.
+  - Menyinkronkan boot script `pos_font`, `pos_font_scale`, `pos_font_style`, dan `pos_font_family` (termasuk pemuat Google Fonts) di `frontend/katalog.html` dan `frontend/promo.html` seperti di `frontend/index.html`.
+  - Melengkapi utility class tipografi yang hilang di `frontend/css/base.css` (`.text-base`, `.text-3xl`, `.text-4xl`, `.font-normal`, `.text-info`) dan memastikan `optgroup`/`option`/form controls mewarisi `font-family` secara konsisten.
+  - Menstandarisasi seluruh 50+ deklarasi `font-size` px/rem hardcoded & `font-weight` numerik di `frontend/css/base.css`, `layout.css`, `components.css`, `katalog-publik.css`, `promo.css`, serta 20+ inline style di modul JS (`app.js`, `auth.js`, `hutang-piutang.js`, `loyalti.js`, `opname.js`, `pelanggan.js`, `pos.js`, `produk.js`, `retur.js`, `promo.js`, `ui.js`) agar 100% mengikuti skala `--font-scale` (85%–125%), gaya huruf (`standar`/`tegas`/`ramping`), dan pilihan 6 jenis font.
+  - Menambahkan guard otomatis `[TYPOGRAPHY_TOKEN]` di `tests/check_ui_consistency.js` agar font hardcoded tidak bisa masuk kembali (tetap mengecualikan template cetak fisik struk/A4/barcode/price-tag).
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/base.css`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/css/katalog-publik.css`, `frontend/css/promo.css`, `frontend/katalog.html`, `frontend/promo.html`, `frontend/js/app.js`, `frontend/js/promo.js`, `frontend/js/utils/ui.js`, `frontend/js/modules/{auth,hutang-piutang,loyalti,opname,pelanggan,pos,produk,retur}.js`, `tests/check_ui_consistency.js`, `package.json`, `frontend/js/config.js`, `frontend/index.html`, `frontend/sw.js`, `frontend/version.json`, `android/app/build.gradle`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.4] - 2026-12-31
 ### Ditingkatkan — Cloud Storage Foto WebP 640px Auto-Bersih & Privasi Total Panel Super Admin
 - **[PRODUK] [BACKEND] Penataan Cloud Storage Foto Produk (3× Lebih Hemat & Anti-Sampah)**:

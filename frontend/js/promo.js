@@ -414,7 +414,7 @@ function initPromoPage() {
               <span>Coba Langsung Tanpa Daftar</span>
             </span>
           </div>
-          <h2 style="margin: 0; font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.25;">
+          <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.2vw, var(--fs-2xl)); line-height: 1.25;">
             Tes Sendiri POS Kasir &amp; Katalog Online di Akun Demo
           </h2>
           <p class="text-sm text-muted" style="margin: 0; line-height: 1.65;">
@@ -709,7 +709,7 @@ function initPromoPage() {
       <!-- 8. CTA PENUTUP -->
       <section class="promo-cta-final">
         <span class="badge badge-primary text-xs">Siap Aktif dalam 5 Menit</span>
-        <h2 style="margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.75rem);">Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi &amp; Terkendali?</h2>
+        <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.4vw, var(--fs-3xl));">Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi &amp; Terkendali?</h2>
         <p class="text-sm text-muted" style="max-width: 620px; margin: 0;">
           Mulai dengan <strong>Trial Gratis 14 Hari</strong> atau konsultasikan dulu kebutuhan printer &amp; jumlah barang toko Anda langsung bersama pengembang via WhatsApp.
         </p>

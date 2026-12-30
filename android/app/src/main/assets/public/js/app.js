@@ -782,7 +782,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.4'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.5'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1099,7 +1099,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.4'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.5'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2591,7 +2591,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.4'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.5'}</div>
         </div>
       `;
     };
@@ -2807,7 +2807,7 @@ class App {
           <div class="card card-body stack">
             <div class="row-between">
               <div class="row" style="align-items: center; gap: var(--sp-2);">
-                <span class="badge badge-success" style="font-size: 13px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px;">
+                <span class="badge badge-success" style="font-size: var(--fs-sm); padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px;">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span>Terhubung</span>
                 </span>
@@ -2979,7 +2979,7 @@ class App {
                 </div>
                 <div class="text-xs text-muted" style="display: flex; align-items: center; gap: 6px; margin-top: 3px;">
                   <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;">${escapeHtml(namaUser)}</span>
-                  <span class="badge badge-primary" style="font-size: 10px; text-transform: uppercase; padding: 1px 7px; border-radius: var(--radius-full); font-weight: var(--fw-bold);">
+                  <span class="badge badge-primary" style="font-size: var(--fs-2xs); text-transform: uppercase; padding: 1px 7px; border-radius: var(--radius-full); font-weight: var(--fw-bold);">
                     ${escapeHtml(userRole)}
                   </span>
                 </div>
@@ -3070,7 +3070,7 @@ class App {
             <div class="menu-list-body">
               <div class="menu-list-title">
                 <span>${escapeHtml(r.title)}</span>
-                ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="margin-left: 6px; font-size: 10px; padding: 1px 6px;">PRO</span>' : ''}
+                ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="margin-left: 6px; font-size: var(--fs-2xs); padding: 1px 6px;">PRO</span>' : ''}
               </div>
               <div class="menu-list-desc">${escapeHtml(desc)}</div>
             </div>
@@ -3088,7 +3088,7 @@ class App {
     // Wadah pesan jika pencarian kosong
     html += `
         <div id="menu-search-empty" class="card card-body text-center" style="display: none; padding: var(--sp-8) var(--sp-4);">
-          <div style="font-size: 32px; color: var(--text-muted); margin-bottom: var(--sp-2);">${ICONS.search}</div>
+          <div style="font-size: var(--fs-4xl); color: var(--text-muted); margin-bottom: var(--sp-2);">${ICONS.search}</div>
           <h4 style="margin-bottom: var(--sp-1);">Menu Tidak Ditemukan</h4>
           <p class="text-muted text-sm">Tidak ada menu atau fitur yang cocok dengan kata kunci pencarian Anda.</p>
         </div>

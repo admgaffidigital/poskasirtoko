@@ -557,8 +557,8 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
     const footer = document.createElement('div');
     footer.style.display = 'contents';
     footer.innerHTML = `
-      <button type="button" class="btn btn-ghost btn-cancel" style="font-weight: 500;">${escapeHtml(cancelText)}</button>
-      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm" style="font-weight: 600; padding: 8px 18px;">${escapeHtml(confirmText)}</button>
+      <button type="button" class="btn btn-ghost btn-cancel" style="font-weight: var(--fw-medium);">${escapeHtml(cancelText)}</button>
+      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm" style="font-weight: var(--fw-semibold); padding: 8px 18px;">${escapeHtml(confirmText)}</button>
     `;
 
     const modal = showModal({

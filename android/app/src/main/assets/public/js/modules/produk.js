@@ -518,7 +518,7 @@ export async function renderProdukModule(container) {
           if (selKat) {
             selKat.innerHTML = susunOpsiKategoriHtml(cacheDaftarKategoriPrd, filterState.kategori_id, 'Semua Kategori');
           }
-        } catch (_) {}
+        } catch (_) { }
         muatProduk(container, canEdit, isKasir, false);
       }
     });
@@ -682,7 +682,7 @@ export async function renderProdukModule(container) {
       body: `
         <div class="stack">
           <div class="text-xs text-muted">Siap disalin atau langsung dikirim ke WhatsApp pembeli / supplier:</div>
-          <textarea class="input" id="txt-bulk-wa-prd" rows="8" style="font-family: var(--font-mono); font-size: 12px;">${escapeHtml(teks)}</textarea>
+          <textarea class="input" id="txt-bulk-wa-prd" rows="8" style="font-family: var(--font-mono); font-size: var(--fs-xs);">${escapeHtml(teks)}</textarea>
         </div>
       `,
       footer: `
@@ -2036,7 +2036,7 @@ function bukaModalEditCepat(container, p) {
           <label class="field-label" for="qe-min-grosir">Min Pembelian Grosir</label>
           <div class="input-suffix">
             <input type="number" class="input input-num" id="qe-min-grosir" value="${p.min_grosir_qty || 1}" min="1">
-            <span class="text-xs uppercase" style="font-weight: 600;">${escapeHtml(p.satuan_dasar)}</span>
+            <span class="text-xs uppercase" style="font-weight: var(--fw-semibold);">${escapeHtml(p.satuan_dasar)}</span>
           </div>
         </div>
       </div>

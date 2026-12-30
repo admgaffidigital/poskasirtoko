@@ -23,10 +23,33 @@
   <script>
     (function () {
       try {
+        var r = document.documentElement;
         var t = localStorage.getItem('promo_theme') || localStorage.getItem('pos_theme') || 'warm';
         var a = localStorage.getItem('pos_accent') || 'orange';
-        document.documentElement.setAttribute('data-theme', t);
-        document.documentElement.setAttribute('data-accent', a);
+        var f = localStorage.getItem('pos_font') || 'normal';
+        var s = parseFloat(localStorage.getItem('pos_font_scale') || '');
+        var st = localStorage.getItem('pos_font_style') || 'standar';
+        var ff = localStorage.getItem('pos_font_family') || 'system';
+        r.setAttribute('data-theme', t);
+        r.setAttribute('data-accent', a);
+        r.setAttribute('data-font', f);
+        r.setAttribute('data-font-style', st);
+        r.setAttribute('data-font-family', ff);
+        if (isFinite(s) && s >= 0.8 && s <= 1.35) r.style.setProperty('--font-scale', String(s));
+        var gFonts = {
+          inter: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+          jakarta: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+          poppins: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap',
+          roboto: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap',
+          mono: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap'
+        };
+        if (gFonts[ff] && !document.getElementById('pos-google-font-link')) {
+          var fl = document.createElement('link');
+          fl.id = 'pos-google-font-link';
+          fl.rel = 'stylesheet';
+          fl.href = gFonts[ff];
+          document.head.appendChild(fl);
+        }
       } catch (_) { }
     })();
   </script>

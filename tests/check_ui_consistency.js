@@ -10,6 +10,7 @@
  *  5. 0 emoji di kode antarmuka frontend/js/modules/*.js
  *  6. 0 kartu statistik lama (.card.stat -> wajib .stat-card-pro)
  *  7. 100% kelengkapan atribut data-label pada <td> tabel responsif
+ *  8. 100% konsistensi token tipografi (0 font-size px / font-weight numerik hardcoded pada UI non-cetak)
  */
 
 const fs = require('fs');
@@ -48,10 +49,11 @@ function main() {
     }
   }
 
-  // 1. Cek CSS: 0 gradient, 0 backdrop-filter, 0 hardcoded orange outside tokens.css
+  // 1. Cek CSS: 0 gradient, 0 backdrop-filter, 0 hardcoded orange outside tokens.css, 100% token tipografi UI
   for (const f of cssFiles) {
     const r = rel(f);
     const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
+    let inPtagLabelRule = false;
     lines.forEach((line, idx) => {
       const clean = line.replace(/\/\*[\s\S]*?\*\//g, '');
       if (/\b(?:linear|radial|conic)-gradient\s*\(/i.test(clean)) {
@@ -64,6 +66,17 @@ function main() {
         if (/rgba\(\s*23[24]\s*,\s*8[89]\s*,\s*12\b/i.test(clean) || /#e8590c|#ea580c/i.test(clean)) {
           issues.push(`[THEME_TOKEN] ${r}:${idx + 1} warna oranye hardcoded di luar tokens.css`);
         }
+        // Pengecualian pratinjau cetak fisik stiker rak A4 (.ptag-label*)
+        if (/\.ptag-label\b/.test(clean) && clean.includes('{')) inPtagLabelRule = true;
+        if (!inPtagLabelRule) {
+          if (/\bfont-size\s*:\s*\d+(?:\.\d+)?px\b/i.test(clean) && !/calc\(\s*16px\s*\*/i.test(clean)) {
+            issues.push(`[TYPOGRAPHY_TOKEN] ${r}:${idx + 1} font-size px hardcoded (gunakan var(--fs-*))`);
+          }
+          if (/\bfont-weight\s*:\s*[1-9]00\b/i.test(clean)) {
+            issues.push(`[TYPOGRAPHY_TOKEN] ${r}:${idx + 1} font-weight numerik hardcoded (gunakan var(--fw-*))`);
+          }
+        }
+        if (inPtagLabelRule && clean.includes('}')) inPtagLabelRule = false;
       }
     });
   }
@@ -89,6 +102,7 @@ function main() {
     const src = fs.readFileSync(f, 'utf8');
     const lines = src.split(/\r?\n/);
     const isPaletteDef = r.endsWith('utils/ui.js') || r.endsWith('modules/pengaturan.js');
+    const isPrintTemplate = /(?:printer|katalog-pdf|evaluasi-pdf|barcode|pricetag)\.js$/i.test(r);
     const isModule = r.includes('js/modules/');
 
     lines.forEach((line, idx) => {
@@ -111,6 +125,14 @@ function main() {
       if (isModule && emojiRe.test(noComment)) {
         issues.push(`[NO_EMOJI] ${r}:${idx + 1} mengandung emoji di UI`);
       }
+      if (!isPrintTemplate && !/<text\b/i.test(noComment)) {
+        if (/font-size\s*:\s*\d+(?:\.\d+)?px\b/i.test(noComment)) {
+          issues.push(`[TYPOGRAPHY_TOKEN] ${r}:${idx + 1} inline font-size px hardcoded (gunakan var(--fs-*))`);
+        }
+        if (/font-weight\s*:\s*[1-9]00\b/i.test(noComment)) {
+          issues.push(`[TYPOGRAPHY_TOKEN] ${r}:${idx + 1} inline font-weight numerik hardcoded (gunakan var(--fw-*))`);
+        }
+      }
       for (const m of noComment.matchAll(/\bICONS\.([a-zA-Z0-9_]+)\b/g)) {
         if (!validIcons.has(m[1])) {
           issues.push(`[ICON_INVALID] ${r}:${idx + 1} referensi ICONS.${m[1]} tidak ada di ui.js`);
@@ -125,7 +147,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`✔ Konsistensi UI/UX 100% LULUS (0 gradient/blur, 0 warna hardcoded, ${validIcons.size} ikon valid, 0 emoji, 0 dialog native, 0 legacy stat card).`);
+  console.log(`✔ Konsistensi UI/UX 100% LULUS (0 gradient/blur, 0 warna hardcoded, ${validIcons.size} ikon valid, 0 emoji, 0 dialog native, 0 legacy stat card, 100% token tipografi).`);
 }
 
 main();
