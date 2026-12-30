@@ -29,3 +29,15 @@ verify_jwt = false
 
 [functions.api-pos]
 verify_jwt = false
+
+[functions.api-inventory]
+verify_jwt = false
+
+[functions.api-finance]
+verify_jwt = false
+
+[functions.api-reports]
+verify_jwt = false
+
+[functions.api-hr]
+verify_jwt = false

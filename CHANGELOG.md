@@ -15,6 +15,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Ditambahkan — Backend Operasional, Keuangan, Laporan & SDM Supabase (Tahap 3 — 100% Parity)
+- **[BACKEND] [DB] 4 Domain Edge Functions Baru (`api-inventory`, `api-finance`, `api-reports`, `api-hr`) + Pembaruan Gerbang `api` v3**:
+  - `api-inventory`: `pembelian.*` (Moving-Average HPP + alokasi ongkir/bongkar + split lokasi toko/gudang), `gudang.*` (ringkasan, transfer, void), `rusak.*` (lapor, setujui, tolak, klaim supplier), `kartuStok.*`, dan `opname.*`.
+  - `api-finance`: `piutang.*` & `hutang.*` (list, detail, cicilan/pelunasan + poin member), `retur.*` (jual & beli), `deposit.*`, `hadiah.*`, `member.*` (tukar poin, riwayat, batal, koreksi), `biaya.*`, `penawaran.*` (RAB), dan `pengiriman.*` (surat jalan).
+  - `api-reports`: `laporan.*` (`dashboard`, `penjualan`, `pembelian`, `labaRugi`, `arusKas`, `stokValuasi`) dan `tutupBuku.*` (harian, evaluasi bulanan MoM, kunci permanen + snapshot, buka kunci).
+  - `api-hr`: `pegawai.*`, `absensi.*` (harian, check-in/out + PIN + overnight, manual, rekap bulanan), `gaji.*` (draft, slip gaji, bayar + potong kasbon otomatis, batal), dan `kasbon.*`.
+  - Terverifikasi live E2E pada `dibvlnoutezzusdjspxx` (seluruh 7 Domain Edge Functions aktif: `api` v3, `api-master`, `api-pos`, `api-inventory`, `api-finance`, `api-reports`, `api-hr`).
+  - **File terdampak**: `supabase/config.toml`, `supabase/functions/api/index.ts`, `supabase/functions/api/handlers/pembelian_stok.ts`, `supabase/functions/api/handlers/keuangan_loyalti.ts`, `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `supabase/functions/api/handlers/sdm_gaji.ts`, `supabase/functions/api-inventory/index.ts`, `supabase/functions/api-finance/index.ts`, `supabase/functions/api-reports/index.ts`, `supabase/functions/api-hr/index.ts`, `scripts/check-supabase.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ### Ditambahkan — Backend Inti SaaS Supabase: Domain Edge Functions `api`, `api-master`, `api-pos` (Tahap 2)
 - **[BACKEND] [DB] Migrasi Counter Atomik + Storage Foto & Edge Functions Modular Inti**:
   - Menambahkan migrasi `supabase/migrations/20261230000002_fk_indexes_and_hardening.sql` (11 indeks FK non-parsial & pencabutan `EXECUTE` pada `public.rls_auto_enable()`) dan `supabase/migrations/20261230000003_rpc_counter_and_storage.sql` (`public.next_counter` `SECURITY INVOKER` khusus `service_role` + bucket Storage `product-photos` maks 5 MB).

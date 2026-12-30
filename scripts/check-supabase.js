@@ -24,8 +24,16 @@ const FN_FILES = [
   'supabase/functions/api/handlers/katalog_produk.ts',
   'supabase/functions/api/handlers/mitra.ts',
   'supabase/functions/api/handlers/shift_pos.ts',
+  'supabase/functions/api/handlers/pembelian_stok.ts',
+  'supabase/functions/api/handlers/keuangan_loyalti.ts',
+  'supabase/functions/api/handlers/laporan_tutupbuku.ts',
+  'supabase/functions/api/handlers/sdm_gaji.ts',
   'supabase/functions/api-master/index.ts',
-  'supabase/functions/api-pos/index.ts'
+  'supabase/functions/api-pos/index.ts',
+  'supabase/functions/api-inventory/index.ts',
+  'supabase/functions/api-finance/index.ts',
+  'supabase/functions/api-reports/index.ts',
+  'supabase/functions/api-hr/index.ts'
 ];
 
 let failed = 0;

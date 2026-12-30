@@ -79,6 +79,38 @@ const POS_ACTIONS = new Set([
   'penjualan.create', 'penjualan.list', 'penjualan.detail', 'penjualan.shiftKasir', 'penjualan.void'
 ]);
 
+const INVENTORY_ACTIONS = new Set([
+  'pembelian.list', 'pembelian.detail', 'pembelian.create',
+  'gudang.ringkasan', 'gudang.transfer', 'gudang.transferList', 'gudang.transferVoid',
+  'rusak.list', 'rusak.create', 'rusak.approve', 'rusak.reject', 'rusak.selesaikanKlaim',
+  'kartuStok.list', 'kartuStok.delete', 'kartuStok.bersihkanSampah',
+  'opname.list', 'opname.create', 'opname.approve'
+]);
+
+const FINANCE_ACTIONS = new Set([
+  'piutang.list', 'piutang.detail', 'piutang.bayar',
+  'hutang.list', 'hutang.detail', 'hutang.bayar',
+  'retur.list', 'retur.detail', 'retur.create', 'retur.approve', 'retur.reject',
+  'deposit.tambah', 'deposit.tarik', 'deposit.riwayat',
+  'hadiah.list', 'hadiah.create', 'hadiah.update', 'hadiah.delete',
+  'member.tukarPoin', 'member.riwayatPoin', 'member.riwayatTukar', 'member.batalTukar', 'member.koreksiPoin',
+  'biaya.list', 'biaya.create', 'biaya.delete',
+  'penawaran.list', 'penawaran.create', 'penawaran.konversi', 'penawaran.delete',
+  'pengiriman.list', 'pengiriman.updateStatus'
+]);
+
+const REPORTS_ACTIONS = new Set([
+  'laporan.dashboard', 'laporan.penjualan', 'laporan.pembelian', 'laporan.labaRugi', 'laporan.arusKas', 'laporan.stokValuasi',
+  'tutupBuku.rekapHarian', 'tutupBuku.tutupHarian', 'tutupBuku.evaluasiBulanan', 'tutupBuku.tutupBulanan', 'tutupBuku.bukaKunci', 'tutupBuku.list'
+]);
+
+const HR_ACTIONS = new Set([
+  'pegawai.list', 'pegawai.create', 'pegawai.update', 'pegawai.delete',
+  'absensi.harian', 'absensi.checkin', 'absensi.checkout', 'absensi.simpanManual', 'absensi.rekapBulanan',
+  'gaji.hitungDraft', 'gaji.list', 'gaji.create', 'gaji.bayar', 'gaji.delete',
+  'kasbon.list', 'kasbon.create', 'kasbon.bayar', 'kasbon.delete', 'kasbon.hapusBayar'
+]);
+
 async function proxyToDomainFunction(fnSlug: string, body: RequestBody): Promise<Response> {
   const baseUrl = Deno.env.get('SUPABASE_URL');
   if (!baseUrl) throw new AppError(KODE.SERVER, 'SUPABASE_URL tidak tersedia.');
@@ -635,7 +667,7 @@ Deno.serve(async (req: Request) => {
     return jsonOk({
       service: 'GAFFI POS Digital SaaS API',
       engine: 'Supabase PostgreSQL + Edge Functions',
-      phase: 2,
+      phase: 3,
       harga_pro_bulanan_rp: HARGA_PRO_BULANAN_RP,
       trial_offline_hari: DURASI_TRIAL_OFFLINE_HARI,
       waktu_server: new Date().toISOString()
@@ -660,9 +692,13 @@ Deno.serve(async (req: Request) => {
     // Delegasi transparan ke domain function masing-masing
     if (MASTER_ACTIONS.has(action)) return await proxyToDomainFunction('api-master', body);
     if (POS_ACTIONS.has(action)) return await proxyToDomainFunction('api-pos', body);
+    if (INVENTORY_ACTIONS.has(action)) return await proxyToDomainFunction('api-inventory', body);
+    if (FINANCE_ACTIONS.has(action)) return await proxyToDomainFunction('api-finance', body);
+    if (REPORTS_ACTIONS.has(action)) return await proxyToDomainFunction('api-reports', body);
+    if (HR_ACTIONS.has(action)) return await proxyToDomainFunction('api-hr', body);
 
     if (action === 'sistem.ping') {
-      return jsonOk({ status: 'online', engine: 'supabase', phase: 2, waktu: new Date().toISOString(), harga_pro_bulanan: HARGA_PRO_BULANAN_RP });
+      return jsonOk({ status: 'online', engine: 'supabase', phase: 3, waktu: new Date().toISOString(), harga_pro_bulanan: HARGA_PRO_BULANAN_RP });
     }
     if (action === 'saas.daftarToko') return jsonOk(await handleDaftarToko(payload));
     if (action === 'saas.cekToko') return jsonOk(await handleCekToko(payload, tenantKode));
