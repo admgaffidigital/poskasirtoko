@@ -145,7 +145,7 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
   const bodyHtml = `
     <div class="stack" style="gap: var(--sp-3);">
       <div class="text-center">
-        <div class="brand-logo" style="margin: 0 auto var(--sp-2); width: 48px; height: 48px;">
+        <div class="brand-logo" id="auth-brand-logo" style="margin: 0 auto var(--sp-2); width: 48px; height: 48px; user-select: none;">
           ${ICONS.store}
         </div>
         <h3>GAFFI POS Digital</h3>
@@ -261,13 +261,6 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
           <span>Buat Toko &amp; Mulai Gratis</span>
         </button>
       </form>
-
-      <div style="border-top: 1px dashed var(--border); padding-top: var(--sp-2); text-align: center;">
-        <button type="button" class="btn btn-ghost btn-xs text-muted" id="btn-auth-super-admin">
-          ${ICONS.settings}
-          <span>Panel Admin Developer</span>
-        </button>
-      </div>
     </div>
   `;
 
@@ -318,11 +311,21 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
     });
   });
 
-  modalLoginRef.el.querySelector('#btn-auth-super-admin')?.addEventListener('click', () => {
-    const m = modalLoginRef;
-    modalLoginRef = null;
-    m?.close();
-    navigasiAman('#/lisensi-admin');
+  // Pintu rahasia khusus Developer (tidak tampil di UI pelanggan): ketuk logo 5x cepat dalam 2,5 detik
+  let devTapCount = 0;
+  let devTapTimer = null;
+  modalLoginRef.el.querySelector('#auth-brand-logo')?.addEventListener('click', () => {
+    devTapCount += 1;
+    clearTimeout(devTapTimer);
+    if (devTapCount >= 5) {
+      devTapCount = 0;
+      const m = modalLoginRef;
+      modalLoginRef = null;
+      m?.close();
+      navigasiAman('#/lisensi-admin');
+      return;
+    }
+    devTapTimer = setTimeout(() => { devTapCount = 0; }, 2500);
   });
 
   // Handler Submit Login

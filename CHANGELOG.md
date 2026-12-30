@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-31
+### Ditingkatkan — Cloud Storage Foto WebP 640px Auto-Bersih & Privasi Total Panel Super Admin
+- **[PRODUK] [BACKEND] Penataan Cloud Storage Foto Produk (3× Lebih Hemat & Anti-Sampah)**:
+  - Mengupgrade kompresi upload di `frontend/js/modules/produk.js` ke **WebP `640px` kualitas 0.76** (~25–35 KB/foto, fallback JPEG otomatis) & mengganti keterangan lama Google Drive menjadi Cloud Storage GAFFI POS.
+  - Menyembunyikan input legacy "Folder Foto Google Drive" di `frontend/js/modules/pengaturan.js` saat mode SaaS aktif.
+  - Merapikan path penyimpanan di `supabase/functions/api/handlers/katalog_produk.ts` menjadi `<KODE_TOKO>/produk/<id>_<nama>.webp` (cache CDN 1 tahun) + **auto-hapus foto lama** saat foto diganti atau produk dihapus (terisolasi ketat per tenant).
+- **[AUTH] [UI] Privasi Total Panel Super Admin Khusus Developer**:
+  - Menghapus tombol terbuka "Panel Admin Developer" dari layar Login (`frontend/js/modules/auth.js`) dan halaman Sistem (`frontend/js/app.js`) agar tidak terlihat oleh pemilik toko/kasir umum.
+  - Menambahkan akses rahasia khusus Developer: URL langsung `#/lisensi-admin` atau **ketuk logo 5× cepat** di layar Login; serta menyembunyikan form Bootstrap perdana kecuali dibuka via `#/lisensi-admin?setup=1`.
+  - **File terdampak**: `frontend/js/modules/produk.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/modules/auth.js`, `frontend/js/app.js`, `frontend/js/modules/lisensi-admin.js`, `supabase/functions/api/handlers/katalog_produk.ts`, `package.json`, `frontend/js/config.js`, `frontend/index.html`, `frontend/sw.js`, `frontend/version.json`, `android/app/build.gradle`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.3] - 2026-12-31
 ### Ditingkatkan — Optimasi Kecepatan Ekstrem Web, Jaringan & Backend Supabase
 - **[BACKEND] [DB] Auth 1-Query Relational JOIN & Throttling Penulisan Aktivitas**:

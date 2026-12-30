@@ -762,18 +762,68 @@ export async function handleProdukUpdate(ctx: TenantContext) {
     .single();
   if (error || !updated) throw new AppError(KODE.SERVER, error?.message || 'Gagal memperbarui produk.');
 
+  if (oldProd.foto_url && updated.foto_url !== oldProd.foto_url) {
+    await deleteStoragePhotoIfUnused(ctx, oldProd.foto_url, id);
+  }
+
   return formatProductRow(updated, false);
+}
+
+async function deleteStoragePhotoIfUnused(
+  ctx: TenantContext,
+  fotoUrl: string | null | undefined,
+  excludeProdukId = ''
+): Promise<void> {
+  const url = String(fotoUrl || '').trim();
+  const marker = '/storage/v1/object/public/product-photos/';
+  const idx = url.indexOf(marker);
+  if (idx === -1) return;
+
+  const rawPath = decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+  const kodePrefix = `${ctx.tenant.kode_toko}/`;
+  const idPrefix = `${ctx.tenant.id}/`;
+  // Proteksi isolasi ketat: hanya boleh menghapus file di folder milik tenant sendiri
+  if (!rawPath.startsWith(kodePrefix) && !rawPath.startsWith(idPrefix)) return;
+
+  try {
+    let q = ctx.db
+      .from('produk')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', ctx.tenant.id)
+      .eq('deleted', false)
+      .eq('foto_url', url);
+    if (excludeProdukId) q = q.neq('id', excludeProdukId);
+    const { count } = await q;
+    if ((count || 0) > 0) return;
+
+    await ctx.db.storage.from('product-photos').remove([rawPath]);
+  } catch (_) {
+    // Jangan gagalkan transaksi utama bila pembersihan storage sementara terganggu
+  }
 }
 
 export async function handleProdukDelete(ctx: TenantContext) {
   assertRole(ctx.user, ['owner', 'admin']);
   const id = requireText(ctx.payload.id, 'ID Produk', 3, 80);
 
+  const { data: prevProd } = await ctx.db
+    .from('produk')
+    .select('foto_url')
+    .eq('tenant_id', ctx.tenant.id)
+    .eq('id', id)
+    .eq('deleted', false)
+    .maybeSingle();
+
   await Promise.all([
     ctx.db.from('produk').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('id', id),
     ctx.db.from('varian').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('produk_id', id),
     ctx.db.from('satuan_konversi').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('produk_id', id)
   ]);
+
+  if (prevProd?.foto_url) {
+    await deleteStoragePhotoIfUnused(ctx, prevProd.foto_url, id);
+  }
+
   await auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'produk_delete', 'PRODUK', id);
   return { pesan: 'Produk berhasil dihapus.' };
 }
@@ -782,7 +832,7 @@ export async function handleProdukUploadFoto(ctx: TenantContext) {
   const rawBase64 = cleanText(ctx.payload.base64, 7_000_000);
   if (!rawBase64) throw new AppError(KODE.VALIDATION, 'Data gambar base64 wajib diisi.');
 
-  let mimeType = cleanText(ctx.payload.mime_type, 50) || 'image/jpeg';
+  let mimeType = cleanText(ctx.payload.mime_type, 50) || 'image/webp';
   let pureBase64 = rawBase64;
   const dataUriMatch = rawBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (dataUriMatch) {
@@ -790,7 +840,7 @@ export async function handleProdukUploadFoto(ctx: TenantContext) {
     pureBase64 = dataUriMatch[2];
   }
   if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(mimeType)) {
-    throw new AppError(KODE.VALIDATION, 'Format foto harus JPG, PNG, atau WebP.');
+    throw new AppError(KODE.VALIDATION, 'Format foto harus WebP, JPG, atau PNG.');
   }
   if (mimeType === 'image/jpg') mimeType = 'image/jpeg';
 
@@ -802,11 +852,15 @@ export async function handleProdukUploadFoto(ctx: TenantContext) {
   for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
 
   const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
-  const safeName = cleanText(ctx.payload.nama_file, 60).replace(/[^a-zA-Z0-9._-]/g, '_') || 'foto';
-  const filePath = `${ctx.tenant.id}/${generateSortableId('img')}_${safeName}.${ext}`;
+  const baseName = cleanText(ctx.payload.nama_file, 60)
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 40) || 'foto';
+  const filePath = `${ctx.tenant.kode_toko}/produk/${generateSortableId('img')}_${baseName}.${ext}`;
 
   const { error: upErr } = await ctx.db.storage.from('product-photos').upload(filePath, bytes, {
     contentType: mimeType,
+    cacheControl: '31536000',
     upsert: true
   });
   if (upErr) throw new AppError(KODE.SERVER, `Gagal mengunggah foto: ${upErr.message}`);
@@ -814,12 +868,17 @@ export async function handleProdukUploadFoto(ctx: TenantContext) {
   const { data: pub } = ctx.db.storage.from('product-photos').getPublicUrl(filePath);
   const publicUrl = pub.publicUrl;
 
+  const oldFotoUrl = cleanText(ctx.payload.old_foto_url, 600);
+  if (oldFotoUrl && oldFotoUrl !== publicUrl) {
+    await deleteStoragePhotoIfUnused(ctx, oldFotoUrl);
+  }
+
   return {
     pesan: 'Foto berhasil diunggah.',
     file_id: filePath,
     foto_url: publicUrl,
     view_url: publicUrl,
-    nama_file: `${safeName}.${ext}`
+    nama_file: `${baseName}.${ext}`
   };
 }
 

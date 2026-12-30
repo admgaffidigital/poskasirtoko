@@ -4,7 +4,7 @@
  */
 
 import { apiCall, invalidateApiCache } from '../api.js';
-import { getTenantStorage } from '../config.js';
+import { CONFIG, getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PALETTES, FONT_FAMILIES } from '../utils/ui.js';
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
@@ -244,11 +244,24 @@ async function muatPengaturan(container) {
             <label class="field-label" for="cfg-toko-alamat">Alamat Lengkap Toko</label>
             <textarea class="textarea" id="cfg-toko-alamat" rows="2">${escapeHtml(cfg.toko_alamat || '')}</textarea>
           </div>
-          <div class="field" style="margin-top: var(--sp-3);">
-            <label class="field-label" for="cfg-gdrive-folder-foto">Folder Foto Produk Google Drive (Link atau ID Folder)</label>
-            <input type="text" class="input mono text-xs" id="cfg-gdrive-folder-foto" value="${escapeHtml(cfg.gdrive_folder_foto_id || '')}" placeholder="Contoh: https://drive.google.com/drive/folders/... atau ID folder (kosongkan = default)">
-            <span class="field-hint">Opsional (khusus multi-klien): tempel link folder Google Drive milik toko ini agar foto produk tersimpan terpisah per toko.</span>
-          </div>
+          ${CONFIG.SAAS_MODE ? `
+            <input type="hidden" id="cfg-gdrive-folder-foto" value="${escapeHtml(cfg.gdrive_folder_foto_id || '')}">
+            <div class="card card-body" style="margin-top: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
+              <div class="row items-center" style="gap: 8px;">
+                <span style="color: var(--primary); display: inline-flex;">${ICONS.cloud}</span>
+                <div>
+                  <div class="fw-semibold text-xs">Penyimpanan Foto Produk Cloud Otomatis</div>
+                  <div class="text-2xs text-muted">Foto produk Paket Bisnis Pro otomatis dikompres ke WebP super ringan (~30 KB) &amp; tersimpan terisolasi khusus untuk Kode Toko Anda — tanpa perlu atur Google Drive manual.</div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="field" style="margin-top: var(--sp-3);">
+              <label class="field-label" for="cfg-gdrive-folder-foto">Folder Foto Produk Google Drive (Link atau ID Folder)</label>
+              <input type="text" class="input mono text-xs" id="cfg-gdrive-folder-foto" value="${escapeHtml(cfg.gdrive_folder_foto_id || '')}" placeholder="Contoh: https://drive.google.com/drive/folders/... atau ID folder (kosongkan = default)">
+              <span class="field-hint">Opsional (khusus multi-klien): tempel link folder Google Drive milik toko ini agar foto produk tersimpan terpisah per toko.</span>
+            </div>
+          `}
         </div>
 
         <div class="divider"></div>

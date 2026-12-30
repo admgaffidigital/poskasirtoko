@@ -23,10 +23,10 @@ import { bukaTautanEksternal } from '../utils/native.js';
 import { ambilKodeTokoAktif } from '../utils/lisensi.js';
 
 /**
- * Kompres file gambar ke format JPEG Base64 (maks 800px, kualitas 0.8)
- * Mengubah foto kamera/galeri 3-8 MB menjadi ~80-120 KB agar upload ke Google Drive super cepat & hemat kuota
+ * Kompres file gambar ke format WebP Base64 (maks 640px, kualitas 0.76) dengan fallback JPEG.
+ * Mengubah foto kamera/galeri 3-8 MB menjadi ~25-40 KB agar upload ke Cloud Storage super cepat & 3x lebih hemat kuota.
  */
-function kompresGambar(file, maxDimension = 800, quality = 0.8) {
+function kompresGambar(file, maxDimension = 640, quality = 0.76) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith('image/')) {
       return reject(new Error('File yang dipilih bukan gambar valid.'));
@@ -51,13 +51,21 @@ function kompresGambar(file, maxDimension = 800, quality = 0.8) {
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+        let dataUrl = canvas.toDataURL('image/webp', quality);
+        let mimeType = 'image/webp';
+        let ext = '.webp';
+        if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+          mimeType = 'image/jpeg';
+          ext = '.jpg';
+        }
         resolve({
-          dataUrl: dataUrl,
-          width: width,
-          height: height,
-          mimeType: 'image/jpeg',
-          namaFile: (file.name || 'foto_produk').replace(/\.[^.]+$/, '') + '.jpg'
+          dataUrl,
+          width,
+          height,
+          mimeType,
+          namaFile: (file.name || 'foto_produk').replace(/\.[^.]+$/, '') + ext
         });
       };
       img.onerror = () => reject(new Error('Gagal membaca data gambar.'));
@@ -2246,7 +2254,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
               <input type="file" id="input-file-foto" accept="image/*" style="display: none;">
               <input type="file" id="input-kamera-foto" accept="image/*" capture="environment" style="display: none;">
               <input type="hidden" id="prd-foto-url" value="${hasData && pData.foto_url ? escapeHtml(pData.foto_url) : ''}">
-              <span class="field-hint" id="prd-foto-hint">Tersimpan di Google Drive Toko Anda (otomatis dikompres &lt; 150 KB).</span>
+              <span class="field-hint" id="prd-foto-hint">Tersimpan aman di Cloud Storage GAFFI POS (otomatis dikompres WebP ~30 KB).</span>
             </div>
           </div>
         </div>
@@ -2834,12 +2842,13 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     if (!file) return;
     try {
       if (loadingPreview) loadingPreview.style.display = 'grid';
-      showToast('Mengompresi & mengunggah foto ke Google Drive...', 'info', 3000);
-      const kompresi = await kompresGambar(file, 800, 0.8);
+      showToast('Mengompresi WebP & mengunggah foto ke Cloud Storage...', 'info', 2500);
+      const kompresi = await kompresGambar(file, 640, 0.76);
       const res = await apiCall('produk.uploadFoto', {
         nama_file: kompresi.namaFile,
         mime_type: kompresi.mimeType,
-        base64: kompresi.dataUrl
+        base64: kompresi.dataUrl,
+        old_foto_url: inputUrl?.value || ''
       });
       if (inputUrl) inputUrl.value = res.foto_url;
       if (imgPreview) {
@@ -2848,7 +2857,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
       }
       if (placeholderPreview) placeholderPreview.style.display = 'none';
       if (btnHapusFoto) btnHapusFoto.style.display = 'inline-flex';
-      showToast('Foto produk berhasil disimpan di Google Drive!', 'success');
+      showToast('Foto produk berhasil disimpan di Cloud Storage!', 'success');
     } catch (err) {
       showToast('Gagal upload foto: ' + err.message, 'error', 4500);
     } finally {

@@ -115,12 +115,13 @@ export function renderLisensiAdminModule(container) {
   }
 
   function renderLayarLoginAdmin() {
+    const showBootstrap = typeof window !== 'undefined' && String(window.location.hash || '').includes('setup=1');
     container.innerHTML = `
       <div class="stack" style="gap: var(--sp-4); max-width: 560px; margin: 0 auto;">
         <div class="page-header">
           <div class="page-header-info">
-            <h1 class="page-title">Panel Admin Developer SaaS</h1>
-            <p class="page-subtitle">Kontrol seluruh toko terdaftar, paket Bisnis Pro, kode promo sales offline, &amp; penonaktifan toko tidak aktif 30 hari</p>
+            <h1 class="page-title">Panel Admin Developer</h1>
+            <p class="page-subtitle">Akses internal khusus pengelola sistem</p>
           </div>
           <div class="page-header-actions">
             <a href="#/pos" class="btn btn-secondary btn-sm" style="text-decoration: none;">
@@ -133,14 +134,14 @@ export function renderLisensiAdminModule(container) {
         <form id="form-sa-login" class="card card-body stack" style="gap: var(--sp-3);" autocomplete="off">
           <div class="row-between items-center">
             <div class="fw-bold text-sm">Masuk Akun Super Admin</div>
-            <span class="badge badge-info">Supabase Cloud</span>
+            <span class="badge badge-info">Privat</span>
           </div>
 
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label" for="inp-sa-user">Username Super Admin <span class="wajib">*</span></label>
             <div class="input-group">
               <span class="input-icon">${ICONS.user}</span>
-              <input type="text" class="input" id="inp-sa-user" placeholder="Contoh: superadmin" required data-autofocus>
+              <input type="text" class="input" id="inp-sa-user" placeholder="Username developer" required data-autofocus>
             </div>
           </div>
 
@@ -148,26 +149,26 @@ export function renderLisensiAdminModule(container) {
             <label class="field-label" for="inp-sa-pass">Password <span class="wajib">*</span></label>
             <div class="input-group">
               <span class="input-icon">${ICONS.userCheck}</span>
-              <input type="password" class="input" id="inp-sa-pass" placeholder="Masukkan password Super Admin" required>
+              <input type="password" class="input" id="inp-sa-pass" placeholder="Masukkan password" required>
             </div>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block" id="btn-sa-login">
             ${ICONS.userCheck}
-            <span>Masuk ke Panel Admin Developer</span>
+            <span>Masuk</span>
           </button>
         </form>
 
-        <details class="card card-body">
+        ${showBootstrap ? `
+        <details class="card card-body" open>
           <summary class="fw-semibold text-sm" style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;">
             <span>Setup Super Admin Pertama Kali (Bootstrap)</span>
             <span class="text-xs text-muted">Hanya 1x</span>
           </summary>
           <form id="form-sa-bootstrap" class="stack" style="gap: var(--sp-3); margin-top: var(--sp-3);" autocomplete="off">
-            <div class="text-xs text-muted">Gunakan kunci <code>BOOTSTRAP_SUPER_ADMIN_KEY</code> yang disetel di Supabase Edge Function Secrets untuk membuat akun Super Admin perdana.</div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="inp-bs-key">Kunci Bootstrap <span class="wajib">*</span></label>
-              <input type="password" class="input mono" id="inp-bs-key" placeholder="Masukkan BOOTSTRAP_SUPER_ADMIN_KEY" required>
+              <input type="password" class="input mono" id="inp-bs-key" placeholder="Masukkan kunci bootstrap" required>
             </div>
             <div class="grid-2" style="gap: var(--sp-2);">
               <div class="field" style="margin-bottom: 0;">
@@ -189,6 +190,7 @@ export function renderLisensiAdminModule(container) {
             </button>
           </form>
         </details>
+        ` : ''}
       </div>
     `;
 
