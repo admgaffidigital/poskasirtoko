@@ -15,6 +15,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Diubah — Adaptasi Frontend Multi-Tenant SaaS Supabase (Tahap 4 — Selesai)
+- **[AUTH] [UI] [SETTING] [BACKEND] Migrasi Frontend Penuh ke Supabase SaaS (1 Domain & 1 APK Universal)**:
+  - `frontend/js/config.js`: Mengarahkan `DEFAULT_API_URL` & `DEFAULT_LICENSE_SERVER_URL` langsung ke Supabase Edge Functions (`https://dibvlnoutezzusdjspxx.supabase.co/functions/v1/api`), menambahkan `CONFIG.SAAS_MODE = true`, `CONFIG.HARGA_PRO_BULANAN = 100000`, `CONFIG.TRIAL_OFFLINE_HARI = 90`, serta pembersihan otomatis override URL GAS lama di `localStorage`.
+  - `frontend/js/state.js`: Menambahkan state persisten `tenant` (`pos_tenant_info`), helper `store.getTenant()` & `store.isPro()`.
+  - `frontend/js/api.js`: Menambahkan direct zero-hop routing per domain (`api-master`, `api-pos`, `api-inventory`, `api-finance`, `api-reports`, `api-hr`, `api`), header `application/json`, event `pos-plan-required` & `pos-tenant-inactive`, serta helper `saasCall()` untuk endpoint `saas.*` & `superAdmin.*`.
+  - `frontend/js/utils/lisensi.js`: Mendukung `PRO_ONLY_ROUTES`, `apakahRuteProTerkunci()`, `simpanTenantAktifDariLogin()`, modal `bukaModalUpgradePro()` (perbandingan Basic Gratis vs Bisnis Pro Rp 100.000/bulan + jaminan data aman), banner countdown Trial 3 Bulan / Basic, serta layar kunci toko nonaktif (`TENANT_INACTIVE`).
+  - `frontend/js/modules/auth.js`: Menghapus pembedaan "Toko Utama" vs "Klien" menjadi layar seragam 2 tab (**Masuk Toko** dengan `Kode Toko` + Username + PIN & **Daftar Usaha Gratis** mandiri dengan kolom opsional `Kode Promo Sales Offline` untuk Trial Bisnis Pro 3 Bulan) + modal sambutan Kode Toko baru.
+  - `frontend/js/app.js`: Menambahkan lencana `PRO` pada sidebar & menu Lainnya untuk akun Basic, halaman gerbang fitur Bisnis Pro, event handler `pos-plan-required` / `pos-tenant-inactive`, serta kartu Status Paket SaaS pada halaman Sistem.
+  - `frontend/js/modules/lisensi-admin.js`: Merombak Panel Admin Developer (`#/lisensi-admin`) terhubung penuh ke `superAdmin.*` Supabase — KPI + estimasi MRR, filter & **Nonaktifkan Massal Toko Tidak Aktif ≥ 30 Hari**, pengaturan paket (Pro +1/+3/+12 bln, Trial 3 Bln, Basic), serta manajemen Kode Promo Sales Offline.
+  - `frontend/js/katalog-publik.js` & `frontend/js/promo.js`: Katalog Online Publik terhubung langsung ke `api-master` (`katalog.publik` + proteksi `PLAN_REQUIRED`), dan Landing Page `/promo` diperbarui sesuai skema Basic Gratis + Trial 3 Bulan + Bisnis Pro Rp 100.000/bulan.
+  - **File terdampak**: `frontend/js/config.js`, `frontend/js/state.js`, `frontend/js/api.js`, `frontend/js/utils/lisensi.js`, `frontend/js/modules/auth.js`, `frontend/js/app.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/katalog-publik.js`, `frontend/js/promo.js`, `frontend/promo.html`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ### Ditambahkan — Backend Operasional, Keuangan, Laporan & SDM Supabase (Tahap 3 — 100% Parity)
 - **[BACKEND] [DB] 4 Domain Edge Functions Baru (`api-inventory`, `api-finance`, `api-reports`, `api-hr`) + Pembaruan Gerbang `api` v3**:
   - `api-inventory`: `pembelian.*` (Moving-Average HPP + alokasi ongkir/bongkar + split lokasi toko/gudang), `gudang.*` (ringkasan, transfer, void), `rusak.*` (lapor, setujui, tolak, klaim supplier), `kartuStok.*`, dan `opname.*`.

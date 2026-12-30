@@ -24,9 +24,9 @@ const DEMO_INFO = {
 
 const KPI_PROMO = [
   { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
-  { judul: 'Database Cloud', nilai: '38 Tabel', ikon: 'database', ket: 'Google Sheets milik Anda sendiri + Auto-Backup Drive 30 hari' },
+  { judul: 'Database Cloud SQL', nilai: 'PostgreSQL', ikon: 'database', ket: 'Supabase PostgreSQL cepat, terisolasi aman per Kode Toko' },
   { judul: 'Jalur Cetak & WA', nilai: '5 Mode', ikon: 'printer', ket: 'Direct USB PC (tanpa dialog), RawBT, BLE, PDF A4/A5 & WA' },
-  { judul: 'Mode Turbo Kasir', nilai: '0 ms', ikon: 'zap', ket: 'Cari barang, kategori & scan barcode instan + bisa offline' }
+  { judul: 'Mulai Gratis', nilai: 'Rp 0', ikon: 'zap', ket: 'Daftar mandiri Paket Basic Gratis, atau Trial Pro 3 Bulan via Sales' }
 ];
 
 const GALERI_APLIKASI = [
@@ -96,20 +96,20 @@ const LANGKAH_AKTIVASI = [
   {
     no: '01',
     ikon: 'cashier',
-    judul: 'Coba Demo atau Chat WhatsApp',
-    deskripsi: 'Uji langsung akun demo TB-AKUNDEMO (150 produk & 300 transaksi simulasi) atau langsung chat WA untuk konsultasi kebutuhan toko & printer Anda.'
+    judul: 'Daftar Usaha Gratis (30 Detik)',
+    deskripsi: 'Buka aplikasi web atau APK Android, pilih tab Daftar Usaha Gratis, isi nama toko, username, & PIN 6 digit. Langsung dapat Kode Toko unik Anda.'
   },
   {
     no: '02',
-    ikon: 'database',
-    judul: 'Setup Database Sheets & Kode Toko',
-    deskripsi: 'Dalam ~5 menit kami buatkan database 38 tabel Google Sheets terpisah milik toko Anda, folder foto Drive, serta Link Aktivasi & Kode Toko.'
+    ikon: 'sparkles',
+    judul: 'Masukkan Kode Sales (Opsional Trial 3 Bulan)',
+    deskripsi: 'Jika didaftarkan melalui kunjungan tim sales di toko Anda, masukkan kode promo sales untuk langsung menikmati Trial Bisnis Pro 3 Bulan (90 Hari) GRATIS.'
   },
   {
     no: '03',
-    ikon: 'sparkles',
+    ikon: 'store',
     judul: 'Langsung Jualan di PC & HP Android',
-    deskripsi: 'Masuk di komputer kasir, tablet gudang, & APK Android secara bersamaan. Tersedia bantuan import Excel daftar produk & setting printer thermal.'
+    deskripsi: 'Masuk memakai Kode Toko Anda di komputer kasir, tablet, & APK Android. Paket Basic gratis selamanya, atau upgrade Bisnis Pro Rp 100.000/bulan kapan saja.'
   }
 ];
 
@@ -200,51 +200,52 @@ const PILAR_RINGKAS = [
 
 const PAKET_HARGA = [
   {
-    id: 'trial',
-    nama: 'Trial Gratis 14 Hari',
-    badge: 'Coba Dulu Tanpa Risiko',
+    id: 'basic',
+    nama: 'Paket Basic (Gratis)',
+    badge: 'Gratis Selamanya',
     harga: 'Rp 0',
-    periode: 'selama 14 hari',
+    periode: 'selamanya • daftar langsung',
     featured: false,
-    cta: 'Daftar Trial Gratis via WA',
+    cta: 'Daftar Gratis Sekarang',
+    directApp: true,
     poin: [
-      'Akses penuh seluruh 8 pilar fitur POS Toko Bangunan',
-      'Database Google Sheets & Folder Foto Drive terpisah',
-      'Bisa dipakai di PC Kasir, HP Android (APK), & Tablet',
-      'Katalog Online publik + cetak thermal USB/Bluetooth',
-      'Panduan awal langsung via WhatsApp'
+      'Daftar mandiri langsung dari web atau APK dalam 30 detik',
+      'Hingga 150 produk aktif + kasir POS cepat (Tunai/QRIS/Transfer)',
+      '1 Akun Owner + cetak struk thermal USB/Bluetooth & PDF',
+      'Data pelanggan umum, biaya operasional, & riwayat 30 hari',
+      'Database cloud PostgreSQL cepat & aman — data tidak pernah dihapus'
     ]
   },
   {
-    id: 'bulanan',
-    nama: 'Paket Bulanan',
-    badge: 'Fleksibel',
-    harga: 'Rp 149.000',
-    periode: '/ bulan',
+    id: 'trial_offline',
+    nama: 'Trial Bisnis Pro 3 Bulan',
+    badge: 'Khusus Kunjungan Toko Offline',
+    harga: 'Rp 0',
+    periode: 'selama 90 hari (3 bulan penuh)',
     featured: false,
-    cta: 'Pilih Paket Bulanan',
+    cta: 'Minta Kunjungan / Kode Sales WA',
     poin: [
-      'Semua 8 pilar fitur lengkap tanpa potongan transaksi',
-      'Multi-perangkat (PC + HP + Tablet) & multi-user',
-      'Auto-update fitur baru Web PWA & Android APK OTA',
-      'Masa tenggang 3 hari + pengingat ramah H-7',
-      'Support teknis & konsultasi langsung via WhatsApp'
+      'Terbuka otomatis 90 hari dengan Kode Promo kunjungan sales',
+      'Seluruh 8 pilar fitur Bisnis Pro aktif penuh tanpa batasan',
+      'Bantu onboarding langsung di toko & uji printer thermal kasir',
+      'Setelah 3 bulan bebas lanjut Bisnis Pro atau turun ke Basic Gratis',
+      'Data tetap 100% aman walau masa trial berakhir'
     ]
   },
   {
-    id: 'tahunan',
-    nama: 'Paket Tahunan',
-    badge: 'Paling Hemat • Gratis 2 Bulan',
-    harga: 'Rp 1.490.000',
-    periode: '/ tahun (Rp 124rb/bln)',
+    id: 'pro',
+    nama: 'Paket Bisnis Pro',
+    badge: 'Paling Lengkap • Tanpa Batas',
+    harga: 'Rp 100.000',
+    periode: '/ bulan • tanpa potongan transaksi',
     featured: true,
-    cta: 'Pilih Paket Tahunan (Hemat)',
+    cta: 'Berlangganan Bisnis Pro via WA',
     poin: [
-      'Seluruh fasilitas Paket Bulanan selama 12 bulan penuh',
-      'GRATIS biaya setup awal & instalasi database klien',
-      'Bantuan import Excel produk awal & setting printer USB/RawBT',
-      'Prioritas support WhatsApp & request penyesuaian',
-      'Data 100% milik Anda di Google Sheets + auto-backup 30 hari'
+      'Produk, transaksi & riwayat laporan tanpa batas',
+      'Multi-User (Owner, Admin, Kasir) & Multi-Perangkat serentak',
+      'Multi-Varian, Multi-Satuan, Upload Foto Cloud, & Price Tag A4',
+      'Pembelian Kulakan, HPP Landed Cost, Multi-Gudang, Opname & Retur',
+      'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online'
     ]
   }
 ];
@@ -305,7 +306,7 @@ function initPromoPage() {
   const urlDemoKatalog = `/katalog?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
 
   const waTanyaUmum = buatLinkWa(
-    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan aplikasi *GAFFI DIGITAL — Mitra Kasir Toko Bangunan* (lihat dari halaman ${urlPromo}). Boleh minta info Trial Gratis 14 Hari & cara daftarnya?`
+    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan *GAFFI POS Digital* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro Rp 100.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
   );
 
   root.innerHTML = `
@@ -371,13 +372,13 @@ function initPromoPage() {
         </p>
 
         <div class="promo-hero-cta">
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.messageCircle}
-            <span>Coba Trial Gratis 14 Hari (via WA)</span>
+          <a href="/" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.sparkles}
+            <span>Daftar Usaha Gratis Sekarang</span>
           </a>
-          <a href="#demo" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.cashier}
-            <span>Coba Akun Demo Gratis</span>
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.messageCircle}
+            <span>Tanya Bisnis Pro / Trial 3 Bln WA</span>
           </a>
           <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.download}
@@ -628,14 +629,16 @@ function initPromoPage() {
       <!-- 5. PAKET HARGA -->
       <section id="harga">
         <div class="promo-section-head">
-          <h2>Pilihan Paket Langganan Transparan (Tanpa Potongan Transaksi)</h2>
-          <p>Mulai gratis dulu 14 hari untuk merasakan langsung di toko Anda — lanjut berlangganan hanya jika benar-benar terasa manfaatnya.</p>
+          <h2>Pilihan Paket SaaS Transparan — Mulai Gratis, Upgrade Kapan Saja</h2>
+          <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro hanya Rp 100.000/bulan.</p>
         </div>
         <div class="promo-pricing-grid">
           ${PAKET_HARGA.map((pk) => {
             const linkWaPaket = buatLinkWa(
-              `Halo Mas ${DEV_INFO.nama}, saya tertarik mendaftar *${pk.nama}* (${pk.harga} ${pk.periode}) untuk GAFFI DIGITAL. Mohon dibantu proses aktivasinya!`
+              `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
             );
+            const hrefTarget = pk.directApp ? '/' : linkWaPaket;
+            const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
             return `
               <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
                 <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
@@ -654,8 +657,8 @@ function initPromoPage() {
                     </li>
                   `).join('')}
                 </ul>
-                <a href="${linkWaPaket}" target="_blank" rel="noopener" class="btn ${pk.featured ? 'btn-primary' : 'btn-secondary'} btn-block" style="text-decoration: none; margin-top: var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${ICONS.messageCircle}
+                <a href="${hrefTarget}" ${targetAttr} class="btn ${pk.featured ? 'btn-primary' : 'btn-secondary'} btn-block" style="text-decoration: none; margin-top: var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                  ${pk.directApp ? ICONS.sparkles : ICONS.messageCircle}
                   <span>${escapeHtml(pk.cta)}</span>
                 </a>
               </article>
