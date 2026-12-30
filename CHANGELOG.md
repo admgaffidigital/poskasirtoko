@@ -15,6 +15,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Ditambahkan — Fondasi Arsitektur SaaS Multi-Tenant Supabase (Tahap 1)
+- **[BACKEND] [DB] Blueprint SaaS, Skema PostgreSQL 43 Tabel + RLS, & Gerbang Edge Function API**:
+  - Menambahkan [docs/SAAS_SUPABASE_BLUEPRINT.md](docs/SAAS_SUPABASE_BLUEPRINT.md) berisi arsitektur domain tunggal (`gaffiposdigital.com`), 1 APK universal, pembagian paket **Basic (Gratis)** vs **Trial Bisnis Pro 3 Bulan (90 Hari via kode sales offline)** vs **Bisnis Pro (Rp 100.000/bulan)**, downgrade otomatis aman, dan kontrol nonaktif toko tidak aktif ≥ 30 hari.
+  - Menambahkan migrasi PostgreSQL multi-tenant `supabase/migrations/20261230000001_saas_core_and_schema.sql` (5 tabel core SaaS: `tenants`, `promo_codes`, `subscription_logs`, `super_admins`, `super_admin_sessions` + 38 tabel operasional berindeks per `tenant_id`, RLS aktif di seluruh tabel, counter atomik di schema `private`).
+  - Menambahkan fondasi Edge Function API (`supabase/functions/api/index.ts`, `_shared/plans.ts`, `_shared/crypto.ts`, `_shared/db.ts`) untuk pendaftaran toko mandiri gratis/promo trial 90 hari, login seragam via `kode_toko`, enforcement fitur Basic vs Pro di server, dan panel Super Admin (filter & nonaktifkan toko tidak aktif ≥ 30 hari, ubah paket, kelola kode promo sales).
+  - Menambahkan validator otomatis `scripts/check-supabase.js`.
+  - **File terdampak**: `docs/SAAS_SUPABASE_BLUEPRINT.md`, `supabase/config.toml`, `supabase/migrations/20261230000001_saas_core_and_schema.sql`, `supabase/functions/_shared/plans.ts`, `supabase/functions/_shared/crypto.ts`, `supabase/functions/_shared/db.ts`, `supabase/functions/api/index.ts`, `scripts/check-supabase.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ### Ditingkatkan — Pembaruan Skrip Generator Data Dummy Akun Demo (`scripts/seed-akun-demo.js`)
 - **[DOCS] [DB] Kelengkapan data modul terbaru & proteksi transaksi bulan berjalan pada `TB-AKUNDEMO`**:
   - Menambahkan pengisian otomatis pembelian bulan berjalan (min 4 faktur) & penjualan bulan berjalan (min 15 nota) agar Dashboard dan Tutup Bulanan demo tetap terisi saat pergantian bulan.
