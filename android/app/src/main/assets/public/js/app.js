@@ -232,9 +232,18 @@ class App {
     store.subscribe('pengaturan', () => this.updateBrandUI());
     store.subscribe('tenant', () => this.renderSidebar());
 
-    // Tangani penolakan fitur Paket Pro & penonaktifan toko dari backend SaaS
+    // Tangani penolakan fitur Paket Pro & penonaktifan toko dari backend SaaS (tidak spam popup)
+    this._lastAutoPlanPromptAt = 0;
     window.addEventListener('pos-plan-required', (ev) => {
-      bukaModalUpgradePro(ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bulan).', ev?.detail);
+      const msg = ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bulan).';
+      const now = Date.now();
+      const cooldownMs = 5 * 60 * 1000; // Maksimal 1x auto-popup per 5 menit agar tidak mengganggu
+      if (ev?.detail?.code === 'PLAN_LIMIT_REACHED' && (now - this._lastAutoPlanPromptAt) >= cooldownMs) {
+        this._lastAutoPlanPromptAt = now;
+        bukaModalUpgradePro(msg, ev?.detail);
+      } else {
+        showToast(msg, 'warning', 4500);
+      }
     });
     window.addEventListener('pos-tenant-inactive', (ev) => {
       store.clearUserSession();
@@ -472,12 +481,13 @@ class App {
     if (this._warmupRunning) return;
     const user = store.get('user');
     const isOwnerOrAdmin = user && (user.role === 'owner' || user.role === 'admin');
+    const isProTenant = store.isPro ? store.isPro() : true;
     const queue = [
       { action: 'kategori.list', payload: {} },
       { action: 'pelanggan.list', payload: { cari: '', tipe: '', level: '', aktif_saja: false, limit: 100 } },
       { action: 'penjualan.pending.list', payload: {} }
     ];
-    if (isOwnerOrAdmin) {
+    if (isOwnerOrAdmin && isProTenant) {
       queue.push({ action: 'supplier.list', payload: { aktif_saja: true, limit: 100 } });
     }
 
@@ -772,7 +782,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.1'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.2'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1089,7 +1099,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.1'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.2'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2585,7 +2595,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.1'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.2'}</div>
         </div>
       `;
     };

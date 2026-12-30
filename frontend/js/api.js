@@ -1197,10 +1197,14 @@ export async function apiCall(action, payload = {}, options = {}) {
                 window.dispatchEvent(new CustomEvent('pos-auth-expired', { detail: { code: errCode, message: errMsg, action } }));
               } catch (_) { }
             }
-            if ((errCode === 'PLAN_REQUIRED' || errCode === 'PLAN_LIMIT_REACHED') && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-              try {
-                window.dispatchEvent(new CustomEvent('pos-plan-required', { detail: { code: errCode, message: errMsg, action, detail: data.detail || data.data || null } }));
-              } catch (_) { }
+            if ((errCode === 'PLAN_REQUIRED' || errCode === 'PLAN_LIMIT_REACHED') && !options.silentPlanGate && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+              // Hanya picu event upgrade untuk aksi tulis/buat eksplisit oleh pengguna, bukan query baca/prefetch latar belakang
+              const isReadQuery = /\.(list|get|detail|aktif|ringkasan|rekapHarian|evaluasiBulanan|riwayat\w*|dashboard|penjualan|pembelian|labaRugi|arusKas|stokValuasi|harian|rekapBulanan|hitungDraft|shiftKasir)$/i.test(action);
+              if (!isReadQuery || errCode === 'PLAN_LIMIT_REACHED') {
+                try {
+                  window.dispatchEvent(new CustomEvent('pos-plan-required', { detail: { code: errCode, message: errMsg, action, detail: data.detail || data.data || null } }));
+                } catch (_) { }
+              }
             }
             if (errCode === 'TENANT_INACTIVE' && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
               try {

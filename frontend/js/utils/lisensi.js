@@ -33,8 +33,49 @@ export const PRO_ONLY_ROUTES = [
 ];
 
 let statusLisensiMemori = null;
-let bannerDitutupSesiIni = false;
+let bannerDitutupSesiIni = (() => {
+  try { return sessionStorage.getItem('pos_lis_banner_dismissed') === '1'; } catch (_) { return false; }
+})();
 let terakhirCekLisensiAt = 0;
+let modalUpgradeAktif = null;
+
+const REKENING_UPGRADE_PRO = [
+  {
+    id: 'bca',
+    nama: 'Bank BCA',
+    nomor: '1401357489',
+    atasNama: 'NOVAN RESTU UTOMO',
+    logoSvg: `<svg viewBox="0 0 88 28" width="76" height="24" role="img" aria-label="Bank BCA"><rect width="88" height="28" rx="6" fill="#00529C"/><circle cx="14" cy="14" r="6" fill="#FFFFFF" opacity="0.22"/><path d="M11 14h6M14 11v6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/><text x="27" y="19" fill="#FFFFFF" font-family="Arial,sans-serif" font-weight="800" font-size="14" letter-spacing="1">BCA</text></svg>`
+  },
+  {
+    id: 'mandiri',
+    nama: 'Bank Mandiri',
+    nomor: '1710021554343',
+    atasNama: 'NOVAN RESTU UTOMO',
+    logoSvg: `<svg viewBox="0 0 88 28" width="76" height="24" role="img" aria-label="Bank Mandiri"><rect width="88" height="28" rx="6" fill="#003D79"/><path d="M8 9c12-4 28-4 40 0" stroke="#F5B700" stroke-width="2.6" fill="none" stroke-linecap="round"/><text x="10" y="21" fill="#FFFFFF" font-family="Arial,sans-serif" font-weight="700" font-size="12.5" letter-spacing="0.4">mandiri</text></svg>`
+  },
+  {
+    id: 'bsi',
+    nama: 'Bank BSI',
+    nomor: '7400340557',
+    atasNama: 'NOVAN RESTU UTOMO',
+    logoSvg: `<svg viewBox="0 0 88 28" width="76" height="24" role="img" aria-label="Bank BSI"><rect width="88" height="28" rx="6" fill="#00A39D"/><polygon points="68,6 70,11 75,11 71,14 72.5,19 68,16 63.5,19 65,14 61,11 66,11" fill="#F7941D"/><text x="12" y="19" fill="#FFFFFF" font-family="Arial,sans-serif" font-weight="800" font-size="14.5" letter-spacing="1">BSI</text></svg>`
+  },
+  {
+    id: 'btn',
+    nama: 'Bank BTN',
+    nomor: '4601880005515',
+    atasNama: 'NOVAN RESTU UTOMO',
+    logoSvg: `<svg viewBox="0 0 88 28" width="76" height="24" role="img" aria-label="Bank BTN"><rect width="88" height="28" rx="6" fill="#00529B"/><rect x="0" y="23" width="88" height="5" rx="2" fill="#FDB813"/><path d="M12 17V10l6-3 6 3v7h-4v-4h-4v4z" fill="#FDB813"/><text x="31" y="18.5" fill="#FFFFFF" font-family="Arial,sans-serif" font-weight="800" font-size="13.5" letter-spacing="1">BTN</text></svg>`
+  },
+  {
+    id: 'dana',
+    nama: 'DANA',
+    nomor: '085733242474',
+    atasNama: 'NOVAN RESTU UTOMO',
+    logoSvg: `<svg viewBox="0 0 88 28" width="76" height="24" role="img" aria-label="DANA"><rect width="88" height="28" rx="6" fill="#118EEA"/><circle cx="15" cy="14" r="6.5" fill="#FFFFFF"/><path d="M11.5 13.5c2-1.4 5-1.4 7 0v2.5c-2 1.2-5 1.2-7 0z" fill="#118EEA"/><text x="27" y="18.5" fill="#FFFFFF" font-family="Arial,sans-serif" font-weight="800" font-size="13" letter-spacing="0.8">DANA</text></svg>`
+  }
+];
 
 export function normalisasiKodeToko(kode) {
   return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -494,9 +535,12 @@ export async function resetKeTokoUtama() {
   hapusBannerLisensi();
 }
 
-function formatTautanWaUpgrade(st, mode = 'upgrade') {
+function formatTautanWaUpgrade(st, mode = 'upgrade', bankTerpilih = null) {
   const wa = String(st?.wa_support || CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
   const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+  const infoBank = bankTerpilih
+    ? `• Tujuan Transfer: ${bankTerpilih.nama} (${bankTerpilih.nomor} a.n. ${bankTerpilih.atasNama})`
+    : '• Tujuan Transfer: Rekening a.n. NOVAN RESTU UTOMO';
   const teks = mode === 'reaktivasi'
     ? [
       'Halo Admin GAFFI POS Digital, saya ingin mengaktifkan kembali akun toko saya:',
@@ -505,25 +549,32 @@ function formatTautanWaUpgrade(st, mode = 'upgrade') {
       'Mohon dibantu aktivasi kembali. Terima kasih!'
     ].join('\n')
     : [
-      `Halo Admin GAFFI POS Digital, saya ingin berlangganan / upgrade ke *Paket Bisnis Pro (${harga}/bulan)*:`,
+      `Halo Admin GAFFI POS Digital, saya sudah / akan melakukan pembayaran *Paket Bisnis Pro (${harga}/bulan)*:`,
       `• Kode Toko: ${st?.kode_toko || '-'}`,
       `• Nama Toko: ${st?.nama_toko || '-'}`,
       `• Paket Saat Ini: ${st?.label_paket || 'Basic'}`,
-      'Mohon info metode pembayarannya. Terima kasih!'
+      infoBank,
+      'Berikut saya lampirkan bukti transfernya. Mohon diaktifkan Bisnis Pro ya. Terima kasih!'
     ].join('\n');
   return `https://wa.me/${wa}?text=${encodeURIComponent(teks)}`;
 }
 
 /**
- * Modal Upgrade Paket Bisnis Pro (Rp 100.000/bulan)
+ * Modal Upgrade Paket Bisnis Pro (Rp 100.000/bulan) + Daftar Rekening Transfer & DANA
  */
 export function bukaModalUpgradePro(alasan = '', _detail = {}) {
+  if (modalUpgradeAktif) return modalUpgradeAktif;
+
   const st = ambilStatusLisensiAktif();
   const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+  let bankAktif = REKENING_UPGRADE_PRO[0];
 
   const modal = showModal({
     title: 'Upgrade ke Paket Bisnis Pro',
     size: 'md',
+    onClose: () => {
+      modalUpgradeAktif = null;
+    },
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         ${alasan ? `
@@ -533,56 +584,116 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
           </div>
         ` : ''}
 
-        <div class="card card-body" style="background: var(--primary-soft); border: 1.5px solid var(--primary); padding: var(--sp-4);">
+        <div class="card card-body" style="background: var(--primary-soft); border: 1.5px solid var(--primary); padding: var(--sp-3);">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <div>
-              <span class="badge badge-primary">REKOMENDASI TOKO BANGUNAN</span>
-              <h3 style="margin-top: 6px;">Paket Bisnis Pro</h3>
+              <span class="badge badge-primary">PAKET BISNIS PRO</span>
+              <div class="fw-bold text-md" style="margin-top: 4px;">Buka Seluruh Fitur Tanpa Batas</div>
             </div>
             <div class="text-right">
               <div class="mono fw-bold" style="font-size: var(--fs-xl); color: var(--primary);">${harga}</div>
-              <div class="text-xs text-muted">per bulan • tanpa biaya tersembunyi</div>
+              <div class="text-2xs text-muted">per bulan • aktif instan setelah konfirmasi</div>
             </div>
           </div>
 
-          <div class="divider" style="margin: var(--sp-3) 0;"></div>
+          <div class="divider" style="margin: var(--sp-2) 0;"></div>
 
-          <div class="grid-2" style="gap: 8px; font-size: var(--fs-xs);">
+          <div class="grid-2" style="gap: 6px; font-size: var(--fs-xs);">
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Produk &amp; transaksi tanpa batas</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Multi-User (Owner, Admin, Kasir)</span></div>
-            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Multi-Varian, Multi-Satuan &amp; Foto Cloud</span></div>
-            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Pembelian Supplier, HPP &amp; Multi-Gudang</span></div>
+            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Pembelian, HPP, Multi-Gudang &amp; Opname</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Piutang Tempo, Hutang, Deposit &amp; Split Bayar</span></div>
-            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Laba Rugi, Arus Kas, Tutup Buku Bulanan</span></div>
-            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Absensi, Kasbon, Slip Gaji &amp; Loyalti Poin</span></div>
-            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Katalog Online Publik + Order WhatsApp</span></div>
+            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Absensi, Kasbon, Slip Gaji &amp; Loyalti</span></div>
+            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Foto Cloud, Multi-Varian &amp; Katalog Online</span></div>
           </div>
         </div>
 
-        <div class="card card-body" style="background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
-          <div class="row" style="gap: 8px; align-items: flex-start;">
-            <span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span>
-            <div class="text-xs text-muted" style="line-height: 1.5;">
-              <strong style="color: var(--text);">Data Toko Anda 100% Aman:</strong> Seluruh produk, pelanggan, stok, dan catatan transaksi tetap tersimpan utuh di database cloud PostgreSQL. Jika sewaktu-waktu kembali ke Paket Basic (Gratis), data lama tidak akan pernah dihapus.
-            </div>
+        <div class="card card-body stack" style="gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border);">
+          <div class="row-between items-center" style="flex-wrap: wrap; gap: 4px;">
+            <div class="fw-bold text-sm">Pembayaran Transfer Bank &amp; DANA</div>
+            <span class="badge badge-info text-2xs">a.n. NOVAN RESTU UTOMO</span>
+          </div>
+          <div class="text-xs text-muted">
+            Transfer nominal <strong class="mono" style="color: var(--text);">${harga}</strong> ke salah satu rekening resmi berikut, lalu kirim bukti transfer via WhatsApp:
+          </div>
+
+          <div class="stack" style="gap: 8px;" id="upgrade-bank-list">
+            ${REKENING_UPGRADE_PRO.map((b, idx) => `
+              <div class="row-between items-center upgrade-bank-item" data-bank-id="${escapeHtml(b.id)}" style="gap: var(--sp-2); padding: 8px 10px; border-radius: var(--radius-md); border: 1.5px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}; background: ${idx === 0 ? 'var(--primary-soft)' : 'var(--surface-2)'}; cursor: pointer;">
+                <div class="row items-center" style="gap: 10px; min-width: 0;">
+                  <div style="flex-shrink: 0; display: flex; align-items: center;">${b.logoSvg}</div>
+                  <div style="min-width: 0;">
+                    <div class="fw-bold mono text-sm" style="color: var(--text); letter-spacing: 0.03em;">${escapeHtml(b.nomor)}</div>
+                    <div class="text-2xs text-muted">${escapeHtml(b.nama)} • a.n. <strong>${escapeHtml(b.atasNama)}</strong></div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs btn-copy-rekening" data-copy-rek="${escapeHtml(b.nomor)}" data-bank-nama="${escapeHtml(b.nama)}" style="flex-shrink: 0;">
+                  ${ICONS.copy}
+                  <span>Salin</span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="row" style="gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);">
+          <span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span>
+          <div class="text-xs text-muted" style="line-height: 1.45;">
+            <strong style="color: var(--text);">Data 100% Aman:</strong> Seluruh data di PostgreSQL tetap tersimpan utuh dan tidak pernah dihapus meski suatu saat kembali ke Paket Basic.
           </div>
         </div>
 
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-primary grow" id="btn-upgrade-wa-now">
             ${ICONS.messageCircle}
-            <span>Upgrade Bisnis Pro via WhatsApp</span>
+            <span>Kirim Bukti Transfer via WhatsApp</span>
           </button>
-          <button type="button" class="btn btn-secondary" id="btn-upgrade-close">Nanti Saja</button>
+          <button type="button" class="btn btn-secondary" id="btn-upgrade-close">Tutup</button>
         </div>
       </div>
     `
   });
 
+  modalUpgradeAktif = modal;
+
+  const pilihBank = (bankId) => {
+    const found = REKENING_UPGRADE_PRO.find((x) => x.id === bankId);
+    if (!found) return;
+    bankAktif = found;
+    modal.el.querySelectorAll('.upgrade-bank-item').forEach((row) => {
+      const selected = row.getAttribute('data-bank-id') === bankId;
+      row.style.borderColor = selected ? 'var(--primary)' : 'var(--border)';
+      row.style.background = selected ? 'var(--primary-soft)' : 'var(--surface-2)';
+    });
+  };
+
+  modal.el.querySelectorAll('.upgrade-bank-item').forEach((row) => {
+    row.addEventListener('click', () => {
+      pilihBank(row.getAttribute('data-bank-id'));
+    });
+  });
+
+  modal.el.querySelectorAll('.btn-copy-rekening').forEach((btnCopy) => {
+    btnCopy.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const row = btnCopy.closest('.upgrade-bank-item');
+      if (row) pilihBank(row.getAttribute('data-bank-id'));
+      const rek = btnCopy.getAttribute('data-copy-rek') || '';
+      const namaBank = btnCopy.getAttribute('data-bank-nama') || 'Rekening';
+      try {
+        await navigator.clipboard.writeText(rek);
+        showToast(`No. ${namaBank} (${rek}) berhasil disalin!`, 'success', 2500);
+      } catch (_) {
+        showToast(`${namaBank}: ${rek} (a.n. NOVAN RESTU UTOMO)`, 'info', 4000);
+      }
+    });
+  });
+
   modal.el.querySelector('#btn-upgrade-wa-now')?.addEventListener('click', () => {
-    bukaTautanEksternal(formatTautanWaUpgrade(st, 'upgrade'));
+    bukaTautanEksternal(formatTautanWaUpgrade(st, 'upgrade', bankAktif));
   });
   modal.el.querySelector('#btn-upgrade-close')?.addEventListener('click', () => modal.close());
+  return modal;
 }
 
 export function hapusBannerLisensi() {
@@ -686,6 +797,7 @@ export function renderBannerLisensi(statusInput) {
   });
   bar.querySelector('#btn-lis-banner-close')?.addEventListener('click', () => {
     bannerDitutupSesiIni = true;
+    try { sessionStorage.setItem('pos_lis_banner_dismissed', '1'); } catch (_) { }
     bar.remove();
   });
 }

@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-31
+### Ditambahkan — Rekening Transfer Bank & DANA pada Modal Upgrade Pro + Pembatasan Popup
+- **[UI] [SETTING] Pembayaran Langsung Upgrade Bisnis Pro (a.n. NOVAN RESTU UTOMO)**:
+  - Menambahkan daftar rekening pembayaran lengkap dengan logo SVG resmi & tombol **Salin** 1-klik pada modal `bukaModalUpgradePro()` di `frontend/js/utils/lisensi.js`: **Bank BCA** (`1401357489`), **Bank Mandiri** (`1710021554343`), **Bank BSI** (`7400340557`), **Bank BTN** (`4601880005515`), dan **DANA** (`085733242474`), seluruhnya a.n. **NOVAN RESTU UTOMO**, lengkap dengan konfirmasi bukti transfer via WhatsApp yang otomatis menyertakan bank terpilih & Kode Toko.
+- **[UI] Menghentikan Popup Upgrade yang Muncul Terlalu Sering di Paket Basic**:
+  - Melewati prefetch `supplier.list` pada latar belakang akun Basic di `frontend/js/app.js`.
+  - Mencegah query baca/prefetch latar belakang memicu event `pos-plan-required` di `frontend/js/api.js`.
+  - Mengubah respons `pos-plan-required` menjadi toast peringatan halus (dengan cooldown 5 menit khusus batas kuota + kunci anti-tumpuk modal), serta menyimpan status tutup banner Basic di `sessionStorage` selama sesi berjalan.
+  - **File terdampak**: `frontend/js/utils/lisensi.js`, `frontend/js/api.js`, `frontend/js/app.js`, `frontend/sw.js`, `frontend/version.json`, `frontend/js/config.js`, `frontend/index.html`, `package.json`, `android/app/build.gradle`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.1] - 2026-12-31
 ### Diperbaiki — Kerapian Indikator PRO di Sidebar Mode Ikon (Mini-Rail)
 - **[UI] Indikator PRO presisi tanpa menggeser ikon sidebar**:
