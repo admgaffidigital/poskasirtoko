@@ -51,15 +51,13 @@
     })();
   </script>
 
-  <!-- Preconnect & DNS Prefetch ke Backend Google Script & CDN Foto Google Drive -->
-  <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="dns-prefetch" href="https://script.google.com">
-  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link rel="dns-prefetch" href="https://script.googleusercontent.com">
+  <!-- Preconnect & DNS Prefetch ke Supabase Cloud (API Edge Functions & Storage Foto) -->
+  <link rel="preconnect" href="https://dibvlnoutezzusdjspxx.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="https://dibvlnoutezzusdjspxx.supabase.co">
   <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://lh3.googleusercontent.com">
 
-  <!-- Module Preload Critical Core Shell Scripts (tanpa waterfall) -->
+  <!-- Module Preload Critical Core Shell Scripts (1 gelombang paralel tanpa waterfall) -->
   <link rel="modulepreload" href="./js/app.js">
   <link rel="modulepreload" href="./js/api.js">
   <link rel="modulepreload" href="./js/state.js">
@@ -68,6 +66,9 @@
   <link rel="modulepreload" href="./js/utils/ui.js">
   <link rel="modulepreload" href="./js/utils/dom.js">
   <link rel="modulepreload" href="./js/utils/format.js">
+  <link rel="modulepreload" href="./js/utils/lisensi.js">
+  <link rel="modulepreload" href="./js/utils/idb-cache.js">
+  <link rel="modulepreload" href="./js/modules/auth.js">
 
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="./manifest.json">
@@ -323,7 +324,7 @@
 
       <!-- Versi di Bagian Bawah -->
       <div class="splash-footer">
-        <span>v2.0.2 • Terenkripsi &amp; Siap Offline</span>
+        <span>v2.0.3 • Terenkripsi &amp; Siap Offline</span>
       </div>
     </div>
   </div>

@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.0.2';
+const CACHE_NAME = 'pos-kasir-static-v2.0.3';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -136,8 +136,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Cache-First permanen untuk foto produk CDN Google Drive (lh3.googleusercontent.com) -> 0ms instan & tampil offline!
-  if (/^lh\d+\.googleusercontent\.com$/i.test(url.hostname)) {
+  // Cache-First permanen untuk foto produk (Supabase Storage & CDN Google Drive) -> 0ms instan & tampil offline!
+  const isProductPhoto = /^lh\d+\.googleusercontent\.com$/i.test(url.hostname) ||
+    (url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/storage/v1/object/public/'));
+  if (isProductPhoto) {
     event.respondWith(
       (async () => {
         const imgCache = await caches.open(IMAGE_CACHE_NAME);
@@ -165,8 +167,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Jangan pernah cache request ke Google Script API, localhost/POS USB Bridge, atau redirect script.googleusercontent.com
+  // Jangan pernah cache request ke Supabase Edge Functions API, Google Script API, atau localhost/POS USB Bridge
   if (
+    url.hostname.endsWith('.supabase.co') ||
     url.hostname.includes('script.google.com') ||
     url.hostname.includes('script.googleusercontent.com') ||
     url.hostname === '127.0.0.1' ||
@@ -208,31 +211,27 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cached = (await caches.match('./index.html')) || (await caches.match('./'));
-        // Network-First dengan timeout cepat (2.5 detik) agar pembaruan versi selalu langsung terbaca saat online,
-        // namun tetap instan & andal fallback ke cache saat offline atau sinyal sangat lambat.
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timeoutId = controller ? setTimeout(() => controller.abort(), 2500) : null;
-        try {
-          const networkResponse = await fetch('./index.html', {
-            credentials: 'same-origin',
-            redirect: 'follow',
-            cache: 'no-cache',
-            ...(controller ? { signal: controller.signal } : {})
-          });
-          if (timeoutId) clearTimeout(timeoutId);
+        // Stale-While-Revalidate untuk navigasi instan 0ms (app.js tetap mengecek version.json untuk pembaruan OTA)
+        const networkFetch = fetch('./index.html', {
+          credentials: 'same-origin',
+          redirect: 'follow',
+          cache: 'no-cache'
+        }).then(async (networkResponse) => {
           const cleanResponse = await bersihkanRedirect(networkResponse);
           if (cleanResponse && cleanResponse.status === 200) {
             const cache = await caches.open(CACHE_NAME);
             await cache.put('./', cleanResponse.clone());
             await cache.put('./index.html', cleanResponse.clone());
-            return cleanResponse;
           }
-          if (cached) return await bersihkanRedirect(cached);
           return cleanResponse;
-        } catch (err) {
-          if (timeoutId) clearTimeout(timeoutId);
-          return cached ? await bersihkanRedirect(cached) : Response.error();
+        }).catch(() => null);
+
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return await bersihkanRedirect(cached);
         }
+        const fresh = await networkFetch;
+        return fresh || Response.error();
       })()
     );
     return;

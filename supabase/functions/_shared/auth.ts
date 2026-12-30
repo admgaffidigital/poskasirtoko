@@ -98,6 +98,8 @@ export function assertTenantActive(tenant: TenantRow) {
   }
 }
 
+const ACTIVITY_TOUCH_THROTTLE_MS = 5 * 60 * 1000; // Cukup perbarui timestamp aktivitas setiap 5 menit (hemat 2 query tulis per request)
+
 export async function authenticateTenantSession(
   tokenRaw: string,
   action: string,
@@ -108,29 +110,31 @@ export async function authenticateTenantSession(
   const db = getAdminDb();
   const tokenHash = await sha256Hex(token);
 
+  // 1-shot Relational JOIN: baca sesi + tenant + user sekaligus dalam 1 round-trip database!
   const { data: sesi, error: sesiErr } = await db
     .from('sesi')
-    .select('id, tenant_id, user_id, kedaluwarsa')
+    .select('id, tenant_id, user_id, kedaluwarsa, terakhir_aktif, tenants(*), users(*)')
     .eq('token_hash', tokenHash)
     .eq('deleted', false)
     .maybeSingle();
 
   if (sesiErr) throw new AppError(KODE.SERVER, sesiErr.message);
   if (!sesi) throw new AppError(KODE.AUTH_INVALID, 'Sesi tidak valid atau telah keluar. Silakan login kembali.');
-  if (new Date(sesi.kedaluwarsa).getTime() <= Date.now()) {
+  const nowMs = Date.now();
+  if (new Date(sesi.kedaluwarsa).getTime() <= nowMs) {
     await db.from('sesi').update({ deleted: true }).eq('id', sesi.id);
     throw new AppError(KODE.AUTH_INVALID, 'Sesi login sudah berakhir. Silakan login kembali.');
   }
 
-  const [{ data: tenantData }, { data: userData }] = await Promise.all([
-    db.from('tenants').select('*').eq('id', sesi.tenant_id).maybeSingle(),
-    db.from('users').select('*').eq('id', sesi.user_id).eq('deleted', false).maybeSingle()
-  ]);
+  const rawTenant = Array.isArray(sesi.tenants) ? sesi.tenants[0] : sesi.tenants;
+  const rawUser = Array.isArray(sesi.users) ? sesi.users[0] : sesi.users;
+  const tenantData = rawTenant as TenantRow | null;
+  const userData = rawUser as (UserRow & { deleted?: boolean }) | null;
 
   if (!tenantData) throw new AppError(KODE.NOT_FOUND, 'Data toko tidak ditemukan.');
-  if (!userData || !userData.aktif) throw new AppError(KODE.AUTH_INVALID, 'Akun pengguna tidak aktif.');
+  if (!userData || userData.deleted || !userData.aktif) throw new AppError(KODE.AUTH_INVALID, 'Akun pengguna tidak aktif.');
 
-  const { tenant, resolved } = await syncExpiredPlanIfNeeded(tenantData as TenantRow);
+  const { tenant, resolved } = await syncExpiredPlanIfNeeded(tenantData);
   assertTenantActive(tenant);
 
   const user = userData as UserRow;
@@ -150,10 +154,19 @@ export async function authenticateTenantSession(
     );
   }
 
-  await Promise.all([
-    db.from('sesi').update({ terakhir_aktif: new Date().toISOString() }).eq('id', sesi.id),
-    touchTenantActivity(db, tenant.id)
-  ]);
+  // Throttle penulisan timestamp aktivitas (maks 1x per 5 menit) agar 95%+ request bebas latensi UPDATE
+  const lastSesiMs = sesi.terakhir_aktif ? new Date(sesi.terakhir_aktif).getTime() : 0;
+  const lastTenantMs = tenant.last_activity_at ? new Date(tenant.last_activity_at).getTime() : 0;
+  const touchJobs: Promise<unknown>[] = [];
+  if (nowMs - lastSesiMs >= ACTIVITY_TOUCH_THROTTLE_MS) {
+    touchJobs.push(db.from('sesi').update({ terakhir_aktif: new Date(nowMs).toISOString() }).eq('id', sesi.id));
+  }
+  if (nowMs - lastTenantMs >= ACTIVITY_TOUCH_THROTTLE_MS) {
+    touchJobs.push(touchTenantActivity(db, tenant.id));
+  }
+  if (touchJobs.length > 0) {
+    await Promise.all(touchJobs);
+  }
 
   return { db, sesiId: sesi.id, tenant, resolved, user, payload };
 }

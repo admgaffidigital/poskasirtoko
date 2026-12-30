@@ -450,6 +450,22 @@ export async function inisialisasiLisensiStartup() {
     return statusLisensiMemori;
   }
 
+  // Zero-Blocking Instant Boot: jika kode toko sudah terverifikasi sebelumnya di perangkat ini
+  // (bukan ?kode= baru), langsung tampilkan UI 0ms dari cache & verifikasi latar belakang tanpa menahan render!
+  if (!dariUrlBaru) {
+    const cached = ambilInfoTenantLokal();
+    if (cached && cached.kode_toko === kodeAktif && cached.diizinkan && cached._cachedAt && (Date.now() - cached._cachedAt) < CACHE_OFFLINE_MAX_MS) {
+      setApiLicenseLocked(false);
+      statusLisensiMemori = { ...cached, dariCache: true };
+      sinkronkanNamaTokoAwalDariTenant(statusLisensiMemori);
+      // Segarkan status tenant di latar belakang hanya bila user belum login (jika sudah login, sistem.bootstrap yang menyegarkannya)
+      if (!store.get('token') && typeof navigator !== 'undefined' && navigator.onLine) {
+        verifikasiTenantKeServer(kodeAktif, { dariUrlBaru: false }).catch(() => { });
+      }
+      return statusLisensiMemori;
+    }
+  }
+
   return verifikasiTenantKeServer(kodeAktif, { dariUrlBaru });
 }
 

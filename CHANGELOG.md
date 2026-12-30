@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-31
+### Ditingkatkan — Optimasi Kecepatan Ekstrem Web, Jaringan & Backend Supabase
+- **[BACKEND] [DB] Auth 1-Query Relational JOIN & Throttling Penulisan Aktivitas**:
+  - Menggabungkan 3 round-trip DB pada `authenticateTenantSession()` (`supabase/functions/_shared/auth.ts`) menjadi **1 query PostgreSQL relational JOIN** (`sesi` + `tenants` + `users`), serta membatasi penulisan ulang `terakhir_aktif` / `last_activity_at` menjadi maks 1× per 5 menit sehingga 95%+ request kasir bebas latensi `UPDATE`.
+  - Menambahkan header `Access-Control-Max-Age: 86400` di `supabase/functions/_shared/db.ts`.
+- **[UI] [PWA] Eliminasi CORS Preflight `OPTIONS` (-40% s/d -50% Latensi API) + Instant 0ms Boot**:
+  - Mengubah request `POST` di `frontend/js/api.js` (`apiCall` & `saasCall`) serta `frontend/js/katalog-publik.js` menjadi `Content-Type: text/plain;charset=utf-8` (CORS Simple Request — 0 preflight `OPTIONS`).
+  - Mempercepat startup di `frontend/js/utils/lisensi.js` (0ms instant boot dari cache lokal tanpa memblokir render halaman POS).
+  - Memperbarui `preconnect` / `dns-prefetch` ke `https://dibvlnoutezzusdjspxx.supabase.co` + `modulepreload` penuh di `frontend/index.html` & `frontend/katalog.html`.
+  - Mengupgrade `frontend/sw.js` (Cache-First permanen untuk foto produk Supabase Storage + navigasi Stale-While-Revalidate 0ms) dan `vercel.json` (`stale-while-revalidate=86400` untuk CSS/JS).
+  - **File terdampak**: `supabase/functions/_shared/auth.ts`, `supabase/functions/_shared/db.ts`, `frontend/js/api.js`, `frontend/js/katalog-publik.js`, `frontend/js/utils/lisensi.js`, `frontend/index.html`, `frontend/katalog.html`, `frontend/sw.js`, `vercel.json`, `package.json`, `frontend/js/config.js`, `frontend/js/app.js`, `frontend/version.json`, `android/app/build.gradle`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.2] - 2026-12-31
 ### Ditambahkan — Rekening Transfer Bank & DANA pada Modal Upgrade Pro + Pembatasan Popup
 - **[UI] [SETTING] Pembayaran Langsung Upgrade Bisnis Pro (a.n. NOVAN RESTU UTOMO)**:

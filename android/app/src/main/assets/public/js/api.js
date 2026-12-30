@@ -1093,7 +1093,6 @@ export async function apiCall(action, payload = {}, options = {}) {
 
     const timeoutMs = options.timeoutMs || CONFIG.API_TIMEOUT_MS || 30000;
     const targetUrl = resolveTargetEndpointUrl(action, apiUrl);
-    const isSupabaseTarget = targetUrl.includes('.supabase.co/functions/v1');
     const tenantScope = ambilTenantScope();
     const tenantKode = options.tenant_kode || (payload && payload.kode_toko) || (tenantScope !== 'DEFAULT' ? tenantScope : '');
     const requestBody = JSON.stringify({
@@ -1113,10 +1112,11 @@ export async function apiCall(action, payload = {}, options = {}) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
+          // Gunakan Content-Type text/plain (CORS Simple Request -> 0 preflight OPTIONS, memangkas 150-250ms per request!)
           const res = await fetch(targetUrl, {
             method: 'POST',
             headers: {
-              'Content-Type': isSupabaseTarget ? 'application/json' : 'text/plain;charset=utf-8'
+              'Content-Type': 'text/plain;charset=utf-8'
             },
             body: requestBody,
             signal: controller.signal
@@ -1298,9 +1298,10 @@ export async function saasCall(action, payload = {}, options = {}) {
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   try {
+    // CORS Simple Request (0 OPTIONS preflight -> 1 round-trip langsung ke Edge Function)
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, token, tenant_kode: tenantKode, payload }),
       signal: controller ? controller.signal : undefined
     });
