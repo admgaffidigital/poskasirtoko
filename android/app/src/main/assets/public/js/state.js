@@ -1,6 +1,6 @@
 /**
- * state.js — State Global & Penyimpanan Lokal
- * Mengelola sesi pengguna, keranjang aktif, status jaringan, dan pengaturan lokal
+ * state.js — State Global & Penyimpanan Lokal Multi-Tenant SaaS
+ * Mengelola sesi pengguna, paket tenant (Basic/Trial Pro/Bisnis Pro), keranjang aktif, dan pengaturan lokal
  */
 
 import { getTenantStorage } from './config.js';
@@ -8,6 +8,7 @@ import { getTenantStorage } from './config.js';
 const STORAGE_KEYS = {
   TOKEN: 'pos_token',
   USER: 'pos_user',
+  TENANT: 'pos_tenant_info',
   CART: 'pos_active_cart',
   PENGATURAN: 'pos_pengaturan',
   TOKO: 'pos_toko'
@@ -17,15 +18,15 @@ class Store {
   constructor() {
     this.listeners = new Map();
 
-    // Inisialisasi state awal (dengan fallback cache lokal persisten)
     this.state = {
       token: this.load(STORAGE_KEYS.TOKEN, ''),
       user: this.load(STORAGE_KEYS.USER, null),
+      tenant: this.load(STORAGE_KEYS.TENANT, null),
       cart: this.load(STORAGE_KEYS.CART, []),
-      isOnline: navigator.onLine,
+      isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
       pengaturan: this.load(STORAGE_KEYS.PENGATURAN, null),
       toko: this.load(STORAGE_KEYS.TOKO, {
-        nama: 'POS Toko',
+        nama: 'GAFFI POS Digital',
         alamat: '',
         hp: '',
         logo: '',
@@ -33,13 +34,14 @@ class Store {
       })
     };
 
-    // Pantau status online/offline
-    window.addEventListener('online', () => {
-      this.set('isOnline', true);
-    });
-    window.addEventListener('offline', () => {
-      this.set('isOnline', false);
-    });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        this.set('isOnline', true);
+      });
+      window.addEventListener('offline', () => {
+        this.set('isOnline', false);
+      });
+    }
   }
 
   load(key, fallback) {
@@ -61,7 +63,9 @@ class Store {
     try {
       const st = getTenantStorage();
       if (!st) return;
-      if (typeof val === 'string') {
+      if (val === null || val === undefined) {
+        st.removeItem(key);
+      } else if (typeof val === 'string') {
         st.setItem(key, val);
       } else {
         st.setItem(key, JSON.stringify(val));
@@ -82,21 +86,30 @@ class Store {
   set(key, val) {
     this.state[key] = val;
 
-    // Sinkronisasi ke penyimpanan persisten jika perlu
     if (key === 'token') this.save(STORAGE_KEYS.TOKEN, val);
     if (key === 'user') this.save(STORAGE_KEYS.USER, val);
+    if (key === 'tenant') this.save(STORAGE_KEYS.TENANT, val);
     if (key === 'cart') this.save(STORAGE_KEYS.CART, val);
     if (key === 'pengaturan') this.save(STORAGE_KEYS.PENGATURAN, val);
     if (key === 'toko') this.save(STORAGE_KEYS.TOKO, val);
 
-    // Beritahu observer
     if (this.listeners.has(key)) {
       this.listeners.get(key).forEach((fn) => fn(val));
     }
   }
 
+  getTenant() {
+    return this.state.tenant || null;
+  }
+
+  isPro() {
+    const t = this.state.tenant;
+    if (!t) return true; // default sebelum login agar UI tidak false-lock
+    return Boolean(t.is_pro);
+  }
+
   getNamaToko() {
-    return this.state.toko?.nama || this.state.pengaturan?.toko_nama || 'POS Toko';
+    return this.state.toko?.nama || this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI POS Digital';
   }
 
   getLogoToko() {
@@ -108,7 +121,7 @@ class Store {
       ? String(toko.logo || '').trim()
       : String(this.state.pengaturan?.toko_logo_url || this.state.toko?.logo || '').trim();
     const tokoBersih = {
-      nama: (toko && toko.nama) ? String(toko.nama).trim() : (this.state.pengaturan?.toko_nama || 'POS Toko'),
+      nama: (toko && toko.nama) ? String(toko.nama).trim() : (this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI POS Digital'),
       alamat: (toko && toko.alamat) ? String(toko.alamat).trim() : (this.state.pengaturan?.toko_alamat || ''),
       hp: (toko && toko.hp) ? String(toko.hp).trim() : (this.state.pengaturan?.toko_hp || ''),
       logo: logoVal,
@@ -125,9 +138,10 @@ class Store {
     return () => this.listeners.get(key).delete(callback);
   }
 
-  setUserSession(token, user) {
+  setUserSession(token, user, tenant = null) {
     this.set('token', token);
     this.set('user', user);
+    if (tenant) this.set('tenant', tenant);
   }
 
   clearUserSession() {
@@ -135,17 +149,14 @@ class Store {
     this.set('user', null);
   }
 
-  /**
-   * Bersihkan seluruh konteks toko (sesi, keranjang, pengaturan, & identitas toko)
-   * saat perangkat berpindah Kode Toko agar data & logo antar klien tidak pernah bercampur.
-   */
   resetTenantContext() {
     this.set('token', '');
     this.set('user', null);
+    this.set('tenant', null);
     this.set('cart', []);
     this.set('pengaturan', null);
     this.set('toko', {
-      nama: 'POS Toko',
+      nama: 'GAFFI POS Digital',
       alamat: '',
       hp: '',
       logo: '',
@@ -156,6 +167,7 @@ class Store {
       if (st) {
         st.removeItem(STORAGE_KEYS.PENGATURAN);
         st.removeItem(STORAGE_KEYS.TOKO);
+        st.removeItem(STORAGE_KEYS.TENANT);
         st.removeItem(STORAGE_KEYS.CART);
         st.removeItem('pos_last_receipt');
         st.removeItem('pos_katalog_pdf_presets_v1');
@@ -166,7 +178,6 @@ class Store {
     } catch (_) { }
   }
 
-  // Keranjang Belanja Aktif (Local)
   setCart(items) {
     this.set('cart', items);
   }
@@ -177,4 +188,3 @@ class Store {
 }
 
 export const store = new Store();
-

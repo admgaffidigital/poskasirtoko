@@ -990,8 +990,32 @@ const READ_SUFFIXES = [
   '.dashboard', '.ringkasan', '.penjualan', '.pembelian',
   '.kas', '.arusKas', '.labaRugi', '.laba_rugi', '.stokValuasi',
   '.rekapHarian', '.evaluasiBulanan',
-  '.harian', '.rekapBulanan', '.hitungDraft'
+  '.harian', '.rekapBulanan', '.hitungDraft',
+  '.cekToko', '.paketInfo'
 ];
+
+// Routing langsung ke Domain Edge Function Supabase (0 proxy hop, latensi minimum)
+const DOMAIN_ROUTE_MAP = [
+  { fn: 'api-master', prefixes: ['kategori.', 'produk.', 'katalog.', 'pelanggan.', 'supplier.'] },
+  { fn: 'api-pos', prefixes: ['shift.', 'penjualan.'], exact: ['sistem.bootstrap'] },
+  { fn: 'api-inventory', prefixes: ['pembelian.', 'gudang.', 'rusak.', 'kartuStok.', 'opname.'] },
+  { fn: 'api-finance', prefixes: ['piutang.', 'hutang.', 'retur.', 'deposit.', 'hadiah.', 'member.', 'biaya.', 'penawaran.', 'pengiriman.'] },
+  { fn: 'api-reports', prefixes: ['laporan.', 'tutupBuku.'] },
+  { fn: 'api-hr', prefixes: ['pegawai.', 'absensi.', 'gaji.', 'kasbon.'] }
+];
+
+function resolveTargetEndpointUrl(action, baseApiUrl) {
+  const cleanBase = String(baseApiUrl || '').trim();
+  if (!cleanBase) return '';
+  if (!cleanBase.includes('.supabase.co/functions/v1')) return cleanBase;
+  const rootFnUrl = cleanBase.replace(/\/api(?:-[a-z]+)?\/?$/i, '');
+  for (let i = 0; i < DOMAIN_ROUTE_MAP.length; i++) {
+    const rule = DOMAIN_ROUTE_MAP[i];
+    if (rule.exact && rule.exact.includes(action)) return `${rootFnUrl}/${rule.fn}`;
+    if (rule.prefixes && rule.prefixes.some((p) => action.startsWith(p))) return `${rootFnUrl}/${rule.fn}`;
+  }
+  return `${rootFnUrl}/api`;
+}
 
 function adalahAksiMutasi(action) {
   return !READ_SUFFIXES.some((s) => action.endsWith(s));
@@ -1068,9 +1092,14 @@ export async function apiCall(action, payload = {}, options = {}) {
     }
 
     const timeoutMs = options.timeoutMs || CONFIG.API_TIMEOUT_MS || 30000;
+    const targetUrl = resolveTargetEndpointUrl(action, apiUrl);
+    const isSupabaseTarget = targetUrl.includes('.supabase.co/functions/v1');
+    const tenantScope = ambilTenantScope();
+    const tenantKode = options.tenant_kode || (payload && payload.kode_toko) || (tenantScope !== 'DEFAULT' ? tenantScope : '');
     const requestBody = JSON.stringify({
       action,
       token,
+      tenant_kode: tenantKode,
       payload
     });
 
@@ -1084,11 +1113,10 @@ export async function apiCall(action, payload = {}, options = {}) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const res = await fetch(apiUrl, {
+          const res = await fetch(targetUrl, {
             method: 'POST',
             headers: {
-              // Penting: text/plain mencegah browser mengirim CORS preflight (OPTIONS)
-              'Content-Type': 'text/plain;charset=utf-8'
+              'Content-Type': isSupabaseTarget ? 'application/json' : 'text/plain;charset=utf-8'
             },
             body: requestBody,
             signal: controller.signal
@@ -1169,7 +1197,17 @@ export async function apiCall(action, payload = {}, options = {}) {
                 window.dispatchEvent(new CustomEvent('pos-auth-expired', { detail: { code: errCode, message: errMsg, action } }));
               } catch (_) { }
             }
-            throw new ApiError(errMsg, errCode, data.data);
+            if ((errCode === 'PLAN_REQUIRED' || errCode === 'PLAN_LIMIT_REACHED') && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+              try {
+                window.dispatchEvent(new CustomEvent('pos-plan-required', { detail: { code: errCode, message: errMsg, action, detail: data.detail || data.data || null } }));
+              } catch (_) { }
+            }
+            if (errCode === 'TENANT_INACTIVE' && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+              try {
+                window.dispatchEvent(new CustomEvent('pos-tenant-inactive', { detail: { code: errCode, message: errMsg, detail: data.detail || data.data || null } }));
+              } catch (_) { }
+            }
+            throw new ApiError(errMsg, errCode, data.detail || data.data);
           }
         } catch (err) {
           clearTimeout(timer);
@@ -1242,6 +1280,40 @@ export const api = {
     }
   }
 };
+
+/**
+ * Helper khusus endpoint SaaS & Super Admin Supabase (saas.*, superAdmin.*)
+ * Memanggil langsung Edge Function `/functions/v1/api` tanpa menyentuh cache operasional toko.
+ */
+export async function saasCall(action, payload = {}, options = {}) {
+  const url = options.url || `${CONFIG.SUPABASE_FUNCTIONS_URL}/api`;
+  const token = options.token !== undefined ? String(options.token || '') : ambilTokenAktif(null);
+  const tenantKode = options.tenant_kode || (payload && payload.kode_toko) || '';
+  const timeoutMs = options.timeoutMs || CONFIG.API_TIMEOUT_MS || 25000;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, token, tenant_kode: tenantKode, payload }),
+      signal: controller ? controller.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) throw new ApiError(`Server mengembalikan HTTP ${res.status}`, 'HTTP_ERROR');
+    const json = await res.json();
+    if (!json || json.ok !== true) {
+      throw new ApiError((json && json.error) || 'Permintaan SaaS gagal.', (json && json.code) || 'SERVER', json && (json.detail || json.data));
+    }
+    return json.data;
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    if (err instanceof ApiError) throw err;
+    if (err && err.name === 'AbortError') throw new ApiError('Waktu tunggu server habis (timeout).', 'TIMEOUT');
+    throw new ApiError('Gagal menghubungi server GAFFI POS Digital. Periksa koneksi internet Anda.', 'NETWORK_ERROR');
+  }
+}
 
 /**
  * Helper kirimRequest: Mengembalikan objek { ok, data, error, code } tanpa melempar exception.

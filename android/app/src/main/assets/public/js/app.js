@@ -35,10 +35,15 @@ import { pastikanLogin, konfirmasiLogout, tampilkanModalLogin, tampilkanDialogWa
 import { haptic, syncStatusBarWithTheme, hideNativeSplashScreen, setupHardwareBackButton, tampilkanDialogKeluarAplikasi, bukaTautanEksternal } from './utils/native.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, inisialisasiAutoSyncAntreanOffline, sinkronkanAntreanOffline } from './utils/offline-queue.js';
 import {
+  PRO_ONLY_ROUTES,
+  apakahRuteProTerkunci,
+  simpanTenantAktifDariLogin,
+  bukaModalUpgradePro,
   inisialisasiLisensiStartup,
   ambilKodeTokoAktif,
   ambilStatusLisensiAktif,
   renderBannerLisensi,
+  hapusBannerLisensi,
   tampilkanLayarKunciLisensi,
   bukaModalAktivasiKodeToko,
   cekUlangLisensiLatarBelakang
@@ -222,9 +227,30 @@ class App {
       }
     });
 
-    // Pantau perubahan identitas toko & pengaturan secara reaktif
+    // Pantau perubahan identitas toko, pengaturan, & status paket tenant secara reaktif
     store.subscribe('toko', (toko) => this.updateBrandUI(toko));
     store.subscribe('pengaturan', () => this.updateBrandUI());
+    store.subscribe('tenant', () => this.renderSidebar());
+
+    // Tangani penolakan fitur Paket Pro & penonaktifan toko dari backend SaaS
+    window.addEventListener('pos-plan-required', (ev) => {
+      bukaModalUpgradePro(ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bulan).', ev?.detail);
+    });
+    window.addEventListener('pos-tenant-inactive', (ev) => {
+      store.clearUserSession();
+      this.updateUserUI(null);
+      hapusBannerLisensi();
+      tutupModalAuth();
+      const det = ev?.detail || {};
+      tampilkanLayarKunciLisensi({
+        mode: 'tenant',
+        kode_toko: det.detail?.kode_toko || ambilKodeTokoAktif() || 'NONAKTIF',
+        nama_toko: store.getNamaToko ? store.getNamaToko() : '',
+        fase: det.detail?.status === 'suspended' ? 'suspend' : 'nonaktif',
+        diizinkan: false,
+        pesan: det.message || 'Akun toko dinonaktifkan oleh Admin Developer. Data Anda tetap aman.'
+      }, () => window.location.reload());
+    });
 
     // Sinkronkan status koneksi online/offline pada badge net-pill
     const pill = $('#net-pill');
@@ -309,6 +335,9 @@ class App {
       if (res && res.user) {
         this._lastBootstrapAt = Date.now();
         store.set('user', res.user);
+        if (res.tenant) {
+          simpanTenantAktifDariLogin(res.tenant);
+        }
         if (res.pengaturan) {
           store.set('pengaturan', res.pengaturan);
           seedApiCache('pengaturan.get', {}, { pengaturan: res.pengaturan });
@@ -322,6 +351,7 @@ class App {
           seedBootstrapBundle(res);
         }
         this.updateUserUI(res.user);
+        this.renderSidebar();
         this.updateBrandUI();
         this.hangatkanCacheLatarBelakang();
         try {
@@ -742,7 +772,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '1.0.244'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.0'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1059,7 +1089,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '1.0.244'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.0'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1268,6 +1298,7 @@ class App {
 
     const user = store.get('user');
     const userRole = user ? user.role : 'kasir';
+    const showProBadges = Boolean(store.get('token') && store.getTenant() && !store.isPro());
 
     const groups = {};
     ROUTES.forEach((r) => {
@@ -1281,10 +1312,12 @@ class App {
     Object.entries(groups).forEach(([groupName, items]) => {
       html += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
       items.forEach((r) => {
+        const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
         html += `
           <a href="${r.path}" class="nav-link" data-path="${r.path}" id="nav-side-${r.id}" title="${escapeHtml(r.shortTitle || r.title)}" data-tooltip="${escapeHtml(r.shortTitle || r.title)}">
             ${r.icon}
             <span class="nav-label">${escapeHtml(r.shortTitle || r.title)}</span>
+            ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="margin-left: auto; font-size: 10px; padding: 1px 6px;">PRO</span>' : ''}
           </a>
         `;
       });
@@ -2269,6 +2302,45 @@ class App {
       return;
     }
 
+    // Periksa batasan paket Basic vs Bisnis Pro (data lama tetap aman di database)
+    if (apakahRuteProTerkunci(rute.id)) {
+      if (typeof this._activeCleanup === 'function') {
+        try { this._activeCleanup(); } catch (_) { }
+        this._activeCleanup = null;
+      }
+      content.innerHTML = `
+        <div class="stack" style="max-width: 620px; margin: var(--sp-4) auto; gap: var(--sp-4);">
+          <div class="card card-body stack" style="gap: var(--sp-3); text-align: center; padding: var(--sp-6);">
+            <div style="margin: 0 auto; width: 56px; height: 56px; border-radius: var(--radius-xl); background: var(--primary-soft); color: var(--primary); display: grid; place-items: center;">
+              ${ICONS.sparkles}
+            </div>
+            <div>
+              <span class="badge badge-warning">FITUR PAKET BISNIS PRO</span>
+              <h2 style="margin-top: var(--sp-2);">${escapeHtml(rute.title)}</h2>
+              <p class="text-sm text-muted" style="margin-top: 6px; line-height: 1.6;">
+                Modul <strong>${escapeHtml(rute.title)}</strong> tersedia khusus pada <strong>Paket Bisnis Pro (Rp 100.000/bulan)</strong>.
+                Seluruh data lama Anda tetap tersimpan 100% aman di database cloud PostgreSQL dan langsung aktif kembali setelah berlangganan.
+              </p>
+            </div>
+            <div class="row" style="justify-content: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-2);">
+              <button type="button" class="btn btn-primary" id="btn-gate-upgrade-pro">
+                ${ICONS.award}
+                <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+              </button>
+              <a href="#/pos" class="btn btn-secondary" style="text-decoration: none;">
+                ${ICONS.cashier}
+                <span>Kembali ke Kasir POS</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+      content.querySelector('#btn-gate-upgrade-pro')?.addEventListener('click', () => {
+        bukaModalUpgradePro(`Modul "${rute.title}" membutuhkan Paket Bisnis Pro (Rp 100.000/bulan).`);
+      });
+      return;
+    }
+
     this.renderPage(rute);
   }
 
@@ -2380,8 +2452,8 @@ class App {
       <div class="stack">
         <div class="page-header">
           <div>
-            <h2>Status & Diagnostik Sistem</h2>
-            <p>Pemeriksaan konektivitas Google Apps Script Web App dan database spreadsheet</p>
+            <h2>Status &amp; Diagnostik Sistem</h2>
+            <p>Status paket SaaS, konektivitas cloud database PostgreSQL, dan perawatan cache perangkat</p>
           </div>
           <div class="row" style="gap: var(--sp-2);">
             <button type="button" class="btn btn-secondary btn-sync" id="btn-sync-sistem">
@@ -2397,48 +2469,42 @@ class App {
 
         ${(() => {
         const stLis = ambilStatusLisensiAktif();
-        const isTenant = stLis && stLis.mode === 'tenant';
+        const kodeAktif = ambilKodeTokoAktif();
+        const isPro = Boolean(stLis?.is_pro);
+        const isTrial = Boolean(stLis?.is_trial);
+        const badgeClass = isTrial ? 'badge-info' : (isPro ? 'badge-success' : 'badge-warning');
         return `
             <div class="card card-body stack" style="gap: var(--sp-3);">
               <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
                 <div>
-                  <div class="fw-bold" style="font-size: var(--fs-md);">Status Lisensi &amp; Kode Toko</div>
+                  <div class="fw-bold" style="font-size: var(--fs-md);">Status Paket SaaS &amp; Kode Toko</div>
                   <div class="text-xs text-muted">
-                    ${isTenant
-            ? `Mode Klien Langganan • Kode: <strong class="mono">${escapeHtml(stLis.kode_toko)}</strong>${stLis.berakhir_pada ? ` • Aktif s/d <strong class="mono">${escapeHtml(stLis.berakhir_pada)}</strong>` : ' • Lifetime'}`
-            : 'Mode Toko Utama (Default — TB. PUTRI UTAMA TEKNIK)'}
+                    ${kodeAktif
+            ? `Kode Toko: <strong class="mono">${escapeHtml(kodeAktif)}</strong>${stLis.nama_toko ? ` • ${escapeHtml(stLis.nama_toko)}` : ''}${stLis.berakhir_pada ? ` • Aktif s/d <strong class="mono">${escapeHtml(stLis.berakhir_pada)}</strong>` : ' • Gratis Selamanya'}`
+            : 'Belum login ke Kode Toko — semua toko menggunakan sistem SaaS yang sama.'}
                   </div>
                 </div>
-                <span class="badge ${stLis.fase === 'tenggang' ? 'badge-danger' : (stLis.fase === 'peringatan' ? 'badge-warning' : 'badge-success')}">
-                  ${isTenant ? (stLis.paket ? String(stLis.paket).toUpperCase() : 'AKTIF') : 'TOKO UTAMA'}
+                <span class="badge ${badgeClass}">
+                  ${escapeHtml(stLis?.label_paket || 'Paket Basic (Gratis)')}
                 </span>
               </div>
               <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+                ${!isPro || isTrial ? `
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-sistem-upgrade-pro">
+                    ${ICONS.sparkles}
+                    <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+                  </button>
+                ` : ''}
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-sistem-aktivasi-kode">
                   ${ICONS.store}
-                  <span>${isTenant ? 'Ganti Kode Toko' : 'Aktivasi Kode Toko Klien'}</span>
+                  <span>Ganti Kode Toko</span>
                 </button>
-                ${!isTenant ? `
-                  <a href="#/lisensi-admin" class="btn btn-primary btn-sm" style="text-decoration: none;">
-                    ${ICONS.award}
-                    <span>Panel Super Admin Lisensi</span>
-                  </a>
-                ` : ''}
+                <a href="#/lisensi-admin" class="btn btn-secondary btn-sm" style="text-decoration: none;">
+                  ${ICONS.award}
+                  <span>Panel Admin Developer</span>
+                </a>
               </div>
             </div>
-
-            ${!isTenant ? `
-              <div class="card card-body stack">
-                <div class="field">
-                  <label class="field-label" for="cfg-api-url">URL Google Apps Script Web App (/exec)</label>
-                  <div class="row">
-                    <input type="url" class="input grow" id="cfg-api-url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(CONFIG.API_URL || '')}">
-                    <button type="button" class="btn btn-secondary" id="btn-simpan-api-url">Simpan URL</button>
-                  </div>
-                  <div class="field-hint">URL deployment Web App aktif di Google Apps Script.</div>
-                </div>
-              </div>
-            ` : ''}
           `;
       })()}
 
@@ -2446,12 +2512,10 @@ class App {
           <div class="card card-body">
             <div class="row-between">
               <div>
-                <div class="fw-semibold">Status Deployment Backend</div>
-                <div class="text-sm text-muted">Klik tombol "Uji Koneksi Server" untuk memverifikasi.</div>
+                <div class="fw-semibold">Status Cloud Server (Supabase PostgreSQL)</div>
+                <div class="text-sm text-muted">Klik tombol "Uji Koneksi Server" untuk memverifikasi latensi &amp; kesiapan database.</div>
               </div>
-              <span class="badge ${CONFIG.API_URL ? 'badge-info' : 'badge-warning'}">
-                ${CONFIG.API_URL ? 'URL Terisi' : 'URL Belum Diatur'}
-              </span>
+              <span class="badge badge-info">SaaS Cloud</span>
             </div>
           </div>
         </div>
@@ -2464,7 +2528,7 @@ class App {
           <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
             <div>
               <div class="fw-bold" style="font-size: var(--fs-md);">Perawatan &amp; Optimasi Performa</div>
-              <div class="text-xs text-muted">Pantau cache lokal, bersihkan memori usang, dan jalankan perawatan database server</div>
+              <div class="text-xs text-muted">Pantau cache lokal dan bersihkan memori usang di perangkat ini</div>
             </div>
             <span class="badge badge-info" id="badge-env-mode">${this.isAppInstalled() ? 'Mode Aplikasi' : 'Mode Web Browser'}</span>
           </div>
@@ -2476,16 +2540,10 @@ class App {
               ${ICONS.refresh}
               <span>Bersihkan Cache Lokal</span>
             </button>
-            ${store.get('user') && (store.get('user').role === 'owner' || store.get('user').role === 'admin') ? `
+            ${!CONFIG.SAAS_MODE && store.get('user') && (store.get('user').role === 'owner' || store.get('user').role === 'admin') ? `
               <button type="button" class="btn btn-primary btn-sm" id="btn-maintenance-server">
                 ${ICONS.database}
                 <span>Jalankan Perawatan Server &amp; Database</span>
-              </button>
-            ` : ''}
-            ${store.get('user') && store.get('user').role === 'owner' ? `
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-percantik-spreadsheet">
-                ${ICONS.fileSpreadsheet}
-                <span id="lbl-btn-percantik-sheet">Percantik &amp; Sinkronkan 38 Sheet Spreadsheet</span>
               </button>
             ` : ''}
           </div>
@@ -2496,6 +2554,10 @@ class App {
     `;
 
     this.pasangEventBanner(container.querySelector('#banner-app-install-update'));
+
+    $('#btn-sistem-upgrade-pro', container)?.addEventListener('click', () => {
+      bukaModalUpgradePro();
+    });
 
     $('#btn-sistem-aktivasi-kode', container)?.addEventListener('click', () => {
       bukaModalAktivasiKodeToko(() => {
@@ -2522,7 +2584,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '1.0.244'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.0'}</div>
         </div>
       `;
     };
@@ -2724,7 +2786,7 @@ class App {
 
       hasilDiv.innerHTML = `
         <div class="card card-body stack-sm">
-          <div class="row"><div class="spinner"></div> <span>Menghubungi server Apps Script...</span></div>
+          <div class="row"><div class="spinner"></div> <span>Menghubungi Cloud Server Supabase...</span></div>
         </div>
       `;
 
@@ -2732,6 +2794,7 @@ class App {
       try {
         const res = await apiCall('sistem.ping', {});
         const latency = Date.now() - start;
+        const isSupabase = res?.engine === 'supabase' || CONFIG.SAAS_MODE;
 
         hasilDiv.innerHTML = `
           <div class="card card-body stack">
@@ -2743,34 +2806,26 @@ class App {
                 </span>
                 <span class="text-sm text-muted">Latency: ${latency} ms</span>
               </div>
-              <span class="badge badge-primary">Versi API: ${escapeHtml(res.versi || '0.0.1')}</span>
+              <span class="badge badge-primary">${isSupabase ? 'PostgreSQL Cloud' : `Versi API: ${escapeHtml(res.versi || '0.0.1')}`}</span>
             </div>
 
             <div class="divider"></div>
 
             <dl class="kv">
               <dt>Nama Sistem</dt>
-              <dd>${escapeHtml(res.nama || '-')}</dd>
+              <dd>${escapeHtml(res.nama || 'GAFFI POS Digital SaaS')}</dd>
 
               <dt>Status Database</dt>
-              <dd>${res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>'}</dd>
+              <dd>${isSupabase
+                ? '<span class="text-success fw-bold">Aktif (Supabase PostgreSQL 17 + 7 Edge Functions)</span>'
+                : (res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>')}</dd>
 
-              <dt>Versi Skema Backend</dt>
-              <dd>${res.versi_skema || 1}</dd>
-
-              <dt>Versi Skema Database</dt>
-              <dd>${res.versi_skema_db || '-'}</dd>
-
-              <dt>Waktu Server (WIB)</dt>
-              <dd class="num">${escapeHtml(res.waktu_server || '-')}</dd>
+              <dt>Waktu Server</dt>
+              <dd class="num">${escapeHtml(res.waktu || res.waktu_server || '-')}</dd>
             </dl>
           </div>
         `;
-        const lblPercantik = $('#lbl-btn-percantik-sheet', container);
-        if (lblPercantik && res.total_sheet) {
-          lblPercantik.textContent = `Percantik & Sinkronkan ${res.total_sheet} Sheet Spreadsheet`;
-        }
-        showToast('Koneksi ke backend Apps Script berhasil!', 'success');
+        showToast('Koneksi ke server cloud berhasil!', 'success');
       } catch (err) {
         hasilDiv.innerHTML = `
           <div class="card card-body stack">
@@ -2997,14 +3052,19 @@ class App {
           <div class="menu-list-card">
       `;
 
+      const showProBadges = Boolean(store.get('token') && store.getTenant() && !store.isPro());
       items.forEach((r) => {
         const desc = MENU_DESCRIPTIONS[r.id] || r.shortTitle || '';
         const searchKeywords = `${r.title} ${r.shortTitle || ''} ${desc} ${displayTitle}`.toLowerCase();
+        const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
         html += `
           <a href="${r.path}" class="menu-list-item" data-search="${escapeHtml(searchKeywords)}">
             <div class="menu-list-icon ${toneClass}">${r.icon}</div>
             <div class="menu-list-body">
-              <div class="menu-list-title">${escapeHtml(r.title)}</div>
+              <div class="menu-list-title">
+                <span>${escapeHtml(r.title)}</span>
+                ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="margin-left: 6px; font-size: 10px; padding: 1px 6px;">PRO</span>' : ''}
+              </div>
               <div class="menu-list-desc">${escapeHtml(desc)}</div>
             </div>
             <div class="menu-list-chevron">${ICONS.chevronRight}</div>

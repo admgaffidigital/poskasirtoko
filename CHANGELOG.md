@@ -15,6 +15,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-30
 ### Diubah — Adaptasi Frontend Multi-Tenant SaaS Supabase (Tahap 4 — Selesai)
 - **[AUTH] [UI] [SETTING] [BACKEND] Migrasi Frontend Penuh ke Supabase SaaS (1 Domain & 1 APK Universal)**:
   - `frontend/js/config.js`: Mengarahkan `DEFAULT_API_URL` & `DEFAULT_LICENSE_SERVER_URL` langsung ke Supabase Edge Functions (`https://dibvlnoutezzusdjspxx.supabase.co/functions/v1/api`), menambahkan `CONFIG.SAAS_MODE = true`, `CONFIG.HARGA_PRO_BULANAN = 100000`, `CONFIG.TRIAL_OFFLINE_HARI = 90`, serta pembersihan otomatis override URL GAS lama di `localStorage`.

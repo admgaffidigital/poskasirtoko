@@ -1,43 +1,51 @@
 /**
- * lisensi-admin.js — Panel Super Admin Multi-Toko & Langganan (#/lisensi-admin)
- * Terproteksi PIN 6 digit khusus Super Admin (terpisah dari login Owner/Kasir toko biasa).
- * Fitur:
- * - Pengaturan URL Server Master Lisensi (tools/lisensi-server/Code.gs) & Tes Koneksi
- * - Daftar Klien, Tambah/Edit Klien, Perpanjang Cepat (+7h/+30h/+90h/+365h/Lifetime), Suspend/Aktifkan
- * - Salin Link Aktivasi POS (?kode=...), Link Katalog Online (/katalog?kode=...), & Kirim Undangan WA
- * - Riwayat Pembayaran Langganan & Pengaturan WA Support / Masa Tenggang / Ganti PIN Super Admin
+ * lisensi-admin.js — Panel Admin Developer SaaS GAFFI POS Digital (#/lisensi-admin)
+ * Terhubung langsung ke Supabase Edge Function (superAdmin.* via saasCall):
+ * - Login Username + Password Super Admin (serta Setup Super Admin Pertama Kali)
+ * - Dashboard KPI: Total Toko, Toko Aktif, Bisnis Pro & Estimasi MRR, Trial 3 Bln, Basic Gratis, Tidak Aktif >= 30 Hari
+ * - Tab 1 (Daftar Toko): Filter status & tidak aktif >= 30 hari, Nonaktifkan Massal 30 Hari, Upgrade/Perpanjang Pro (Rp 100.000/bln), Beri Trial 3 Bln, Turunkan ke Basic, Aktifkan/Nonaktifkan Toko, Link Katalog & Chat WA
+ * - Tab 2 (Kode Promo Sales Offline): Kelola kode promo kunjungan toko (contoh: PRO3BLN) untuk Trial Bisnis Pro 3 Bulan
  */
 
-import { CONFIG, getLicenseServerUrl, setLicenseServerUrl } from '../config.js';
-import { panggilServerLisensi, normalisasiKodeToko } from '../utils/lisensi.js';
+import { CONFIG } from '../config.js';
+import { saasCall } from '../api.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { renderSkeleton } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatTanggal } from '../utils/format.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 
-const KEY_ADMIN_TOKEN = 'pos_lis_adm_token_v1';
+const KEY_ADMIN_TOKEN = 'pos_saas_super_admin_token_v1';
+const KEY_ADMIN_INFO = 'pos_saas_super_admin_info_v1';
 
 function getAdminToken() {
   try { return sessionStorage.getItem(KEY_ADMIN_TOKEN) || ''; } catch (_) { return ''; }
 }
 
-function setAdminToken(tok) {
+function setAdminSession(token, adminInfo = null) {
   try {
-    if (tok) sessionStorage.setItem(KEY_ADMIN_TOKEN, tok);
-    else sessionStorage.removeItem(KEY_ADMIN_TOKEN);
+    if (token) {
+      sessionStorage.setItem(KEY_ADMIN_TOKEN, token);
+      if (adminInfo) sessionStorage.setItem(KEY_ADMIN_INFO, JSON.stringify(adminInfo));
+    } else {
+      sessionStorage.removeItem(KEY_ADMIN_TOKEN);
+      sessionStorage.removeItem(KEY_ADMIN_INFO);
+    }
   } catch (_) { }
+}
+
+function getAdminInfo() {
+  try {
+    const raw = sessionStorage.getItem(KEY_ADMIN_INFO);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 function ambilOriginPublik() {
   const raw = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPub = /^https?:\/\//i.test(raw) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(raw);
   return isPub ? raw : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
-}
-
-function parseNonNegInt(val, fallback) {
-  if (val === '' || val === null || val === undefined) return fallback;
-  const n = Number(val);
-  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
 }
 
 function normalisasiWa(hp) {
@@ -49,161 +57,208 @@ function normalisasiWa(hp) {
   return d;
 }
 
-function badgeFaseKlien(k) {
-  if (k.fase === 'suspend') return `<span class="badge badge-danger">Suspend</span>`;
-  if (k.fase === 'expired') return `<span class="badge badge-danger">Terkunci (Habis)</span>`;
-  if (k.fase === 'tenggang') return `<span class="badge badge-danger">Tenggang (Sisa ${k.sisa_tenggang}h)</span>`;
-  if (k.fase === 'peringatan') return `<span class="badge badge-warning">Habis ${k.sisa_hari === 0 ? 'Hari Ini' : k.sisa_hari + ' Hari'}</span>`;
-  if (k.paket === 'lifetime') return `<span class="badge badge-primary">Lifetime</span>`;
-  return `<span class="badge badge-success">Aktif (${k.sisa_hari}h)</span>`;
+function badgePaketTenant(t) {
+  if (t.status !== 'aktif') {
+    return `<span class="badge badge-danger">${t.status === 'suspended' ? 'Suspended' : 'Nonaktif'}</span>`;
+  }
+  if (t.is_trial) {
+    return `<span class="badge badge-info">Trial Pro (${t.days_left ?? 0}h)</span>`;
+  }
+  if (t.is_pro) {
+    return `<span class="badge badge-success">Bisnis Pro (${t.days_left ?? 0}h)</span>`;
+  }
+  return '<span class="badge badge-secondary">Basic Gratis</span>';
 }
 
 export function renderLisensiAdminModule(container) {
   const state = {
-    tab: 'klien', // 'klien' | 'riwayat' | 'konfig'
+    tab: 'toko', // 'toko' | 'promo'
+    filter: 'semua',
     q: '',
-    filterStatus: 'semua',
-    reqSeq: 0,
+    loading: false,
+    ringkasan: {
+      total_toko: 0,
+      aktif: 0,
+      nonaktif: 0,
+      basic: 0,
+      trial_pro: 0,
+      bisnis_pro: 0,
+      tidak_aktif_30_hari: 0,
+      estimasi_mrr_rp: 0
+    },
     items: [],
-    ringkasan: { total: 0, aktif: 0, peringatan: 0, tenggang: 0, terkunci: 0, lifetime: 0, omzet_bulan_ini: 0 },
-    konfig: { wa_support: CONFIG.SUPPORT_WA || '6285733242474', nama_penyedia: '', default_grace_hari: 3 },
-    riwayat: [],
-    loading: false
+    promos: [],
+    reqSeq: 0
   };
 
-  function render() {
-    const serverUrl = getLicenseServerUrl();
-    const adminToken = getAdminToken();
-
-    if (!serverUrl || !adminToken) {
-      renderLayarMasukSuperAdmin(serverUrl);
+  function tanganiErrAdmin(err) {
+    const code = String(err?.code || '').toUpperCase();
+    if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'UNAUTHORIZED') {
+      setAdminSession('');
+      showToast('Sesi Admin Developer berakhir. Silakan masuk kembali.', 'warning', 4000);
+      render();
       return;
     }
-
-    renderDashboardSuperAdmin();
+    showToast(err?.message || 'Terjadi kesalahan saat menghubungi server.', 'error', 4500);
   }
 
-  function renderLayarMasukSuperAdmin(serverUrl) {
+  async function callAdmin(action, payload = {}) {
+    return saasCall(action, payload, { token: getAdminToken(), timeoutMs: 25000 });
+  }
+
+  function render() {
+    if (!getAdminToken()) {
+      renderLayarLoginAdmin();
+      return;
+    }
+    renderDashboardAdmin();
+  }
+
+  function renderLayarLoginAdmin() {
     container.innerHTML = `
-      <div class="stack" style="gap: var(--sp-4); max-width: 640px; margin: 0 auto;">
+      <div class="stack" style="gap: var(--sp-4); max-width: 560px; margin: 0 auto;">
         <div class="page-header">
           <div class="page-header-info">
-            <h1 class="page-title">Panel Super Admin Lisensi</h1>
-            <p class="page-subtitle">Kelola klien langganan multi-toko, masa aktif, perpanjangan, &amp; akses POS</p>
+            <h1 class="page-title">Panel Admin Developer SaaS</h1>
+            <p class="page-subtitle">Kontrol seluruh toko terdaftar, paket Bisnis Pro, kode promo sales offline, &amp; penonaktifan toko tidak aktif 30 hari</p>
+          </div>
+          <div class="page-header-actions">
+            <a href="#/pos" class="btn btn-secondary btn-sm" style="text-decoration: none;">
+              ${ICONS.chevronLeft}
+              <span>Kembali ke Aplikasi</span>
+            </a>
           </div>
         </div>
 
-        <div class="card card-body stack" style="gap: var(--sp-3);">
-          <div class="row-between items-center" style="gap: var(--sp-2);">
-            <div class="fw-bold text-sm">1. Alamat Server Master Lisensi (GAS)</div>
-            <span class="badge ${serverUrl ? 'badge-success' : 'badge-warning'} text-2xs">${serverUrl ? 'Terisi' : 'Belum Diatur'}</span>
+        <form id="form-sa-login" class="card card-body stack" style="gap: var(--sp-3);" autocomplete="off">
+          <div class="row-between items-center">
+            <div class="fw-bold text-sm">Masuk Akun Super Admin</div>
+            <span class="badge badge-info">Supabase Cloud</span>
           </div>
-          <div class="field">
-            <label class="field-label" for="inp-adm-lis-url">URL Web App Server Master Lisensi</label>
-            <input type="url" class="input mono text-xs" id="inp-adm-lis-url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(serverUrl)}">
-            <div class="field-hint">Deploy <code>tools/lisensi-server/Code.gs</code> ke Google Spreadsheet khusus Master Lisensi, lalu tempel URL Web App di sini.</div>
-          </div>
-          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-simpan-url-lis">
-              ${ICONS.check}
-              <span>Simpan &amp; Tes Koneksi</span>
-            </button>
-          </div>
-        </div>
 
-        <form id="form-adm-lis-login" class="card card-body stack" style="gap: var(--sp-3);">
-          <div class="fw-bold text-sm">2. Masuk dengan PIN Super Admin (6 Digit)</div>
-          <div class="field">
-            <label class="field-label" for="inp-adm-lis-pin">PIN Super Admin <span class="wajib">*</span></label>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="inp-sa-user">Username Super Admin <span class="wajib">*</span></label>
+            <div class="input-group">
+              <span class="input-icon">${ICONS.user}</span>
+              <input type="text" class="input" id="inp-sa-user" placeholder="Contoh: superadmin" required data-autofocus>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="inp-sa-pass">Password <span class="wajib">*</span></label>
             <div class="input-group">
               <span class="input-icon">${ICONS.userCheck}</span>
-              <input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="input tabular" id="inp-adm-lis-pin" placeholder="••••••" required ${!serverUrl ? 'disabled' : ''}>
+              <input type="password" class="input" id="inp-sa-pass" placeholder="Masukkan password Super Admin" required>
             </div>
-            <div class="field-hint">PIN 6 digit yang muncul saat menjalankan fungsi <code>setupMasterLisensi()</code> di Apps Script Master Lisensi.</div>
           </div>
-          <button type="submit" class="btn btn-primary" id="btn-adm-lis-login" ${!serverUrl ? 'disabled' : ''}>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-sa-login">
             ${ICONS.userCheck}
-            <span>Masuk ke Panel Super Admin</span>
+            <span>Masuk ke Panel Admin Developer</span>
           </button>
         </form>
+
+        <details class="card card-body">
+          <summary class="fw-semibold text-sm" style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;">
+            <span>Setup Super Admin Pertama Kali (Bootstrap)</span>
+            <span class="text-xs text-muted">Hanya 1x</span>
+          </summary>
+          <form id="form-sa-bootstrap" class="stack" style="gap: var(--sp-3); margin-top: var(--sp-3);" autocomplete="off">
+            <div class="text-xs text-muted">Gunakan kunci <code>BOOTSTRAP_SUPER_ADMIN_KEY</code> yang disetel di Supabase Edge Function Secrets untuk membuat akun Super Admin perdana.</div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="inp-bs-key">Kunci Bootstrap <span class="wajib">*</span></label>
+              <input type="password" class="input mono" id="inp-bs-key" placeholder="Masukkan BOOTSTRAP_SUPER_ADMIN_KEY" required>
+            </div>
+            <div class="grid-2" style="gap: var(--sp-2);">
+              <div class="field" style="margin-bottom: 0;">
+                <label class="field-label" for="inp-bs-user">Username <span class="wajib">*</span></label>
+                <input type="text" class="input mono" id="inp-bs-user" value="superadmin" required>
+              </div>
+              <div class="field" style="margin-bottom: 0;">
+                <label class="field-label" for="inp-bs-nama">Nama Developer <span class="wajib">*</span></label>
+                <input type="text" class="input" id="inp-bs-nama" value="Developer GAFFI POS" required>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="inp-bs-pass">Password Baru (min. 8 karakter) <span class="wajib">*</span></label>
+              <input type="password" class="input" id="inp-bs-pass" minlength="8" placeholder="Minimal 8 karakter kuat" required>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-block" id="btn-sa-bootstrap">
+              ${ICONS.check}
+              <span>Buat Akun Super Admin</span>
+            </button>
+          </form>
+        </details>
       </div>
     `;
 
-    container.querySelector('#btn-simpan-url-lis')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      const inp = container.querySelector('#inp-adm-lis-url');
-      const url = String(inp?.value || '').trim();
-      if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
-        showToast('Masukkan URL Web App Google Apps Script yang valid (.../exec).', 'warning');
+    container.querySelector('#form-sa-login')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = String(container.querySelector('#inp-sa-user')?.value || '').trim();
+      const password = String(container.querySelector('#inp-sa-pass')?.value || '').trim();
+      const btn = container.querySelector('#btn-sa-login');
+      if (!username || !password) {
+        showToast('Username dan password wajib diisi.', 'warning');
         return;
       }
       btn.disabled = true;
       try {
-        const res = await panggilServerLisensi('lisensi.ping', {}, { serverUrl: url, timeoutMs: 22000 });
-        setLicenseServerUrl(url);
-        showToast(`Terhubung ke Server Master Lisensi (${res.nama_penyedia || 'OK'})!`, 'success', 3500);
+        const res = await saasCall('superAdmin.login', { username, password });
+        setAdminSession(res.token, res.admin);
+        showToast(`Selamat datang, ${res.admin?.nama || username}!`, 'success', 2500);
         render();
+        muatDaftarToko();
       } catch (err) {
-        showToast(err.message || 'Gagal terhubung ke Server Master Lisensi.', 'error', 4500);
+        showToast(err.message || 'Login Super Admin gagal.', 'error', 4500);
+        btn.disabled = false;
+      }
+    });
+
+    container.querySelector('#form-sa-bootstrap')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const setup_key = String(container.querySelector('#inp-bs-key')?.value || '').trim();
+      const username = String(container.querySelector('#inp-bs-user')?.value || '').trim();
+      const nama = String(container.querySelector('#inp-bs-nama')?.value || '').trim();
+      const password = String(container.querySelector('#inp-bs-pass')?.value || '').trim();
+      const btn = container.querySelector('#btn-sa-bootstrap');
+      if (password.length < 8) {
+        showToast('Password Super Admin minimal 8 karakter.', 'warning');
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await saasCall('superAdmin.bootstrap', { setup_key, username, nama, password });
+        showToast(res.pesan || 'Super Admin berhasil dibuat! Silakan login di form atas.', 'success', 4000);
+        const inpUser = container.querySelector('#inp-sa-user');
+        if (inpUser) inpUser.value = username;
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat Super Admin.', 'error', 4500);
       } finally {
         btn.disabled = false;
       }
     });
-
-    container.querySelector('#form-adm-lis-login')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pin = String(container.querySelector('#inp-adm-lis-pin')?.value || '').trim();
-      const btn = container.querySelector('#btn-adm-lis-login');
-      if (!/^\d{6}$/.test(pin)) {
-        showToast('PIN Super Admin wajib 6 digit angka.', 'warning');
-        return;
-      }
-      btn.disabled = true;
-      try {
-        const res = await panggilServerLisensi('admin.login', { pin });
-        setAdminToken(res.admin_token);
-        state.konfig = {
-          wa_support: res.wa_support || CONFIG.SUPPORT_WA,
-          nama_penyedia: res.nama_penyedia || '',
-          default_grace_hari: parseNonNegInt(res.default_grace_hari, 3)
-        };
-        showToast('Selamat datang di Panel Super Admin Lisensi!', 'success', 2500);
-        render();
-        muatDataKlien();
-      } catch (err) {
-        showToast(err.message || 'PIN Super Admin salah.', 'error');
-        btn.disabled = false;
-      }
-    });
   }
 
-  function renderDashboardSuperAdmin() {
+  function renderDashboardAdmin() {
     const r = state.ringkasan;
-    const perluPerhatian = (r.peringatan || 0) + (r.tenggang || 0);
+    const adm = getAdminInfo();
+    const hargaPro = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
 
     container.innerHTML = `
       <div class="stack" style="gap: var(--sp-4);">
         <div class="page-header">
           <div class="page-header-info">
-            <h1 class="page-title">Panel Super Admin Lisensi</h1>
-            <p class="page-subtitle">Kontrol langganan multi-toko, perpanjangan cepat, &amp; link undangan klien</p>
+            <h1 class="page-title">Panel Admin Developer SaaS</h1>
+            <p class="page-subtitle">Masuk sebagai <strong>${escapeHtml(adm?.nama || adm?.username || 'Super Admin')}</strong> • Bisnis Pro ${hargaPro}/bln • Trial Offline 90 Hari</p>
           </div>
           <div class="row page-header-actions" style="flex-wrap: wrap; gap: var(--sp-2);">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-landing-page" title="Buka Halaman Promo / Landing Page Publik (/promo)">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-open-promo">
               ${ICONS.arrowUpRight}
               <span>Landing Page</span>
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-copy-promo" title="Salin Link Landing Page (/promo)">
-              ${ICONS.copy}
-              <span>Salin Link</span>
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-adm-logout">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-logout">
               ${ICONS.logout}
               <span>Keluar Admin</span>
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-lis-tambah-klien">
-              ${ICONS.plus}
-              <span>Tambah Klien</span>
             </button>
           </div>
         </div>
@@ -211,153 +266,170 @@ export function renderLisensiAdminModule(container) {
         <div class="card-grid stat-grid">
           <div class="stat-card-pro">
             <div class="stat-card-header">
-              <span class="stat-card-title">Total Klien</span>
+              <span class="stat-card-title">Total Toko Terdaftar</span>
               <span class="stat-card-icon">${ICONS.store}</span>
             </div>
-            <div class="stat-card-value">${r.total}</div>
-            <div class="stat-card-desc">${r.aktif} aktif • ${r.lifetime} lifetime</div>
+            <div class="stat-card-value">${r.total_toko}</div>
+            <div class="stat-card-desc">${r.aktif} aktif • ${r.nonaktif} nonaktif</div>
           </div>
+
           <div class="stat-card-pro">
             <div class="stat-card-header">
-              <span class="stat-card-title">Segera Habis / Tenggang</span>
-              <span class="stat-card-icon">${ICONS.alertTriangle}</span>
-            </div>
-            <div class="stat-card-value" style="color: ${perluPerhatian > 0 ? 'var(--warning)' : 'var(--text)'};">${perluPerhatian}</div>
-            <div class="stat-card-desc">${r.peringatan} H-7 • ${r.tenggang} tenggang</div>
-          </div>
-          <div class="stat-card-pro">
-            <div class="stat-card-header">
-              <span class="stat-card-title">Terkunci / Suspend</span>
-              <span class="stat-card-icon">${ICONS.xCircle}</span>
-            </div>
-            <div class="stat-card-value" style="color: ${r.terkunci > 0 ? 'var(--danger)' : 'var(--text)'};">${r.terkunci}</div>
-            <div class="stat-card-desc">Menunggu perpanjangan</div>
-          </div>
-          <div class="stat-card-pro">
-            <div class="stat-card-header">
-              <span class="stat-card-title">Omzet Langganan Bln Ini</span>
+              <span class="stat-card-title">Bisnis Pro &amp; Estimasi MRR</span>
               <span class="stat-card-icon">${ICONS.banknote}</span>
             </div>
-            <div class="stat-card-value" style="font-size: var(--fs-lg);">${formatRupiah(r.omzet_bulan_ini || 0)}</div>
-            <div class="stat-card-desc">Tercatat di Riwayat Bayar</div>
+            <div class="stat-card-value" style="font-size: var(--fs-lg); color: var(--success);">${formatRupiah(r.estimasi_mrr_rp || 0)}</div>
+            <div class="stat-card-desc">${r.bisnis_pro} toko Bisnis Pro (${hargaPro}/bln)</div>
+          </div>
+
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Trial 3 Bln &amp; Basic</span>
+              <span class="stat-card-icon">${ICONS.sparkles}</span>
+            </div>
+            <div class="stat-card-value">${r.trial_pro} / ${r.basic}</div>
+            <div class="stat-card-desc">${r.trial_pro} Trial Pro 90h • ${r.basic} Basic Gratis</div>
+          </div>
+
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Tidak Aktif &ge; 30 Hari</span>
+              <span class="stat-card-icon">${ICONS.alertTriangle}</span>
+            </div>
+            <div class="stat-card-value" style="color: ${r.tidak_aktif_30_hari > 0 ? 'var(--danger)' : 'var(--text)'};">${r.tidak_aktif_30_hari}</div>
+            <div class="stat-card-desc">Siap dinonaktifkan berkala</div>
           </div>
         </div>
 
-        <div class="segmented pgw-tabs-bar is-3col" role="tablist">
-          <button type="button" class="pgw-tab-btn ${state.tab === 'klien' ? 'active' : ''}" data-lis-tab="klien">
+        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr;">
+          <button type="button" class="btn btn-sm ${state.tab === 'toko' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="toko">
             ${ICONS.store}
-            <span class="lis-tab-desktop">Daftar Klien</span>
-            <span class="lis-tab-mobile">Klien</span>
+            <span>Daftar Toko (${r.total_toko})</span>
           </button>
-          <button type="button" class="pgw-tab-btn ${state.tab === 'riwayat' ? 'active' : ''}" data-lis-tab="riwayat">
-            ${ICONS.clipboard}
-            <span class="lis-tab-desktop">Riwayat Bayar</span>
-            <span class="lis-tab-mobile">Riwayat</span>
-          </button>
-          <button type="button" class="pgw-tab-btn ${state.tab === 'konfig' ? 'active' : ''}" data-lis-tab="konfig">
-            ${ICONS.settings}
-            <span class="lis-tab-desktop">Pengaturan Master</span>
-            <span class="lis-tab-mobile">Master</span>
+          <button type="button" class="btn btn-sm ${state.tab === 'promo' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="promo">
+            ${ICONS.tag}
+            <span>Kode Promo Sales Offline</span>
           </button>
         </div>
 
-        <div id="lis-adm-tab-body"></div>
+        <div id="sa-tab-body"></div>
       </div>
     `;
 
-    container.querySelector('#btn-lis-landing-page')?.addEventListener('click', () => {
-      const urlPromo = `${ambilOriginPublik()}/promo`;
-      bukaTautanEksternal(urlPromo);
+    container.querySelector('#btn-sa-open-promo')?.addEventListener('click', () => {
+      bukaTautanEksternal(`${ambilOriginPublik()}/promo`);
     });
 
-    container.querySelector('#btn-lis-copy-promo')?.addEventListener('click', async () => {
-      const urlPromo = `${ambilOriginPublik()}/promo`;
-      try {
-        await navigator.clipboard.writeText(urlPromo);
-        showToast('Link Landing Page (/promo) berhasil disalin!', 'success', 2600);
-      } catch (_) {
-        showToast(`Link Promo: ${urlPromo}`, 'info', 4500);
-      }
-    });
-
-    container.querySelector('#btn-lis-adm-logout')?.addEventListener('click', () => {
-      setAdminToken('');
-      showToast('Keluar dari sesi Super Admin.', 'info');
+    container.querySelector('#btn-sa-logout')?.addEventListener('click', async () => {
+      try { await callAdmin('superAdmin.logout', {}); } catch (_) { }
+      setAdminSession('');
+      showToast('Keluar dari Panel Admin Developer.', 'info');
       render();
     });
 
-    container.querySelector('#btn-lis-tambah-klien')?.addEventListener('click', () => {
-      bukaModalFormKlien(null);
-    });
-
-    container.querySelectorAll('[data-lis-tab]').forEach((btn) => {
+    container.querySelectorAll('[data-sa-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.tab = btn.dataset.lisTab;
-        renderDashboardSuperAdmin();
-        if (state.tab === 'klien') muatDataKlien();
-        else if (state.tab === 'riwayat') muatRiwayatBayar();
-        else renderTabKonfig();
+        state.tab = btn.dataset.saTab;
+        renderDashboardAdmin();
+        if (state.tab === 'toko') muatDaftarToko();
+        else muatDaftarPromo();
       });
     });
 
-    if (state.tab === 'klien') renderTabKlien();
-    else if (state.tab === 'riwayat') renderTabRiwayat();
-    else renderTabKonfig();
+    if (state.tab === 'toko') renderTabToko();
+    else renderTabPromo();
   }
 
-  function renderTabKlien() {
-    const body = container.querySelector('#lis-adm-tab-body');
+  function renderTabToko() {
+    const body = container.querySelector('#sa-tab-body');
     if (!body) return;
+    const r = state.ringkasan;
+
+    const filterBtns = [
+      { id: 'semua', label: 'Semua' },
+      { id: 'tidak_aktif_30_hari', label: `Tidak Aktif >= 30 Hari (${r.tidak_aktif_30_hari})` },
+      { id: 'pro', label: 'Bisnis Pro' },
+      { id: 'trial_pro', label: 'Trial 3 Bulan' },
+      { id: 'basic', label: 'Basic Gratis' },
+      { id: 'nonaktif', label: 'Nonaktif' }
+    ];
 
     body.innerHTML = `
       <div class="card card-body stack" style="gap: var(--sp-3);">
-        <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
-          <div class="input-group grow" style="min-width: 220px;">
-            <span class="input-icon">${ICONS.search}</span>
-            <input type="text" class="input" id="inp-lis-cari" placeholder="Cari kode toko, nama toko, owner, HP..." value="${escapeHtml(state.q)}">
+        <div class="row-between" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
+          <div class="row" style="gap: 6px; flex-wrap: wrap;">
+            ${filterBtns.map((f) => `
+              <button type="button" class="btn btn-xs ${state.filter === f.id ? 'btn-primary' : 'btn-secondary'}" data-sa-filter="${f.id}">
+                ${escapeHtml(f.label)}
+              </button>
+            `).join('')}
           </div>
-          <select class="select" id="sel-lis-filter" style="width: auto; min-width: 170px;">
-            <option value="semua" ${state.filterStatus === 'semua' ? 'selected' : ''}>Semua Status</option>
-            <option value="aktif" ${state.filterStatus === 'aktif' ? 'selected' : ''}>Aktif</option>
-            <option value="perlu_perhatian" ${state.filterStatus === 'perlu_perhatian' ? 'selected' : ''}>Segera Habis / Tenggang</option>
-            <option value="terkunci" ${state.filterStatus === 'terkunci' ? 'selected' : ''}>Terkunci / Suspend</option>
-            <option value="lifetime" ${state.filterStatus === 'lifetime' ? 'selected' : ''}>Lifetime</option>
-          </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-lis-refresh">
-            ${ICONS.refresh}
-            <span>Segarkan</span>
-          </button>
+          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
+            <button type="button" class="btn btn-danger btn-xs" id="btn-sa-bulk-30" ${r.tidak_aktif_30_hari === 0 ? 'disabled' : ''}>
+              ${ICONS.xCircle}
+              <span>Nonaktifkan Massal &ge; 30 Hari (${r.tidak_aktif_30_hari})</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-sa-refresh-toko">
+              ${ICONS.refresh}
+              <span>Segarkan</span>
+            </button>
+          </div>
         </div>
 
-        <div id="lis-klien-table-wrap">
-          ${state.loading ? renderSkeleton('table', 4) : renderTabelKlienHtml()}
+        <div class="input-group">
+          <span class="input-icon">${ICONS.search}</span>
+          <input type="search" class="input" id="inp-sa-cari" placeholder="Cari kode toko, nama toko, pemilik, HP, atau kode promo..." value="${escapeHtml(state.q)}">
+        </div>
+
+        <div id="sa-toko-table-wrap">
+          ${state.loading ? renderSkeleton('table', 4) : renderTabelTokoHtml()}
         </div>
       </div>
     `;
 
-    let tSearch = null;
-    body.querySelector('#inp-lis-cari')?.addEventListener('input', (e) => {
+    body.querySelectorAll('[data-sa-filter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.filter = b.dataset.saFilter;
+        muatDaftarToko(true);
+      });
+    });
+
+    let tCari = null;
+    body.querySelector('#inp-sa-cari')?.addEventListener('input', (e) => {
       state.q = e.target.value;
-      clearTimeout(tSearch);
-      tSearch = setTimeout(() => muatDataKlien(true), 250);
+      clearTimeout(tCari);
+      tCari = setTimeout(() => muatDaftarToko(true), 250);
     });
 
-    body.querySelector('#sel-lis-filter')?.addEventListener('change', (e) => {
-      state.filterStatus = e.target.value;
-      muatDataKlien(true);
+    body.querySelector('#btn-sa-refresh-toko')?.addEventListener('click', () => muatDaftarToko(false));
+
+    body.querySelector('#btn-sa-bulk-30')?.addEventListener('click', async () => {
+      const ok = await showConfirm({
+        title: 'Nonaktifkan Massal Toko Tidak Aktif >= 30 Hari?',
+        message: `Seluruh ${state.ringkasan.tidak_aktif_30_hari} toko yang tidak memiliki aktivitas selama 30 hari terakhir akan dinonaktifkan sementara. Data seluruh toko tetap 100% aman di PostgreSQL dan bisa diaktifkan kembali kapan saja.`,
+        confirmText: 'Ya, Nonaktifkan Massal',
+        danger: true
+      });
+      if (!ok) return;
+      try {
+        const res = await callAdmin('superAdmin.tenants.nonaktifkanMassal30Hari', { hari_tidak_aktif: 30 });
+        showToast(res.pesan || 'Penonaktifan massal selesai.', 'success', 4000);
+        muatDaftarToko();
+      } catch (err) {
+        tanganiErrAdmin(err);
+      }
     });
 
-    body.querySelector('#btn-lis-refresh')?.addEventListener('click', () => muatDataKlien(false));
-    ikatAksiTabelKlien(body);
+    ikatAksiTabelToko(body);
   }
 
-  function renderTabelKlienHtml() {
+  function renderTabelTokoHtml() {
     if (!state.items.length) {
       return `
         <div class="empty-state text-center" style="padding: var(--sp-6);">
           <div class="empty-icon">${ICONS.store}</div>
-          <div class="fw-bold">Belum ada klien terdaftar</div>
-          <div class="text-xs text-muted">Klik tombol <strong>Tambah Klien</strong> di kanan atas untuk mendaftarkan toko langganan pertama Anda.</div>
+          <div class="fw-bold">Tidak ada toko pada filter ini</div>
+          <div class="text-xs text-muted">Setiap toko baru yang mendaftar melalui aplikasi akan otomatis muncul di sini.</div>
         </div>
       `;
     }
@@ -368,41 +440,358 @@ export function renderLisensiAdminModule(container) {
           <thead>
             <tr>
               <th>Kode &amp; Nama Toko</th>
-              <th>Owner &amp; WhatsApp</th>
-              <th>Paket &amp; Masa Aktif</th>
+              <th>Pemilik &amp; WA</th>
+              <th>Paket &amp; Sumber</th>
+              <th>Aktivitas Terakhir</th>
+              <th style="text-align: right;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.items.map((t) => {
+              const tglExp = t.plan_expires_at ? String(t.plan_expires_at).slice(0, 10) : '';
+              const badgeIdle = t.is_inactive_30_hari
+                ? `<span class="badge badge-danger" style="margin-top: 4px;">Idle ${t.hari_tidak_aktif} hari</span>`
+                : `<span class="text-2xs text-muted">${t.hari_tidak_aktif === 0 ? 'Aktif hari ini' : `${t.hari_tidak_aktif} hari lalu`}</span>`;
+              return `
+                <tr>
+                  <td data-label="Toko">
+                    <div class="fw-bold mono" style="color: var(--primary);">${escapeHtml(t.kode_toko)}</div>
+                    <div class="fw-semibold text-sm">${escapeHtml(t.nama_toko)}</div>
+                    ${t.alamat ? `<div class="text-2xs text-muted">${escapeHtml(t.alamat)}</div>` : ''}
+                  </td>
+                  <td data-label="Pemilik & WA">
+                    <div class="text-sm">${escapeHtml(t.pemilik_nama || '-')}</div>
+                    <div class="text-xs mono text-muted">${escapeHtml(t.pemilik_hp || '-')}</div>
+                  </td>
+                  <td data-label="Paket">
+                    <div>${badgePaketTenant(t)}</div>
+                    <div class="text-2xs text-muted mono" style="margin-top: 3px;">${tglExp ? `s/d ${escapeHtml(tglExp)}` : 'Selamanya (Basic)'}</div>
+                    ${t.promo_code_used ? `<div class="text-2xs text-muted">Promo: <strong class="mono">${escapeHtml(t.promo_code_used)}</strong></div>` : ''}
+                  </td>
+                  <td data-label="Aktivitas">
+                    <div class="text-xs mono">${escapeHtml(formatTanggal(t.last_activity_at || t.created_at, true))}</div>
+                    <div>${badgeIdle}</div>
+                  </td>
+                  <td data-label="Aksi" style="text-align: right;">
+                    <div class="table-actions table-actions-grid-mobile" style="justify-content: flex-end;">
+                      <button type="button" class="btn btn-primary btn-xs" data-act="plan" data-id="${escapeHtml(t.id)}">Atur Paket</button>
+                      <button type="button" class="btn btn-secondary btn-xs" data-act="link" data-id="${escapeHtml(t.id)}">Link / WA</button>
+                      <button type="button" class="btn btn-ghost btn-xs ${t.status === 'aktif' ? 'text-danger' : 'text-success'}" data-act="status" data-id="${escapeHtml(t.id)}">
+                        ${t.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function ikatAksiTabelToko(scope) {
+    scope.querySelectorAll('[data-act]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        const t = state.items.find((x) => x.id === id);
+        if (!t) return;
+
+        if (act === 'plan') {
+          bukaModalAturPaket(t);
+        } else if (act === 'link') {
+          bukaModalLinkToko(t);
+        } else if (act === 'status') {
+          const nextStatus = t.status === 'aktif' ? 'nonaktif' : 'aktif';
+          const ok = await showConfirm({
+            title: nextStatus === 'nonaktif' ? `Nonaktifkan Toko ${t.kode_toko}?` : `Aktifkan Kembali ${t.kode_toko}?`,
+            message: nextStatus === 'nonaktif'
+              ? `Toko "${t.nama_toko}" (${t.kode_toko}) tidak akan bisa login sampai Anda aktifkan kembali. Seluruh data tetap tersimpan aman di PostgreSQL.`
+              : `Aktifkan kembali akses login untuk "${t.nama_toko}" (${t.kode_toko})?`,
+            confirmText: nextStatus === 'nonaktif' ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan',
+            danger: nextStatus === 'nonaktif'
+          });
+          if (!ok) return;
+          try {
+            const res = await callAdmin('superAdmin.tenants.setStatus', {
+              tenant_id: t.id,
+              status: nextStatus,
+              alasan: nextStatus === 'nonaktif'
+                ? (t.is_inactive_30_hari ? `Tidak aktif selama ${t.hari_tidak_aktif} hari.` : 'Dinonaktifkan oleh Admin Developer.')
+                : 'Diaktifkan kembali oleh Admin Developer.'
+            });
+            showToast(res.pesan || 'Status toko diperbarui.', 'success');
+            muatDaftarToko();
+          } catch (err) {
+            tanganiErrAdmin(err);
+          }
+        }
+      });
+    });
+  }
+
+  function bukaModalAturPaket(t) {
+    const hargaBulan = CONFIG.HARGA_PRO_BULANAN || 100000;
+    const modal = showModal({
+      title: `Atur Paket — ${t.nama_toko}`,
+      size: 'md',
+      body: `
+        <form id="form-sa-plan" class="stack" style="gap: var(--sp-3);">
+          <div class="card card-body" style="background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
+            <div class="text-xs text-muted">Kode Toko: <strong class="mono">${escapeHtml(t.kode_toko)}</strong></div>
+            <div class="text-xs text-muted">Paket Saat Ini: <strong>${escapeHtml(t.label_paket)}</strong>${t.plan_expires_at ? ` • s/d <span class="mono">${escapeHtml(String(t.plan_expires_at).slice(0, 10))}</span>` : ''}</div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Preset Cepat</label>
+            <div class="row" style="gap: 6px; flex-wrap: wrap;" id="sa-plan-presets">
+              <button type="button" class="btn btn-primary btn-xs" data-plan="pro" data-bulan="1" data-hari="30" data-nom="${hargaBulan}">Pro +1 Bln (Rp 100rb)</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="3" data-hari="90" data-nom="${hargaBulan * 3}">Pro +3 Bln (Rp 300rb)</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="12" data-hari="365" data-nom="${hargaBulan * 12}">Pro +12 Bln (Rp 1,2jt)</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="trial_pro" data-bulan="3" data-hari="90" data-nom="0">Trial 3 Bln (90h)</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="basic" data-bulan="0" data-hari="0" data-nom="0">Turunkan ke Basic</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Target Paket</label>
+              <select class="select" name="plan" id="sa-sel-plan">
+                <option value="pro" selected>Bisnis Pro (Berbayar)</option>
+                <option value="trial_pro">Trial Bisnis Pro (Gratis 3 Bln)</option>
+                <option value="basic">Paket Basic (Gratis — Kunci Fitur Pro)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Durasi (Hari)</label>
+              <input type="number" min="0" max="1095" class="input mono" name="durasi_hari" id="sa-inp-hari" value="30">
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Nominal Pembayaran (Rp)</label>
+              <input type="number" min="0" class="input mono" name="nominal_rp" id="sa-inp-nom" value="${hargaBulan}">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Metode Bayar</label>
+              <select class="select" name="metode_bayar">
+                <option value="transfer">Transfer Bank</option>
+                <option value="qris">QRIS</option>
+                <option value="tunai">Tunai</option>
+                <option value="promo">Promo / Trial Offline</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Catatan (Opsional)</label>
+            <input type="text" class="input" name="catatan" placeholder="Contoh: Transfer BCA lunas untuk 1 bulan">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-sa-save-plan">
+            ${ICONS.check}
+            <span>Terapkan Perubahan Paket</span>
+          </button>
+        </form>
+      `
+    });
+
+    const selPlan = modal.el.querySelector('#sa-sel-plan');
+    const inpHari = modal.el.querySelector('#sa-inp-hari');
+    const inpNom = modal.el.querySelector('#sa-inp-nom');
+
+    const syncPlanInputs = () => {
+      const val = selPlan?.value;
+      if (inpHari) {
+        inpHari.disabled = val === 'basic';
+        if (val === 'basic') inpHari.value = '0';
+        else if (val === 'trial_pro' && Number(inpHari.value) <= 0) inpHari.value = '90';
+        else if (val === 'pro' && Number(inpHari.value) <= 0) inpHari.value = '30';
+      }
+      if (inpNom && (val === 'basic' || val === 'trial_pro')) {
+        inpNom.value = '0';
+      }
+    };
+    selPlan?.addEventListener('change', syncPlanInputs);
+
+    modal.el.querySelectorAll('#sa-plan-presets button').forEach((b) => {
+      b.addEventListener('click', () => {
+        modal.el.querySelectorAll('#sa-plan-presets button').forEach((x) => {
+          x.classList.remove('btn-primary');
+          x.classList.add('btn-secondary');
+        });
+        b.classList.remove('btn-secondary');
+        b.classList.add('btn-primary');
+        if (selPlan) selPlan.value = b.dataset.plan;
+        if (inpHari) inpHari.value = b.dataset.hari;
+        if (inpNom) inpNom.value = b.dataset.nom;
+        syncPlanInputs();
+      });
+    });
+
+    modal.el.querySelector('#form-sa-plan')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const btn = modal.el.querySelector('#btn-sa-save-plan');
+      btn.disabled = true;
+      try {
+        const plan = String(fd.get('plan') || 'pro');
+        const durasi_hari = plan === 'basic' ? 0 : Math.max(1, Number(fd.get('durasi_hari') || 30));
+        const res = await callAdmin('superAdmin.tenants.setPlan', {
+          tenant_id: t.id,
+          plan,
+          durasi_hari,
+          nominal_rp: Math.max(0, Number(fd.get('nominal_rp') || 0)),
+          metode_bayar: String(fd.get('metode_bayar') || 'transfer'),
+          catatan: String(fd.get('catatan') || '').trim()
+        });
+        modal.close();
+        showToast(res.pesan || 'Paket toko berhasil diperbarui!', 'success', 3500);
+        muatDaftarToko();
+      } catch (err) {
+        tanganiErrAdmin(err);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function bukaModalLinkToko(t) {
+    const origin = ambilOriginPublik();
+    const linkPos = `${origin}/?kode=${encodeURIComponent(t.kode_toko)}`;
+    const linkKatalog = `${origin}/katalog?kode=${encodeURIComponent(t.kode_toko)}`;
+    const waOwner = normalisasiWa(t.pemilik_hp);
+
+    const teksWa = [
+      `Halo ${t.pemilik_nama || 'Bapak/Ibu'}, informasi akun *GAFFI POS Digital* untuk *${t.nama_toko}*:`,
+      '',
+      `• *Kode Toko:* ${t.kode_toko}`,
+      `• *Paket:* ${t.label_paket}${t.plan_expires_at ? ` (s/d ${String(t.plan_expires_at).slice(0, 10)})` : ''}`,
+      '',
+      `*1. Link Aplikasi Kasir (PC / HP / Tablet):*`,
+      linkPos,
+      '',
+      `*2. Link Katalog Online Publik (Fitur Bisnis Pro):*`,
+      linkKatalog,
+      '',
+      `Jika membutuhkan bantuan atau upgrade Bisnis Pro (Rp 100.000/bulan), silakan balas pesan ini. Terima kasih!`
+    ].join('\n');
+
+    const modal = showModal({
+      title: `Link Akses & WA — ${t.nama_toko}`,
+      size: 'md',
+      body: `
+        <div class="stack" style="gap: var(--sp-3);">
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Link Login Aplikasi POS</label>
+            <div class="row" style="gap: 6px;">
+              <input type="text" class="input mono text-xs grow" readonly value="${escapeHtml(linkPos)}">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-copy-pos">${ICONS.copy}</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Link Katalog Online Publik</label>
+            <div class="row" style="gap: 6px;">
+              <input type="text" class="input mono text-xs grow" readonly value="${escapeHtml(linkKatalog)}">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sa-copy-kat">${ICONS.copy}</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="btn-sa-chat-wa">
+            ${ICONS.messageCircle}
+            <span>Hubungi Pemilik via WhatsApp</span>
+          </button>
+        </div>
+      `
+    });
+
+    modal.el.querySelector('#btn-sa-copy-pos')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(linkPos); showToast('Link POS disalin!', 'success'); } catch (_) { }
+    });
+    modal.el.querySelector('#btn-sa-copy-kat')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(linkKatalog); showToast('Link Katalog disalin!', 'success'); } catch (_) { }
+    });
+    modal.el.querySelector('#btn-sa-chat-wa')?.addEventListener('click', () => {
+      const target = waOwner
+        ? `https://wa.me/${waOwner}?text=${encodeURIComponent(teksWa)}`
+        : `https://wa.me/?text=${encodeURIComponent(teksWa)}`;
+      bukaTautanEksternal(target);
+    });
+  }
+
+  function renderTabPromo() {
+    const body = container.querySelector('#sa-tab-body');
+    if (!body) return;
+
+    body.innerHTML = `
+      <div class="card card-body stack" style="gap: var(--sp-3);">
+        <div class="row-between items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
+          <div>
+            <div class="fw-bold text-sm">Kode Promo Sales Kunjungan Toko Offline</div>
+            <div class="text-xs text-muted">Toko yang mendaftar memakai kode promo aktif langsung mendapat Trial Bisnis Pro 3 Bulan (90 Hari) otomatis.</div>
+          </div>
+          <div class="row" style="gap: var(--sp-2);">
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-sa-refresh-promo">${ICONS.refresh}<span>Segarkan</span></button>
+            <button type="button" class="btn btn-primary btn-xs" id="btn-sa-add-promo">${ICONS.plus}<span>Buat Kode Promo</span></button>
+          </div>
+        </div>
+
+        <div id="sa-promo-table-wrap">
+          ${state.loading ? renderSkeleton('table', 3) : renderTabelPromoHtml()}
+        </div>
+      </div>
+    `;
+
+    body.querySelector('#btn-sa-refresh-promo')?.addEventListener('click', () => muatDaftarPromo());
+    body.querySelector('#btn-sa-add-promo')?.addEventListener('click', () => bukaModalBuatPromo());
+    ikatAksiTabelPromo(body);
+  }
+
+  function renderTabelPromoHtml() {
+    if (!state.promos.length) {
+      return `
+        <div class="empty-state text-center" style="padding: var(--sp-5);">
+          <div class="text-sm text-muted">Belum ada kode promo sales offline.</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Kode &amp; Nama Promo</th>
+              <th>Sales &amp; Wilayah</th>
+              <th>Durasi &amp; Pemakaian</th>
               <th>Status</th>
               <th style="text-align: right;">Aksi</th>
             </tr>
           </thead>
           <tbody>
-            ${state.items.map((k) => `
+            ${state.promos.map((p) => `
               <tr>
-                <td data-label="Toko">
-                  <div class="fw-bold mono" style="color: var(--primary);">${escapeHtml(k.kode_toko)}</div>
-                  <div class="fw-semibold text-sm">${escapeHtml(k.nama_toko)}</div>
-                  ${k.catatan ? `<div class="text-2xs text-muted">${escapeHtml(k.catatan)}</div>` : ''}
+                <td data-label="Kode Promo">
+                  <div class="fw-bold mono" style="color: var(--primary);">${escapeHtml(p.kode)}</div>
+                  <div class="text-sm">${escapeHtml(p.nama)}</div>
                 </td>
-                <td data-label="Owner & WA">
-                  <div class="text-sm">${escapeHtml(k.nama_owner || '-')}</div>
-                  <div class="text-xs text-muted mono">${escapeHtml(k.hp_owner || '-')}</div>
+                <td data-label="Sales & Wilayah">
+                  <div class="text-sm">${escapeHtml(p.sales_nama || '-')}</div>
+                  <div class="text-xs text-muted">${escapeHtml(p.wilayah || '-')}</div>
                 </td>
-                <td data-label="Paket & Berlaku">
-                  <div class="text-xs uppercase fw-bold">${escapeHtml(k.paket)}</div>
-                  <div class="text-xs mono text-muted">${k.paket === 'lifetime' ? 'Selamanya' : `s/d ${escapeHtml(k.berakhir_pada || '-')}`}</div>
-                  <div class="text-2xs text-muted">Tenggang: ${k.grace_hari} hari</div>
+                <td data-label="Durasi & Kuota">
+                  <div class="text-xs fw-bold">${p.durasi_hari} hari (${escapeHtml(p.plan_target)})</div>
+                  <div class="text-xs text-muted mono">Terpakai: ${p.terpakai || 0}${p.kuota_maks ? ` / ${p.kuota_maks}` : ' (Tanpa Batas)'}</div>
                 </td>
                 <td data-label="Status">
-                  ${badgeFaseKlien(k)}
+                  <span class="badge ${p.aktif ? 'badge-success' : 'badge-secondary'}">${p.aktif ? 'Aktif' : 'Nonaktif'}</span>
                 </td>
                 <td data-label="Aksi" style="text-align: right;">
-                  <div class="table-actions table-actions-grid-mobile" style="justify-content: flex-end;">
-                    <button type="button" class="btn btn-primary btn-xs" data-act="perpanjang" data-id="${escapeHtml(k.id)}">Perpanjang</button>
-                    <button type="button" class="btn btn-secondary btn-xs" data-act="link" data-id="${escapeHtml(k.id)}">Link / WA</button>
-                    <button type="button" class="btn btn-secondary btn-xs btn-icon" data-act="edit" data-id="${escapeHtml(k.id)}" title="Edit Klien">${ICONS.edit}</button>
-                    <button type="button" class="btn btn-ghost btn-xs ${k.status === 'suspend' ? 'text-success' : 'text-warning'}" data-act="toggle" data-id="${escapeHtml(k.id)}">
-                      ${k.status === 'suspend' ? 'Aktifkan' : 'Suspend'}
+                  <div class="table-actions" style="justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary btn-xs" data-promo-copy="${escapeHtml(p.kode)}">${ICONS.copy}<span>Salin</span></button>
+                    <button type="button" class="btn btn-ghost btn-xs ${p.aktif ? 'text-danger' : 'text-success'}" data-promo-toggle="${escapeHtml(p.id)}" data-next="${p.aktif ? '0' : '1'}">
+                      ${p.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
-                    <button type="button" class="btn btn-ghost btn-xs btn-icon text-danger" data-act="hapus" data-id="${escapeHtml(k.id)}" title="Hapus Klien">${ICONS.trash}</button>
                   </div>
                 </td>
               </tr>
@@ -413,528 +802,120 @@ export function renderLisensiAdminModule(container) {
     `;
   }
 
-  function ikatAksiTabelKlien(scope) {
-    scope.querySelectorAll('[data-act]').forEach((btn) => {
+  function ikatAksiTabelPromo(scope) {
+    scope.querySelectorAll('[data-promo-copy]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const id = btn.dataset.id;
-        const act = btn.dataset.act;
-        const klien = state.items.find((x) => x.id === id);
-        if (!klien) return;
-
-        if (act === 'edit') {
-          bukaModalFormKlien(klien);
-        } else if (act === 'perpanjang') {
-          bukaModalPerpanjang(klien);
-        } else if (act === 'link') {
-          bukaModalLinkUndangan(klien);
-        } else if (act === 'toggle') {
-          const nextStatus = klien.status === 'suspend' ? 'aktif' : 'suspend';
-          const ok = await showConfirm({
-            title: nextStatus === 'suspend' ? 'Suspend Akses Klien?' : 'Aktifkan Kembali Klien?',
-            message: nextStatus === 'suspend'
-              ? `Akses POS untuk "${klien.nama_toko}" (${klien.kode_toko}) akan langsung terkunci sampai Anda aktifkan kembali. Data mereka tetap aman.`
-              : `Aktifkan kembali akses POS untuk "${klien.nama_toko}" (${klien.kode_toko})?`,
-            confirmText: nextStatus === 'suspend' ? 'Ya, Suspend' : 'Ya, Aktifkan',
-            danger: nextStatus === 'suspend'
-          });
-          if (!ok) return;
-          try {
-            await panggilServerLisensi('admin.setStatus', { id: klien.id, status: nextStatus }, { adminToken: getAdminToken() });
-            showToast(`Status ${klien.nama_toko} diubah menjadi ${nextStatus.toUpperCase()}.`, 'success');
-            muatDataKlien();
-          } catch (err) {
-            tanganiErrAdmin(err);
-          }
-        } else if (act === 'hapus') {
-          const ok = await showConfirm({
-            title: 'Hapus Klien dari Master Lisensi?',
-            message: `Hapus "${klien.nama_toko}" (${klien.kode_toko}) dari daftar lisensi? (Spreadsheet milik klien sendiri tidak ikut terhapus.)`,
-            confirmText: 'Ya, Hapus',
-            danger: true
-          });
-          if (!ok) return;
-          try {
-            await panggilServerLisensi('admin.hapusKlien', { id: klien.id }, { adminToken: getAdminToken() });
-            showToast(`Klien ${klien.kode_toko} berhasil dihapus.`, 'success');
-            muatDataKlien();
-          } catch (err) {
-            tanganiErrAdmin(err);
-          }
-        }
-      });
-    });
-  }
-
-  function bukaModalFormKlien(klien) {
-    const isEdit = Boolean(klien);
-    const modal = showModal({
-      title: isEdit ? `Edit Klien — ${klien.kode_toko}` : 'Tambah Klien Langganan Baru',
-      size: 'md',
-      body: `
-        <form id="form-lis-klien" class="stack" style="gap: var(--sp-3);">
-          <div class="grid-2" style="gap: var(--sp-2);">
-            <div class="field">
-              <label class="field-label">Kode Toko <span class="wajib">*</span></label>
-              <input type="text" class="input mono uppercase" name="kode_toko" placeholder="TB-BERKAH01" value="${escapeHtml(klien?.kode_toko || '')}" required>
-            </div>
-            <div class="field">
-              <label class="field-label">Nama Toko <span class="wajib">*</span></label>
-              <input type="text" class="input" name="nama_toko" placeholder="TB. Berkah Jaya" value="${escapeHtml(klien?.nama_toko || '')}" required>
-            </div>
-          </div>
-
-          <div class="grid-2" style="gap: var(--sp-2);">
-            <div class="field">
-              <label class="field-label">Nama Pemilik (Owner)</label>
-              <input type="text" class="input" name="nama_owner" placeholder="Bapak Budi" value="${escapeHtml(klien?.nama_owner || '')}">
-            </div>
-            <div class="field">
-              <label class="field-label">No. WhatsApp Owner</label>
-              <input type="tel" class="input mono" name="hp_owner" placeholder="081234567890" value="${escapeHtml(klien?.hp_owner || '')}">
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">URL Web App GAS Klien <span class="wajib">*</span></label>
-            <input type="url" class="input mono text-xs" name="api_url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(klien?.api_url || '')}" required>
-          </div>
-
-          <div class="grid-3" style="gap: var(--sp-2);">
-            <div class="field">
-              <label class="field-label">Paket</label>
-              <select class="select" name="paket" id="sel-klien-paket">
-                <option value="trial" ${klien?.paket === 'trial' ? 'selected' : ''}>Trial</option>
-                <option value="bulanan" ${!klien || klien.paket === 'bulanan' ? 'selected' : ''}>Bulanan</option>
-                <option value="tahunan" ${klien?.paket === 'tahunan' ? 'selected' : ''}>Tahunan</option>
-                <option value="lifetime" ${klien?.paket === 'lifetime' ? 'selected' : ''}>Lifetime</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label">Berakhir Pada</label>
-              <input type="date" class="input mono" name="berakhir_pada" id="inp-klien-berakhir" value="${escapeHtml(klien?.berakhir_pada || '')}">
-            </div>
-            <div class="field">
-              <label class="field-label">Masa Tenggang (Hari)</label>
-              <input type="number" min="0" max="30" class="input mono" name="grace_hari" value="${escapeHtml(String(klien?.grace_hari ?? state.konfig.default_grace_hari ?? 3))}">
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">Catatan Internal</label>
-            <input type="text" class="input" name="catatan" placeholder="Contoh: Paket perdana + sudah setting printer USB" value="${escapeHtml(klien?.catatan || '')}">
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-block" id="btn-simpan-klien">
-            ${ICONS.check}
-            <span>${isEdit ? 'Simpan Perubahan Klien' : 'Daftarkan Klien Baru'}</span>
-          </button>
-        </form>
-      `
-    });
-
-    const selPaket = modal.el.querySelector('#sel-klien-paket');
-    const inpBerakhir = modal.el.querySelector('#inp-klien-berakhir');
-    const syncDateState = () => {
-      if (!inpBerakhir) return;
-      const isLife = selPaket?.value === 'lifetime';
-      inpBerakhir.disabled = isLife;
-      if (isLife) inpBerakhir.value = '';
-    };
-    selPaket?.addEventListener('change', syncDateState);
-    syncDateState();
-
-    modal.el.querySelector('#form-lis-klien')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      const btn = modal.el.querySelector('#btn-simpan-klien');
-      btn.disabled = true;
-      try {
-        await panggilServerLisensi('admin.simpanKlien', {
-          id: klien?.id || '',
-          kode_toko: normalisasiKodeToko(fd.get('kode_toko')),
-          nama_toko: String(fd.get('nama_toko') || '').trim(),
-          nama_owner: String(fd.get('nama_owner') || '').trim(),
-          hp_owner: String(fd.get('hp_owner') || '').trim(),
-          alamat: klien?.alamat || '',
-          maks_user: klien?.maks_user ?? 0,
-          api_url: String(fd.get('api_url') || '').trim(),
-          paket: String(fd.get('paket') || 'bulanan'),
-          status: klien?.status || 'aktif',
-          berakhir_pada: String(fd.get('berakhir_pada') || '').trim(),
-          grace_hari: parseNonNegInt(fd.get('grace_hari'), 3),
-          catatan: String(fd.get('catatan') || '').trim()
-        }, { adminToken: getAdminToken() });
-        modal.close();
-        showToast(isEdit ? 'Data klien diperbarui!' : 'Klien baru berhasil didaftarkan!', 'success');
-        muatDataKlien();
-      } catch (err) {
-        tanganiErrAdmin(err);
-        btn.disabled = false;
-      }
-    });
-  }
-
-  function bukaModalPerpanjang(klien) {
-    const modal = showModal({
-      title: `Perpanjang Langganan — ${klien.nama_toko}`,
-      size: 'md',
-      body: `
-        <form id="form-lis-perpanjang" class="stack" style="gap: var(--sp-3);">
-          <div class="card card-body" style="background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
-            <div class="text-xs text-muted">Kode Toko: <strong class="mono">${escapeHtml(klien.kode_toko)}</strong></div>
-            <div class="text-xs text-muted">Berakhir saat ini: <strong class="mono">${klien.paket === 'lifetime' ? 'LIFETIME' : escapeHtml(klien.berakhir_pada || '-')}</strong></div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">Pilih Paket Perpanjangan Cepat</label>
-            <div class="row" style="gap: 6px; flex-wrap: wrap;" id="preset-durasi-lis">
-              <button type="button" class="btn btn-secondary btn-xs" data-paket="trial" data-hari="7" data-nom="0">+7 Hari Trial</button>
-              <button type="button" class="btn btn-primary btn-xs" data-paket="bulanan" data-hari="30" data-nom="150000">+1 Bulan (30h)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-paket="bulanan" data-hari="90" data-nom="420000">+3 Bulan (90h)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-paket="tahunan" data-hari="365" data-nom="1500000">+1 Tahun (365h)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-paket="lifetime" data-hari="0" data-nom="0">Lifetime</button>
-            </div>
-          </div>
-
-          <div class="grid-2" style="gap: var(--sp-2);">
-            <div class="field">
-              <label class="field-label">Paket</label>
-              <select class="select" name="paket" id="inp-ext-paket">
-                <option value="trial">Trial</option>
-                <option value="bulanan" selected>Bulanan</option>
-                <option value="tahunan">Tahunan</option>
-                <option value="lifetime">Lifetime</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field-label">Tambah Durasi (Hari)</label>
-              <input type="number" min="1" class="input mono" name="durasi_hari" id="inp-ext-hari" value="30">
-            </div>
-          </div>
-
-          <div class="grid-2" style="gap: var(--sp-2);">
-            <div class="field">
-              <label class="field-label">Nominal Pembayaran (Rp)</label>
-              <input type="number" min="0" class="input mono" name="nominal" id="inp-ext-nom" value="150000">
-            </div>
-            <div class="field">
-              <label class="field-label">Metode Bayar</label>
-              <select class="select" name="metode">
-                <option value="transfer">Transfer Bank</option>
-                <option value="qris">QRIS</option>
-                <option value="tunai">Tunai</option>
-                <option value="promo">Gratis / Promo</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">Catatan</label>
-            <input type="text" class="input" name="catatan" placeholder="Contoh: Transfer BCA lunas">
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-block" id="btn-submit-ext">
-            ${ICONS.check}
-            <span>Simpan &amp; Aktifkan Langganan</span>
-          </button>
-        </form>
-      `
-    });
-
-    const selExtPaket = modal.el.querySelector('#inp-ext-paket');
-    const inpExtHari = modal.el.querySelector('#inp-ext-hari');
-    const syncExtState = () => {
-      if (!inpExtHari) return;
-      const isLife = selExtPaket?.value === 'lifetime';
-      inpExtHari.disabled = isLife;
-      inpExtHari.min = isLife ? '0' : '1';
-      if (isLife) inpExtHari.value = '0';
-      else if (Number(inpExtHari.value) < 1) inpExtHari.value = '30';
-    };
-    selExtPaket?.addEventListener('change', syncExtState);
-    syncExtState();
-
-    modal.el.querySelectorAll('#preset-durasi-lis button').forEach((b) => {
-      b.addEventListener('click', () => {
-        modal.el.querySelectorAll('#preset-durasi-lis button').forEach((x) => {
-          x.classList.remove('btn-primary');
-          x.classList.add('btn-secondary');
-        });
-        b.classList.remove('btn-secondary');
-        b.classList.add('btn-primary');
-        if (selExtPaket) selExtPaket.value = b.dataset.paket;
-        if (inpExtHari) inpExtHari.value = b.dataset.hari;
-        modal.el.querySelector('#inp-ext-nom').value = b.dataset.nom;
-        syncExtState();
+        const kode = btn.dataset.promoCopy;
+        try {
+          await navigator.clipboard.writeText(kode);
+          showToast(`Kode promo ${kode} disalin!`, 'success', 2000);
+        } catch (_) { }
       });
     });
 
-    modal.el.querySelector('#form-lis-perpanjang')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      const btn = modal.el.querySelector('#btn-submit-ext');
-      const paketDipilih = String(fd.get('paket') || 'bulanan');
-      const durasiDipilih = paketDipilih === 'lifetime' ? 0 : parseNonNegInt(fd.get('durasi_hari'), 0);
-      if (paketDipilih !== 'lifetime' && durasiDipilih < 1) {
-        showToast('Durasi perpanjangan minimal 1 hari untuk paket non-lifetime.', 'warning');
-        return;
-      }
-      btn.disabled = true;
-      try {
-        const res = await panggilServerLisensi('admin.perpanjang', {
-          id: klien.id,
-          paket: paketDipilih,
-          durasi_hari: durasiDipilih,
-          nominal: parseNonNegInt(fd.get('nominal'), 0),
-          metode: String(fd.get('metode') || 'transfer'),
-          catatan: String(fd.get('catatan') || '').trim()
-        }, { adminToken: getAdminToken() });
-        modal.close();
-        showToast(`Langganan ${klien.nama_toko} diperpanjang s/d ${res?.bayar?.berakhir_sesudah || 'AKTIF'}!`, 'success', 4000);
-        muatDataKlien();
-      } catch (err) {
-        tanganiErrAdmin(err);
-        btn.disabled = false;
-      }
-    });
-  }
-
-  function bukaModalLinkUndangan(klien) {
-    const origin = ambilOriginPublik();
-    const linkPos = `${origin}/?kode=${encodeURIComponent(klien.kode_toko)}`;
-    const linkKatalog = `${origin}/katalog?kode=${encodeURIComponent(klien.kode_toko)}`;
-    const waKlien = normalisasiWa(klien.hp_owner);
-
-    const teksUndangan = [
-      `Halo ${klien.nama_owner || 'Bapak/Ibu'}, sistem *GAFFI DIGITAL — Mitra Kasir Toko Bangunan* untuk *${klien.nama_toko}* sudah AKTIF!`,
-      '',
-      `• *Kode Toko:* ${klien.kode_toko}`,
-      `• *Paket:* ${String(klien.paket || '').toUpperCase()}${klien.berakhir_pada ? ` (aktif s/d ${klien.berakhir_pada})` : ''}`,
-      '',
-      `*1. Link Aplikasi Kasir (PC / HP / Tablet):*`,
-      linkPos,
-      '',
-      `*2. Link Etalase Katalog Online Pembeli (bisa dipasang di Bio WA & Google Maps):*`,
-      linkKatalog,
-      '',
-      `Cukup klik link #1 di Chrome/Edge atau masukkan Kode Toko *${klien.kode_toko}* pada aplikasi Android APK. Siap bantu kapan pun dibutuhkan!`
-    ].join('\n');
-
-    const modal = showModal({
-      title: `Link Akses & Undangan — ${klien.nama_toko}`,
-      size: 'md',
-      body: `
-        <div class="stack" style="gap: var(--sp-3);">
-          <div class="field">
-            <label class="field-label">Link Aplikasi GAFFI DIGITAL (Auto-Aktivasi)</label>
-            <div class="row" style="gap: 6px;">
-              <input type="text" class="input mono text-xs grow" readonly value="${escapeHtml(linkPos)}">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-link-pos">${ICONS.copy}</button>
-            </div>
-          </div>
-          <div class="field">
-            <label class="field-label">Link Katalog Online Publik Toko Klien</label>
-            <div class="row" style="gap: 6px;">
-              <input type="text" class="input mono text-xs grow" readonly value="${escapeHtml(linkKatalog)}">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-link-kat">${ICONS.copy}</button>
-            </div>
-          </div>
-          <button type="button" class="btn btn-primary btn-block" id="btn-send-wa-undangan">
-            ${ICONS.messageCircle}
-            <span>Kirim Undangan &amp; Link ke WhatsApp Klien</span>
-          </button>
-        </div>
-      `
-    });
-
-    modal.el.querySelector('#btn-copy-link-pos')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(linkPos); showToast('Link POS klien disalin!', 'success'); } catch (_) { }
-    });
-    modal.el.querySelector('#btn-copy-link-kat')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(linkKatalog); showToast('Link Katalog Online klien disalin!', 'success'); } catch (_) { }
-    });
-    modal.el.querySelector('#btn-send-wa-undangan')?.addEventListener('click', () => {
-      const targetUrl = waKlien
-        ? `https://wa.me/${waKlien}?text=${encodeURIComponent(teksUndangan)}`
-        : `https://wa.me/?text=${encodeURIComponent(teksUndangan)}`;
-      bukaTautanEksternal(targetUrl);
-    });
-  }
-
-  function renderTabRiwayat() {
-    const body = container.querySelector('#lis-adm-tab-body');
-    if (!body) return;
-
-    body.innerHTML = `
-      <div class="card card-body stack" style="gap: var(--sp-3);">
-        <div class="row-between items-center">
-          <div class="fw-bold text-sm">Riwayat Pembayaran &amp; Perpanjangan Langganan</div>
-          <button type="button" class="btn btn-secondary btn-xs" id="btn-riw-lis-refresh">${ICONS.refresh}<span>Segarkan</span></button>
-        </div>
-        ${state.loading ? renderSkeleton('table', 4) : (
-          !state.riwayat.length
-            ? `<div class="empty-state text-center" style="padding: var(--sp-5);"><div class="text-muted text-sm">Belum ada riwayat perpanjangan tercatat.</div></div>`
-            : `
-              <div class="table-wrap">
-                <table class="table">
-                  <thead>
-                    <tr>
-                      <th>Tanggal</th>
-                      <th>Klien</th>
-                      <th>Paket &amp; Masa Aktif</th>
-                      <th style="text-align: right;">Nominal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${state.riwayat.map((r) => `
-                      <tr>
-                        <td data-label="Tanggal" class="text-xs mono">${escapeHtml(formatTanggal(r.created_at, true))}</td>
-                        <td data-label="Klien">
-                          <div class="fw-bold mono text-xs" style="color: var(--primary);">${escapeHtml(r.kode_toko)}</div>
-                          <div class="text-sm">${escapeHtml(r.nama_toko)}</div>
-                        </td>
-                        <td data-label="Paket">
-                          <div class="text-xs uppercase fw-bold">${escapeHtml(r.paket)} (${r.durasi_hari ? '+' + r.durasi_hari + ' hari' : 'Lifetime'})</div>
-                          <div class="text-2xs text-muted mono">${escapeHtml(r.berakhir_sebelum || '-')} → ${escapeHtml(r.berakhir_sesudah || '-')}</div>
-                          ${r.catatan ? `<div class="text-2xs text-muted">${escapeHtml(r.catatan)}</div>` : ''}
-                        </td>
-                        <td data-label="Nominal" style="text-align: right;" class="fw-bold mono">
-                          ${formatRupiah(r.nominal || 0)}
-                          <div class="text-2xs text-muted uppercase">${escapeHtml(r.metode || '-')}</div>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            `
-        )}
-      </div>
-    `;
-
-    body.querySelector('#btn-riw-lis-refresh')?.addEventListener('click', () => muatRiwayatBayar());
-  }
-
-  function renderTabKonfig() {
-    const body = container.querySelector('#lis-adm-tab-body');
-    if (!body) return;
-
-    body.innerHTML = `
-      <div class="grid-2" style="gap: var(--sp-3); align-items: start;">
-        <form id="form-lis-konfig" class="card card-body stack" style="gap: var(--sp-3);">
-          <div class="fw-bold text-sm">Pengaturan Umum Master Lisensi</div>
-          <div class="field">
-            <label class="field-label">WhatsApp Support / Perpanjangan (628...)</label>
-            <input type="text" class="input mono" name="wa_support" value="${escapeHtml(state.konfig.wa_support || '')}" required>
-          </div>
-          <div class="field">
-            <label class="field-label">Nama Penyedia Aplikasi</label>
-            <input type="text" class="input" name="nama_penyedia" value="${escapeHtml(state.konfig.nama_penyedia || '')}">
-          </div>
-          <div class="field">
-            <label class="field-label">Masa Tenggang Default (Hari)</label>
-            <input type="number" min="0" max="30" class="input mono" name="default_grace_hari" value="${escapeHtml(String(state.konfig.default_grace_hari ?? 3))}">
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm" id="btn-save-lis-konfig">${ICONS.check}<span>Simpan Pengaturan</span></button>
-        </form>
-
-        <form id="form-lis-ganti-pin" class="card card-body stack" style="gap: var(--sp-3);">
-          <div class="fw-bold text-sm">Ganti PIN Super Admin (6 Digit)</div>
-          <div class="field">
-            <label class="field-label">PIN Lama</label>
-            <input type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="input tabular" name="pin_lama" required>
-          </div>
-          <div class="field">
-            <label class="field-label">PIN Baru (6 Digit)</label>
-            <input type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="input tabular" name="pin_baru" required>
-          </div>
-          <button type="submit" class="btn btn-secondary btn-sm" id="btn-save-lis-pin">${ICONS.userCheck}<span>Ubah PIN Super Admin</span></button>
-        </form>
-      </div>
-    `;
-
-    body.querySelector('#form-lis-konfig')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      const btn = body.querySelector('#btn-save-lis-konfig');
-      btn.disabled = true;
-      try {
-        const res = await panggilServerLisensi('admin.simpanKonfig', {
-          wa_support: String(fd.get('wa_support') || '').trim(),
-          nama_penyedia: String(fd.get('nama_penyedia') || '').trim(),
-          default_grace_hari: parseNonNegInt(fd.get('default_grace_hari'), 3)
-        }, { adminToken: getAdminToken() });
-        state.konfig = res;
-        showToast('Pengaturan Master Lisensi disimpan!', 'success');
-      } catch (err) {
-        tanganiErrAdmin(err);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    body.querySelector('#form-lis-ganti-pin')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const formEl = e.currentTarget;
-      const fd = new FormData(formEl);
-      const btn = body.querySelector('#btn-save-lis-pin');
-      btn.disabled = true;
-      try {
-        const resPin = await panggilServerLisensi('admin.gantiPin', {
-          pin_lama: String(fd.get('pin_lama') || '').trim(),
-          pin_baru: String(fd.get('pin_baru') || '').trim()
-        }, { adminToken: getAdminToken() });
-        if (resPin && resPin.admin_token) {
-          setAdminToken(resPin.admin_token);
-        }
-        formEl?.reset();
-        showToast('PIN Super Admin berhasil diubah!', 'success');
-      } catch (err) {
-        if (err && (err.code === 'WRONG_PIN' || String(err.message || '').toLowerCase().includes('pin lama'))) {
-          showToast(err.message || 'PIN lama tidak cocok.', 'error', 4000);
-        } else {
+    scope.querySelectorAll('[data-promo-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.promoToggle;
+        const aktif = btn.dataset.next === '1';
+        try {
+          const res = await callAdmin('superAdmin.promo.toggle', { id, aktif });
+          showToast(res.pesan || 'Status kode promo diperbarui.', 'success');
+          muatDaftarPromo();
+        } catch (err) {
           tanganiErrAdmin(err);
         }
-      } finally {
+      });
+    });
+  }
+
+  function bukaModalBuatPromo() {
+    const modal = showModal({
+      title: 'Buat Kode Promo Sales Offline',
+      size: 'md',
+      body: `
+        <form id="form-sa-promo-new" class="stack" style="gap: var(--sp-3);">
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Kode Promo <span class="wajib">*</span></label>
+              <input type="text" class="input mono uppercase" name="kode" placeholder="Contoh: KEDIRI3BLN" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Durasi Trial (Hari) <span class="wajib">*</span></label>
+              <input type="number" min="1" max="365" class="input mono" name="durasi_hari" value="90" required>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Nama Promo <span class="wajib">*</span></label>
+            <input type="text" class="input" name="nama" placeholder="Trial Bisnis Pro 3 Bulan Kunjungan Kediri" required>
+          </div>
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Nama Sales (Opsional)</label>
+              <input type="text" class="input" name="sales_nama" placeholder="Nama tim lapangan">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Wilayah (Opsional)</label>
+              <input type="text" class="input" name="wilayah" placeholder="Kediri / Jawa Timur">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Kuota Maksimal (Kosongkan = Tanpa Batas)</label>
+            <input type="number" min="1" class="input mono" name="kuota_maks" placeholder="Contoh: 50">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="btn-sa-create-promo">
+            ${ICONS.check}
+            <span>Simpan Kode Promo</span>
+          </button>
+        </form>
+      `
+    });
+
+    modal.el.querySelector('#form-sa-promo-new')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const btn = modal.el.querySelector('#btn-sa-create-promo');
+      btn.disabled = true;
+      try {
+        const kuotaRaw = String(fd.get('kuota_maks') || '').trim();
+        const res = await callAdmin('superAdmin.promo.create', {
+          kode: String(fd.get('kode') || '').trim().toUpperCase(),
+          nama: String(fd.get('nama') || '').trim(),
+          durasi_hari: Number(fd.get('durasi_hari') || 90),
+          plan_target: 'trial_pro',
+          sales_nama: String(fd.get('sales_nama') || '').trim(),
+          wilayah: String(fd.get('wilayah') || '').trim(),
+          kuota_maks: kuotaRaw ? Number(kuotaRaw) : null
+        });
+        modal.close();
+        showToast(res.pesan || 'Kode promo berhasil dibuat!', 'success');
+        muatDaftarPromo();
+      } catch (err) {
+        tanganiErrAdmin(err);
         btn.disabled = false;
       }
     });
   }
 
-  function tanganiErrAdmin(err) {
-    if (err && err.code === 'AUTH_INVALID') {
-      setAdminToken('');
-      showToast('Sesi Super Admin berakhir. Silakan login ulang.', 'warning');
-      render();
-      return;
-    }
-    showToast(err?.message || 'Terjadi kesalahan pada Server Master Lisensi.', 'error', 4500);
-  }
-
-  async function muatDataKlien(keepSearchFocus = false) {
+  async function muatDaftarToko(softOnlyTable = false) {
     const seq = ++state.reqSeq;
-    state.loading = !keepSearchFocus;
-    if (!keepSearchFocus) renderTabKlien();
+    state.loading = true;
+    if (softOnlyTable) {
+      const wrap = container.querySelector('#sa-toko-table-wrap');
+      if (wrap) wrap.innerHTML = renderSkeleton('table', 4);
+    } else {
+      renderDashboardAdmin();
+    }
+
     try {
-      const res = await panggilServerLisensi('admin.listKlien', {
-        q: state.q,
-        filter_status: state.filterStatus
-      }, { adminToken: getAdminToken() });
+      const res = await callAdmin('superAdmin.tenants.list', {
+        filter: state.filter,
+        q: state.q
+      });
       if (seq !== state.reqSeq) return;
-      state.items = res.items || [];
       state.ringkasan = res.ringkasan || state.ringkasan;
-      if (res.konfig) state.konfig = res.konfig;
+      state.items = Array.isArray(res.items) ? res.items : [];
       state.loading = false;
-      if (state.tab !== 'klien') return;
-      if (keepSearchFocus) {
-        const wrap = container.querySelector('#lis-klien-table-wrap');
-        if (wrap) {
-          wrap.innerHTML = renderTabelKlienHtml();
-          ikatAksiTabelKlien(wrap);
-        }
-      } else {
-        renderDashboardSuperAdmin();
-      }
+      renderDashboardAdmin();
     } catch (err) {
       if (seq !== state.reqSeq) return;
       state.loading = false;
@@ -942,17 +923,16 @@ export function renderLisensiAdminModule(container) {
     }
   }
 
-  async function muatRiwayatBayar() {
+  async function muatDaftarPromo() {
     const seq = ++state.reqSeq;
     state.loading = true;
-    renderTabRiwayat();
+    renderTabPromo();
     try {
-      const res = await panggilServerLisensi('admin.riwayatBayar', {}, { adminToken: getAdminToken() });
+      const res = await callAdmin('superAdmin.promo.list', {});
       if (seq !== state.reqSeq) return;
-      state.riwayat = res.items || [];
+      state.promos = Array.isArray(res.items) ? res.items : [];
       state.loading = false;
-      if (state.tab !== 'riwayat') return;
-      renderTabRiwayat();
+      renderTabPromo();
     } catch (err) {
       if (seq !== state.reqSeq) return;
       state.loading = false;
@@ -961,7 +941,7 @@ export function renderLisensiAdminModule(container) {
   }
 
   render();
-  if (getLicenseServerUrl() && getAdminToken()) {
-    muatDataKlien();
+  if (getAdminToken()) {
+    muatDaftarToko();
   }
 }

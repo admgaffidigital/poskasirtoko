@@ -4,10 +4,10 @@
  * cepat (SWR cache localStorage + cache server GAS), dan responsif HP/Desktop.
  */
 
-import { CONFIG, DEFAULT_API_URL, getLicenseServerUrl } from './config.js';
+import { CONFIG } from './config.js';
 import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah, formatQty, optimalkanUrlFoto } from './utils/format.js';
-import { panggilServerLisensi, normalisasiKodeToko } from './utils/lisensi.js';
+import { normalisasiKodeToko } from './utils/lisensi.js';
 
 function bacaKodeKatalogUrl() {
   try {
@@ -19,10 +19,10 @@ function bacaKodeKatalogUrl() {
 }
 
 const KODE_TOKO_URL = bacaKodeKatalogUrl();
-const CACHE_KEY = KODE_TOKO_URL ? `pos_katalog_publik_v1__${KODE_TOKO_URL}` : 'pos_katalog_publik_v1';
+const CACHE_KEY = KODE_TOKO_URL ? `pos_katalog_publik_v2__${KODE_TOKO_URL}` : 'pos_katalog_publik_v2';
 const CART_KEY = KODE_TOKO_URL ? `pos_katalog_cart_v1__${KODE_TOKO_URL}` : 'pos_katalog_cart_v1';
 const THEME_KEY = 'katalog_publik_theme';
-let activeKatalogApiUrl = KODE_TOKO_URL ? '' : DEFAULT_API_URL;
+const KATALOG_ENDPOINT_URL = `${CONFIG.SUPABASE_FUNCTIONS_URL}/api-master`;
 
 const state = {
   toko: { nama: 'Toko Bangunan', alamat: '', hp: '', logo: '', nota_footer: '' },
@@ -119,28 +119,40 @@ function simpanDataKatalogCache(data) {
 }
 
 async function fetchKatalogPublik() {
-  const apiUrl = activeKatalogApiUrl || CONFIG.API_URL;
-  if (!apiUrl) throw new Error('Alamat server katalog belum dikonfigurasi.');
+  if (!KODE_TOKO_URL) {
+    const err = new Error('Kode Toko belum ditentukan.');
+    err.code = 'VALIDATION';
+    throw err;
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CONFIG.API_TIMEOUT_MS || 25000);
   try {
-    const res = await fetch(apiUrl, {
+    const res = await fetch(KATALOG_ENDPOINT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'katalog.publik', payload: {} }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'katalog.publik',
+        tenant_kode: KODE_TOKO_URL,
+        payload: { kode_toko: KODE_TOKO_URL }
+      }),
       signal: controller.signal
     });
     clearTimeout(timer);
-    if (!res.ok) throw new Error(`Server mengembalikan HTTP ${res.status}`);
-    const json = await res.json();
+    const json = await res.json().catch(() => null);
     if (!json || json.ok !== true || !json.data) {
-      throw new Error((json && json.error) || 'Gagal memuat katalog produk.');
+      const err = new Error((json && json.error) || `Gagal memuat katalog produk (HTTP ${res.status}).`);
+      err.code = (json && json.code) || 'SERVER';
+      throw err;
     }
     return json.data;
   } catch (err) {
     clearTimeout(timer);
-    if (err.name === 'AbortError') throw new Error('Koneksi ke server melebihi batas waktu. Coba muat ulang.');
+    if (err.name === 'AbortError') {
+      const te = new Error('Koneksi ke server melebihi batas waktu. Coba muat ulang.');
+      te.code = 'TIMEOUT';
+      throw te;
+    }
     throw err;
   }
 }
@@ -976,90 +988,42 @@ function renderShellUtama() {
 async function initKatalogPublik() {
   state.cart = muatCartLokal();
 
-  const cached = ambilDataKatalogCache();
-
-  // Jika link katalog memakai ?kode=KODE_TOKO, selesaikan API URL & status lisensi klien dari Server Master Lisensi
-  // Penting: jangan pernah fallback ke DEFAULT_API_URL bila ?kode= gagal diverifikasi agar data antar-toko tidak bocor!
-  if (KODE_TOKO_URL) {
-    if (!getLicenseServerUrl()) {
-      if (cached) {
-        terapkanDataKatalog(cached);
-        renderShellUtama();
-      } else {
-        const root = document.getElementById('katalog-app');
-        if (root) {
-          root.innerHTML = `
-            <div class="kp-boot">
-              <div class="kp-boot-card">
-                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
-                <div class="fw-bold text-md" style="margin-top: 10px;">Server Lisensi Belum Dikonfigurasi</div>
-                <div class="text-xs text-muted" style="margin-top: 6px;">Tidak dapat memuat katalog untuk kode toko ${escapeHtml(KODE_TOKO_URL)}.</div>
-              </div>
+  // Mode Multi-Tenant SaaS: wajib menyertakan ?kode=KODE_TOKO (atau masukkan langsung di form)
+  if (!KODE_TOKO_URL) {
+    const root = document.getElementById('katalog-app');
+    if (root) {
+      root.innerHTML = `
+        <div class="kp-boot">
+          <form id="kp-form-kode-toko" class="kp-boot-card stack" style="gap: var(--sp-3); text-align: center; max-width: 420px; width: 100%;">
+            <div style="margin: 0 auto; width: 48px; height: 48px; border-radius: var(--radius-xl); background: var(--primary-soft); color: var(--primary); display: grid; place-items: center;">
+              ${ICONS.store}
             </div>
-          `;
+            <div>
+              <div class="fw-bold text-md">Buka Katalog Online Toko</div>
+              <div class="text-xs text-muted" style="margin-top: 4px;">Masukkan Kode Toko bangunan yang ingin Anda lihat etalase produknya.</div>
+            </div>
+            <div class="input-group">
+              <span class="input-icon">${ICONS.store}</span>
+              <input type="text" class="input mono uppercase" id="kp-inp-kode-toko" placeholder="Contoh: TB-A1B2C3" required autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Buka Etalase Katalog</button>
+          </form>
+        </div>
+      `;
+      root.querySelector('#kp-form-kode-toko')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const k = normalisasiKodeToko(root.querySelector('#kp-inp-kode-toko')?.value || '');
+        if (!k || k.length < 3) {
+          showToast('Masukkan Kode Toko yang valid.', 'warning');
+          return;
         }
-      }
-      return;
+        window.location.search = `?kode=${encodeURIComponent(k)}`;
+      });
     }
-
-    try {
-      const st = await panggilServerLisensi('lisensi.cek', { kode_toko: KODE_TOKO_URL }, { timeoutMs: 18000 });
-      if (!st.diizinkan || !st.api_url) {
-        const root = document.getElementById('katalog-app');
-        if (root) {
-          root.innerHTML = `
-            <div class="kp-boot">
-              <div class="kp-boot-card">
-                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
-                <div class="fw-bold text-md" style="margin-top: 10px;">Katalog Toko Sementara Tidak Aktif</div>
-                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(st.pesan || 'Hubungi pengelola toko untuk informasi lebih lanjut.')}</div>
-              </div>
-            </div>
-          `;
-        }
-        return;
-      }
-      activeKatalogApiUrl = st.api_url;
-    } catch (err) {
-      if (err && err.code === 'NOT_FOUND') {
-        const root = document.getElementById('katalog-app');
-        if (root) {
-          root.innerHTML = `
-            <div class="kp-boot">
-              <div class="kp-boot-card">
-                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
-                <div class="fw-bold text-md" style="margin-top: 10px;">Kode Toko Tidak Ditemukan</div>
-                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(err.message)}</div>
-              </div>
-            </div>
-          `;
-        }
-        return;
-      }
-      // Error jaringan/timeout: tampilkan cache khusus KODE_TOKO_URL bila ada, jangan pernah fetch ke toko lain!
-      if (cached) {
-        terapkanDataKatalog(cached);
-        renderShellUtama();
-      } else {
-        const root = document.getElementById('katalog-app');
-        if (root) {
-          root.innerHTML = `
-            <div class="kp-boot">
-              <div class="kp-boot-card">
-                <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
-                <div class="fw-bold text-md" style="margin-top: 10px;">Gagal Memverifikasi Katalog Toko</div>
-                <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(err?.message || 'Periksa koneksi internet Anda lalu coba lagi.')}</div>
-                <button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>
-              </div>
-            </div>
-          `;
-          document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
-        }
-      }
-      return;
-    }
+    return;
   }
 
+  const cached = ambilDataKatalogCache();
   if (cached) {
     terapkanDataKatalog(cached);
     renderShellUtama();
@@ -1107,16 +1071,21 @@ async function initKatalogPublik() {
       renderShellUtama();
     }
   } catch (err) {
-    if (!cached) {
+    const code = String(err?.code || '').toUpperCase();
+    const isHardStop = code === 'PLAN_REQUIRED' || code === 'TENANT_INACTIVE' || code === 'NOT_FOUND';
+    if (!cached || isHardStop) {
       const root = document.getElementById('katalog-app');
       if (root) {
+        const judul = code === 'PLAN_REQUIRED'
+          ? 'Katalog Online Belum Aktif'
+          : (code === 'NOT_FOUND' ? 'Kode Toko Tidak Ditemukan' : (code === 'TENANT_INACTIVE' ? 'Katalog Toko Sementara Tidak Aktif' : 'Gagal Memuat Katalog'));
         root.innerHTML = `
           <div class="kp-boot">
             <div class="kp-boot-card">
-              <div style="color: var(--danger);">${ICONS.alertTriangle}</div>
-              <div class="fw-bold text-md" style="margin-top: 10px;">Gagal Memuat Katalog</div>
-              <div class="text-xs text-muted" style="margin-top: 6px;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
-              <button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>
+              <div style="color: ${code === 'PLAN_REQUIRED' ? 'var(--warning)' : 'var(--danger)'};">${ICONS.alertTriangle}</div>
+              <div class="fw-bold text-md" style="margin-top: 10px;">${escapeHtml(judul)}</div>
+              <div class="text-xs text-muted" style="margin-top: 6px; line-height: 1.5;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
+              ${!isHardStop ? '<button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>' : ''}
             </div>
           </div>
         `;
