@@ -1313,11 +1313,12 @@ class App {
       html += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
       items.forEach((r) => {
         const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
+        const labelTooltip = isLockedPro ? `${r.shortTitle || r.title} (PRO)` : (r.shortTitle || r.title);
         html += `
-          <a href="${r.path}" class="nav-link" data-path="${r.path}" id="nav-side-${r.id}" title="${escapeHtml(r.shortTitle || r.title)}" data-tooltip="${escapeHtml(r.shortTitle || r.title)}">
+          <a href="${r.path}" class="nav-link" data-path="${r.path}" id="nav-side-${r.id}" title="${escapeHtml(labelTooltip)}" data-tooltip="${escapeHtml(labelTooltip)}">
             ${r.icon}
             <span class="nav-label">${escapeHtml(r.shortTitle || r.title)}</span>
-            ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="margin-left: auto; font-size: 10px; padding: 1px 6px;">PRO</span>' : ''}
+            ${isLockedPro ? '<span class="badge badge-warning badge-sm nav-pro-badge">PRO</span>' : ''}
           </a>
         `;
       });
