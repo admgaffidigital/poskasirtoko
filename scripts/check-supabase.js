@@ -18,7 +18,14 @@ const FN_FILES = [
   'supabase/functions/_shared/plans.ts',
   'supabase/functions/_shared/crypto.ts',
   'supabase/functions/_shared/db.ts',
-  'supabase/functions/api/index.ts'
+  'supabase/functions/_shared/auth.ts',
+  'supabase/functions/api/index.ts',
+  'supabase/functions/api/handlers/pengaturan_user.ts',
+  'supabase/functions/api/handlers/katalog_produk.ts',
+  'supabase/functions/api/handlers/mitra.ts',
+  'supabase/functions/api/handlers/shift_pos.ts',
+  'supabase/functions/api-master/index.ts',
+  'supabase/functions/api-pos/index.ts'
 ];
 
 let failed = 0;

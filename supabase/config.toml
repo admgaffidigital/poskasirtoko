@@ -23,3 +23,9 @@ file_size_limit = "5MiB"
 [functions.api]
 # Autentikasi token sesi toko & super admin ditangani secara eksplisit di dalam Edge Function
 verify_jwt = false
+
+[functions.api-master]
+verify_jwt = false
+
+[functions.api-pos]
+verify_jwt = false

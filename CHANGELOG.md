@@ -15,6 +15,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ---
 
 ## [Unreleased]
+### Ditambahkan — Backend Inti SaaS Supabase: Domain Edge Functions `api`, `api-master`, `api-pos` (Tahap 2)
+- **[BACKEND] [DB] Migrasi Counter Atomik + Storage Foto & Edge Functions Modular Inti**:
+  - Menambahkan migrasi `supabase/migrations/20261230000002_fk_indexes_and_hardening.sql` (11 indeks FK non-parsial & pencabutan `EXECUTE` pada `public.rls_auto_enable()`) dan `supabase/migrations/20261230000003_rpc_counter_and_storage.sql` (`public.next_counter` `SECURITY INVOKER` khusus `service_role` + bucket Storage `product-photos` maks 5 MB).
+  - Membangun & men-deploy 3 Domain Edge Functions aktif pada proyek Supabase `dibvlnoutezzusdjspxx` (`gaffidigitalpos`):
+    - `api`: SaaS registrasi toko gratis/promo trial 90 hari, login seragam via `kode_toko`, Super Admin SaaS (filter toko tidak aktif ≥ 30 hari, nonaktifkan massal, ubah paket, kode promo), `pengaturan.*`, `user.*`, serta proxy transparan ke domain functions.
+    - `api-master`: `kategori.*`, `produk.*` (multi-varian, multi-satuan, upload foto ke Supabase Storage, import massal, proteksi batas 150 produk Basic), `katalog.publik` (bebas HPP, khusus Pro), `pelanggan.*`, dan `supplier.*`.
+    - `api-pos`: `sistem.bootstrap` (1-shot turbo + delta sync + metadata paket), `shift.*` (buka/tutup/X-Report/Z-Report/list), `penjualan.pending.*`, dan `penjualan.create/list/detail/shiftKasir/void` (split payment, tempo, deposit, poin, stok per lokasi, validasi periode tutup buku).
+  - Terverifikasi live E2E pada `dibvlnoutezzusdjspxx` (registrasi Basic & Trial Pro `PRO3BLN`, enforcement `PLAN_REQUIRED`, penjualan tunai/split, void + pemulihan stok, delta sync bootstrap, katalog publik bebas HPP, serta 0 peringatan Security Advisor).
+  - **File terdampak**: `supabase/migrations/20261230000002_fk_indexes_and_hardening.sql`, `supabase/migrations/20261230000003_rpc_counter_and_storage.sql`, `supabase/config.toml`, `supabase/functions/_shared/auth.ts`, `supabase/functions/_shared/db.ts`, `supabase/functions/api/index.ts`, `supabase/functions/api/handlers/pengaturan_user.ts`, `supabase/functions/api/handlers/katalog_produk.ts`, `supabase/functions/api/handlers/mitra.ts`, `supabase/functions/api/handlers/shift_pos.ts`, `supabase/functions/api-master/index.ts`, `supabase/functions/api-pos/index.ts`, `scripts/check-supabase.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ### Ditambahkan — Fondasi Arsitektur SaaS Multi-Tenant Supabase (Tahap 1)
 - **[BACKEND] [DB] Blueprint SaaS, Skema PostgreSQL 43 Tabel + RLS, & Gerbang Edge Function API**:
   - Menambahkan [docs/SAAS_SUPABASE_BLUEPRINT.md](docs/SAAS_SUPABASE_BLUEPRINT.md) berisi arsitektur domain tunggal (`gaffiposdigital.com`), 1 APK universal, pembagian paket **Basic (Gratis)** vs **Trial Bisnis Pro 3 Bulan (90 Hari via kode sales offline)** vs **Bisnis Pro (Rp 100.000/bulan)**, downgrade otomatis aman, dan kontrol nonaktif toko tidak aktif ≥ 30 hari.
