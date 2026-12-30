@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-31
+### Diperbaiki — Kerapian Indikator PRO di Sidebar Mode Ikon (Mini-Rail)
+- **[UI] Indikator PRO presisi tanpa menggeser ikon sidebar**:
+  - Mengubah `.nav-pro-badge` pada mode sidebar diperkecil (tablet & desktop mini-rail) menjadi titik indikator kuning mungil `7px` di sudut kanan atas ikon (dengan tooltip `Nama Menu (PRO)`), sementara lencana penuh `PRO` tampil rapi di sisi kanan saat sidebar diperluas.
+  - Menaikkan versi ke `v2.0.1` (`sw.js`, `version.json`, `config.js`) agar Service Worker & auto-update OTA langsung menyegarkan CSS/JS terbaru di browser & APK.
+  - **File terdampak**: `frontend/css/layout.css`, `frontend/js/app.js`, `frontend/sw.js`, `frontend/version.json`, `frontend/js/config.js`, `frontend/index.html`, `package.json`, `android/app/build.gradle`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.0] - 2026-12-30
 ### Diubah — Adaptasi Frontend Multi-Tenant SaaS Supabase (Tahap 4 — Selesai)
 - **[AUTH] [UI] [SETTING] [BACKEND] Migrasi Frontend Penuh ke Supabase SaaS (1 Domain & 1 APK Universal)**:
