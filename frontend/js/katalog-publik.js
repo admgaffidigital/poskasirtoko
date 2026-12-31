@@ -271,7 +271,11 @@ function bukaModalPilihOpsiProduk(produk) {
   let selectedSat = daftarSatuan[0];
   let qtyVal = 1;
 
-  const fotoUrl = produk.foto_url ? optimalkanUrlFoto(produk.foto_url, 600) : '';
+  const ambilFotoOpsi = () => {
+    const raw = (selectedVar?.foto_url || produk.foto_url || '').trim();
+    return raw ? optimalkanUrlFoto(raw, 600) : '';
+  };
+  const fotoUrl = ambilFotoOpsi();
 
   const modal = showModal({
     title: produk.nama || 'Detail Produk',
@@ -279,9 +283,9 @@ function bukaModalPilihOpsiProduk(produk) {
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <div class="row" style="gap: var(--sp-3); align-items: center;">
-          <div style="width: 72px; height: 72px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+          <div id="kp-opt-foto-box" style="width: 92px; height: 92px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
             ${fotoUrl
-        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
+        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" decoding="async" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
         : `<span style="color: var(--text-muted);">${ICONS.box}</span>`}
           </div>
           <div class="grow" style="min-width: 0;">
@@ -296,12 +300,16 @@ function bukaModalPilihOpsiProduk(produk) {
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label">Pilih Varian:</label>
             <div class="row" id="kp-opt-varian-list" style="gap: 6px; flex-wrap: wrap;">
-              ${produk.varian.map((v, idx) => `
+              ${produk.varian.map((v, idx) => {
+          const vThumb = v.foto_url ? optimalkanUrlFoto(v.foto_url, 100) : '';
+          return `
                 <button type="button" class="kp-chip ${selectedVar && selectedVar.id === v.id ? 'is-active' : ''}" data-var-idx="${idx}">
+                  ${vThumb ? `<img src="${escapeHtml(vThumb)}" alt="" class="kp-chip-thumb" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
                   <span>${escapeHtml(v.nama_varian)}</span>
                   <span class="mono" style="opacity: 0.85;">(${formatRupiah(v.harga_ritel)})</span>
                 </button>
-              `).join('')}
+              `;
+        }).join('')}
             </div>
           </div>
         ` : ''}
@@ -342,6 +350,7 @@ function bukaModalPilihOpsiProduk(produk) {
   const elHarga = modal.el.querySelector('#kp-opt-harga');
   const elGrosir = modal.el.querySelector('#kp-opt-grosir');
   const elQty = modal.el.querySelector('#kp-opt-qty');
+  const elFotoBox = modal.el.querySelector('#kp-opt-foto-box');
 
   const getCurrentPricing = () => {
     const isKonvNonDasar = Boolean(!hasVarian && selectedSat && Number(selectedSat.faktor || 1) > 1);
@@ -357,6 +366,12 @@ function bukaModalPilihOpsiProduk(produk) {
   const syncPreview = () => {
     const { hRitel, hGrosir, minG, unit } = getCurrentPricing();
     const pakaiGrosir = hGrosir > 0 && minG > 0 && qtyVal >= minG;
+    if (elFotoBox) {
+      const fUrl = ambilFotoOpsi();
+      elFotoBox.innerHTML = fUrl
+        ? `<img src="${escapeHtml(fUrl)}" alt="${escapeHtml(selectedVar?.nama_varian || produk.nama)}" decoding="async" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
+        : `<span style="color: var(--text-muted);">${ICONS.box}</span>`;
+    }
     if (elHarga) {
       elHarga.innerHTML = `${formatRupiah(pakaiGrosir ? hGrosir : hRitel)} <span class="kp-card-unit">/ ${escapeHtml(unit)}</span>`;
     }
@@ -725,8 +740,9 @@ function renderGridProduk() {
 
   gridEl.innerHTML = sliced.map((p) => {
     const katLabel = getNamaKategoriLengkap(p.kategori_id, katMap);
-    const foto = p.foto_url ? optimalkanUrlFoto(p.foto_url, 420) : '';
     const hasVar = p.punya_varian && Array.isArray(p.varian) && p.varian.length > 0;
+    const fotoRaw = p.foto_url || (hasVar ? (p.varian.find((v) => v.foto_url)?.foto_url || '') : '');
+    const foto = fotoRaw ? optimalkanUrlFoto(fotoRaw, 420) : '';
     const hasMultiSat = Array.isArray(p.satuan_konversi) && p.satuan_konversi.length > 0;
     let hargaUtama = Number(p.harga_ritel || 0);
     let labelMulai = '';

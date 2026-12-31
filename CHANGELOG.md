@@ -19,6 +19,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.30] - 2027-01-01
+### Added — Foto Produk Per Varian (Database, Produk, POS Kasir, Katalog Online & PDF)
+- **[DB][BACKEND] Kolom `varian.foto_url` & pembersihan Storage aman** (`supabase/migrations/20270101000001_varian_foto_url.sql`, `supabase/functions/api/handlers/katalog_produk.ts`, `backend/src/00_konfig_skema_router.gs`, `backend/src/03_kategori_produk.gs`): setiap varian produk kini dapat menyimpan URL foto tersendiri (WebP ~30 KB di Cloud Storage), diekspos otomatis pada `produk.list`, `sistem.bootstrap`, dan `katalog.publik`, dengan proteksi pembersihan storage lintas tabel `produk` & `varian`.
+- **[PRODUK] Upload Foto Varian di Tab Varian & Satuan** (`frontend/js/modules/produk.js`): kotak pratinjau thumbnail + tombol Foto Varian (Galeri), Kamera, & Hapus di tiap baris varian; fallback otomatis ke foto produk utama bila kosong.
+- **[POS-JUAL] Modal Pilih Varian Visual 2-Kolom** (`frontend/js/modules/pos.js`, `frontend/css/components.css`): panel pratinjau foto besar yang otomatis berganti mengikuti varian aktif + kartu pilihan varian lengkap dengan thumbnail mini, harga, & stok (menghilangkan ruang kosong berlebih).
+- **[UI][CETAK] Katalog Online Publik & Katalog PDF A4** (`frontend/js/katalog-publik.js`, `frontend/js/utils/katalog-pdf.js`): foto utama modal detail Katalog Online otomatis berganti saat pembeli memilih varian + thumbnail mini pada chip varian & tabel Katalog PDF A4, serta fallback foto kartu produk ke foto varian pertama.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.29] - 2026-12-31
 ### Changed — Footer Modal Full-Page Sejajar Lebar Konten
 - **[UI] Tombol aksi footer modal full-page desktop** (`frontend/css/components.css`): Batal / Simpan / Bayar / Masukkan Keranjang kini sejajar dengan tepi konten terpusat (lebar mengikuti ukuran modal md 860px, lg 1120px, xl 1360px), tidak lagi menempel di ujung layar lebar. Mobile tidak berubah.

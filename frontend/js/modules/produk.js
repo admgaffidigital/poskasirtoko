@@ -907,7 +907,8 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
       items.forEach((p, idx) => {
         const stokBadge = dapatkanBadgeStok(p.stok, p.stok_min);
         const isChecked = produkSelectMode && produkSelectedMap.has(p.id);
-        const fotoThumb = p.foto_url ? optimalkanUrlFoto(p.foto_url, 140) : '';
+        const fotoThumbRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+        const fotoThumb = fotoThumbRaw ? optimalkanUrlFoto(fotoThumbRaw, 140) : '';
         const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
         html += `
           <tr class="prd-selectable-item ${isChecked ? 'is-bulk-selected' : ''}" data-prd-id="${escapeHtml(p.id)}">
@@ -992,7 +993,8 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
       items.forEach((p, idx) => {
         const stokBadge = dapatkanBadgeStok(p.stok, p.stok_min);
         const isChecked = produkSelectMode && produkSelectedMap.has(p.id);
-        const fotoGrid = p.foto_url ? optimalkanUrlFoto(p.foto_url, 260) : '';
+        const fotoGridRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+        const fotoGrid = fotoGridRaw ? optimalkanUrlFoto(fotoGridRaw, 260) : '';
         const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
         html += `
           <div class="card stack-sm prd-selectable-item ${isChecked ? 'is-bulk-selected' : ''}" data-prd-id="${escapeHtml(p.id)}" style="padding: var(--sp-4); position: relative;">
@@ -2891,12 +2893,32 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
   const wadahVarian = $('#wadah-varian', form);
   const renderBarisVarian = (v = {}) => {
     const row = document.createElement('div');
+    const vFoto = String(v.foto_url || '').trim();
+    const vFotoPreview = vFoto ? optimalkanUrlFoto(vFoto, 240) : '';
     row.className = 'card card-body baris-varian';
     row.style.padding = 'var(--sp-3)';
     row.style.border = '1px solid var(--border)';
     row.style.background = 'var(--surface-1)';
     row.innerHTML = `
       <input type="hidden" class="var-id" value="${v.id || ''}">
+      <input type="hidden" class="var-foto-url" value="${escapeHtml(vFoto)}">
+      <div class="var-photo-bar">
+        <div class="var-photo-thumb">
+          <img src="${vFotoPreview ? escapeHtml(vFotoPreview) : ''}" alt="Foto Varian" class="var-foto-img" decoding="async" referrerpolicy="no-referrer" style="${vFoto ? '' : 'display: none;'}">
+          <span class="var-foto-ph" style="${vFoto ? 'display: none;' : ''}">${ICONS.image}</span>
+          <div class="var-foto-loading" style="display: none;"><div class="spinner-sm"></div></div>
+        </div>
+        <div class="var-photo-actions grow">
+          <div class="row" style="gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-xs btn-var-pilih-foto">${ICONS.image}<span>Foto Varian</span></button>
+            <button type="button" class="btn btn-secondary btn-xs btn-var-kamera-foto">${ICONS.camera}<span>Kamera</span></button>
+            <button type="button" class="btn btn-ghost btn-xs text-danger btn-var-hapus-foto" style="display: ${vFoto ? 'inline-flex' : 'none'};">${ICONS.trash}<span>Hapus</span></button>
+          </div>
+          <div class="text-2xs text-muted">Opsional — jika kosong, otomatis tampil foto produk utama.</div>
+          <input type="file" class="var-input-file" accept="image/*" style="display: none;">
+          <input type="file" class="var-input-cam" accept="image/*" capture="environment" style="display: none;">
+        </div>
+      </div>
       <div class="form-grid cols-3" style="gap: var(--sp-2);">
         <div>
           <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Nama Varian *</label>
@@ -3005,6 +3027,63 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     const elGrosirVar = row.querySelector('.var-grosir');
     const elMarginGrosirVar = row.querySelector('.var-margin-grosir');
     const elBadgeGrosirVar = row.querySelector('.var-badge-grosir');
+
+    // Upload & Manajemen Foto Varian (kompresi WebP ~30KB ke Cloud Storage)
+    const elVarFotoUrl = row.querySelector('.var-foto-url');
+    const elVarFotoImg = row.querySelector('.var-foto-img');
+    const elVarFotoPh = row.querySelector('.var-foto-ph');
+    const elVarFotoLoad = row.querySelector('.var-foto-loading');
+    const elVarBtnHapusFoto = row.querySelector('.btn-var-hapus-foto');
+    const elVarFile = row.querySelector('.var-input-file');
+    const elVarCam = row.querySelector('.var-input-cam');
+
+    const prosesUploadFotoVarian = async (file) => {
+      if (!file) return;
+      try {
+        if (elVarFotoLoad) elVarFotoLoad.style.display = 'grid';
+        showToast('Mengompresi & mengunggah foto varian...', 'info', 2200);
+        const kompresi = await kompresGambar(file, 640, 0.76);
+        const res = await apiCall('produk.uploadFoto', {
+          nama_file: `var_${kompresi.namaFile}`,
+          mime_type: kompresi.mimeType,
+          base64: kompresi.dataUrl,
+          old_foto_url: elVarFotoUrl?.value || ''
+        });
+        if (elVarFotoUrl) elVarFotoUrl.value = res.foto_url;
+        if (elVarFotoImg) {
+          elVarFotoImg.src = res.foto_url;
+          elVarFotoImg.style.display = 'block';
+        }
+        if (elVarFotoPh) elVarFotoPh.style.display = 'none';
+        if (elVarBtnHapusFoto) elVarBtnHapusFoto.style.display = 'inline-flex';
+        showToast('Foto varian berhasil diunggah!', 'success', 2200);
+      } catch (err) {
+        showToast('Gagal upload foto varian: ' + err.message, 'error', 4200);
+      } finally {
+        if (elVarFotoLoad) elVarFotoLoad.style.display = 'none';
+        if (elVarFile) elVarFile.value = '';
+        if (elVarCam) elVarCam.value = '';
+      }
+    };
+
+    row.querySelector('.btn-var-pilih-foto')?.addEventListener('click', () => elVarFile?.click());
+    row.querySelector('.btn-var-kamera-foto')?.addEventListener('click', () => elVarCam?.click());
+    elVarFile?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) prosesUploadFotoVarian(e.target.files[0]);
+    });
+    elVarCam?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) prosesUploadFotoVarian(e.target.files[0]);
+    });
+    elVarBtnHapusFoto?.addEventListener('click', () => {
+      if (elVarFotoUrl) elVarFotoUrl.value = '';
+      if (elVarFotoImg) {
+        elVarFotoImg.src = '';
+        elVarFotoImg.style.display = 'none';
+      }
+      if (elVarFotoPh) elVarFotoPh.style.display = 'inline-flex';
+      if (elVarBtnHapusFoto) elVarBtnHapusFoto.style.display = 'none';
+      showToast('Foto varian dihapus dari formulir.', 'info', 1800);
+    });
 
     formatInputRp(elHppVar, { allowEmpty: true });
     formatInputRp(elRitelVar, { allowEmpty: true });
@@ -3547,6 +3626,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
           harga_ritel: vRitel,
           harga_grosir: vGrosir,
           stok: parseQty(b.querySelector('.var-stok').value) || 0,
+          foto_url: (b.querySelector('.var-foto-url')?.value || '').trim(),
           ...(varLama && varLama.stok_min !== undefined ? { stok_min: Number(varLama.stok_min) } : {}),
           ...(varLama && varLama.aktif !== undefined ? { aktif: varLama.aktif !== false } : {})
         });

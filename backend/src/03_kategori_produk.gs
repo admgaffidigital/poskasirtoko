@@ -50,6 +50,7 @@ function aksiKatalogPublik_() {
       sku: v.sku || '',
       harga_ritel: Number(v.harga_ritel || 0),
       harga_grosir: Number(v.harga_grosir || 0),
+      foto_url: v.foto_url || '',
       tersedia: st > 0,
       stok_status: st <= 0 ? 'habis' : (mn > 0 && st <= mn ? 'terbatas' : 'tersedia')
     });
@@ -479,6 +480,7 @@ function aksiProdukCreate_(ctx) {
         stok_toko: vStokToko,
         stok_gudang: vStokGudang,
         stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin, min: 0 }),
+        foto_url: V_.teks(v.foto_url, 'Foto Varian', { maks: 500 }),
         aktif: v.aktif !== false
       });
     });
@@ -736,6 +738,7 @@ function aksiProdukUpdate_(ctx) {
           stok_toko: vStokToko,
           stok_gudang: vStokGudang,
           stok_min: V_.angka(v.stok_min, 'Stok Min Varian', { bawaan: stokMin, min: 0 }),
+          foto_url: V_.teks(v.foto_url, 'Foto Varian', { maks: 500 }),
           aktif: v.aktif !== false
         }
       };

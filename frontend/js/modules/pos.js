@@ -973,7 +973,8 @@ export function renderPosModule(container) {
       const rawKode = p.sku || p.barcode || '';
       const skuLabel = formatSkuLabel(rawKode);
       const isMultiSelected = state.multiSelectMode && state.multiSelectedMap.has(p.id);
-      const fotoCard = p.foto_url ? optimalkanUrlFoto(p.foto_url, 240) : '';
+      const fotoCardRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+      const fotoCard = fotoCardRaw ? optimalkanUrlFoto(fotoCardRaw, 240) : '';
       const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
       html += `
@@ -1092,7 +1093,8 @@ export function renderPosModule(container) {
       const rawKode = p.sku || p.barcode || '';
       const skuLabel = formatSkuLabel(rawKode);
       const isMultiSelected = state.multiSelectMode && state.multiSelectedMap.has(p.id);
-      const fotoList = p.foto_url ? optimalkanUrlFoto(p.foto_url, 120) : '';
+      const fotoListRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+      const fotoList = fotoListRaw ? optimalkanUrlFoto(fotoListRaw, 120) : '';
       const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
       html += `
@@ -1327,60 +1329,82 @@ export function renderPosModule(container) {
     let selectedVarian = varTersediaAwal || (varianList.length > 0 ? varianList[0] : null);
     let selectedSatuan = satuanList[0];
 
+    const ambilFotoAktif = () => (selectedVarian?.foto_url || p.foto_url || '').trim();
+
     const modal = showModal({
       title: `Pilih Varian & Satuan: ${p.nama}`,
       size: 'md',
       body: `
-        <div class="stack" style="gap: var(--sp-4);">
-          ${punyaVarian ? `
-            <div>
-              <label class="form-label fw-bold">Pilih Varian:</label>
-              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-varian-container">
-                ${varianList.map((v) => {
+        <div class="pos-var-modal-layout">
+          <div class="pos-var-preview-card">
+            <div class="pos-var-preview-img-wrap" id="modal-var-preview-wrap"></div>
+            <div class="pos-var-preview-meta">
+              <div class="pos-var-preview-title" id="modal-var-preview-name">${escapeHtml(p.nama)}</div>
+              <div class="pos-var-preview-price mono" id="modal-var-preview-price">Rp 0</div>
+              <div class="pos-var-preview-stock text-2xs text-muted" id="modal-var-preview-stock"></div>
+            </div>
+          </div>
+
+          <div class="stack grow" style="gap: var(--sp-4); min-width: 0;">
+            ${punyaVarian ? `
+              <div>
+                <label class="form-label fw-bold">Pilih Varian (${varianList.length}):</label>
+                <div class="pos-var-grid" id="opt-varian-container">
+                  ${varianList.map((v) => {
         const vt = v.stok_toko !== undefined ? Number(v.stok_toko) : Number(v.stok || 0);
         const vg = Number(v.stok_gudang || 0);
-        const stokInfo = vg > 0 ? ` • T:${formatQty(vt)}/G:${formatQty(vg)}` : ` • Stok:${formatQty(v.stok || 0)}`;
+        const stokInfo = vg > 0 ? `T:${formatQty(vt)} • G:${formatQty(vg)}` : `Stok: ${formatQty(v.stok || 0)}`;
         const isDipilih = selectedVarian && selectedVarian.id === v.id;
+        const vFotoOpt = v.foto_url ? optimalkanUrlFoto(v.foto_url, 120) : '';
         return `
-                    <button type="button" class="btn btn-sm ${isDipilih ? 'btn-primary' : 'btn-secondary'} btn-opt-var" data-vid="${v.id}">
-                      ${escapeHtml(v.nama_varian)} (${formatRupiah(v.harga_ritel)}${stokInfo})
-                    </button>
-                  `;
+                      <button type="button" class="pos-var-option ${isDipilih ? 'is-active' : ''} btn-opt-var" data-vid="${v.id}">
+                        <span class="pos-var-opt-thumb">
+                          ${vFotoOpt
+            ? `<img src="${escapeHtml(vFotoOpt)}" alt="${escapeHtml(v.nama_varian)}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span class="pos-var-opt-ph" style="display:none;">${ICONS.box}</span>`
+            : `<span class="pos-var-opt-ph">${ICONS.box}</span>`}
+                        </span>
+                        <span class="pos-var-opt-info">
+                          <span class="pos-var-opt-name">${escapeHtml(v.nama_varian)}</span>
+                          <span class="pos-var-opt-sub mono">${formatRupiah(v.harga_ritel)} • ${stokInfo}</span>
+                        </span>
+                      </button>
+                    `;
       }).join('')}
+                </div>
               </div>
-            </div>
-          ` : ''}
+            ` : ''}
 
-          <div>
-            <label class="form-label fw-bold">Pilih Satuan:</label>
-            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
-              ${satuanList.map((s, i) => `
-                <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
-                  ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
-                </button>
-              `).join('')}
+            <div>
+              <label class="form-label fw-bold">Pilih Satuan:</label>
+              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
+                ${satuanList.map((s, i) => `
+                  <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
+                    ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
+                  </button>
+                `).join('')}
+              </div>
             </div>
-          </div>
 
-          <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap;">
-            <div style="flex: 0 0 auto;">
-              <label class="form-label" for="input-modal-qty">Jumlah Beli (Qty):</label>
-              <div class="row-nowrap" style="gap: var(--sp-1); align-items: center;">
-                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-min" aria-label="Kurangi jumlah" style="flex-shrink: 0;">-</button>
-                <input type="number" id="input-modal-qty" class="input text-center fw-bold mono" value="1" min="0.001" step="any" inputmode="decimal" style="width: 72px; min-width: 60px; min-height: var(--control-h-sm); height: var(--control-h-sm); padding: 0 6px; flex-shrink: 0;" />
-                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-plus" aria-label="Tambah jumlah" style="flex-shrink: 0;">+</button>
+            <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-top: var(--sp-2); border-top: 1px solid var(--border);">
+              <div style="flex: 0 0 auto;">
+                <label class="form-label" for="input-modal-qty">Jumlah Beli (Qty):</label>
+                <div class="row-nowrap" style="gap: var(--sp-1); align-items: center;">
+                  <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-min" aria-label="Kurangi jumlah" style="flex-shrink: 0;">-</button>
+                  <input type="number" id="input-modal-qty" class="input text-center fw-bold mono" value="1" min="0.001" step="any" inputmode="decimal" style="width: 72px; min-width: 60px; min-height: var(--control-h-sm); height: var(--control-h-sm); padding: 0 6px; flex-shrink: 0;" />
+                  <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-plus" aria-label="Tambah jumlah" style="flex-shrink: 0;">+</button>
+                </div>
+              </div>
+              <div style="flex: 1 1 130px; min-width: 0; text-align: right;">
+                <div class="text-xs text-muted">Subtotal Estimasi:</div>
+                <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
+                  Rp 0
+                </div>
+                <div class="text-2xs text-muted mono" id="modal-varian-meta" style="margin-top: 2px;"></div>
               </div>
             </div>
-            <div style="flex: 1 1 130px; min-width: 0; text-align: right;">
-              <div class="text-xs text-muted">Subtotal Estimasi:</div>
-              <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
-                Rp 0
-              </div>
-              <div class="text-2xs text-muted mono" id="modal-varian-meta" style="margin-top: 2px;"></div>
+            <div id="modal-stok-habis-warn" class="text-xs fw-semibold" style="display: none; color: var(--danger); background: var(--danger-soft); padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--danger);">
+              Stok varian/produk terpilih saat ini 0 (Habis). Pastikan stok fisik tersedia atau lakukan pembelian/opname terlebih dahulu.
             </div>
-          </div>
-          <div id="modal-stok-habis-warn" class="text-xs fw-semibold" style="display: none; color: var(--danger); background: var(--danger-soft); padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--danger);">
-            Stok varian/produk terpilih saat ini 0 (Habis). Pastikan stok fisik tersedia atau lakukan pembelian/opname terlebih dahulu.
           </div>
         </div>
       `,
@@ -1398,6 +1422,10 @@ export function renderPosModule(container) {
     const elSubtotalEst = modal.el.querySelector('#modal-subtotal-est');
     const elVarianMeta = modal.el.querySelector('#modal-varian-meta');
     const elStokWarn = modal.el.querySelector('#modal-stok-habis-warn');
+    const elPreviewWrap = modal.el.querySelector('#modal-var-preview-wrap');
+    const elPreviewName = modal.el.querySelector('#modal-var-preview-name');
+    const elPreviewPrice = modal.el.querySelector('#modal-var-preview-price');
+    const elPreviewStock = modal.el.querySelector('#modal-var-preview-stock');
 
     const updateModalEst = () => {
       const q = parseQty(elInputQty.value) || 1;
@@ -1408,6 +1436,30 @@ export function renderPosModule(container) {
       }
       const total = Math.round(hSat * q);
       elSubtotalEst.textContent = formatRupiah(total);
+
+      if (elPreviewWrap) {
+        const fotoRaw = ambilFotoAktif();
+        const fotoUrl = fotoRaw ? optimalkanUrlFoto(fotoRaw, 420) : '';
+        if (fotoUrl) {
+          elPreviewWrap.innerHTML = `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(selectedVarian?.nama_varian || p.nama)}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="pos-var-preview-ph" style="display:none;">${ICONS.box}<span>Belum ada foto</span></div>`;
+        } else {
+          elPreviewWrap.innerHTML = `<div class="pos-var-preview-ph">${ICONS.box}<span>Belum ada foto</span></div>`;
+        }
+      }
+      if (elPreviewName) {
+        elPreviewName.textContent = selectedVarian ? `${p.nama} — ${selectedVarian.nama_varian}` : p.nama;
+      }
+      if (elPreviewPrice) {
+        elPreviewPrice.textContent = `${formatRupiah(Math.round(hSat))} / ${selectedSatuan.satuan}`;
+      }
+      if (elPreviewStock) {
+        const objSt = selectedVarian || p;
+        const vt = objSt.stok_toko !== undefined ? Number(objSt.stok_toko) : Number(objSt.stok || 0);
+        const vg = Number(objSt.stok_gudang || 0);
+        elPreviewStock.textContent = vg > 0
+          ? `Stok Toko: ${formatQty(vt)} • Gudang: ${formatQty(vg)} ${p.satuan_dasar}`
+          : `Stok Tersedia: ${formatQty(objSt.stok || 0)} ${p.satuan_dasar}`;
+      }
 
       if (elVarianMeta) {
         const baseHpp = selectedVarian ? Number(selectedVarian.hpp || 0) : Number(p.hpp || 0);
@@ -1426,8 +1478,8 @@ export function renderPosModule(container) {
     // Varian Click
     modal.el.querySelectorAll('.btn-opt-var').forEach((btn) => {
       btn.addEventListener('click', () => {
-        modal.el.querySelectorAll('.btn-opt-var').forEach((b) => b.className = 'btn btn-sm btn-secondary btn-opt-var');
-        btn.className = 'btn btn-sm btn-primary btn-opt-var';
+        modal.el.querySelectorAll('.btn-opt-var').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
         const vid = btn.getAttribute('data-vid');
         selectedVarian = varianList.find((v) => v.id === vid);
         updateModalEst();

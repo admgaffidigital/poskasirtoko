@@ -310,7 +310,9 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
       const hargaV = formatHargaVarian(v, modeHarga);
       const vReady = Number(v.stok || 0) > 0;
       const dotStok = showStock ? `<span class="v-dot ${vReady ? 'v-ok' : 'v-no'}" title="${vReady ? 'Ready' : 'Inden'}"></span>` : '';
-      return `<tr><td class="var-nm">${dotStok}${escapeHtml(namaV)}</td><td class="var-pr">${escapeHtml(hargaV)}</td></tr>`;
+      const vFoto = showPhoto ? normalisasiUrlFotoKatalog(v.foto_url) : '';
+      const vThumbHtml = vFoto ? `<img class="v-thumb" src="${escapeHtml(optimalkanUrlFoto(vFoto, 100))}" alt="" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '';
+      return `<tr><td class="var-nm">${vThumbHtml}${dotStok}${escapeHtml(namaV)}</td><td class="var-pr">${escapeHtml(hargaV)}</td></tr>`;
     }).join('')}
         </table>
       </div>
@@ -330,9 +332,17 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
     return varianHtml + konversiHtml;
   };
 
+  const ambilFotoUtamaKatalog = (p) => {
+    if (!showPhoto) return '';
+    const utama = normalisasiUrlFotoKatalog(p.foto_url);
+    if (utama) return utama;
+    const varFoto = ambilDaftarVarianAktif(p).find((v) => normalisasiUrlFotoKatalog(v.foto_url));
+    return varFoto ? normalisasiUrlFotoKatalog(varFoto.foto_url) : '';
+  };
+
   /** Kartu Horizontal 2 Kolom (Rapi, Padat, 0 Ruang Kosong, Detail Varian 100% Terbaca) */
   const renderKartuGrid2 = (p) => {
-    const foto = showPhoto ? normalisasiUrlFotoKatalog(p.foto_url) : '';
+    const foto = ambilFotoUtamaKatalog(p);
     const harga = formatBlokHargaKatalog(p, modeHarga);
     const ready = cekProdukReady(p);
     const ekstraHtml = renderVarianDanKemasan(p);
@@ -361,7 +371,7 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
 
   /** Kartu Grid 3 Kolom Kompak */
   const renderKartuGrid3 = (p) => {
-    const foto = showPhoto ? normalisasiUrlFotoKatalog(p.foto_url) : '';
+    const foto = ambilFotoUtamaKatalog(p);
     const harga = formatBlokHargaKatalog(p, modeHarga);
     const ready = cekProdukReady(p);
     const ekstraHtml = renderVarianDanKemasan(p);
@@ -403,7 +413,7 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
     if (layout === 'table') {
       const rowsHtml = items.map((p) => {
         const no = nomorUrutTabel++;
-        const foto = showPhoto ? normalisasiUrlFotoKatalog(p.foto_url) : '';
+        const foto = ambilFotoUtamaKatalog(p);
         const harga = formatBlokHargaKatalog(p, modeHarga);
         const ready = cekProdukReady(p);
         const varianList = showVariants ? ambilDaftarVarianAktif(p) : [];
@@ -413,7 +423,9 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
           ? `<div class="tbl-var-list">${varianList.map((v) => {
             const nm = ambilNamaVarian(v);
             const pr = formatHargaVarian(v, modeHarga);
-            return `<span class="tbl-var-chip"><strong>${escapeHtml(nm)}</strong>${modeHarga !== 'tanpa_harga' ? `: ${escapeHtml(pr)}` : ''}</span>`;
+            const vf = showPhoto ? normalisasiUrlFotoKatalog(v.foto_url) : '';
+            const vt = vf ? `<img class="tbl-v-thumb" src="${escapeHtml(optimalkanUrlFoto(vf, 90))}" alt="" crossorigin="anonymous" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : '';
+            return `<span class="tbl-var-chip">${vt}<strong>${escapeHtml(nm)}</strong>${modeHarga !== 'tanpa_harga' ? `: ${escapeHtml(pr)}` : ''}</span>`;
           }).join(' ')}</div>`
           : '';
 
@@ -673,6 +685,7 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
     .var-tbl tr:last-child td { border-bottom: 0; }
     .var-nm { color: #1f2937; font-weight: 600; }
     .var-pr { text-align: right; font-weight: 700; color: #111827; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: 6px; }
+    .v-thumb { width: 16px; height: 16px; object-fit: cover; border-radius: 3px; border: 1px solid #e5e7eb; vertical-align: middle; margin-right: 4px; background: #fff; }
     .v-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
     .v-ok { background: #16a34a; }
     .v-no { background: #d97706; }
@@ -699,7 +712,9 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
     .tbl-meta { font-family: 'Courier New', monospace; font-size: 7.5px; color: #6b7280; margin-top: 1px; }
     .tbl-var-list { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
     .tbl-var-chip {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       padding: 1px 5px;
       border-radius: 3px;
       background: ${tema.soft};
@@ -707,6 +722,7 @@ export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map
       font-size: 7.8px;
       color: #1f2937;
     }
+    .tbl-v-thumb { width: 14px; height: 14px; object-fit: cover; border-radius: 2px; border: 1px solid #e5e7eb; background: #fff; flex-shrink: 0; }
     .tbl-sub { font-size: 7.8px; color: #4b5563; margin-top: 2px; line-height: 1.3; }
     .c { text-align: center; }
     .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

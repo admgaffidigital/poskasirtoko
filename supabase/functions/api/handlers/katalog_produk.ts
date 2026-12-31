@@ -158,6 +158,7 @@ function formatVariantRow(row: Record<string, unknown>, isKasir: boolean) {
   const lok = readStockLocation(row);
   return {
     ...row,
+    foto_url: String(row.foto_url || ''),
     hpp: isKasir ? null : toIntRp(row.hpp),
     harga_ritel: toIntRp(row.harga_ritel),
     harga_grosir: toIntRp(row.harga_grosir),
@@ -384,6 +385,7 @@ export async function handleProdukCreate(ctx: TenantContext) {
         stok_toko: vToko,
         stok_gudang: vGdg,
         stok_min: Math.max(0, roundQty(v.stok_min || 0)),
+        foto_url: ctx.resolved.isPro ? cleanText(v.foto_url, 500) : '',
         aktif: vAktif,
         created_by: ctx.user.id
       });
@@ -587,6 +589,7 @@ export async function handleProdukUpdate(ctx: TenantContext) {
       .eq('deleted', false);
     const oldMap = new Map((oldVars || []).map((v) => [v.id, v]));
     const keepIds = new Set<string>();
+    const obsoleteVarPhotos: string[] = [];
     const kartuRows: Array<Record<string, unknown>> = [];
     let totToko = 0;
     let totGdg = 0;
@@ -631,6 +634,12 @@ export async function handleProdukUpdate(ctx: TenantContext) {
             });
           }
         }
+        const nextVarFoto = v.foto_url !== undefined && ctx.resolved.isPro
+          ? cleanText(v.foto_url, 500)
+          : String(prev.foto_url || '');
+        if (prev.foto_url && nextVarFoto !== String(prev.foto_url)) {
+          obsoleteVarPhotos.push(String(prev.foto_url));
+        }
         await ctx.db
           .from('varian')
           .update({
@@ -644,6 +653,7 @@ export async function handleProdukUpdate(ctx: TenantContext) {
             stok_toko: vToko,
             stok_gudang: vGdg,
             stok_min: Math.max(0, roundQty(v.stok_min ?? prev.stok_min)),
+            foto_url: nextVarFoto,
             aktif: vAktif
           })
           .eq('tenant_id', ctx.tenant.id)
@@ -666,6 +676,7 @@ export async function handleProdukUpdate(ctx: TenantContext) {
           stok_toko: vToko,
           stok_gudang: vGdg,
           stok_min: Math.max(0, roundQty(v.stok_min || 0)),
+          foto_url: ctx.resolved.isPro ? cleanText(v.foto_url, 500) : '',
           aktif: vAktif,
           created_by: ctx.user.id
         });
@@ -715,11 +726,15 @@ export async function handleProdukUpdate(ctx: TenantContext) {
             });
           }
         }
+        if (prev.foto_url) obsoleteVarPhotos.push(String(prev.foto_url));
         await ctx.db.from('varian').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('id', vid);
       }
     }
 
     if (kartuRows.length > 0) await ctx.db.from('kartu_stok').insert(kartuRows);
+    for (const oldUrl of obsoleteVarPhotos) {
+      await deleteStoragePhotoIfUnused(ctx, oldUrl);
+    }
     updateFields.stok_toko = punyaVarian ? totToko : 0;
     updateFields.stok_gudang = punyaVarian ? totGdg : 0;
     updateFields.stok = punyaVarian ? roundQty(totToko + totGdg) : 0;
@@ -786,15 +801,23 @@ async function deleteStoragePhotoIfUnused(
   if (!rawPath.startsWith(kodePrefix) && !rawPath.startsWith(idPrefix)) return;
 
   try {
-    let q = ctx.db
+    let qProd = ctx.db
       .from('produk')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenant.id)
       .eq('deleted', false)
       .eq('foto_url', url);
-    if (excludeProdukId) q = q.neq('id', excludeProdukId);
-    const { count } = await q;
-    if ((count || 0) > 0) return;
+    if (excludeProdukId) qProd = qProd.neq('id', excludeProdukId);
+
+    const qVar = ctx.db
+      .from('varian')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', ctx.tenant.id)
+      .eq('deleted', false)
+      .eq('foto_url', url);
+
+    const [{ count: countProd }, { count: countVar }] = await Promise.all([qProd, qVar]);
+    if ((countProd || 0) + (countVar || 0) > 0) return;
 
     await ctx.db.storage.from('product-photos').remove([rawPath]);
   } catch (_) {
@@ -806,13 +829,21 @@ export async function handleProdukDelete(ctx: TenantContext) {
   assertRole(ctx.user, ['owner', 'admin']);
   const id = requireText(ctx.payload.id, 'ID Produk', 3, 80);
 
-  const { data: prevProd } = await ctx.db
-    .from('produk')
-    .select('foto_url')
-    .eq('tenant_id', ctx.tenant.id)
-    .eq('id', id)
-    .eq('deleted', false)
-    .maybeSingle();
+  const [{ data: prevProd }, { data: prevVars }] = await Promise.all([
+    ctx.db
+      .from('produk')
+      .select('foto_url')
+      .eq('tenant_id', ctx.tenant.id)
+      .eq('id', id)
+      .eq('deleted', false)
+      .maybeSingle(),
+    ctx.db
+      .from('varian')
+      .select('foto_url')
+      .eq('tenant_id', ctx.tenant.id)
+      .eq('produk_id', id)
+      .eq('deleted', false)
+  ]);
 
   await Promise.all([
     ctx.db.from('produk').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('id', id),
@@ -820,8 +851,13 @@ export async function handleProdukDelete(ctx: TenantContext) {
     ctx.db.from('satuan_konversi').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('produk_id', id)
   ]);
 
-  if (prevProd?.foto_url) {
-    await deleteStoragePhotoIfUnused(ctx, prevProd.foto_url, id);
+  const photosToClean = new Set<string>();
+  if (prevProd?.foto_url) photosToClean.add(String(prevProd.foto_url));
+  for (const pv of prevVars || []) {
+    if (pv.foto_url) photosToClean.add(String(pv.foto_url));
+  }
+  for (const url of photosToClean) {
+    await deleteStoragePhotoIfUnused(ctx, url, id);
   }
 
   await auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'produk_delete', 'PRODUK', id);
@@ -1045,7 +1081,7 @@ export async function handleKatalogPublik(tenant: TenantRow, resolved: ResolvedT
     getPengaturanMap(db, tenant.id),
     db.from('kategori').select('id, nama, parent_id, urutan').eq('tenant_id', tenant.id).eq('deleted', false).order('urutan').order('nama'),
     db.from('produk').select('id, sku, nama, kategori_id, satuan_dasar, harga_ritel, harga_grosir, min_grosir_qty, stok, stok_toko, stok_gudang, stok_min, punya_varian, foto_url, created_at').eq('tenant_id', tenant.id).eq('deleted', false).eq('aktif', true).order('created_at', { ascending: false }),
-    db.from('varian').select('id, produk_id, nama_varian, sku, harga_ritel, harga_grosir, stok, stok_toko, stok_gudang, stok_min').eq('tenant_id', tenant.id).eq('deleted', false).eq('aktif', true),
+    db.from('varian').select('id, produk_id, nama_varian, sku, harga_ritel, harga_grosir, stok, stok_toko, stok_gudang, stok_min, foto_url').eq('tenant_id', tenant.id).eq('deleted', false).eq('aktif', true),
     db.from('satuan_konversi').select('produk_id, satuan, faktor, harga_ritel, harga_grosir').eq('tenant_id', tenant.id).eq('deleted', false)
   ]);
 
@@ -1062,6 +1098,7 @@ export async function handleKatalogPublik(tenant: TenantRow, resolved: ResolvedT
       sku: v.sku,
       harga_ritel: toIntRp(v.harga_ritel),
       harga_grosir: toIntRp(v.harga_grosir),
+      foto_url: String(v.foto_url || ''),
       tersedia: lok.stok > 0,
       stok_status: stStatus
     });
