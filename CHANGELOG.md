@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.22] - 2026-12-31
+### Diperbaiki — Celah 4px Sticky Toolbar Pemilih Produk di Mode Full-Page Desktop
+- **[UI] Penyelarasan Sticky Offset `.prod-picker-toolbar` (`frontend/css/components.css`)**:
+  - Menyelaraskan offset `top` sticky toolbar pada modal Full-Page Pemilih Produk (`top: calc(-1 * var(--sp-5))` pada desktop) sehingga saat daftar barang digulir ke atas tidak ada lagi tepi kartu yang mengintip di celah antara header dan kotak pencarian.
+  - **File terdampak**: `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.21] - 2026-12-31
 ### Dipoles — Pemolesan Akhir Estetika Murni Accurate POS (Tombol Netral Crisp, Border 1px, & Permukaan Tenang)
 - **[UI] Pemolesan Global Token & Komponen Accurate POS (`frontend/css/tokens.css`, `frontend/css/components.css`)**:

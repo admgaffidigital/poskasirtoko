@@ -3322,7 +3322,15 @@ a.list-item:hover {
 }
 
 [data-theme="dark"] .prod-picker-toolbar {
-  background: #111a2e;
+  background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .prod-picker-toolbar {
+    top: calc(-1 * var(--sp-5));
+    padding-top: var(--sp-4);
+    margin-top: calc(-1 * var(--sp-4));
+  }
 }
 
 .prod-picker-search-row {
