@@ -10309,7 +10309,9 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-pembelian,
 #tabs-retur,
 #tab-form-produk,
-#tabs-import-produk {
+#tabs-import-produk,
+#tabs-super-admin,
+#tabs-addon {
   background: transparent;
   padding: 0 2px;
   gap: 4px;
@@ -10327,7 +10329,9 @@ input[type="search"]::-webkit-search-decoration {
   #tabs-pembelian,
   #tabs-retur,
   #tab-form-produk,
-  #tabs-import-produk {
+  #tabs-import-produk,
+  #tabs-super-admin,
+  #tabs-addon {
     flex-wrap: wrap;
     overflow: visible;
     width: 100%;
@@ -10342,7 +10346,9 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-pembelian > button,
 #tabs-retur > button,
 #tab-form-produk > button,
-#tabs-import-produk > button {
+#tabs-import-produk > button,
+#tabs-super-admin > button,
+#tabs-addon > button {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--border);
@@ -10365,7 +10371,9 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-pembelian > button:hover,
 #tabs-retur > button:hover,
 #tab-form-produk > button:hover,
-#tabs-import-produk > button:hover {
+#tabs-import-produk > button:hover,
+#tabs-super-admin > button:hover,
+#tabs-addon > button:hover {
   background: var(--surface);
   color: var(--text);
 }
@@ -10396,7 +10404,13 @@ input[type="search"]::-webkit-search-decoration {
 #tab-form-produk > button.btn-primary,
 #tabs-import-produk > button[aria-pressed="true"],
 #tabs-import-produk > button.active,
-#tabs-import-produk > button.btn-primary {
+#tabs-import-produk > button.btn-primary,
+#tabs-super-admin > button[aria-pressed="true"],
+#tabs-super-admin > button.active,
+#tabs-super-admin > button.btn-primary,
+#tabs-addon > button[aria-pressed="true"],
+#tabs-addon > button.active,
+#tabs-addon > button.btn-primary {
   background: var(--surface);
   color: var(--primary);
   font-weight: var(--fw-semibold);

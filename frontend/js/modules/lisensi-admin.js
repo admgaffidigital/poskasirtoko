@@ -442,24 +442,24 @@ export function renderLisensiAdminModule(container) {
           </div>
         </div>
 
-        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px;">
-          <button type="button" class="btn btn-sm ${state.tab === 'toko' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="toko">
+        <div class="segmented" id="tabs-super-admin" role="tablist">
+          <button type="button" class="${state.tab === 'toko' ? 'active' : ''}" aria-pressed="${state.tab === 'toko'}" data-sa-tab="toko">
             ${ICONS.store}
             <span>Daftar Toko (${r.total_toko})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'promo' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="promo">
+          <button type="button" class="${state.tab === 'promo' ? 'active' : ''}" aria-pressed="${state.tab === 'promo'}" data-sa-tab="promo">
             ${ICONS.tag}
             <span>Kode Promo Sales</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'addon' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon">
+          <button type="button" class="${state.tab === 'addon' ? 'active' : ''}" aria-pressed="${state.tab === 'addon'}" data-sa-tab="addon">
             ${ICONS.shoppingBag}
             <span>Add-On &amp; Alat Kasir (${state.addonSummary.total_produk})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'addon_orders' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon_orders">
+          <button type="button" class="${state.tab === 'addon_orders' ? 'active' : ''}" aria-pressed="${state.tab === 'addon_orders'}" data-sa-tab="addon_orders">
             ${ICONS.clipboard}
             <span>Pesanan Add-On${state.addonSummary.pesanan_menunggu > 0 ? ` (${state.addonSummary.pesanan_menunggu} Baru)` : ''}</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'landing' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="landing">
+          <button type="button" class="${state.tab === 'landing' ? 'active' : ''}" aria-pressed="${state.tab === 'landing'}" data-sa-tab="landing">
             ${ICONS.smartphone}
             <span>Kelola Landing Page</span>
           </button>

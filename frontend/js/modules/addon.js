@@ -320,12 +320,12 @@ export function renderAddonModule(container) {
           </div>
         </div>
 
-        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr;">
-          <button type="button" class="btn btn-sm ${state.tab === 'etalase' ? 'btn-primary' : 'btn-ghost'}" data-addon-tab="etalase">
+        <div class="segmented" id="tabs-addon" role="tablist">
+          <button type="button" class="${state.tab === 'etalase' ? 'active' : ''}" aria-pressed="${state.tab === 'etalase'}" data-addon-tab="etalase">
             ${ICONS.shoppingBag}
             <span>Etalase Perlengkapan (${state.items.length})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'riwayat' ? 'btn-primary' : 'btn-ghost'}" data-addon-tab="riwayat">
+          <button type="button" class="${state.tab === 'riwayat' ? 'active' : ''}" aria-pressed="${state.tab === 'riwayat'}" data-addon-tab="riwayat">
             ${ICONS.clipboard}
             <span>Pesanan Saya (${state.riwayat.length})</span>
           </button>

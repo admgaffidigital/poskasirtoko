@@ -23,6 +23,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.34] - 2027-01-01
+### Changed — Penyeragaman Folder Tab Panel Super Admin & Add-On
+- **[UI] Tab Panel Super Admin (`#tabs-super-admin`) & Add-On (`#tabs-addon`)** (`frontend/js/modules/lisensi-admin.js`, `frontend/js/modules/addon.js`, `frontend/css/components.css`): diselaraskan 100% ke gaya Accurate Folder Tab bergaris aksen atas seperti seluruh modul operasional lainnya.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.33] - 2027-01-01
 ### Changed — Pembaruan Landing Page Promosi Selaras Fitur Terbaru v2.4.32
 - **[UI] Copywriting & SEO Landing Page diperbarui** (`frontend/js/promo.js`, `frontend/promo.html`): menambahkan sorotan fitur Foto Produk Per Varian (Kasir, Katalog Online & Katalog PDF A4), Workspace Multi-Tab & Menu Rail bergaya ERP modern, Modal Layar Penuh bebas lag, Pusat Notifikasi Pintar, Cetak Form Stok Opname Manual A4, serta White-Label Logo Toko Bisnis Pro.
