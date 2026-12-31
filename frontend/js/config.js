@@ -79,14 +79,22 @@ export function getTenantStorage() {
   return null;
 }
 
+function safeStorageGet(storageObj, key) {
+  try {
+    return storageObj ? storageObj.getItem(key) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 const tenantStoreAwal = getTenantStorage();
-const LOCAL_OVERRIDE_URL = tenantStoreAwal ? tenantStoreAwal.getItem('pos_override_api_url') : null;
-const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_license_server_url') : null;
+const LOCAL_OVERRIDE_URL = safeStorageGet(tenantStoreAwal, 'pos_override_api_url');
+const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? safeStorageGet(localStorage, 'pos_license_server_url') : null;
 
 export const CONFIG = {
   APP_NAME: 'GAFFI POS Digital',
   APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '2.4.11',
+  VERSION: '2.4.12',
   SAAS_MODE: true,
   HARGA_PRO_BULANAN: 100000,
   TRIAL_OFFLINE_HARI: 90,
@@ -119,21 +127,20 @@ export function setApiUrl(newUrl) {
 export function setLicenseServerUrl(newUrl) {
   const clean = String(newUrl || '').trim();
   if (typeof localStorage !== 'undefined') {
-    if (clean) {
-      localStorage.setItem('pos_license_server_url', clean);
-      CONFIG.LICENSE_SERVER_URL = clean;
-    } else {
-      localStorage.removeItem('pos_license_server_url');
-      CONFIG.LICENSE_SERVER_URL = DEFAULT_LICENSE_SERVER_URL;
-    }
-  } else {
-    CONFIG.LICENSE_SERVER_URL = clean || DEFAULT_LICENSE_SERVER_URL;
+    try {
+      if (clean) {
+        localStorage.setItem('pos_license_server_url', clean);
+      } else {
+        localStorage.removeItem('pos_license_server_url');
+      }
+    } catch (_) { }
   }
+  CONFIG.LICENSE_SERVER_URL = clean || DEFAULT_LICENSE_SERVER_URL;
 }
 
 export function getLicenseServerUrl() {
   if (typeof localStorage !== 'undefined') {
-    const saved = localStorage.getItem('pos_license_server_url');
+    const saved = safeStorageGet(localStorage, 'pos_license_server_url');
     if (saved && saved.trim()) return saved.trim();
   }
   return String(CONFIG.LICENSE_SERVER_URL || DEFAULT_LICENSE_SERVER_URL).trim();

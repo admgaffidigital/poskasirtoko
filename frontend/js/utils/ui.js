@@ -693,7 +693,13 @@ function ensureFontFamilyLoaded(familyId) {
 
 export function initTheme() {
   const st = getThemeStorage();
-  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+  const readKey = (k) => {
+    try {
+      return st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+    } catch (_) {
+      return null;
+    }
+  };
 
   const savedTheme = readKey('pos_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
@@ -719,14 +725,16 @@ export function initTheme() {
   ensureFontFamilyLoaded(savedFontFamily);
 
   // Kerapatan tampilan (Nyaman / Rapat ERP) disimpan per perangkat di localStorage
-  const savedDensity = (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  const savedDensity = readKey('pos_density') || 'comfortable';
   const validDensity = DENSITY_MODES.some((d) => d.id === savedDensity) ? savedDensity : 'comfortable';
   document.documentElement.setAttribute('data-density', validDensity);
 }
 
 export function getDensityMode() {
   const domVal = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-density') : null;
-  const saved = domVal || (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  let lsVal = null;
+  try { lsVal = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null; } catch (_) { }
+  const saved = domVal || lsVal || 'comfortable';
   return DENSITY_MODES.some((d) => d.id === saved) ? saved : 'comfortable';
 }
 
@@ -753,7 +761,13 @@ export function toggleDensityMode() {
 
 export function getThemeConfig() {
   const st = getThemeStorage();
-  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+  const readKey = (k) => {
+    try {
+      return st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+    } catch (_) {
+      return null;
+    }
+  };
 
   const fontId = document.documentElement.getAttribute('data-font') || readKey('pos_font') || 'normal';
   const preset = FONT_SIZE_PRESETS.find((f) => f.id === fontId) || FONT_SIZE_PRESETS[2];

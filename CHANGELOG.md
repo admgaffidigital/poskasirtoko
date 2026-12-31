@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.12] - 2026-12-31
+### Diperbaiki — Proteksi Storage Mode Privat / In-App Browser HP (WhatsApp/Safari Private)
+- **[PWA] [POS-JUAL] [PRODUK] [UI] Pengamanan Akses `localStorage`/`sessionStorage` (`frontend/js/config.js`, `frontend/js/modules/pos.js`, `frontend/js/modules/produk.js`, `frontend/js/utils/ui.js`)**:
+  - Membungkus seluruh akses top-level & runtime `localStorage`/`sessionStorage` (termasuk boot awal `config.js`, `pos.js`, `produk.js`, dan `ui.js`) dengan `try/catch` aman agar website tidak pernah layar kosong (`SecurityError`/`QuotaExceededError`) saat dibuka melalui browser dalam aplikasi (WhatsApp/Instagram WebView) maupun mode Private/Incognito di HP.
+  - Verifikasi silang 48 tabel live PostgreSQL terhadap seluruh 7 Edge Functions: **0 mismatch kolom** (`badSelectCols=0`) dan **0 `href="#"` mati**.
+  - **File terdampak**: `frontend/js/config.js`, `frontend/js/modules/pos.js`, `frontend/js/modules/produk.js`, `frontend/js/utils/ui.js`, `frontend/index.html`, `frontend/js/app.js`, `frontend/version.json`, `frontend/sw.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.11] - 2026-12-31
 ### Diperbaiki — Pengalaman Paket Basic Tanpa Error Merah di Tab Laporan & Tanpa Popup Berlebih di POS Pending
 - **[POS-JUAL] [DASHBOARD] Perbaikan Transisi Basic ↔ Bisnis Pro (`frontend/js/modules/pos.js`, `frontend/js/modules/laporan.js`)**:

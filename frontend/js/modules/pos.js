@@ -49,7 +49,7 @@ export function renderPosModule(container) {
     kategori: [],
     kategoriAktif: 'semua',
     kataKunci: '',
-    viewMode: localStorage.getItem('pos_view_mode') || 'grid', // 'grid' | 'list'
+    viewMode: (() => { try { return localStorage.getItem('pos_view_mode') || 'grid'; } catch (_) { return 'grid'; } })(), // 'grid' | 'list'
     mobileView: 'catalog', // 'catalog' | 'cart'
     keranjang: [],
     pelanggan: null, // null = Pelanggan Umum
@@ -5277,7 +5277,7 @@ export function renderPosModule(container) {
 
   elBtnGrid?.addEventListener('click', () => {
     state.viewMode = 'grid';
-    localStorage.setItem('pos_view_mode', 'grid');
+    try { localStorage.setItem('pos_view_mode', 'grid'); } catch (_) { }
     elBtnGrid.classList.add('active');
     elBtnList.classList.remove('active');
     renderKatalog();
@@ -5285,7 +5285,7 @@ export function renderPosModule(container) {
 
   elBtnList?.addEventListener('click', () => {
     state.viewMode = 'list';
-    localStorage.setItem('pos_view_mode', 'list');
+    try { localStorage.setItem('pos_view_mode', 'list'); } catch (_) { }
     elBtnList.classList.add('active');
     elBtnGrid.classList.remove('active');
     renderKatalog();

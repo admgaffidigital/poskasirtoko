@@ -84,7 +84,7 @@ let filterState = {
   status: '', // '', 'aktif', 'nonaktif'
   sort: 'terbaru', // 'terbaru', 'terlama', 'nama_asc', 'nama_desc', 'stok_asc', 'stok_desc', 'harga_desc', 'harga_asc'
   aktif_saja: false,
-  view: localStorage.getItem('produk_view_mode') || (typeof window !== 'undefined' && window.innerWidth < 768 ? 'grid' : 'table'),
+  view: (() => { try { return localStorage.getItem('produk_view_mode'); } catch (_) { return null; } })() || (typeof window !== 'undefined' && window.innerWidth < 768 ? 'grid' : 'table'),
   page: 1,
   limit: 20
 };
