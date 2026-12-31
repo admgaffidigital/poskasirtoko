@@ -7272,8 +7272,8 @@ a.list-item:hover {
   transform: translate3d(-50%, 0, 0);
   z-index: calc(var(--z-nav) + 15);
   width: min(760px, calc(100vw - 24px));
-  background: var(--nav-bg);
-  color: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   border: 1.5px solid var(--primary);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
@@ -7298,7 +7298,7 @@ a.list-item:hover {
   gap: 8px;
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
-  color: #ffffff;
+  color: var(--text);
 }
 
 .bulk-action-count {
@@ -7323,14 +7323,15 @@ a.list-item:hover {
 }
 
 .bulk-action-bar .btn-bulk-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
 }
 
-.bulk-action-bar .btn-bulk-ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.bulk-action-bar .btn-bulk-ghost:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--primary);
+  border-color: var(--primary);
 }
 
 .bulk-checkbox {
@@ -10253,11 +10254,19 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* ========================================================================== */
-/* FOLDER TAB ACCURATE UNTUK SELURUH SUB-MENU MODUL (v2.4.24)                 */
-/* Mengubah strip segmented pill/slide menjadi Folder Tab rapi ala Accurate   */
+/* FOLDER TAB ACCURATE UNTUK SELURUH SUB-MENU MODUL (v2.4.24 → v2.4.31)       */
+/* Whitelist eksplisit agar toggle inline (List/Grid, Filter Kategori, HPP)   */
+/* tidak pernah terkena aturan lebar 100% milik Folder Tab halaman.           */
 /* ========================================================================== */
 #tabs-laporan,
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) {
+#gudang-tabs,
+#tabs-hp,
+#tabs-loyalti,
+#pgw-tabs,
+#tabs-pembelian,
+#tabs-retur,
+#tab-form-produk,
+#tabs-import-produk {
   background: transparent;
   padding: 0 2px;
   gap: 4px;
@@ -10268,7 +10277,14 @@ input[type="search"]::-webkit-search-decoration {
 
 @media (min-width: 768px) {
   #tabs-laporan,
-  .segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) {
+  #gudang-tabs,
+  #tabs-hp,
+  #tabs-loyalti,
+  #pgw-tabs,
+  #tabs-pembelian,
+  #tabs-retur,
+  #tab-form-produk,
+  #tabs-import-produk {
     flex-wrap: wrap;
     overflow: visible;
     width: 100%;
@@ -10276,7 +10292,14 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 #tabs-laporan > button,
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button {
+#gudang-tabs > button,
+#tabs-hp > button,
+#tabs-loyalti > button,
+#pgw-tabs > button,
+#tabs-pembelian > button,
+#tabs-retur > button,
+#tab-form-produk > button,
+#tabs-import-produk > button {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--border);
@@ -10292,7 +10315,14 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 #tabs-laporan > button:hover,
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button:hover {
+#gudang-tabs > button:hover,
+#tabs-hp > button:hover,
+#tabs-loyalti > button:hover,
+#pgw-tabs > button:hover,
+#tabs-pembelian > button:hover,
+#tabs-retur > button:hover,
+#tab-form-produk > button:hover,
+#tabs-import-produk > button:hover {
   background: var(--surface);
   color: var(--text);
 }
@@ -10300,9 +10330,30 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-laporan > button[aria-pressed="true"],
 #tabs-laporan > button.active,
 #tabs-laporan > button.btn-primary,
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button[aria-pressed="true"],
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button.active,
-.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button.btn-primary {
+#gudang-tabs > button[aria-pressed="true"],
+#gudang-tabs > button.active,
+#gudang-tabs > button.btn-primary,
+#tabs-hp > button[aria-pressed="true"],
+#tabs-hp > button.active,
+#tabs-hp > button.btn-primary,
+#tabs-loyalti > button[aria-pressed="true"],
+#tabs-loyalti > button.active,
+#tabs-loyalti > button.btn-primary,
+#pgw-tabs > button[aria-pressed="true"],
+#pgw-tabs > button.active,
+#pgw-tabs > button.btn-primary,
+#tabs-pembelian > button[aria-pressed="true"],
+#tabs-pembelian > button.active,
+#tabs-pembelian > button.btn-primary,
+#tabs-retur > button[aria-pressed="true"],
+#tabs-retur > button.active,
+#tabs-retur > button.btn-primary,
+#tab-form-produk > button[aria-pressed="true"],
+#tab-form-produk > button.active,
+#tab-form-produk > button.btn-primary,
+#tabs-import-produk > button[aria-pressed="true"],
+#tabs-import-produk > button.active,
+#tabs-import-produk > button.btn-primary {
   background: var(--surface);
   color: var(--primary);
   font-weight: var(--fw-semibold);

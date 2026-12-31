@@ -20,6 +20,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.31] - 2027-01-01
+### Fixed — Bar Pencarian Manajemen Produk, Toggle Inline, & Kontras Bulk Action Bar
+- **[UI][PRODUK] Toggle List/Grid Manajemen Produk & semua kontrol segmented inline kembali presisi** (`frontend/css/components.css`): aturan Folder Tab kini memakai whitelist eksplisit khusus tab modul (`#tabs-laporan`, `#gudang-tabs`, `#tabs-hp`, `#tabs-loyalti`, `#pgw-tabs`, `#tabs-pembelian`, `#tabs-retur`, `#tab-form-produk`, `#tabs-import-produk`), sehingga `#toggle-view` (Produk), `#seg-filter-kat` (Kategori), dan `.hpp-calc-mode-seg` (Kalkulator HPP) tidak lagi melebar 100% dan mendorong tombol Pilih serta Urutkan keluar layar.
+- **[UI][PRODUK] Kontras teks & tombol Floating Bulk Action Bar diperbaiki total** (`frontend/css/components.css`): beralih dari `var(--nav-bg)` + teks `#ffffff` (putih di atas putih pada tema Terang/Hangat) ke token adaptif `var(--surface)` / `var(--surface-2)` + `var(--text)`, sehingga label jumlah terpilih dan seluruh tombol (Pilih Semua, Katalog PDF, Price Tag, Kategori, Status, Daftar WA, Hapus, Batal) terbaca jelas di tema Terang, Hangat, maupun Gelap.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.30] - 2027-01-01
 ### Added — Foto Produk Per Varian (Database, Produk, POS Kasir, Katalog Online & PDF)
 - **[DB][BACKEND] Kolom `varian.foto_url` & pembersihan Storage aman** (`supabase/migrations/20270101000001_varian_foto_url.sql`, `supabase/functions/api/handlers/katalog_produk.ts`, `backend/src/00_konfig_skema_router.gs`, `backend/src/03_kategori_produk.gs`): setiap varian produk kini dapat menyimpan URL foto tersendiri (WebP ~30 KB di Cloud Storage), diekspos otomatis pada `produk.list`, `sistem.bootstrap`, dan `katalog.publik`, dengan proteksi pembersihan storage lintas tabel `produk` & `varian`.
