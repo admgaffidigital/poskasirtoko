@@ -24,6 +24,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.35] - 2027-01-01
+### Changed — Paket Bisnis Pro / Toko Prioritas Promo Rp 99.000/bln (Harga Coret Normal Rp 150.000)
+- **[UI][DEPLOY] Penamaan & Harga Promo Paket Pro** (`frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/promo.html`, `frontend/js/utils/lisensi.js`, `frontend/js/config.js`, `frontend/js/app.js`, `frontend/js/modules/laporan.js`, `frontend/js/modules/lisensi-admin.js`): memperbarui nama paket menjadi **Paket Bisnis Pro / Toko Prioritas** dengan harga coret normal **Rp 150.000** + badge **Promo Hemat 34%** dan harga promo **Rp 99.000/bulan** di Landing Page, Ringkasan Hero, Modal Upgrade, pesan WA, preset Super Admin, & FAQ live CMS.
+- **[BACKEND] Konstanta harga & estimasi MRR Supabase** (`supabase/functions/_shared/plans.ts`, `supabase/functions/_shared/auth.ts`, `supabase/functions/api/index.ts`, `handlers/*`, `scripts/check-supabase.js`): memperbarui `HARGA_PRO_BULANAN_RP = 99000`, `HARGA_PRO_NORMAL_RP = 150000`, dan label paket `Bisnis Pro / Toko Prioritas`.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.34] - 2027-01-01
 ### Changed — Penyeragaman Folder Tab Panel Super Admin & Add-On
 - **[UI] Tab Panel Super Admin (`#tabs-super-admin`) & Add-On (`#tabs-addon`)** (`frontend/js/modules/lisensi-admin.js`, `frontend/js/modules/addon.js`, `frontend/css/components.css`): diselaraskan 100% ke gaya Accurate Folder Tab bergaris aksen atas seperti seluruh modul operasional lainnya.

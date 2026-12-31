@@ -443,7 +443,7 @@ function renderProLockedState(target, tabId) {
       </div>
       <span class="badge badge-warning badge-sm">Fitur Paket Bisnis Pro</span>
       <div class="fw-bold text-lg">${escapeHtml(meta.nama)}</div>
-      <p class="text-sm text-muted" style="margin: 0; line-height: 1.55;">${escapeHtml(meta.desc)} Upgrade ke <strong>Paket Bisnis Pro (Rp 100.000/bulan)</strong> untuk membuka seluruh 9 tab laporan analitik lengkap.</p>
+      <p class="text-sm text-muted" style="margin: 0; line-height: 1.55;">${escapeHtml(meta.desc)} Upgrade ke <strong>Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan)</strong> untuk membuka seluruh 9 tab laporan analitik lengkap.</p>
       <button type="button" class="btn btn-primary btn-sm" id="btn-lap-upgrade-pro">
         ${ICONS.sparkles}
         <span>Upgrade ke Bisnis Pro</span>

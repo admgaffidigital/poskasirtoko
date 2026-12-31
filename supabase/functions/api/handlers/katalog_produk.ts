@@ -332,10 +332,10 @@ export async function handleProdukCreate(ctx: TenantContext) {
       }
     }
     if (punyaVarian) {
-      throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Produk Multi-Varian tersedia di Paket Bisnis Pro (Rp 100.000/bln).');
+      throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Produk Multi-Varian tersedia di Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln).');
     }
     if (satKonvInput.length > 0) {
-      throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Multi-Satuan Konversi tersedia di Paket Bisnis Pro (Rp 100.000/bln).');
+      throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Multi-Satuan Konversi tersedia di Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln).');
     }
   }
 

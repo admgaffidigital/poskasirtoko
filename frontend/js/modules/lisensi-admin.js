@@ -383,7 +383,7 @@ export function renderLisensiAdminModule(container) {
   function renderDashboardAdmin() {
     const r = state.ringkasan;
     const adm = getAdminInfo();
-    const hargaPro = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+    const hargaPro = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 99000);
 
     container.innerHTML = `
       <div class="stack" style="gap: var(--sp-4);">
@@ -723,7 +723,7 @@ export function renderLisensiAdminModule(container) {
   }
 
   function bukaModalAturPaket(t) {
-    const hargaBulan = CONFIG.HARGA_PRO_BULANAN || 100000;
+    const hargaBulan = CONFIG.HARGA_PRO_BULANAN || 99000;
     const modal = showModal({
       title: `Atur Paket — ${t.nama_toko}`,
       size: 'md',
@@ -737,9 +737,9 @@ export function renderLisensiAdminModule(container) {
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label">Preset Cepat</label>
             <div class="row" style="gap: 6px; flex-wrap: wrap;" id="sa-plan-presets">
-              <button type="button" class="btn btn-primary btn-xs" data-plan="pro" data-bulan="1" data-hari="30" data-nom="${hargaBulan}">Pro +1 Bln (Rp 100rb)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="3" data-hari="90" data-nom="${hargaBulan * 3}">Pro +3 Bln (Rp 300rb)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="12" data-hari="365" data-nom="${hargaBulan * 12}">Pro +12 Bln (Rp 1,2jt)</button>
+              <button type="button" class="btn btn-primary btn-xs" data-plan="pro" data-bulan="1" data-hari="30" data-nom="${hargaBulan}">Pro +1 Bln (${formatRupiah(hargaBulan)})</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="3" data-hari="90" data-nom="${hargaBulan * 3}">Pro +3 Bln (${formatRupiah(hargaBulan * 3)})</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="12" data-hari="365" data-nom="${hargaBulan * 12}">Pro +12 Bln (${formatRupiah(hargaBulan * 12)})</button>
               <button type="button" class="btn btn-secondary btn-xs" data-plan="trial_pro" data-bulan="3" data-hari="90" data-nom="0">Trial 3 Bln (90h)</button>
               <button type="button" class="btn btn-secondary btn-xs" data-plan="basic" data-bulan="0" data-hari="0" data-nom="0">Turunkan ke Basic</button>
             </div>
@@ -866,7 +866,7 @@ export function renderLisensiAdminModule(container) {
       `*2. Link Katalog Online Publik (Fitur Bisnis Pro):*`,
       linkKatalog,
       '',
-      `Jika membutuhkan bantuan atau upgrade Bisnis Pro (Rp 100.000/bulan), silakan balas pesan ini. Terima kasih!`
+      `Jika membutuhkan bantuan atau upgrade Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan), silakan balas pesan ini. Terima kasih!`
     ].join('\n');
 
     const modal = showModal({

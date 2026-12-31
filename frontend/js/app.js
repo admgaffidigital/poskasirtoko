@@ -237,7 +237,7 @@ class App {
     // Tangani penolakan fitur Paket Pro & penonaktifan toko dari backend SaaS (tidak spam popup)
     this._lastAutoPlanPromptAt = 0;
     window.addEventListener('pos-plan-required', (ev) => {
-      const msg = ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bulan).';
+      const msg = ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan).';
       const now = Date.now();
       const cooldownMs = 5 * 60 * 1000; // Maksimal 1x auto-popup per 5 menit agar tidak mengganggu
       if (ev?.detail?.code === 'PLAN_LIMIT_REACHED' && (now - this._lastAutoPlanPromptAt) >= cooldownMs) {
@@ -1126,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.34'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.35'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -3454,17 +3454,17 @@ class App {
               ${ICONS.sparkles}
             </div>
             <div>
-              <span class="badge badge-warning">FITUR PAKET BISNIS PRO</span>
+              <span class="badge badge-warning">FITUR PAKET BISNIS PRO / TOKO PRIORITAS</span>
               <h2 style="margin-top: var(--sp-2);">${escapeHtml(rute.title)}</h2>
               <p class="text-sm text-muted" style="margin-top: 6px; line-height: 1.6;">
-                Modul <strong>${escapeHtml(rute.title)}</strong> tersedia khusus pada <strong>Paket Bisnis Pro (Rp 100.000/bulan)</strong>.
+                Modul <strong>${escapeHtml(rute.title)}</strong> tersedia khusus pada <strong>Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan)</strong>.
                 Seluruh data lama Anda tetap tersimpan 100% aman di database cloud PostgreSQL dan langsung aktif kembali setelah berlangganan.
               </p>
             </div>
             <div class="row" style="justify-content: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-2);">
               <button type="button" class="btn btn-primary" id="btn-gate-upgrade-pro">
                 ${ICONS.award}
-                <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+                <span>Upgrade ke Bisnis Pro (Rp 99.000/bln)</span>
               </button>
               <a href="#/pos" class="btn btn-secondary" style="text-decoration: none;">
                 ${ICONS.cashier}
@@ -3475,7 +3475,7 @@ class App {
         </div>
       `;
       content.querySelector('#btn-gate-upgrade-pro')?.addEventListener('click', () => {
-        bukaModalUpgradePro(`Modul "${rute.title}" membutuhkan Paket Bisnis Pro (Rp 100.000/bulan).`);
+        bukaModalUpgradePro(`Modul "${rute.title}" membutuhkan Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan).`);
       });
       return;
     }
@@ -3636,7 +3636,7 @@ class App {
                 <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary btn-sm" id="btn-sistem-upgrade-pro">
                     ${ICONS.sparkles}
-                    <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+                    <span>Upgrade ke Bisnis Pro (Rp 99.000/bln)</span>
                   </button>
                 </div>
               ` : ''}

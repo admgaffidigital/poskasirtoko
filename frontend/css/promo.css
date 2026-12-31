@@ -1134,6 +1134,22 @@
   box-shadow: var(--shadow-sm);
 }
 
+.promo-price-strike-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+
+.promo-price-strike {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
 .promo-price-amount {
   font-size: clamp(var(--fs-2xl), 2.4vw, var(--fs-3xl));
   font-weight: var(--fw-bold);

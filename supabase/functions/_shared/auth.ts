@@ -141,7 +141,7 @@ export async function authenticateTenantSession(
   if (!resolved.isPro && user.role !== 'owner' && action !== 'auth.logout') {
     throw new AppError(
       KODE.PLAN_REQUIRED,
-      'Paket Bisnis Pro diperlukan untuk akses akun Admin/Kasir. Silakan minta Pemilik Toko berlangganan Bisnis Pro (Rp 100.000/bln).',
+      'Paket Bisnis Pro / Toko Prioritas diperlukan untuk akses akun Admin/Kasir. Silakan minta Pemilik Toko berlangganan Bisnis Pro (Promo Rp 99.000/bln).',
       { required_plan: 'pro', harga_bulanan: HARGA_PRO_BULANAN_RP }
     );
   }
@@ -149,7 +149,7 @@ export async function authenticateTenantSession(
   if (!isActionAllowedForPlan(action, resolved)) {
     throw new AppError(
       KODE.PLAN_REQUIRED,
-      'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bln). Upgrade ke Bisnis Pro untuk membuka semua fitur lengkap.',
+      'Fitur ini termasuk dalam Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln). Upgrade ke Bisnis Pro untuk membuka semua fitur lengkap.',
       { action, required_plan: 'pro', harga_bulanan: HARGA_PRO_BULANAN_RP }
     );
   }

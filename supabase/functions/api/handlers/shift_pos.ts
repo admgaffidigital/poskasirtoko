@@ -723,11 +723,11 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
   // Enforcement Paket Basic (Gratis): tidak mendukung split payment, tempo, atau deposit
   if (!ctx.resolved.isPro) {
     if (rawPay.length > 1) {
-      throw new AppError(KODE.PLAN_REQUIRED, 'Pembayaran gabungan (Split Payment) tersedia di Paket Bisnis Pro (Rp 100.000/bln).');
+      throw new AppError(KODE.PLAN_REQUIRED, 'Pembayaran gabungan (Split Payment) tersedia di Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln).');
     }
     const m = String(rawPay[0]?.metode || '').toLowerCase();
     if (m === 'tempo' || m === 'deposit') {
-      throw new AppError(KODE.PLAN_REQUIRED, `Pembayaran ${m.toUpperCase()} tersedia di Paket Bisnis Pro (Rp 100.000/bln).`);
+      throw new AppError(KODE.PLAN_REQUIRED, `Pembayaran ${m.toUpperCase()} tersedia di Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln).`);
     }
   }
 

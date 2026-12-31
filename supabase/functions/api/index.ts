@@ -378,7 +378,7 @@ async function handleAuthLogin(payload: Record<string, unknown>, tenantKodeHeade
   if (!resolved.isPro && user.role !== 'owner') {
     throw new AppError(
       KODE.PLAN_REQUIRED,
-      'Toko ini sedang menggunakan Paket Basic (maks 1 akun Owner). Upgrade ke Bisnis Pro (Rp 100.000/bln) untuk login akun Admin/Kasir.',
+      'Toko ini sedang menggunakan Paket Basic (maks 1 akun Owner). Upgrade ke Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln) untuk login akun Admin/Kasir.',
       { required_plan: 'pro', harga_bulanan: HARGA_PRO_BULANAN_RP }
     );
   }

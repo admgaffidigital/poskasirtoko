@@ -164,7 +164,7 @@ export async function handlePelangganCreate(ctx: TenantContext) {
   const tipe: 'member' | 'umum' = tipeRaw === 'member' ? 'member' : 'umum';
 
   if (tipe === 'member' && !ctx.resolved.isPro) {
-    throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Member Kontraktor, Tempo & Poin tersedia di Paket Bisnis Pro (Rp 100.000/bln).');
+    throw new AppError(KODE.PLAN_REQUIRED, 'Fitur Member Kontraktor, Tempo & Poin tersedia di Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln).');
   }
 
   const hp = normalizeHp(p.hp);

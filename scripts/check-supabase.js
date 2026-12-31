@@ -75,7 +75,7 @@ for (const rel of FN_FILES) {
 }
 
 const plansSrc = fs.readFileSync(path.join(ROOT, 'supabase/functions/_shared/plans.ts'), 'utf8');
-check(plansSrc.includes('HARGA_PRO_BULANAN_RP = 100000'), 'Harga Bisnis Pro disetel Rp 100.000/bulan.', 'Konstanta harga Rp 100.000/bulan tidak ditemukan.');
+check(plansSrc.includes('HARGA_PRO_BULANAN_RP = 99000'), 'Harga Bisnis Pro / Toko Prioritas disetel promo Rp 99.000/bulan (normal Rp 150.000).', 'Konstanta harga Rp 99.000/bulan tidak ditemukan.');
 check(plansSrc.includes('DURASI_TRIAL_OFFLINE_HARI = 90'), 'Durasi Trial Bisnis Pro kunjungan offline disetel 90 hari (3 bulan).', 'Konstanta trial 90 hari tidak ditemukan.');
 check(plansSrc.includes('BATAS_TIDAK_AKTIF_HARI = 30'), 'Batas pemantauan toko tidak aktif disetel 30 hari.', 'Konstanta batas 30 hari tidak ditemukan.');
 

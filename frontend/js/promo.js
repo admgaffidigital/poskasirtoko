@@ -60,7 +60,7 @@ const DEFAULT_CONFIG = {
     },
     {
       tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
-      jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro flat Rp 100.000/bulan untuk multi-kasir tanpa batas.'
+      jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000) untuk multi-kasir tanpa batas.'
     },
     {
       tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
@@ -137,7 +137,7 @@ const LANGKAH_AKTIVASI = [
     no: '03',
     ikon: 'store',
     judul: 'Langsung Jualan di PC & HP Android',
-    deskripsi: 'Masuk memakai Kode Toko Anda di komputer kasir, tablet, & APK Android. Paket Basic gratis selamanya, atau upgrade Bisnis Pro Rp 100.000/bulan kapan saja.'
+    deskripsi: 'Masuk memakai Kode Toko Anda di komputer kasir, tablet, & APK Android. Paket Basic gratis selamanya, atau upgrade Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000) kapan saja.'
   }
 ];
 
@@ -262,9 +262,11 @@ const PAKET_HARGA = [
   },
   {
     id: 'pro',
-    nama: 'Paket Bisnis Pro',
+    nama: 'Paket Bisnis Pro / Toko Prioritas',
     badge: 'Paling Lengkap • Tanpa Batas',
-    harga: 'Rp 100.000',
+    hargaNormal: 'Rp 150.000',
+    badgePromo: 'Promo Hemat 34%',
+    harga: 'Rp 99.000',
     periode: '/ bulan • tanpa potongan transaksi',
     featured: true,
     cta: 'Berlangganan Bisnis Pro via WA',
@@ -541,8 +543,8 @@ function initPromoPage() {
             <div class="promo-hero-aside-item">
               <span class="promo-hero-aside-ico">${ICONS.award}</span>
               <div style="min-width: 0;">
-                <div class="text-xs fw-bold">Bisnis Pro Tanpa Batas</div>
-                <div class="text-2xs text-muted">Flat Rp 100.000/bulan • multi-kasir</div>
+                <div class="text-xs fw-bold">Bisnis Pro / Toko Prioritas</div>
+                <div class="text-2xs text-muted"><s style="opacity: 0.65;">Rp 150.000</s> <strong style="color: var(--primary);">Rp 99.000</strong>/bln • multi-kasir</div>
               </div>
             </div>
             <div class="promo-hero-aside-item">
@@ -733,7 +735,7 @@ function initPromoPage() {
             <span>Transparan &amp; Fleksibel</span>
           </span>
           <h2>Pilihan Paket SaaS Transparan — Mulai Gratis, Upgrade Kapan Saja</h2>
-          <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro hanya Rp 100.000/bulan.</p>
+          <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000).</p>
         </div>
         <div class="promo-pricing-grid" id="promo-pricing-grid"></div>
       </section>
@@ -946,6 +948,12 @@ function initPromoPage() {
               <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
             </div>
             <div>
+              ${pk.hargaNormal ? `
+                <div class="promo-price-strike-row">
+                  <s class="promo-price-strike mono">${escapeHtml(pk.hargaNormal)}</s>
+                  ${pk.badgePromo ? `<span class="badge badge-danger text-2xs">${escapeHtml(pk.badgePromo)}</span>` : ''}
+                </div>
+              ` : ''}
               <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
               <div class="text-xs text-muted">${escapeHtml(pk.periode)}</div>
             </div>

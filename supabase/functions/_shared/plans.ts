@@ -41,7 +41,8 @@ export interface ResolvedTenantPlan {
   labelPaket: string;
 }
 
-export const HARGA_PRO_BULANAN_RP = 100000;
+export const HARGA_PRO_NORMAL_RP = 150000;
+export const HARGA_PRO_BULANAN_RP = 99000;
 export const DURASI_TRIAL_OFFLINE_HARI = 90;
 export const BATAS_TIDAK_AKTIF_HARI = 30;
 
@@ -225,7 +226,7 @@ export function resolveTenantPlan(tenant: TenantPlanRecord, now = new Date()): R
   const isTrial = raw === 'trial_pro' && !isExpired;
 
   let labelPaket = 'Basic (Gratis)';
-  if (raw === 'pro' && !isExpired) labelPaket = 'Bisnis Pro';
+  if (raw === 'pro' && !isExpired) labelPaket = 'Bisnis Pro / Toko Prioritas';
   else if (raw === 'trial_pro' && !isExpired) labelPaket = 'Trial Bisnis Pro (3 Bulan)';
   else if (isExpired) labelPaket = 'Basic (Masa Bisnis Pro Berakhir)';
 
