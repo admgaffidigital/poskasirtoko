@@ -18,6 +18,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.29] - 2026-12-31
+### Changed — Footer Modal Full-Page Sejajar Lebar Konten
+- **[UI] Tombol aksi footer modal full-page desktop** (`frontend/css/components.css`): Batal / Simpan / Bayar / Masukkan Keranjang kini sejajar dengan tepi konten terpusat (lebar mengikuti ukuran modal md 860px, lg 1120px, xl 1360px), tidak lagi menempel di ujung layar lebar. Mobile tidak berubah.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.28] - 2026-12-31
 ### Fixed — Tombol Tampilan & Filter Kategori Kasir Desktop
 - **[UI][POS-JUAL] Toggle Grid/List kasir kembali normal** (`frontend/css/components.css`): aturan Folder Tab v2.4.24 ikut mengenai `.pos-view-toggle.segmented` sehingga melebar 100% di desktop, bergaya tab (garis merah atas), dan mendorong tombol "Pilih" serta chip kategori keluar layar. Kini `.pos-view-toggle` dikecualikan dari gaya Folder Tab.

@@ -10313,8 +10313,29 @@ input[type="search"]::-webkit-search-decoration {
   z-index: 1;
 }
 
+/* ========================================================================== */
+/* FOOTER MODAL FULL-PAGE SEJAJAR LEBAR KONTEN (v2.4.29)                       */
+/* Tombol aksi (Batal / Simpan / Bayar) sejajar tepi konten terpusat, bukan    */
+/* menempel di ujung layar lebar — konsisten dengan lebar isi form.            */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1080px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1080px) / 2));
+  }
 
+  .overlay.is-fullpage .dialog.dialog-md > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 860px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 860px) / 2));
+  }
 
+  .overlay.is-fullpage .dialog.dialog-lg > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1120px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1120px) / 2));
+  }
 
-
-
+  .overlay.is-fullpage .dialog.dialog-xl > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1360px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1360px) / 2));
+  }
+}
