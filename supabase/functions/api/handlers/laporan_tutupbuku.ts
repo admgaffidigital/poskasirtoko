@@ -51,11 +51,32 @@ function pctDiff(curr: number, prev: number): number {
   return Math.round(((curr - prev) / Math.abs(prev)) * 1000) / 10;
 }
 
-/** Hitung ringkasan keuangan komprehensif dalam rentang tanggal WIB */
-async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: string) {
+interface ComputePeriodOpts {
+  needCashflow?: boolean;
+  needInventory?: boolean;
+  needCustomers?: boolean;
+  needPurchase?: boolean;
+  cashflowOnly?: boolean;
+}
+
+/** Hitung ringkasan keuangan komprehensif dalam rentang tanggal WIB (mode selektif + proyeksi kolom ramping) */
+async function computeFinancialPeriod(
+  ctx: TenantContext,
+  dari: string,
+  sampai: string,
+  opts: ComputePeriodOpts = {}
+) {
   const tid = ctx.tenant.id;
   const startIso = wibDayRangeIso(dari).startIso;
   const endIso = wibDayRangeIso(sampai).endIso;
+
+  const cashflowOnly = Boolean(opts.cashflowOnly);
+  const needCashflow = opts.needCashflow !== false;
+  const needInventory = !cashflowOnly && opts.needInventory !== false;
+  const needCustomers = !cashflowOnly && opts.needCustomers !== false;
+  const needPurchase = opts.needPurchase !== false;
+
+  const emptyRes = Promise.resolve({ data: [] as Array<Record<string, unknown>> });
 
   const [
     { data: pjlRows },
@@ -75,22 +96,22 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
     { data: katRows },
     { data: pelRows }
   ] = await Promise.all([
-    ctx.db.from('penjualan').select('*').eq('tenant_id', tid).eq('deleted', false).eq('status', 'final').gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('pembelian').select('*').eq('tenant_id', tid).eq('deleted', false).neq('status', 'batal').gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('retur').select('*').eq('tenant_id', tid).eq('deleted', false).eq('status', 'disetujui').gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('biaya').select('*').eq('tenant_id', tid).eq('deleted', false).eq('status', 'aktif').gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('barang_rusak').select('*').eq('tenant_id', tid).eq('deleted', false).eq('status', 'disetujui').gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('penggajian_pegawai').select('kasbon_potong_total, tanggal_bayar').eq('tenant_id', tid).eq('deleted', false).eq('status_bayar', 'lunas').gte('tanggal_bayar', startIso).lte('tanggal_bayar', endIso),
-    ctx.db.from('piutang').select('sisa, status').eq('tenant_id', tid).eq('deleted', false).neq('status', 'lunas'),
-    ctx.db.from('hutang').select('sisa, status').eq('tenant_id', tid).eq('deleted', false).neq('status', 'lunas'),
-    ctx.db.from('pembayaran').select('*').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('deposit_log').select('*').eq('tenant_id', tid).eq('deleted', false).gte('created_at', startIso).lte('created_at', endIso),
-    ctx.db.from('kasbon_pegawai').select('*').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('kasbon_bayar').select('*').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso),
-    ctx.db.from('produk').select('*').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true),
-    ctx.db.from('varian').select('*').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true),
-    ctx.db.from('kategori').select('id, nama').eq('tenant_id', tid).eq('deleted', false),
-    ctx.db.from('pelanggan').select('id, nama, tipe, level').eq('tenant_id', tid)
+    ctx.db.from('penjualan').select(cashflowOnly ? 'id' : 'id, tanggal, pelanggan_id, subtotal, diskon, pajak, ongkir, total, bayar').eq('tenant_id', tid).eq('deleted', false).eq('status', 'final').gte('tanggal', startIso).lte('tanggal', endIso),
+    needPurchase ? ctx.db.from('pembelian').select(cashflowOnly ? 'id' : 'id, tanggal, total').eq('tenant_id', tid).eq('deleted', false).neq('status', 'batal').gte('tanggal', startIso).lte('tanggal', endIso) : emptyRes,
+    ctx.db.from('retur').select('id, tipe, total, metode_refund').eq('tenant_id', tid).eq('deleted', false).eq('status', 'disetujui').gte('tanggal', startIso).lte('tanggal', endIso),
+    ctx.db.from('biaya').select('kategori, nominal, sumber_dana').eq('tenant_id', tid).eq('deleted', false).eq('status', 'aktif').gte('tanggal', startIso).lte('tanggal', endIso),
+    !cashflowOnly ? ctx.db.from('barang_rusak').select('nilai_kerugian').eq('tenant_id', tid).eq('deleted', false).eq('status', 'disetujui').gte('tanggal', startIso).lte('tanggal', endIso) : emptyRes,
+    !cashflowOnly ? ctx.db.from('penggajian_pegawai').select('kasbon_potong_total').eq('tenant_id', tid).eq('deleted', false).eq('status_bayar', 'lunas').gte('tanggal_bayar', startIso).lte('tanggal_bayar', endIso) : emptyRes,
+    needInventory ? ctx.db.from('piutang').select('sisa').eq('tenant_id', tid).eq('deleted', false).neq('status', 'lunas') : emptyRes,
+    needInventory ? ctx.db.from('hutang').select('sisa').eq('tenant_id', tid).eq('deleted', false).neq('status', 'lunas') : emptyRes,
+    needCashflow ? ctx.db.from('pembayaran').select('tipe, ref_id, metode, jumlah').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso) : emptyRes,
+    needCashflow ? ctx.db.from('deposit_log').select('jenis, metode, jumlah').eq('tenant_id', tid).eq('deleted', false).gte('created_at', startIso).lte('created_at', endIso) : emptyRes,
+    needCashflow ? ctx.db.from('kasbon_pegawai').select('sumber_dana, jumlah').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso) : emptyRes,
+    needCashflow ? ctx.db.from('kasbon_bayar').select('metode, tujuan_kas, jumlah').eq('tenant_id', tid).eq('deleted', false).gte('tanggal', startIso).lte('tanggal', endIso) : emptyRes,
+    !cashflowOnly ? ctx.db.from('produk').select(needInventory ? 'id, sku, nama, kategori_id, satuan_dasar, punya_varian, stok, stok_toko, stok_gudang, stok_min, hpp' : 'id, nama, kategori_id, satuan_dasar').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true) : emptyRes,
+    needInventory ? ctx.db.from('varian').select('id, produk_id, sku, nama_varian, stok, stok_toko, stok_gudang, hpp').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true) : emptyRes,
+    !cashflowOnly ? ctx.db.from('kategori').select('id, nama').eq('tenant_id', tid).eq('deleted', false) : emptyRes,
+    needCustomers ? ctx.db.from('pelanggan').select('id, nama, tipe, level').eq('tenant_id', tid) : emptyRes
   ]);
 
   const pjls = pjlRows || [];
@@ -99,9 +120,9 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
   const retJualIds = rets.filter((r) => r.tipe === 'jual').map((r) => r.id);
 
   const [{ data: pjiRows }, { data: pjbRows }, { data: rtiRows }] = await Promise.all([
-    pjlIds.length > 0 ? ctx.db.from('penjualan_item').select('*').eq('tenant_id', tid).eq('deleted', false).in('penjualan_id', pjlIds) : Promise.resolve({ data: [] }),
-    pjlIds.length > 0 ? ctx.db.from('penjualan_bayar').select('*').eq('tenant_id', tid).eq('deleted', false).in('penjualan_id', pjlIds) : Promise.resolve({ data: [] }),
-    retJualIds.length > 0 ? ctx.db.from('retur_item').select('*').eq('tenant_id', tid).eq('deleted', false).in('retur_id', retJualIds) : Promise.resolve({ data: [] })
+    !cashflowOnly && pjlIds.length > 0 ? ctx.db.from('penjualan_item').select('produk_id, nama, satuan, qty, subtotal, hpp').eq('tenant_id', tid).eq('deleted', false).in('penjualan_id', pjlIds) : emptyRes,
+    needCashflow && pjlIds.length > 0 ? ctx.db.from('penjualan_bayar').select('metode, jumlah').eq('tenant_id', tid).eq('deleted', false).in('penjualan_id', pjlIds) : emptyRes,
+    !cashflowOnly && retJualIds.length > 0 ? ctx.db.from('retur_item').select('qty, hpp').eq('tenant_id', tid).eq('deleted', false).in('retur_id', retJualIds) : emptyRes
   ]);
 
   const katMap = new Map((katRows || []).map((k) => [k.id, k.nama]));
@@ -534,7 +555,12 @@ export async function handleLaporanPembelian(ctx: TenantContext) {
 export async function handleLaporanLabaRugi(ctx: TenantContext) {
   assertRole(ctx.user, ['owner']);
   const r = resolveRange(ctx.payload, ctx.resolved.isPro, ctx.resolved.limits.historyDays);
-  const f = await computeFinancialPeriod(ctx, r.dari, r.sampai);
+  const f = await computeFinancialPeriod(ctx, r.dari, r.sampai, {
+    needCashflow: false,
+    needInventory: false,
+    needCustomers: false,
+    needPurchase: false
+  });
   return {
     rentang: f.rentang,
     ringkasan: {
@@ -566,7 +592,13 @@ export async function handleLaporanLabaRugi(ctx: TenantContext) {
 export async function handleLaporanArusKas(ctx: TenantContext) {
   assertRole(ctx.user, ['owner', 'admin']);
   const r = resolveRange(ctx.payload, ctx.resolved.isPro, ctx.resolved.limits.historyDays);
-  const f = await computeFinancialPeriod(ctx, r.dari, r.sampai);
+  const f = await computeFinancialPeriod(ctx, r.dari, r.sampai, {
+    needCashflow: true,
+    needInventory: false,
+    needCustomers: false,
+    needPurchase: true,
+    cashflowOnly: true
+  });
   return { rentang: f.rentang, ...f.arusKasDetail };
 }
 
@@ -578,8 +610,8 @@ export async function handleLaporanStokValuasi(ctx: TenantContext) {
   const limit = Math.min(500, Math.max(1, parseInt(String(p.limit || 50), 10) || 50));
 
   const [{ data: prods }, { data: vars }, { data: kats }] = await Promise.all([
-    ctx.db.from('produk').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).eq('aktif', true),
-    ctx.db.from('varian').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).eq('aktif', true),
+    ctx.db.from('produk').select('id, sku, barcode, nama, kategori_id, satuan_dasar, punya_varian, stok, stok_toko, stok_gudang, stok_min, hpp').eq('tenant_id', ctx.tenant.id).eq('deleted', false).eq('aktif', true),
+    ctx.db.from('varian').select('id, produk_id, sku, barcode, nama_varian, stok, stok_toko, stok_gudang, hpp').eq('tenant_id', ctx.tenant.id).eq('deleted', false).eq('aktif', true),
     ctx.db.from('kategori').select('id, nama').eq('tenant_id', ctx.tenant.id).eq('deleted', false)
   ]);
 
@@ -761,11 +793,12 @@ export async function handleTutupBukuEvaluasiBulanan(ctx: TenantContext) {
   const { dari, sampai, prevYm } = monthBounds(periode);
   const prevBounds = monthBounds(prevYm);
 
+  const histCols = 'id, tipe, periode, status, waktu_tutup, ditutup_oleh_nama, omset_bersih, laba_kotor, total_biaya, laba_bersih, margin_persen, total_transaksi, selisih_shift, catatan';
   const [peng, { data: arsip }, { data: allBulanan }, { data: allHarian }] = await Promise.all([
     getPengaturanMap(ctx.db, ctx.tenant.id),
     ctx.db.from('tutup_buku').select('*').eq('tenant_id', ctx.tenant.id).eq('tipe', 'bulanan').eq('periode', periode).eq('deleted', false).maybeSingle(),
-    ctx.db.from('tutup_buku').select('*').eq('tenant_id', ctx.tenant.id).eq('tipe', 'bulanan').eq('deleted', false).order('periode', { ascending: false }).limit(24),
-    ctx.db.from('tutup_buku').select('*').eq('tenant_id', ctx.tenant.id).eq('tipe', 'harian').like('periode', `${periode}%`).eq('deleted', false).order('periode', { ascending: false })
+    ctx.db.from('tutup_buku').select(histCols).eq('tenant_id', ctx.tenant.id).eq('tipe', 'bulanan').eq('deleted', false).order('periode', { ascending: false }).limit(24),
+    ctx.db.from('tutup_buku').select(histCols).eq('tenant_id', ctx.tenant.id).eq('tipe', 'harian').like('periode', `${periode}%`).eq('deleted', false).order('periode', { ascending: false })
   ]);
 
   const tokoInfo = buildTokoInfo(peng, false);
@@ -787,8 +820,8 @@ export async function handleTutupBukuEvaluasiBulanan(ctx: TenantContext) {
   }
 
   const [curr, prev, { data: shiftsBulan }] = await Promise.all([
-    computeFinancialPeriod(ctx, dari, sampai),
-    computeFinancialPeriod(ctx, prevBounds.dari, prevBounds.sampai),
+    computeFinancialPeriod(ctx, dari, sampai, { needCashflow: true, needInventory: true, needCustomers: false, needPurchase: true }),
+    computeFinancialPeriod(ctx, prevBounds.dari, prevBounds.sampai, { needCashflow: false, needInventory: false, needCustomers: false, needPurchase: false }),
     ctx.db.from('shift_kasir').select('selisih, status').eq('tenant_id', ctx.tenant.id).eq('deleted', false).gte('waktu_buka', wibDayRangeIso(dari).startIso).lte('waktu_buka', wibDayRangeIso(sampai).endIso)
   ]);
 

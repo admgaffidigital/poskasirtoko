@@ -456,6 +456,36 @@ function renderProLockedState(target, tabId) {
 }
 
 let laporanReqSeq = 0;
+let lastPrefetchKey = '';
+
+/**
+ * Prefetch senyap tab laporan terpopuler (Penjualan, Arus Kas, Laba Rugi, Valuasi Stok)
+ * setelah Ringkasan Eksekutif selesai tampil agar perpindahan tab menjadi 0ms instan dari cache SWR.
+ */
+function prefetchTabLaporanLatarBelakang(basePayload) {
+  const key = `${basePayload.dari || ''}|${basePayload.sampai || ''}|${basePayload.periode || ''}`;
+  if (lastPrefetchKey === key) return;
+  lastPrefetchKey = key;
+
+  const isPro = typeof store.isPro === 'function' ? store.isPro() : true;
+  const user = store.get('user');
+  const isOwner = Boolean(user && user.role === 'owner');
+  const jobs = [
+    ['laporan.penjualan', { ...basePayload, ...stateLaporan.filterPenjualan, limit: 150 }]
+  ];
+  if (isPro) {
+    jobs.push(['laporan.arusKas', basePayload]);
+    if (isOwner) jobs.push(['laporan.labaRugi', basePayload]);
+    jobs.push(['laporan.stokValuasi', { ...stateLaporan.filterStok, limit: 200 }]);
+  }
+
+  setTimeout(() => {
+    for (const [act, pl] of jobs) {
+      if (hasUsableApiCache(act, pl)) continue;
+      kirimRequest(act, pl, { silentPlanGate: true }).catch(() => { });
+    }
+  }, 220);
+}
 
 /**
  * Muat data sesuai tab aktif (bebas kedipan skeleton bila cache SWR siap & bebas balapan klik cepat)
@@ -550,6 +580,8 @@ async function muatDataTabAktif(container) {
       if (res && res.ok) {
         stateLaporan.dataDashboard = res.data;
         renderTabDashboard(target, res.data);
+        // Prefetch senyap tab terpopuler di latar belakang agar pindah tab terasa 0ms instan
+        prefetchTabLaporanLatarBelakang(payload);
       } else {
         target.innerHTML = renderErrorState(res ? res.error : 'Gagal memuat dashboard');
       }

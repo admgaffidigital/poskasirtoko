@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.13] - 2026-12-31
+### Dipercepat — Optimasi Kecepatan 9 Tab Dashboard Laporan (Proyeksi Kolom, Query Selektif, & Prefetch Latar Belakang)
+- **[DASHBOARD] [BACKEND] Optimasi `api-reports` v6 & `laporan.js` (`supabase/functions/api/handlers/laporan_tutupbuku.ts`, `frontend/js/modules/laporan.js`)**:
+  - Mengganti `select('*')` pada 16 tabel di `computeFinancialPeriod` & `handleLaporanStokValuasi` dengan proyeksi kolom angka spesifik (membuang muatan kolom teks panjang seperti `foto_url`, `deskripsi`, `alamat_kirim`, `catatan`, & `snapshot_json` pada daftar riwayat).
+  - Menambahkan mode query selektif (`needCashflow`, `needInventory`, `needCustomers`, `needPurchase`, `cashflowOnly`) sehingga **Arus Kas** memangkas 10 tabel yang tak terpakai, **Laba Rugi** memangkas 9 tabel yang tak terpakai, dan perbandingan **MoM Bulan Lalu** di Tutup Buku memangkas 10 tabel yang tak terpakai.
+  - Menambahkan *background prefetch* senyap di `laporan.js` setelah *Ringkasan Eksekutif* selesai dirender untuk memanaskan cache SWR tab *Penjualan*, *Arus Kas*, *Laba Rugi*, & *Valuasi Stok* sehingga pindah tab terasa instan **0 ms**.
+  - **File terdampak**: `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `frontend/js/modules/laporan.js`, `frontend/index.html`, `frontend/js/app.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.12] - 2026-12-31
 ### Diperbaiki — Proteksi Storage Mode Privat / In-App Browser HP (WhatsApp/Safari Private)
 - **[PWA] [POS-JUAL] [PRODUK] [UI] Pengamanan Akses `localStorage`/`sessionStorage` (`frontend/js/config.js`, `frontend/js/modules/pos.js`, `frontend/js/modules/produk.js`, `frontend/js/utils/ui.js`)**:
