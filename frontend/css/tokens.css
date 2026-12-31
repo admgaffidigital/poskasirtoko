@@ -114,7 +114,7 @@
   --tabbar-h: 0px;
   --bottomnav-h: 64px;
   --sidebar-w: 248px;
-  --rail-w: 68px;
+  --rail-w: 76px;
   --content-max: 1380px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

@@ -297,7 +297,7 @@
   }
 
   .sidebar .sidebar-nav {
-    padding: var(--sp-2) 6px;
+    padding: var(--sp-2) 4px;
     overflow-y: auto;
     overflow-x: hidden;
   }
@@ -366,7 +366,7 @@
   .rail-cat-btn.is-active::before {
     content: "";
     position: absolute;
-    left: -6px;
+    left: -4px;
     top: 10px;
     bottom: 10px;
     width: 3px;
@@ -1993,9 +1993,9 @@
     top: var(--topbar-h);
     z-index: calc(var(--z-sticky) + 2);
     height: 38px;
-    padding: 4px var(--sp-3) 0;
-    background: var(--surface-3);
-    border-bottom: 1px solid var(--border);
+    padding: 4px var(--sp-4) 0;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-strong);
     display: flex;
     align-items: flex-end;
     gap: 6px;

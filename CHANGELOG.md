@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.25] - 2026-12-31
+### Dipoles — Label Rail Kategori Utuh ("Keuangan" Anti-Terpotong) & Kontras Workspace Tab Bar
+- **[UI] Presisi Rail Kategori & Workspace Tab Bar (`frontend/css/tokens.css`, `frontend/css/layout.css`)**:
+  - Memperlebar `--rail-w` dari `68px` menjadi `76px` dengan padding nav `4px` sehingga seluruh label 5 kategori (`Kasir`, `Stok`, `Mitra`, `Keuangan`, `Sistem`) tampil utuh 100% tanpa terpotong `...`.
+  - Mempertegas garis batas bawah dan latar `.workspace-tabbar` agar pemisah antara baris tab dan konten halaman makin tajam ala Accurate Online.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/layout.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.24] - 2026-12-31
 ### Dirancang Ulang — Rail Ikon Kategori + Popout Submenu ala Accurate, Folder Tab Global, & Splash Screen Center Mutlak
 - **[UI] [PWA] Rail Kategori Accurate Online & Folder Tab Sub-Menu (`frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/index.html`)**:
