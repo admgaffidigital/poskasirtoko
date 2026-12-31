@@ -17,7 +17,7 @@
   min-height: var(--control-h);
   min-width: var(--touch);
   padding: 0 var(--sp-4);
-  border: 1.5px solid var(--btn-border);
+  border: 1px solid var(--btn-border);
   border-radius: var(--radius-md);
   background: var(--btn-bg);
   color: var(--btn-text);
@@ -29,7 +29,7 @@
   -webkit-user-select: none;
   touch-action: manipulation;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
-    transform 0.08s var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast);
+    color var(--dur-fast) var(--ease), transform 0.08s var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast);
 }
 
 .btn:hover:not(:disabled) {
@@ -101,24 +101,39 @@
   --btn-text: var(--text-on-primary);
   --btn-border: var(--primary);
   --btn-bg-hover: var(--primary-hover);
-  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.16);
-}
-
-[data-theme="dark"] .btn-primary {
-  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.3);
-}
-
-.btn-secondary {
-  --btn-bg: var(--primary-soft);
-  --btn-text: var(--primary-soft-text);
-  --btn-border: rgba(var(--primary-rgb), 0.36);
-  --btn-bg-hover: rgba(var(--primary-rgb), 0.16);
   box-shadow: var(--shadow-xs);
 }
 
+[data-theme="dark"] .btn-primary {
+  box-shadow: var(--shadow-xs);
+}
+
+/* Tombol Sekunder Netral Crisp ala Accurate POS (agar CTA Utama menonjol tenang & bersih) */
+.btn-secondary {
+  --btn-bg: var(--surface);
+  --btn-text: var(--text);
+  --btn-border: var(--border-strong);
+  --btn-bg-hover: var(--surface-2);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
 [data-theme="dark"] .btn-secondary {
-  --btn-border: rgba(var(--primary-rgb), 0.36);
-  --btn-bg-hover: rgba(var(--primary-rgb), 0.24);
+  --btn-bg: var(--surface-2);
+  --btn-text: var(--text);
+  --btn-border: var(--border-strong);
+  --btn-bg-hover: var(--surface-3);
+}
+
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .btn-ghost {
@@ -311,10 +326,10 @@
   box-sizing: border-box;
   min-height: var(--control-h);
   padding: 0 14px;
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
   color: var(--text);
   font-size: var(--fs-md);
   /* ≥16px mencegah zoom otomatis di iOS */
@@ -955,7 +970,7 @@ input[type="file"].input {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: box-shadow var(--dur-fast), border-color var(--dur-fast);
   overflow: hidden;
@@ -980,7 +995,8 @@ input[type="file"].input {
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
@@ -988,7 +1004,7 @@ input[type="file"].input {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: clamp(var(--fs-md), 1.5vw, var(--fs-lg));
+  font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
 }
@@ -1130,7 +1146,7 @@ input[type="file"].input {
   padding: var(--sp-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   overflow: hidden;
@@ -1282,8 +1298,8 @@ input[type="file"].input {
   gap: 5px;
   min-height: 22px;
   height: auto;
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   background: var(--surface-3);
@@ -1291,7 +1307,7 @@ input[type="file"].input {
   white-space: nowrap;
   letter-spacing: 0.01em;
   line-height: 1.25;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .badge-sm {
@@ -4304,10 +4320,10 @@ a.list-item:hover {
   padding: 6px 13px;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
@@ -4379,7 +4395,7 @@ a.list-item:hover {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   cursor: pointer;

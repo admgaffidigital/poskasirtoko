@@ -45,20 +45,31 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
   --font-scale: 1;
-  --fs-2xs: max(11px, 0.6875rem); /* min 11px - micro badge, uppercase caption (anti blur di skala 85%) */
-  --fs-xs: max(12px, 0.75rem);    /* min 12px - secondary meta, hint, standard badge */
-  --fs-sm: max(13px, 0.875rem);   /* min 13px - table data, secondary buttons, input label */
-  --fs-md: 1rem;       /* 16px - body default, input controls */
-  --fs-base: var(--fs-md); /* Alias kompatibilitas */
-  --fs-lg: 1.125rem;   /* 18px - section title, dialog title */
-  --fs-xl: 1.25rem;    /* 20px - page subtitle, mobile h2 */
-  --fs-2xl: 1.5rem;    /* 24px - page h2 desktop */
-  --fs-3xl: 1.75rem;   /* 28px - key metric highlight */
-  --fs-4xl: 2.125rem;  /* 34px - hero display metric */
+  --fs-2xs: max(11px, 0.6875rem);
+  /* min 11px - micro badge, uppercase caption (anti blur di skala 85%) */
+  --fs-xs: max(12px, 0.75rem);
+  /* min 12px - secondary meta, hint, standard badge */
+  --fs-sm: max(13px, 0.875rem);
+  /* min 13px - table data, secondary buttons, input label */
+  --fs-md: 1rem;
+  /* 16px - body default, input controls */
+  --fs-base: var(--fs-md);
+  /* Alias kompatibilitas */
+  --fs-lg: 1.125rem;
+  /* 18px - section title, dialog title */
+  --fs-xl: 1.25rem;
+  /* 20px - page subtitle, mobile h2 */
+  --fs-2xl: 1.5rem;
+  /* 24px - page h2 desktop */
+  --fs-3xl: 1.75rem;
+  /* 28px - key metric highlight */
+  --fs-4xl: 2.125rem;
+  /* 34px - hero display metric */
   --fw-normal: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
-  --fw-bold: 600; /* Tamed: Bobot tegas profesional 600 (hindari font 700/800 tebal berlebihan) */
+  --fw-bold: 600;
+  /* Tamed: Bobot tegas profesional 600 (hindari font 700/800 tebal berlebihan) */
   --lh-tight: 1.25;
   --lh-snug: 1.375;
   --lh-normal: 1.5;
@@ -77,17 +88,26 @@
   --sp-12: 3rem;
 
   /* ---- Radius (Presisi, Bersih & Profesional — Hindari rounded bulat berlebihan) ---- */
-  --radius-xs: 3px;     /* Micro badge, status tag, pill tag */
-  --radius-sm: 4px;     /* Button sm, chip, tooltips, nested element */
-  --radius-md: 6px;     /* Input, select, standard button, table corners */
-  --radius-lg: 8px;     /* Standard card, surface panel, popover */
-  --radius-xl: 10px;    /* Floating container, stat card, modal dialog */
-  --radius-2xl: 12px;   /* Bottom sheet top corners (clean, not bubbly) */
-  --radius-full: 9999px;/* Khusus elemen lingkaran/avatar saja */
+  --radius-xs: 3px;
+  /* Micro badge, status tag, pill tag */
+  --radius-sm: 4px;
+  /* Button sm, chip, tooltips, nested element */
+  --radius-md: 6px;
+  /* Input, select, standard button, table corners */
+  --radius-lg: 8px;
+  /* Standard card, surface panel, popover */
+  --radius-xl: 10px;
+  /* Floating container, stat card, modal dialog */
+  --radius-2xl: 12px;
+  /* Bottom sheet top corners (clean, not bubbly) */
+  --radius-full: 9999px;
+  /* Khusus elemen lingkaran/avatar saja */
 
   /* ---- Ukuran & tata letak ---- */
-  --touch: 44px;            /* target sentuh minimum */
-  --control-h: 44px;        /* tinggi input/tombol standar */
+  --touch: 44px;
+  /* target sentuh minimum */
+  --control-h: 44px;
+  /* tinggi input/tombol standar */
   --control-h-sm: 36px;
   --control-h-lg: 52px;
   --topbar-h: 56px;
@@ -124,18 +144,18 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f7fa;
+  --bg: #f4f6f9;
   --surface: var(--slate-0);
   --surface-2: #f8fafc;
-  --surface-3: #eef2f6;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: var(--slate-900);
+  --surface-3: #eef1f6;
+  --border: #e5e9f0;
+  --border-strong: #cdd5e0;
+  --text: #111827;
   --text-heading: var(--text);
   --text-body: var(--text);
   --text-main: var(--text);
-  --text-muted: var(--slate-600);
-  --text-subtle: var(--slate-500);
+  --text-muted: #4b5563;
+  --text-subtle: #6b7280;
   --text-on-primary: #ffffff;
   --surface-1: var(--surface);
   --bg-surface-variant: var(--surface-2);
@@ -182,12 +202,12 @@
 
   --overlay: rgba(15, 23, 42, 0.52);
   --focus-ring: 0 0 0 3px rgba(var(--primary-rgb), 0.18);
-  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.07), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 6px 16px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
-  --shadow-xl: 0 20px 36px -6px rgba(15, 23, 42, 0.18), 0 8px 14px -4px rgba(15, 23, 42, 0.08);
-  --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 4px -1px rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 22px -4px rgba(15, 23, 42, 0.10), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 18px 34px -6px rgba(15, 23, 42, 0.16), 0 6px 12px -4px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
   --skeleton-a: var(--slate-200);
   --skeleton-b: var(--slate-100);
 }
@@ -433,23 +453,28 @@
 
 /* ---- Varian Ukuran Font (5 Preset + Skala Kustom via --font-scale) ---- */
 [data-font="ringkas"] {
-  --font-scale: 0.875; /* 88% (14px base) */
+  --font-scale: 0.875;
+  /* 88% (14px base) */
 }
 
 [data-font="kecil"] {
-  --font-scale: 0.9375; /* 94% (15px base) */
+  --font-scale: 0.9375;
+  /* 94% (15px base) */
 }
 
 [data-font="normal"] {
-  --font-scale: 1; /* 100% (16px base) */
+  --font-scale: 1;
+  /* 100% (16px base) */
 }
 
 [data-font="besar"] {
-  --font-scale: 1.08; /* 108% (17.3px base) */
+  --font-scale: 1.08;
+  /* 108% (17.3px base) */
 }
 
 [data-font="ekstra"] {
-  --font-scale: 1.16; /* 116% (18.5px base) */
+  --font-scale: 1.16;
+  /* 116% (18.5px base) */
 }
 
 /* ---- Varian Gaya & Ketebalan Huruf (Font Style / Contrast) ---- */
@@ -499,5 +524,3 @@
     --topbar-h: 48px;
   }
 }
-
-

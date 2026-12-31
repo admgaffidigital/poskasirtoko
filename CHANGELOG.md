@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.21] - 2026-12-31
+### Dipoles — Pemolesan Akhir Estetika Murni Accurate POS (Tombol Netral Crisp, Border 1px, & Permukaan Tenang)
+- **[UI] Pemolesan Global Token & Komponen Accurate POS (`frontend/css/tokens.css`, `frontend/css/components.css`)**:
+  - **Hierarki Tombol Bersih (`.btn-secondary` & `.btn-primary`)**: Tombol sekunder kini berwarna permukaan putih bersih (`var(--surface)`) dengan teks gelap tajam dan border `1px` netral (muncul semburat warna aksen hanya saat hover), sementara `.btn-primary` tampil solid-flat presisi tanpa bayangan inset 3D lawas sehingga tombol aksi utama langsung menjadi pusat fokus di seluruh 22 modul.
+  - **Input, Kartu, Badge, & Layar POS Kasir Crisp**: Penyeragaman garis tepi `1px`, input flat bersih tanpa shadow saat diam, sudut kartu/stat-card/produk POS seragam `var(--radius-lg)`, badge pastel tenang tanpa border kasar, chip kategori POS berlatar putih tegas, serta palet slate tenang (`#f4f6f9` / `#e5e9f0` / `#111827`) yang ikut menyelaraskan Landing Page & Katalog Publik.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.20] - 2026-12-31
 ### Diperbarui — Desain Ulang Notifikasi Toast, Confirm Alert Dialog, & Kotak Alert Gaya Accurate POS
 - **[UI] Pembaruan Menyeluruh Notifikasi Toast, Dialog Konfirmasi, & Alert (`frontend/js/utils/ui.js`, `frontend/css/components.css`)**:
