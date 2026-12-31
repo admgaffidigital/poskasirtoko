@@ -39,7 +39,7 @@ import java.io.OutputStream;
 
 public class MainActivity extends BridgeActivity {
     private static final int NATIVE_BUILD = 2;
-    private static final String LIVE_APP_URL = "https://admgaffidigital-poskasirtoko.vercel.app/";
+    private static final String LIVE_APP_URL = "https://www.gaffidigitalpos.com/app";
     private static final String RAWBT_PACKAGE = "ru.a402d.rawbtprinter";
     private static final String RAWBT_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=" + RAWBT_PACKAGE;
     private AlertDialog nativeExitDialog;

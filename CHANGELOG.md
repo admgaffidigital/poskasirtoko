@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-31
+### Diperbaiki — Eliminasi Loop "Unduh APK Terus-Menerus" & Sinkronisasi Otomatis `NATIVE_BUILD` OTA
+- **[APK] [PWA] Perbaikan Bug Loop Unduh APK pada Aplikasi Terpasang**:
+  - Menyelaraskan `frontend/version.json` (`nativeBuild: 2`) dengan `MainActivity.java` (`NATIVE_BUILD = 2`) sehingga aplikasi APK yang sudah terpasang langsung menerapkan pembaruan secara **OTA di dalam aplikasi (Perbarui & Restart)** tanpa memaksa mengunduh ulang file APK berulang kali.
+  - Memperbarui fallback `LIVE_APP_URL` di `android/app/src/main/java/com/admgaffidigital/poskasirtoko/MainActivity.java` ke `https://www.gaffidigitalpos.com/app`.
+  - Mengupgrade `scripts/release.js` agar selalu membaca konstanta `NATIVE_BUILD` langsung dari `MainActivity.java` sebagai sumber kebenaran tunggal saat menghasilkan `frontend/version.json` sehingga bug ketidaksinkronan `nativeBuild` tidak mungkin terulang lagi.
+  - **File terdampak**: `android/app/src/main/java/com/admgaffidigital/poskasirtoko/MainActivity.java`, `frontend/version.json`, `scripts/release.js`, `package.json`, `frontend/js/config.js`, `frontend/index.html`, `frontend/sw.js`, `frontend/js/app.js`, `android/app/build.gradle`, `frontend/download/poskasirtoko.apk`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.1.1] - 2026-12-31
 ### Diubah — Migrasi Domain Resmi Produksi ke `https://www.gaffidigitalpos.com` (`gaffidigitalpos.com`) & APK Native Build 3
 - **[DEPLOY] [APK] [PWA] Pembaruan Domain Resmi GAFFI POS Digital**:

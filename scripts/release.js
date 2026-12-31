@@ -136,11 +136,18 @@ function main() {
   }
 
   // 2.7 frontend/version.json (Manifest Auto-Update OTA & APK)
+  // Baca NATIVE_BUILD langsung dari MainActivity.java sebagai single source of truth agar tidak pernah terjadi loop unduh APK
+  let javaNativeBuild = 2;
+  const mainActPath = path.join(ROOT_DIR, 'android', 'app', 'src', 'main', 'java', 'com', 'admgaffidigital', 'poskasirtoko', 'MainActivity.java');
+  if (fs.existsSync(mainActPath)) {
+    const mNb = fs.readFileSync(mainActPath, 'utf8').match(/NATIVE_BUILD\s*=\s*(\d+)/);
+    if (mNb) javaNativeBuild = parseInt(mNb[1], 10);
+  }
   const versionJsonPath = path.join(ROOT_DIR, 'frontend', 'version.json');
   let versionManifest = {
     version: targetVersion,
     versionCode: syncedVersionCode || 1,
-    nativeBuild: 3,
+    nativeBuild: javaNativeBuild,
     apkUrl: 'https://www.gaffidigitalpos.com/download/poskasirtoko.apk',
     updatedAt: new Date().toISOString().slice(0, 10)
   };
@@ -151,6 +158,8 @@ function main() {
         ...existing,
         version: targetVersion,
         versionCode: syncedVersionCode || existing.versionCode || 1,
+        nativeBuild: javaNativeBuild,
+        apkUrl: 'https://www.gaffidigitalpos.com/download/poskasirtoko.apk',
         updatedAt: new Date().toISOString().slice(0, 10)
       };
     } catch (_) {}
