@@ -606,6 +606,10 @@ function initPromoPage() {
       <!-- 3. PERBANDINGAN MASALAH VS SOLUSI -->
       <section id="banding" data-sec="banding">
         <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.checkCircle}
+            <span>Kenapa Berbeda</span>
+          </span>
           <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bangunan?</h2>
           <p>Lihat perbedaan nyata antara pembukuan manual / POS kafe biasa dengan sistem yang lahir langsung dari meja kasir toko material.</p>
         </div>
@@ -645,6 +649,10 @@ function initPromoPage() {
       <!-- 4. 8 PILAR FITUR LENGKAP -->
       <section id="fitur" data-sec="fitur">
         <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.grid}
+            <span>8 Pilar Operasional</span>
+          </span>
           <h2>8 Pilar Fitur Lengkap dari Meja Kasir hingga Laporan Laba Bersih</h2>
           <p>Semua kebutuhan operasional harian toko bangunan &amp; teknik sudah menyatu tanpa perlu aplikasi tambahan.</p>
         </div>
@@ -674,6 +682,10 @@ function initPromoPage() {
       <!-- 4B. 3 LANGKAH MULAI DALAM 5 MENIT -->
       <section id="cara-mulai" data-sec="langkah" aria-label="Cara Mulai dalam 5 Menit">
         <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.zap}
+            <span>Aktivasi Cepat</span>
+          </span>
           <h2>Mulai Pakai di Toko Anda Hanya dalam 3 Langkah (~5 Menit)</h2>
           <p>Tidak perlu server sendiri, tidak perlu keahlian IT — kami pandu sampai kasir dan printer siap jalan.</p>
         </div>
@@ -702,8 +714,8 @@ function initPromoPage() {
           <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
         </div>
 
-        <div class="card card-body stack" style="gap: var(--sp-3);" id="promo-addon-wrap">
-          <div class="row items-center" style="gap: var(--sp-2); padding: var(--sp-4); justify-content: center;">
+        <div class="stack" style="gap: var(--sp-3);" id="promo-addon-wrap">
+          <div class="card card-body row items-center" style="gap: var(--sp-2); padding: var(--sp-4); justify-content: center;">
             <div class="spinner" aria-hidden="true"></div>
             <span class="text-sm text-muted">Memuat katalog perlengkapan &amp; alat kasir terbaru...</span>
           </div>
@@ -713,6 +725,10 @@ function initPromoPage() {
       <!-- 5. PAKET HARGA -->
       <section id="harga" data-sec="harga">
         <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.award}
+            <span>Transparan &amp; Fleksibel</span>
+          </span>
           <h2>Pilihan Paket SaaS Transparan — Mulai Gratis, Upgrade Kapan Saja</h2>
           <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro hanya Rp 100.000/bulan.</p>
         </div>
@@ -725,6 +741,10 @@ function initPromoPage() {
       <!-- 7. FAQ INTERAKTIF (DINAMIS DARI CMS) -->
       <section id="faq" data-sec="faq">
         <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.helpCircle}
+            <span>Bantuan Cepat</span>
+          </span>
           <h2>Pertanyaan yang Sering Ditanyakan (FAQ)</h2>
           <p>Jawaban singkat atas hal-hal yang paling sering ditanyakan pemilik toko bangunan sebelum bergabung.</p>
         </div>
@@ -918,9 +938,9 @@ function initPromoPage() {
         const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
         return `
           <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
-            <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
-              <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
+            <div class="promo-price-head">
               <span class="badge ${pk.featured ? 'badge-primary' : 'badge-neutral'} text-2xs">${escapeHtml(pk.badge)}</span>
+              <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
             </div>
             <div>
               <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
@@ -1610,7 +1630,7 @@ function initPromoPage() {
       : addonState.items.filter((p) => p.kategori === addonState.kategori);
 
     wrap.innerHTML = `
-      <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+      <div class="promo-addon-bar">
         <div class="promo-addon-cats">
           ${kategoriSet.map((k) => `
             <button type="button" class="btn btn-xs ${addonState.kategori === k ? 'btn-primary' : 'btn-secondary'}" data-promo-addon-kat="${escapeHtml(k)}">

@@ -147,11 +147,13 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
               return `
                 <div class="card card-body row-between items-center" style="gap: var(--sp-3); padding: var(--sp-3); flex-wrap: wrap;">
                   <div class="row items-center" style="gap: var(--sp-3); flex: 1; min-width: 220px;">
-                    <div style="width: 44px; height: 76px; border-radius: var(--radius-md); border: 2px solid var(--text); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
-                      ${g.foto_url
-                        ? `<img src="${escapeHtml(g.foto_url)}" alt="${escapeHtml(g.judul)}" style="width: 100%; height: 100%; object-fit: cover;">`
-                        : `<span style="color: var(--text-muted);">${ICONS.smartphone}</span>`
-                      }
+                    <div style="width: 44px; height: 78px; padding: 3px; border-radius: 10px; border: 2px solid var(--slate-700); background: var(--slate-900); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+                      <div style="width: 100%; height: 100%; border-radius: 6px; background: var(--surface-2); overflow: hidden; display: grid; place-items: center;">
+                        ${g.foto_url
+                          ? `<img src="${escapeHtml(g.foto_url)}" alt="${escapeHtml(g.judul)}" style="width: 100%; height: 100%; object-fit: cover; object-position: top;">`
+                          : `<span style="color: var(--text-muted);">${ICONS.smartphone}</span>`
+                        }
+                      </div>
                     </div>
                     <div style="min-width: 0; flex: 1;">
                       <div class="row items-center" style="gap: 6px; flex-wrap: wrap;">

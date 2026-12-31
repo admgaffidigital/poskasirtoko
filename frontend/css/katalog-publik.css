@@ -44,7 +44,6 @@
   z-index: 40;
   background: var(--surface);
   border-bottom: 1.5px solid var(--border);
-  box-shadow: var(--shadow-xs);
 }
 
 .kp-header-inner {
@@ -120,7 +119,8 @@
   flex-shrink: 0;
 }
 
-.kp-cart-btn {
+.kp-cart-btn,
+.kp-theme-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -277,14 +277,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  box-shadow: var(--shadow-card);
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform 0.08s var(--ease);
+  transition: border-color var(--dur-fast), transform 0.08s var(--ease);
   touch-action: manipulation;
 }
 
 .kp-card:hover {
   border-color: var(--primary);
-  box-shadow: var(--shadow-md);
 }
 
 .kp-card:active {
@@ -426,12 +424,20 @@
   cursor: pointer;
 }
 
+.kp-card-pricing {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .kp-card-price {
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
   color: var(--primary);
   font-family: var(--font-mono);
-  margin-top: auto;
   line-height: 1.25;
 }
 
@@ -446,7 +452,8 @@
   font-size: var(--fs-2xs);
   color: var(--success);
   font-weight: var(--fw-semibold);
-  line-height: 1.25;
+  line-height: 1.3;
+  min-height: 1.3em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

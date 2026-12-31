@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-31
+### Diubah — Penyelarasan Visual Menyeluruh (Landing Page, Gerbang Login, Katalog Publik & Super Admin CMS)
+- **[UI] Ritme Visual Seragam Landing Page (`promo.js`, `promo.css`)**:
+  - Menambahkan pil eyebrow konsisten di seluruh seksi (`#banding`, `#fitur`, `#cara-mulai`, `#harga`, `#faq`), menghilangkan pembungkus ganda *card-inside-card* pada Etalase Add-On (diganti toolbar filter bersih `.promo-addon-bar`), menyamakan border/radius kartu 8 Pilar, serta menata header 3 Kartu Paket Harga agar nominal `Rp 0`, `Rp 0`, dan `Rp 100.000` sejajar sempurna pada baseline horizontal yang sama.
+- **[UI] Pemolesan Gerbang Login & Daftar Usaha (`auth.js`, `ui.js`)**:
+  - Menambahkan ikon gembok SVG `ICONS.lock` untuk kolom PIN 6 Digit, menyelaraskan ikon Username (`ICONS.user`), memakai logo resmi `/assets/icon-192.png` yang identik dengan Landing Page, serta memperjelas kontras bilah tab `Masuk Toko | Daftar Usaha Gratis`.
+- **[UI] Keseragaman Katalog Online Publik & Super Admin CMS (`katalog-publik.js`, `katalog-publik.css`, `landing-cms-admin.js`)**:
+  - Menambahkan blok `.kp-card-pricing` ber-baseline seragam agar seluruh baris harga & tombol kartu produk di Katalog Online sejajar rata meski tanpa harga grosir, menyamakan tombol tema di header Katalog (`Tema` + ikon `sun`), membersihkan bayangan agar 100% Solid Flat seragam, dan menyelaraskan bezel gelap thumbnail HP di daftar Panduan Super Admin.
+  - **File terdampak**: `frontend/js/utils/ui.js`, `frontend/js/modules/auth.js`, `frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/js/katalog-publik.js`, `frontend/css/katalog-publik.css`, `frontend/js/modules/landing-cms-admin.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.2.1] - 2026-12-31
 ### Diubah & Diperbaiki — Poles UI/UX Landing Page Responsif Penuh (HP, Tablet & Desktop)
 - **[UI] Topbar Anti-Overlap + Drawer Navigasi Cepat HP & Tablet**:

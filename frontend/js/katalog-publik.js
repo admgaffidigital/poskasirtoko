@@ -762,13 +762,13 @@ function renderGridProduk() {
         <div class="kp-card-body">
           <div class="kp-card-cat">${escapeHtml(katLabel)}</div>
           <div class="kp-card-title btn-kp-detail" data-prd-id="${escapeHtml(p.id)}">${escapeHtml(p.nama)}</div>
-          <div class="kp-card-price">
-            <span class="kp-card-unit">${labelMulai}</span>${formatRupiah(hargaUtama)}
-            <span class="kp-card-unit">/ ${escapeHtml(p.satuan_dasar || 'PCS')}</span>
+          <div class="kp-card-pricing">
+            <div class="kp-card-price">
+              <span class="kp-card-unit">${labelMulai}</span>${formatRupiah(hargaUtama)}
+              <span class="kp-card-unit">/ ${escapeHtml(p.satuan_dasar || 'PCS')}</span>
+            </div>
+            <div class="kp-card-grosir">${!hasVar && Number(p.harga_grosir || 0) > 0 && Number(p.min_grosir_qty || 0) > 0 ? `Grosir ${formatRupiah(p.harga_grosir)} (min ${formatQty(p.min_grosir_qty)})` : '&nbsp;'}</div>
           </div>
-          ${!hasVar && Number(p.harga_grosir || 0) > 0 && Number(p.min_grosir_qty || 0) > 0
-        ? `<div class="kp-card-grosir">Grosir ${formatRupiah(p.harga_grosir)} (min ${formatQty(p.min_grosir_qty)})</div>`
-        : ''}
         </div>
         <div class="kp-card-foot">
           ${hasVar || hasMultiSat
@@ -878,8 +878,9 @@ function renderShellUtama() {
             ${ICONS.messageCircle}
             <span class="kp-hide-sm">Chat WA</span>
           </a>
-          <button type="button" class="btn btn-secondary btn-sm btn-icon" id="kp-btn-theme" title="Ganti Tema Tampilan" aria-label="Ganti Tema">
-            ${ICONS.palette}
+          <button type="button" class="btn btn-secondary btn-sm kp-theme-btn" id="kp-btn-theme" title="Ganti Tema Tampilan" aria-label="Ganti Tema">
+            ${ICONS.sun}
+            <span class="kp-hide-sm">Tema</span>
           </button>
           <button type="button" class="btn btn-primary btn-sm kp-cart-btn" id="kp-btn-cart-top" title="Buka Keranjang Pesanan">
             ${ICONS.cart}

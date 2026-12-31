@@ -145,14 +145,14 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
   const bodyHtml = `
     <div class="stack" style="gap: var(--sp-3);">
       <div class="text-center">
-        <div class="brand-logo" id="auth-brand-logo" style="margin: 0 auto var(--sp-2); width: 48px; height: 48px; user-select: none;">
-          ${ICONS.store}
+        <div id="auth-brand-logo" style="margin: 0 auto var(--sp-2); width: 52px; height: 52px; border-radius: var(--radius-lg); background: var(--surface-2); border: 1.5px solid var(--border); padding: 6px; display: grid; place-items: center; user-select: none; overflow: hidden;">
+          <img src="/assets/icon-192.png" alt="GAFFI POS Digital" style="width: 100%; height: 100%; object-fit: contain; display: block;">
         </div>
-        <h3>GAFFI POS Digital</h3>
-        <p class="text-xs text-muted">Sistem Kasir &amp; Inventori Cloud untuk Toko Bangunan</p>
+        <h3 style="margin: 0;">GAFFI POS Digital</h3>
+        <p class="text-xs text-muted" style="margin-top: 2px;">Sistem Kasir &amp; Inventori Cloud untuk Toko Bangunan</p>
       </div>
 
-      <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr;">
+      <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);">
         <button type="button" class="btn btn-sm ${tabAwal === 'masuk' ? 'btn-primary' : 'btn-ghost'}" id="tab-auth-masuk" role="tab" aria-selected="${tabAwal === 'masuk'}">
           Masuk Toko
         </button>
@@ -184,7 +184,7 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
         <div class="field" style="margin-bottom: 0;">
           <label class="field-label" for="login-username">Username <span class="wajib">*</span></label>
           <div class="input-group">
-            <span class="input-icon">${ICONS.users}</span>
+            <span class="input-icon">${ICONS.user}</span>
             <input type="text" class="input" id="login-username" placeholder="Contoh: owner" required ${kodeTokoAktif ? 'data-autofocus' : ''}>
           </div>
         </div>
@@ -192,7 +192,7 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
         <div class="field" style="margin-bottom: 0;">
           <label class="field-label" for="login-pin">PIN 6 Digit <span class="wajib">*</span></label>
           <div class="input-group">
-            <span class="input-icon">${ICONS.userCheck}</span>
+            <span class="input-icon">${ICONS.lock}</span>
             <input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="input tabular" id="login-pin" placeholder="••••••" required>
           </div>
         </div>
