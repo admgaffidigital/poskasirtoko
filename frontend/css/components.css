@@ -771,7 +771,7 @@ input[type="file"].input {
 /* Pratinjau Struk Thermal (58mm / 80mm) center presisi & aman scroll di layar sempit */
 .thermal-preview-stage {
   background: var(--surface-2);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--sp-4);
   max-height: min(48dvh, 400px);
@@ -921,7 +921,7 @@ input[type="file"].input {
 }
 
 .katalog-a4-stage {
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   padding: var(--sp-3);
@@ -6383,9 +6383,10 @@ a.list-item:hover {
 
 /* ---------- Modul Biaya Operasional Toko (Mobile Native App Layout) ---------- */
 .biaya-preset-group {
-  display: flex;
-  gap: 4px;
-  width: 100%;
+  display: inline-flex;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
   box-sizing: border-box;
   background: var(--surface-3);
   padding: 3px;
@@ -6393,11 +6394,11 @@ a.list-item:hover {
 }
 
 .biaya-preset-group button {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: calc(var(--control-h) - 8px);
-  padding: 0 var(--sp-2);
+  padding: 0 14px;
   border: 0;
-  border-radius: calc(var(--radius-md) - 3px);
+  border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
   color: var(--text-muted);
   font-weight: var(--fw-semibold);
@@ -6406,15 +6407,33 @@ a.list-item:hover {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
+  cursor: pointer;
   touch-action: manipulation;
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.biaya-preset-group button:hover {
+  color: var(--text);
 }
 
 .biaya-preset-group button.active {
   background: var(--surface);
   color: var(--primary);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
   box-shadow: var(--shadow-xs);
+}
+
+@media (min-width: 768px) {
+  #seg-periode {
+    display: inline-flex !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+  }
+
+  #seg-periode button {
+    padding: 0 14px;
+    font-size: var(--fs-xs);
+  }
 }
 
 @media (max-width: 767px) {
@@ -7688,8 +7707,8 @@ tr.is-bulk-selected td {
   }
 
   .produk-filter-selects {
-    flex: 0 0 360px;
-    width: 360px;
+    flex: 0 0 396px;
+    width: 396px;
   }
 
   .produk-chips-strip {
@@ -9083,7 +9102,7 @@ tr.lap-page-hidden,
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
   transition: border-color var(--dur-fast) var(--ease), transform 0.12s var(--ease);

@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.26] - 2026-12-31
+### Disempurnakan — Penyelarasan Konsistensi Total Seluruh Filter, Dropdown, Bar Periode, & Border 1px
+- **[UI] Penyeragaman Mikro-Komponen Lintas 22 Modul (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/gudang.js`)**:
+  - Memperlebar seluruh dropdown filter agar tidak ada teks opsi yang terpotong: `.filter-tipe` (`188px`), `.filter-level` (`184px` — Biaya Operasional & Pelanggan), `.filter-select-field` (`196px` — Hutang-Piutang & Retur), `.lap-subfilter-bar > select` (`188px` — Dashboard Laporan), `.produk-filter-selects` (`396px` — Manajemen Produk), serta dropdown filter di `gudang.js` (`175px`–`185px`).
+  - Menyamakan 100% tampilan bar preset periode `.biaya-preset-group` (Biaya Operasional) dan `#seg-periode` (Dashboard Laporan) menjadi `inline-flex` rapat proporsional di desktop (tidak melar berlebihan).
+  - Menyeragamkan border pratinjau dokumen & kartu Add-On ke `1px solid var(--border)` crisp bergaya Accurate POS.
+  - **File terdampak**: `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/gudang.js`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.25] - 2026-12-31
 ### Dipoles — Label Rail Kategori Utuh ("Keuangan" Anti-Terpotong) & Kontras Workspace Tab Bar
 - **[UI] Presisi Rail Kategori & Workspace Tab Bar (`frontend/css/tokens.css`, `frontend/css/layout.css`)**:

@@ -516,7 +516,7 @@ export async function renderGudangModule(container) {
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <h3 style="margin: 0;">Riwayat Transfer Stok (TRF)</h3>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <select class="input input-sm" id="filter-riwayat-arah" style="width: auto; min-width: 150px;">
+              <select class="input input-sm" id="filter-riwayat-arah" style="width: auto; min-width: 185px;">
                 <option value="">Semua Arah</option>
                 <option value="gudang_ke_toko" ${state.filterArahRiwayat === 'gudang_ke_toko' ? 'selected' : ''}>Gudang → Toko</option>
                 <option value="toko_ke_gudang" ${state.filterArahRiwayat === 'toko_ke_gudang' ? 'selected' : ''}>Toko → Gudang</option>
@@ -1062,13 +1062,13 @@ export async function renderGudangModule(container) {
         <div class="card card-body stack" style="gap: var(--sp-3);">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <select class="input input-sm" id="filter-rusak-status" style="width: auto; min-width: 150px;">
+              <select class="input input-sm" id="filter-rusak-status" style="width: auto; min-width: 180px;">
                 <option value="">Semua Status</option>
                 <option value="diajukan" ${state.filterRusakStatus === 'diajukan' ? 'selected' : ''}>Menunggu Persetujuan</option>
                 <option value="disetujui" ${state.filterRusakStatus === 'disetujui' ? 'selected' : ''}>Disetujui</option>
                 <option value="ditolak" ${state.filterRusakStatus === 'ditolak' ? 'selected' : ''}>Ditolak</option>
               </select>
-              <select class="input input-sm" id="filter-rusak-lokasi" style="width: auto; min-width: 130px;">
+              <select class="input input-sm" id="filter-rusak-lokasi" style="width: auto; min-width: 175px;">
                 <option value="">Semua Lokasi</option>
                 <option value="toko" ${state.filterRusakLokasi === 'toko' ? 'selected' : ''}>Stok Toko</option>
                 <option value="gudang" ${state.filterRusakLokasi === 'gudang' ? 'selected' : ''}>Stok Gudang</option>

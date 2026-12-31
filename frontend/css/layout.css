@@ -1729,11 +1729,11 @@
   }
 
   .filter-bar-responsive .filter-tipe {
-    width: 140px;
+    width: 188px;
   }
 
   .filter-bar-responsive .filter-level {
-    width: 150px;
+    width: 184px;
   }
 
   .filter-bar-responsive .filter-search-wrap {
@@ -1843,8 +1843,8 @@
   }
 
   .simple-filter-bar>.filter-select-field {
-    flex: 0 0 180px;
-    width: 180px;
+    flex: 0 0 196px;
+    width: 196px;
   }
 
   .simple-filter-bar>.filter-search-field {
@@ -1890,7 +1890,7 @@
   }
 
   .lap-subfilter-bar>select {
-    width: 165px !important;
+    width: 188px !important;
   }
 
   .lap-subfilter-bar>input[type="text"],
