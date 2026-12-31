@@ -90,7 +90,7 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
     ctx.db.from('produk').select('*').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true),
     ctx.db.from('varian').select('*').eq('tenant_id', tid).eq('deleted', false).eq('aktif', true),
     ctx.db.from('kategori').select('id, nama').eq('tenant_id', tid).eq('deleted', false),
-    ctx.db.from('pelanggan').select('id, nama').eq('tenant_id', tid)
+    ctx.db.from('pelanggan').select('id, nama, tipe, level').eq('tenant_id', tid)
   ]);
 
   const pjls = pjlRows || [];
@@ -105,13 +105,13 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
   ]);
 
   const katMap = new Map((katRows || []).map((k) => [k.id, k.nama]));
-  const pelMap = new Map((pelRows || []).map((p) => [p.id, p.nama]));
+  const pelMap = new Map((pelRows || []).map((p) => [p.id, p]));
   const prodMap = new Map((prodRows || []).map((p) => [p.id, p]));
 
   // Penjualan & HPP
   let omsetKotor = 0, totalDiskon = 0, totalPajak = 0, totalOngkir = 0, omsetSebelumRetur = 0;
-  const trenMap = new Map<string, { tanggal: string; omset: number; transaksi: number }>();
-  const pelAgg = new Map<string, { pelanggan_id: string; nama: string; total: number; transaksi: number }>();
+  const trenMap = new Map<string, { tanggal: string; omset: number; penjualan: number; pembelian: number; transaksi: number }>();
+  const pelAgg = new Map<string, { pelanggan_id: string; nama: string; tipe: string; level: string; total: number; total_belanja: number; transaksi: number; total_transaksi: number }>();
 
   for (const pj of pjls) {
     const tot = toIntRp(pj.total);
@@ -122,21 +122,38 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
     omsetSebelumRetur += tot;
 
     const dKey = formatWib(pj.tanggal).slice(0, 10);
-    const tr = trenMap.get(dKey) || { tanggal: dKey, omset: 0, transaksi: 0 };
-    tr.omset += tot; tr.transaksi++;
+    const tr = trenMap.get(dKey) || { tanggal: dKey, omset: 0, penjualan: 0, pembelian: 0, transaksi: 0 };
+    tr.omset += tot; tr.penjualan += tot; tr.transaksi++;
     trenMap.set(dKey, tr);
 
     if (pj.pelanggan_id) {
-      const pa = pelAgg.get(pj.pelanggan_id) || { pelanggan_id: pj.pelanggan_id, nama: pelMap.get(pj.pelanggan_id) || 'Pelanggan', total: 0, transaksi: 0 };
-      pa.total += tot; pa.transaksi++;
+      const pelInfo = pelMap.get(pj.pelanggan_id);
+      const pa = pelAgg.get(pj.pelanggan_id) || {
+        pelanggan_id: pj.pelanggan_id,
+        nama: pelInfo?.nama || 'Pelanggan',
+        tipe: String(pelInfo?.tipe || 'umum'),
+        level: String(pelInfo?.level || ''),
+        total: 0,
+        total_belanja: 0,
+        transaksi: 0,
+        total_transaksi: 0
+      };
+      pa.total += tot; pa.total_belanja += tot; pa.transaksi++; pa.total_transaksi++;
       pelAgg.set(pj.pelanggan_id, pa);
     }
   }
 
+  for (const pb of pblRows || []) {
+    const dKey = formatWib(pb.tanggal).slice(0, 10);
+    const tr = trenMap.get(dKey) || { tanggal: dKey, omset: 0, penjualan: 0, pembelian: 0, transaksi: 0 };
+    tr.pembelian += toIntRp(pb.total);
+    trenMap.set(dKey, tr);
+  }
+
   let totalHpp = 0;
   let totalItemTerjual = 0;
-  const prodAgg = new Map<string, { produk_id: string; nama: string; kategori: string; qty: number; omset: number; hpp: number; laba: number }>();
-  const katAgg = new Map<string, { kategori: string; omset: number; hpp: number; laba: number; qty: number }>();
+  const prodAgg = new Map<string, { produk_id: string; nama: string; kategori: string; satuan: string; qty: number; qty_terjual: number; omset: number; total_omset: number; hpp: number; laba: number; margin_persen: number }>();
+  const katAgg = new Map<string, { kategori: string; omset: number; hpp: number; laba: number; qty: number; margin_persen: number }>();
   const soldProdIds = new Set<string>();
 
   for (const it of pjiRows || []) {
@@ -149,16 +166,21 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
 
     const pr = prodMap.get(it.produk_id);
     const katNama = pr ? (katMap.get(pr.kategori_id) || 'Lainnya') : 'Lainnya';
+    const satNama = String(pr?.satuan_dasar || it.satuan || '');
     const key = it.produk_id || it.nama;
-    const pa = prodAgg.get(key) || { produk_id: it.produk_id, nama: pr?.nama || it.nama, kategori: katNama, qty: 0, omset: 0, hpp: 0, laba: 0 };
+    const pa = prodAgg.get(key) || { produk_id: it.produk_id, nama: pr?.nama || it.nama, kategori: katNama, satuan: satNama, qty: 0, qty_terjual: 0, omset: 0, total_omset: 0, hpp: 0, laba: 0, margin_persen: 0 };
     pa.qty = roundQty(pa.qty + qty);
+    pa.qty_terjual = pa.qty;
     pa.omset += sub;
+    pa.total_omset = pa.omset;
     pa.hpp += hppTot;
     pa.laba += (sub - hppTot);
+    pa.margin_persen = pa.omset > 0 ? Math.round((pa.laba / pa.omset) * 1000) / 10 : 0;
     prodAgg.set(key, pa);
 
-    const ka = katAgg.get(katNama) || { kategori: katNama, omset: 0, hpp: 0, laba: 0, qty: 0 };
+    const ka = katAgg.get(katNama) || { kategori: katNama, omset: 0, hpp: 0, laba: 0, qty: 0, margin_persen: 0 };
     ka.omset += sub; ka.hpp += hppTot; ka.laba += (sub - hppTot); ka.qty = roundQty(ka.qty + qty);
+    ka.margin_persen = ka.omset > 0 ? Math.round((ka.laba / ka.omset) * 1000) / 10 : 0;
     katAgg.set(katNama, ka);
   }
 
@@ -200,17 +222,29 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
   const totalHutangAktif = (htRows || []).reduce((s, x) => s + toIntRp(x.sisa), 0);
 
   // Metode bayar & Arus Kas
-  const metodeMap = new Map<string, { metode: string; total: number; count: number }>();
+  const metodeObj: Record<string, { metode: string; total: number; count: number }> = {
+    tunai: { metode: 'tunai', total: 0, count: 0 },
+    transfer: { metode: 'transfer', total: 0, count: 0 },
+    qris: { metode: 'qris', total: 0, count: 0 },
+    deposit: { metode: 'deposit', total: 0, count: 0 },
+    tempo: { metode: 'tempo', total: 0, count: 0 }
+  };
   let pjlTunai = 0, pjlTransfer = 0, pjlQris = 0;
   for (const pb of pjbRows || []) {
     const m = String(pb.metode || 'tunai').toLowerCase();
     const j = toIntRp(pb.jumlah);
-    const cur = metodeMap.get(m) || { metode: m, total: 0, count: 0 };
-    cur.total += j; cur.count++;
-    metodeMap.set(m, cur);
+    if (!metodeObj[m]) metodeObj[m] = { metode: m, total: 0, count: 0 };
+    metodeObj[m].total += j; metodeObj[m].count++;
     if (m === 'tunai') pjlTunai += j;
     else if (m === 'qris') pjlQris += j;
     else if (m === 'transfer') pjlTransfer += j;
+  }
+  for (const pj of pjls) {
+    const sisaTempo = Math.max(0, toIntRp(pj.total) - toIntRp(pj.bayar));
+    if (sisaTempo > 0) {
+      metodeObj.tempo.total += sisaTempo;
+      metodeObj.tempo.count++;
+    }
   }
 
   let ptTunai = 0, ptTransfer = 0, ptQris = 0, htTunai = 0, htTransfer = 0, pblTunai = 0, pblTransfer = 0;
@@ -297,7 +331,7 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
       if (lok.stok <= 0) { totalStokHabis++; stokKritisList.push({ id: pr.id, produk_id: pr.id, nama: pr.nama, sku: pr.sku, satuan: pr.satuan_dasar, stok: lok.stok, stok_min: sMin, status: 'habis' }); }
       else if (lok.stok <= sMin) { totalStokKritis++; stokKritisList.push({ id: pr.id, produk_id: pr.id, nama: pr.nama, sku: pr.sku, satuan: pr.satuan_dasar, stok: lok.stok, stok_min: sMin, status: 'kritis' }); }
       if (lok.stok > 0 && !soldProdIds.has(pr.id)) {
-        slowMovingList.push({ id: pr.id, sku: pr.sku, nama: pr.nama, satuan: pr.satuan_dasar, stok: lok.stok, nilai_aset: val });
+        slowMovingList.push({ id: pr.id, sku: pr.sku, nama: pr.nama, satuan: pr.satuan_dasar, stok: lok.stok, nilai_aset: val, nilai_modal: val });
       }
     }
   }
@@ -340,7 +374,7 @@ async function computeFinancialPeriod(ctx: TenantContext, dari: string, sampai: 
     slow_moving: slowMovingList.slice(0, 30),
     total_slow_moving: slowMovingList.length,
     nilai_slow_moving: slowMovingList.reduce((s, x) => s + Number(x.nilai_aset), 0),
-    metode_bayar: Array.from(metodeMap.values()),
+    metode_bayar: metodeObj,
     tren: Array.from(trenMap.values()).sort((a, b) => a.tanggal.localeCompare(b.tanggal))
   };
 }
@@ -564,21 +598,21 @@ export async function handleLaporanStokValuasi(ctx: TenantContext) {
         const hpp = toIntRp(v.hpp);
         const val = Math.round(lok.stok * hpp);
         const st = lok.stok <= 0 ? 'habis' : lok.stok <= sMin ? 'kritis' : 'aman';
-        all.push({ id: v.id, produk_id: pr.id, sku: v.sku || pr.sku, nama: `${pr.nama} - ${v.nama_varian}`, kategori: katNama, satuan: pr.satuan_dasar, stok: lok.stok, stok_toko: lok.stok_toko, stok_gudang: lok.stok_gudang, stok_min: sMin, status_stok: st, hpp: isOwner ? hpp : null, nilai_aset: isOwner ? val : null, _val: val });
+        all.push({ id: v.id, produk_id: pr.id, sku: v.sku || pr.sku, barcode: v.barcode || pr.barcode || '', nama: `${pr.nama} - ${v.nama_varian}`, kategori: katNama, satuan: pr.satuan_dasar, stok: lok.stok, stok_toko: lok.stok_toko, stok_gudang: lok.stok_gudang, stok_min: sMin, status: st, status_stok: st, hpp: isOwner ? hpp : null, nilai_aset: isOwner ? val : null, _val: val });
       }
     } else {
       const lok = readStockLocation(pr);
       const hpp = toIntRp(pr.hpp);
       const val = Math.round(lok.stok * hpp);
       const st = lok.stok <= 0 ? 'habis' : lok.stok <= sMin ? 'kritis' : 'aman';
-      all.push({ id: pr.id, produk_id: pr.id, sku: pr.sku, nama: pr.nama, kategori: katNama, satuan: pr.satuan_dasar, stok: lok.stok, stok_toko: lok.stok_toko, stok_gudang: lok.stok_gudang, stok_min: sMin, status_stok: st, hpp: isOwner ? hpp : null, nilai_aset: isOwner ? val : null, _val: val });
+      all.push({ id: pr.id, produk_id: pr.id, sku: pr.sku, barcode: pr.barcode || '', nama: pr.nama, kategori: katNama, satuan: pr.satuan_dasar, stok: lok.stok, stok_toko: lok.stok_toko, stok_gudang: lok.stok_gudang, stok_min: sMin, status: st, status_stok: st, hpp: isOwner ? hpp : null, nilai_aset: isOwner ? val : null, _val: val });
     }
   }
 
   let filtered = all;
   if (p.status_stok && p.status_stok !== 'semua') filtered = filtered.filter((x) => x.status_stok === p.status_stok);
   const q = cleanText(p.q, 100).toLowerCase();
-  if (q) filtered = filtered.filter((x) => String(x.nama).toLowerCase().includes(q) || String(x.sku).toLowerCase().includes(q));
+  if (q) filtered = filtered.filter((x) => String(x.nama).toLowerCase().includes(q) || String(x.sku || '').toLowerCase().includes(q) || String(x.barcode || '').toLowerCase().includes(q));
 
   const katAgg = new Map<string, { label: string; nilai_aset: number; total_stok: number; count: number }>();
   for (const x of filtered) {
@@ -603,7 +637,7 @@ export async function handleLaporanStokValuasi(ctx: TenantContext) {
 
   const ringkasanKategori = Array.from(katAgg.values())
     .map((x) => ({ ...x, nilai_aset: isOwner ? x.nilai_aset : null }))
-    .sort((a, b) => Number(b.total_stok) - Number(a.total_stok));
+    .sort((a, b) => isOwner ? (Number(b.nilai_aset || 0) - Number(a.nilai_aset || 0)) : (Number(b.total_stok) - Number(a.total_stok)));
 
   const pageItems = filtered.slice((page - 1) * limit, page * limit).map(({ _val: _, ...rest }) => rest);
   return { ringkasan, ringkasan_kategori: ringkasanKategori, items: pageItems, total: filtered.length, page, limit };

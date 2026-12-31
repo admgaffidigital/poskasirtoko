@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.3] - 2026-12-31
+### Diperbaiki — Crash Tab Valuasi Stok & Keselarasan Penuh 9 Tab Dashboard Laporan (`laporan.js` & `api-reports` v5)
+- **[DASHBOARD] [BACKEND] Perbaikan `Cannot read properties of undefined (reading 'toUpperCase')` pada Tab Valuasi Stok (`frontend/js/modules/laporan.js`, `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `supabase/functions/api-reports/index.ts` → `api-reports` v5)**:
+  - Menyelaraskan kontrak field status stok antara backend (`status_stok`) dan frontend (`status`): backend `handleLaporanStokValuasi` kini mengembalikan `status` sekaligus `status_stok` serta kolom `barcode`, mendukung pencarian berdasarkan barcode, dan mengurutkan grafik `ringkasan_kategori` berdasarkan nilai modal aset (HPP) untuk Owner.
+  - Memasang fallback defensif `stVal` di `renderTabStokValuasi` dan ekspor CSV Valuasi Stok agar tidak pernah crash meskipun properti `status` kosong/undefined, serta memverifikasi seluruh modul frontend bebas dari pemanggilan `.toUpperCase()`/`.toLowerCase()` tak terlindungi pada data server.
+  - Menyelaraskan 6 field analitik lain di `computeFinancialPeriod` (`api-reports` v5) agar seluruh 9 tab Dashboard Laporan tampil 100% akurat: `tren` harian (`penjualan` + `pembelian`), `metode_bayar` (peta `{tunai, transfer, qris, deposit, tempo}` termasuk porsi kredit tempo), `produk_terlaris` (`total_omset`, `qty_terjual`, `satuan`), `pelanggan_terbaik` (`total_belanja`, `total_transaksi`, `tipe`, `level`), `analisis_kategori` & `produk_margin_teratas` (`margin_persen`), serta `slow_moving` (`nilai_modal`), plus mengaktifkan `sistem.ping` di `api-reports`.
+  - **File terdampak**: `frontend/js/modules/laporan.js`, `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.2] - 2026-12-31
 ### Diperbaiki & Difinalisasi — Debugging Total Global Kesiapan Produksi (Vercel Root Routing, Backup/Go-Live/Maintenance Cloud, & Pre-Warm Edge Functions)
 - **[DEPLOY] [PWA] Perbaikan Routing Root Domain Vercel (`vercel.json`, `frontend/index.html`)**:

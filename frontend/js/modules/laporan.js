@@ -2628,7 +2628,7 @@ function renderTabStokValuasi(container, data) {
       label: k.label || 'Lainnya',
       value: isOwner ? Math.max(0, Number(k.nilai_aset || 0)) : Math.max(0, Number(k.total_stok || 0)),
       count: Number(k.count || 0)
-    }))
+    })).sort((a, b) => b.value - a.value)
     : (() => {
       const katStokMap = new Map();
       items.forEach((it) => {
@@ -2759,7 +2759,9 @@ function renderTabStokValuasi(container, data) {
               <tbody>
                 ${items.length === 0 ? `
                   <tr><td colspan="${isOwner ? 8 : 6}" style="text-align: center; color: var(--text-muted); padding: var(--sp-6);">Tidak ada data persediaan stok sesuai filter</td></tr>
-                ` : items.map((it) => `
+                ` : items.map((it) => {
+                  const stVal = String(it.status || it.status_stok || (Number(it.stok || 0) <= 0 ? 'habis' : 'aman')).toLowerCase();
+                  return `
                   <tr>
                     <td data-label="SKU / Barcode">
                       <div class="cell-stack">
@@ -2769,7 +2771,7 @@ function renderTabStokValuasi(container, data) {
                     </td>
                     <td style="font-weight: var(--fw-medium);" data-label="Produk">${escapeHtml(it.nama)}</td>
                     <td data-label="Kategori"><span class="badge badge-info">${escapeHtml(it.kategori)}</span></td>
-                    <td class="tabular" style="text-align: right; white-space: nowrap; font-weight: var(--fw-bold); color: ${it.stok <= 0 ? 'var(--danger)' : (it.status === 'kritis' ? 'var(--warning)' : 'var(--text-main)')};" data-label="Stok Fisik">
+                    <td class="tabular" style="text-align: right; white-space: nowrap; font-weight: var(--fw-bold); color: ${it.stok <= 0 ? 'var(--danger)' : (stVal === 'kritis' ? 'var(--warning)' : 'var(--text-main)')};" data-label="Stok Fisik">
                       <div>${formatAngka(it.stok)} ${escapeHtml(it.satuan)}</div>
                       ${Number(it.stok_gudang || 0) > 0 ? `<div style="font-size: var(--fs-2xs); font-weight: var(--fw-normal); color: var(--text-muted);">T:${formatAngka(it.stok_toko || 0)} • G:${formatAngka(it.stok_gudang || 0)}</div>` : ''}
                     </td>
@@ -2777,8 +2779,8 @@ function renderTabStokValuasi(container, data) {
                       ${formatAngka(it.stok_min)} ${escapeHtml(it.satuan)}
                     </td>
                     <td style="text-align: center; white-space: nowrap;" data-label="Status">
-                      <span class="badge ${it.status === 'habis' ? 'badge-danger' : (it.status === 'kritis' ? 'badge-warning' : 'badge-success')}">
-                        ${it.status.toUpperCase()}
+                      <span class="badge ${stVal === 'habis' ? 'badge-danger' : (stVal === 'kritis' ? 'badge-warning' : 'badge-success')}">
+                        ${escapeHtml(stVal.toUpperCase())}
                       </span>
                     </td>
                     ${isOwner ? `<td class="tabular" style="text-align: right; white-space: nowrap;" data-label="HPP Satuan">${formatRupiah(it.hpp)}</td>` : ''}
@@ -2788,7 +2790,8 @@ function renderTabStokValuasi(container, data) {
                       </td>
                     ` : ''}
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -2918,17 +2921,17 @@ function jalankanEksporCsv() {
     }
     const headers = ['SKU', 'Barcode', 'Nama Barang', 'Kategori', 'Satuan', 'Stok Toko', 'Stok Gudang', 'Stok Total', 'Stok Minimum', 'Status', 'HPP', 'Nilai Aset'];
     const rows = data.items.map((it) => [
-      it.sku,
-      it.barcode,
-      it.nama,
-      it.kategori,
-      it.satuan,
+      it.sku || '',
+      it.barcode || '',
+      it.nama || '',
+      it.kategori || '',
+      it.satuan || '',
       it.stok_toko !== undefined ? it.stok_toko : it.stok,
       it.stok_gudang || 0,
       it.stok,
       it.stok_min,
-      it.status,
-      it.hpp,
+      String(it.status || it.status_stok || (Number(it.stok || 0) <= 0 ? 'habis' : 'aman')).toUpperCase(),
+      it.hpp ?? '',
       it.nilai_aset || 0
     ]);
     unduhCsv(`valuasi_persediaan_stok_${tglStr}.csv`, headers, rows);
