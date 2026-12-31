@@ -731,47 +731,58 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     }
   }
 
-  await assertPeriodNotLocked(ctx.db, ctx.tenant.id);
-
-  // Idempotency via client_tx_id (disimpan di log_audit ref_id)
+  // Wave 1: Validasi periode, idempotency, pengaturan, shift aktif, master produk/varian/satuan, pelanggan & piutang dalam 1 gelombang paralel!
   const clientTxId = cleanText(p.client_tx_id, 100);
-  if (clientTxId) {
-    const { data: prevAud } = await ctx.db
-      .from('log_audit')
-      .select('detail_json')
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('aksi', 'penjualan_idempotency')
-      .eq('ref_id', clientTxId)
-      .maybeSingle();
-    if (prevAud?.detail_json && (prevAud.detail_json as Record<string, unknown>).penjualan_id) {
-      const det = await handlePenjualanDetail({
-        ...ctx,
-        payload: { id: (prevAud.detail_json as Record<string, unknown>).penjualan_id }
-      });
-      return {
-        penjualan: det.penjualan,
-        items: det.items,
-        pembayaran: det.pembayaran,
-        pelanggan: det.pelanggan,
-        kasir: det.kasir,
-        toko: buildTokoInfo(await getPengaturanMap(ctx.db, ctx.tenant.id), true)
-      };
-    }
-  }
+  const pelId = cleanText(p.pelanggan_id, 80);
+  const hasTempoPay = rawPay.some((pb) => String(pb?.metode || '').toLowerCase() === 'tempo');
+  const prodIds = Array.from(new Set((rawItems as Array<Record<string, unknown>>).map((it) => String(it.produk_id || '')).filter(Boolean)));
 
-  const peng = await getPengaturanMap(ctx.db, ctx.tenant.id);
+  const [
+    _periodOk,
+    prevAudRes,
+    peng,
+    shiftRes,
+    prodRes,
+    varRes,
+    satRes,
+    pelRes,
+    piutangRes
+  ] = await Promise.all([
+    assertPeriodNotLocked(ctx.db, ctx.tenant.id),
+    clientTxId
+      ? ctx.db.from('log_audit').select('detail_json').eq('tenant_id', ctx.tenant.id).eq('aksi', 'penjualan_idempotency').eq('ref_id', clientTxId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    getPengaturanMap(ctx.db, ctx.tenant.id),
+    ctx.db.from('shift_kasir').select('id, waktu_buka').eq('tenant_id', ctx.tenant.id).eq('kasir_id', ctx.user.id).eq('status', 'aktif').eq('deleted', false).limit(1).maybeSingle(),
+    ctx.db.from('produk').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('id', prodIds),
+    ctx.db.from('varian').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds),
+    ctx.db.from('satuan_konversi').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds),
+    pelId
+      ? ctx.db.from('pelanggan').select('*').eq('tenant_id', ctx.tenant.id).eq('id', pelId).eq('deleted', false).maybeSingle()
+      : Promise.resolve({ data: null }),
+    pelId && hasTempoPay
+      ? ctx.db.from('piutang').select('sisa').eq('tenant_id', ctx.tenant.id).eq('pelanggan_id', pelId).eq('deleted', false).neq('status', 'lunas')
+      : Promise.resolve({ data: [] as Array<{ sisa: number }> })
+  ]);
+
+  if (prevAudRes?.data?.detail_json && (prevAudRes.data.detail_json as Record<string, unknown>).penjualan_id) {
+    const det = await handlePenjualanDetail({
+      ...ctx,
+      payload: { id: (prevAudRes.data.detail_json as Record<string, unknown>).penjualan_id }
+    });
+    return {
+      penjualan: det.penjualan,
+      items: det.items,
+      pembayaran: det.pembayaran,
+      pelanggan: det.pelanggan,
+      kasir: det.kasir,
+      toko: buildTokoInfo(peng, true)
+    };
+  }
 
   // Validasi Shift jika wajib_buka_shift aktif
   if (peng.wajib_buka_shift === true) {
-    const { data: sh } = await ctx.db
-      .from('shift_kasir')
-      .select('id, waktu_buka')
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('kasir_id', ctx.user.id)
-      .eq('status', 'aktif')
-      .eq('deleted', false)
-      .limit(1)
-      .maybeSingle();
+    const sh = shiftRes?.data;
     if (!sh) {
       throw new AppError(KODE.VALIDATION, 'SHIFT_BELUM_DIBUKA: Buka shift kasir terlebih dahulu sebelum memproses transaksi.');
     }
@@ -780,13 +791,9 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     }
   }
 
-  // Ambil master produk, varian, satuan konversi terkait dalam 1 gelombang
-  const prodIds = Array.from(new Set((rawItems as Array<Record<string, unknown>>).map((it) => String(it.produk_id || '')).filter(Boolean)));
-  const [{ data: prodRows }, { data: varRows }, { data: satRows }] = await Promise.all([
-    ctx.db.from('produk').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('id', prodIds),
-    ctx.db.from('varian').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds),
-    ctx.db.from('satuan_konversi').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds)
-  ]);
+  const prodRows = prodRes?.data || [];
+  const varRows = varRes?.data || [];
+  const satRows = satRes?.data || [];
 
   const prodMap = new Map((prodRows || []).map((pr) => [pr.id, pr]));
   const varMap = new Map((varRows || []).map((v) => [v.id, v]));
@@ -965,19 +972,8 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
   const ongkir = pengiriman === 'dikirim' ? Math.max(0, toIntRp(p.ongkir, 0)) : 0;
   const grandTotal = totalBarangNet + ongkir;
 
-  // Validasi Pelanggan & Pembayaran
-  const pelId = cleanText(p.pelanggan_id, 80);
-  let pelanggan: Record<string, unknown> | null = null;
-  if (pelId) {
-    const { data: pelRow } = await ctx.db
-      .from('pelanggan')
-      .select('*')
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('id', pelId)
-      .eq('deleted', false)
-      .maybeSingle();
-    pelanggan = pelRow;
-  }
+  // Validasi Pelanggan & Pembayaran (pelanggan & piutang sudah dimuat paralel di Wave 1)
+  const pelanggan: Record<string, unknown> | null = (pelRes?.data as Record<string, unknown> | null) || null;
 
   let totalTunai = 0;
   let totalNonTunai = 0;
@@ -1017,14 +1013,8 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     if (!pelanggan || pelanggan.tipe !== 'member') {
       throw new AppError(KODE.TEMPO_NON_MEMBER, 'Pembayaran tempo hanya berlaku untuk pelanggan Member.');
     }
-    const { data: ptRows } = await ctx.db
-      .from('piutang')
-      .select('sisa')
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('pelanggan_id', String(pelanggan.id))
-      .eq('deleted', false)
-      .neq('status', 'lunas');
-    const piutangBerjalan = (ptRows || []).reduce((s, r) => s + toIntRp(r.sisa), 0);
+    const ptRows = (piutangRes?.data || []) as Array<{ sisa: number }>;
+    const piutangBerjalan = ptRows.reduce((s, r) => s + toIntRp(r.sisa), 0);
     const sisaLimit = Math.max(0, toIntRp(pelanggan.limit_kredit) - piutangBerjalan);
     if (totalTempo > sisaLimit) {
       throw new AppError(KODE.LIMIT_KREDIT, `Tagihan tempo melebihi sisa limit kredit member (sisa limit: Rp ${sisaLimit.toLocaleString('id-ID')}).`);
@@ -1062,8 +1052,11 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     }
   }
 
-  // Simpan Penjualan, Items, Bayar
-  const noNota = await nextDocNumber(ctx.db, ctx.tenant.id, 'TRX', true);
+  // Wave 2: Ambil nomor dokumen paralel (TRX & DEP bila perlu) lalu simpan header Penjualan
+  const [noNota, noDep] = await Promise.all([
+    nextDocNumber(ctx.db, ctx.tenant.id, 'TRX', true),
+    pelanggan && totalDeposit > 0 ? nextDocNumber(ctx.db, ctx.tenant.id, 'DEP', true) : Promise.resolve('')
+  ]);
   const pjlId = generateSortableId('pjl');
   const nowIso = new Date().toISOString();
 
@@ -1143,14 +1136,11 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     };
   });
 
-  await Promise.all([
-    ctx.db.from('penjualan_item').insert(itemInserts),
-    ctx.db.from('penjualan_bayar').insert(bayarInserts)
-  ]);
-
-  // Potong stok per lokasi & tulis Kartu Stok
+  // Hitung pengurangan stok unik di memori terlebih dahulu agar tiap produk/varian cukup 1x UPDATE paralel
   const affectedVarParents = new Set<string>();
   const kartuRows: Array<Record<string, unknown>> = [];
+  const varUpdates = new Map<string, { stok: number; stok_toko: number; stok_gudang: number }>();
+  const prodUpdates = new Map<string, { stok: number; stok_toko: number; stok_gudang: number }>();
 
   for (const it of processedItems) {
     const qtyD = Number(it.qty_dasar);
@@ -1164,7 +1154,7 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
       vr.stok_toko = newToko;
       vr.stok_gudang = newGdg;
       vr.stok = newTot;
-      await ctx.db.from('varian').update({ stok: newTot, stok_toko: newToko, stok_gudang: newGdg }).eq('tenant_id', ctx.tenant.id).eq('id', vr.id);
+      varUpdates.set(String(vr.id), { stok: newTot, stok_toko: newToko, stok_gudang: newGdg });
       affectedVarParents.add(String(it.produk_id));
       kartuRows.push({
         id: generateSortableId('kst'), tenant_id: ctx.tenant.id, produk_id: it.produk_id, varian_id: it.varian_id,
@@ -1180,7 +1170,7 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
       pr.stok_toko = newToko;
       pr.stok_gudang = newGdg;
       pr.stok = newTot;
-      await ctx.db.from('produk').update({ stok: newTot, stok_toko: newToko, stok_gudang: newGdg }).eq('tenant_id', ctx.tenant.id).eq('id', pr.id);
+      prodUpdates.set(String(pr.id), { stok: newTot, stok_toko: newToko, stok_gudang: newGdg });
       kartuRows.push({
         id: generateSortableId('kst'), tenant_id: ctx.tenant.id, produk_id: it.produk_id, varian_id: '',
         tipe: 'jual', qty: -qtyD, saldo: newTot, hpp: it.hpp_dasar, ref_id: noNota, user_id: ctx.user.id,
@@ -1189,37 +1179,41 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     }
   }
 
-  for (const parentId of affectedVarParents) {
-    const { data: allV } = await ctx.db.from('varian').select('stok_toko, stok_gudang, aktif').eq('tenant_id', ctx.tenant.id).eq('produk_id', parentId).eq('deleted', false);
-    const activeV = (allV || []).filter((v) => v.aktif !== false);
-    const totToko = roundQty(activeV.reduce((s, v) => s + roundQty(v.stok_toko), 0));
-    const totGdg = roundQty(activeV.reduce((s, v) => s + roundQty(v.stok_gudang), 0));
-    await ctx.db.from('produk').update({ stok: roundQty(totToko + totGdg), stok_toko: totToko, stok_gudang: totGdg }).eq('tenant_id', ctx.tenant.id).eq('id', parentId);
-  }
-  if (kartuRows.length > 0) await ctx.db.from('kartu_stok').insert(kartuRows);
+  // Wave 3: Jalankan SEMUA tulis detail, update stok, kartu stok, piutang, deposit, poin, pelanggan, pending & audit SERENTAK!
+  const writeTasks: Array<Promise<unknown>> = [
+    ctx.db.from('penjualan_item').insert(itemInserts),
+    ctx.db.from('penjualan_bayar').insert(bayarInserts)
+  ];
 
-  // Update Piutang, Deposit, Poin & Level Pelanggan
+  if (kartuRows.length > 0) writeTasks.push(ctx.db.from('kartu_stok').insert(kartuRows));
+  for (const [vid, patch] of varUpdates.entries()) {
+    writeTasks.push(ctx.db.from('varian').update(patch).eq('tenant_id', ctx.tenant.id).eq('id', vid));
+  }
+  for (const [pid, patch] of prodUpdates.entries()) {
+    writeTasks.push(ctx.db.from('produk').update(patch).eq('tenant_id', ctx.tenant.id).eq('id', pid));
+  }
+
   let updatedPel: Record<string, unknown> | null = pelanggan;
+  let pelUpdPromise: Promise<{ data: Record<string, unknown> | null }> | null = null;
   if (pelanggan) {
     const pelPatch: Record<string, unknown> = {};
     let newSaldoDep = toIntRp(pelanggan.saldo_deposit);
     if (totalDeposit > 0) {
       newSaldoDep = Math.max(0, newSaldoDep - totalDeposit);
       pelPatch.saldo_deposit = newSaldoDep;
-      const noDep = await nextDocNumber(ctx.db, ctx.tenant.id, 'DEP', true);
-      await ctx.db.from('deposit_log').insert({
+      writeTasks.push(ctx.db.from('deposit_log').insert({
         id: generateSortableId('dpl'), tenant_id: ctx.tenant.id, no_bukti: noDep, pelanggan_id: pelanggan.id,
         jenis: 'pakai', metode: 'deposit', jumlah: -totalDeposit, saldo: newSaldoDep, ref_id: noNota,
         catatan: `Pembayaran nota ${noNota}`, created_by: ctx.user.id
-      });
+      }));
     }
     if (totalTempo > 0) {
       const tempoHari = Math.round(Number(pelanggan.tempo_hari || peng.tempo_default_hari || 30));
-      await ctx.db.from('piutang').insert({
+      writeTasks.push(ctx.db.from('piutang').insert({
         id: generateSortableId('ptg'), tenant_id: ctx.tenant.id, penjualan_id: pjlId, pelanggan_id: pelanggan.id,
         total: totalTempo, terbayar: 0, sisa: totalTempo, jatuh_tempo: addDaysYmdWib(tempoHari),
         status: 'belum', created_by: ctx.user.id
-      });
+      }));
     }
     if (bayarBarangSaatIni > 0) {
       const newTotBelanja = toIntRp(pelanggan.total_belanja) + bayarBarangSaatIni;
@@ -1231,28 +1225,63 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     if (poinDidapat > 0) {
       const newPoin = toIntRp(pelanggan.poin) + poinDidapat;
       pelPatch.poin = newPoin;
-      await ctx.db.from('poin_log').insert({
+      writeTasks.push(ctx.db.from('poin_log').insert({
         id: generateSortableId('pnl'), tenant_id: ctx.tenant.id, pelanggan_id: pelanggan.id,
         jumlah: poinDidapat, jenis: 'dapat', ref_id: noNota, saldo: newPoin, created_by: ctx.user.id
-      });
+      }));
     }
     if (Object.keys(pelPatch).length > 0) {
-      const { data: pUpd } = await ctx.db.from('pelanggan').update(pelPatch).eq('tenant_id', ctx.tenant.id).eq('id', pelanggan.id).select('*').single();
-      if (pUpd) updatedPel = { ...pUpd, saldo_deposit: toIntRp(pUpd.saldo_deposit) };
+      pelUpdPromise = ctx.db.from('pelanggan').update(pelPatch).eq('tenant_id', ctx.tenant.id).eq('id', pelanggan.id).select('*').single() as unknown as Promise<{ data: Record<string, unknown> | null }>;
+      writeTasks.push(pelUpdPromise);
     }
   }
 
-  // Hapus pending cart jika transaksi berasal dari hold cart
   if (p.pending_id) {
     const pendId = cleanText(p.pending_id, 80);
-    await Promise.all([
+    writeTasks.push(
       ctx.db.from('penjualan').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('id', pendId).eq('status', 'pending'),
       ctx.db.from('penjualan_item').update({ deleted: true }).eq('tenant_id', ctx.tenant.id).eq('penjualan_id', pendId)
-    ]);
+    );
   }
 
   if (clientTxId) {
-    await auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'penjualan_idempotency', 'POS', clientTxId, { penjualan_id: pjlId, no_nota: noNota });
+    writeTasks.push(auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'penjualan_idempotency', 'POS', clientTxId, { penjualan_id: pjlId, no_nota: noNota }));
+  }
+
+  await Promise.all(writeTasks);
+  if (pelUpdPromise) {
+    const resPel = await pelUpdPromise;
+    if (resPel?.data) updatedPel = { ...resPel.data, saldo_deposit: toIntRp(resPel.data.saldo_deposit) };
+  }
+
+  // Wave 4 (hanya bila ada produk varian): sinkron stok induk 1 query batched + parallel updates
+  if (affectedVarParents.size > 0) {
+    const parentIds = Array.from(affectedVarParents);
+    const { data: allV } = await ctx.db
+      .from('varian')
+      .select('produk_id, stok_toko, stok_gudang, aktif')
+      .eq('tenant_id', ctx.tenant.id)
+      .in('produk_id', parentIds)
+      .eq('deleted', false);
+    const byParent = new Map<string, { toko: number; gudang: number }>();
+    for (const pid of parentIds) byParent.set(pid, { toko: 0, gudang: 0 });
+    for (const v of allV || []) {
+      if (v.aktif === false) continue;
+      const acc = byParent.get(String(v.produk_id));
+      if (!acc) continue;
+      acc.toko = roundQty(acc.toko + roundQty(v.stok_toko));
+      acc.gudang = roundQty(acc.gudang + roundQty(v.stok_gudang));
+    }
+    await Promise.all(
+      parentIds.map((pid) => {
+        const acc = byParent.get(pid) || { toko: 0, gudang: 0 };
+        return ctx.db
+          .from('produk')
+          .update({ stok: roundQty(acc.toko + acc.gudang), stok_toko: acc.toko, stok_gudang: acc.gudang })
+          .eq('tenant_id', ctx.tenant.id)
+          .eq('id', pid);
+      })
+    );
   }
 
   const respItems = itemInserts.map((it) => {
@@ -1625,16 +1654,33 @@ export async function handleSistemBootstrap(ctx: TenantContext) {
     ? ctx.payload.known_sync
     : {}) as Record<string, string>;
 
-  // Hitung epoch sinkronisasi super cepat via MAX(updated_at)
-  const [{ data: lastProd }, { data: lastPel }] = await Promise.all([
-    ctx.db.from('produk').select('updated_at').eq('tenant_id', ctx.tenant.id).order('updated_at', { ascending: false }).limit(1),
-    ctx.db.from('pelanggan').select('updated_at').eq('tenant_id', ctx.tenant.id).order('updated_at', { ascending: false }).limit(1)
-  ]);
+  // Jika knownSync sudah ada, cek cepat via MAX(updated_at) untuk Delta Sync 0-payload;
+  // Jika belum ada (login awal), langsung muat dalam 1 gelombang paralel & hitung sync_ver di memori (hemat 1 round-trip!).
+  const cekSyncProd = Boolean(knownSync.produk);
+  const cekSyncPel = Boolean(knownSync.pelanggan);
+  let syncVerProduk = '';
+  let syncVerPelanggan = '';
+  let produkUnchanged = false;
+  let pelangganUnchanged = false;
 
-  const syncVerProduk = `${lastProd?.[0]?.updated_at || '0'}:${ctx.user.role}`;
-  const syncVerPelanggan = `${lastPel?.[0]?.updated_at || '0'}`;
-  const produkUnchanged = Boolean(knownSync.produk && knownSync.produk === syncVerProduk);
-  const pelangganUnchanged = Boolean(knownSync.pelanggan && knownSync.pelanggan === syncVerPelanggan);
+  if (cekSyncProd || cekSyncPel) {
+    const [lastProdRes, lastPelRes] = await Promise.all([
+      cekSyncProd
+        ? ctx.db.from('produk').select('updated_at').eq('tenant_id', ctx.tenant.id).order('updated_at', { ascending: false }).limit(1)
+        : Promise.resolve({ data: null }),
+      cekSyncPel
+        ? ctx.db.from('pelanggan').select('updated_at').eq('tenant_id', ctx.tenant.id).order('updated_at', { ascending: false }).limit(1)
+        : Promise.resolve({ data: null })
+    ]);
+    if (cekSyncProd) {
+      syncVerProduk = `${lastProdRes?.data?.[0]?.updated_at || '0'}:${ctx.user.role}`;
+      produkUnchanged = knownSync.produk === syncVerProduk;
+    }
+    if (cekSyncPel) {
+      syncVerPelanggan = `${lastPelRes?.data?.[0]?.updated_at || '0'}`;
+      pelangganUnchanged = knownSync.pelanggan === syncVerPelanggan;
+    }
+  }
 
   const isKasir = ctx.user.role === 'kasir';
 
@@ -1669,6 +1715,14 @@ export async function handleSistemBootstrap(ctx: TenantContext) {
   let produkAktif = null;
   if (prodBundle) {
     const [{ data: prods }, { data: vars }, { data: sats }] = prodBundle;
+    if (!syncVerProduk) {
+      let maxProdUpd = '';
+      for (const pr of prods || []) {
+        const u = String(pr.updated_at || '');
+        if (u > maxProdUpd) maxProdUpd = u;
+      }
+      syncVerProduk = `${maxProdUpd || '0'}:${ctx.user.role}`;
+    }
     const varMap = new Map<string, Array<Record<string, unknown>>>();
     for (const v of vars || []) {
       const lok = readStockLocation(v);
@@ -1711,6 +1765,14 @@ export async function handleSistemBootstrap(ctx: TenantContext) {
   let pelanggan = null;
   if (pelBundle) {
     const [{ data: pels }, { data: pts }] = pelBundle;
+    if (!syncVerPelanggan) {
+      let maxPelUpd = '';
+      for (const row of pels || []) {
+        const u = String(row.updated_at || '');
+        if (u > maxPelUpd) maxPelUpd = u;
+      }
+      syncVerPelanggan = `${maxPelUpd || '0'}`;
+    }
     const ptMap = new Map<string, number>();
     for (const pt of pts || []) ptMap.set(pt.pelanggan_id, (ptMap.get(pt.pelanggan_id) || 0) + toIntRp(pt.sisa));
     const pelItems = (pels || []).map((row) => {

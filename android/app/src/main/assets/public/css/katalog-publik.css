@@ -277,7 +277,9 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  transition: border-color var(--dur-fast), transform 0.08s var(--ease);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 256px;
+  transition: border-color var(--dur-fast) var(--ease), transform 0.08s var(--ease);
   touch-action: manipulation;
 }
 

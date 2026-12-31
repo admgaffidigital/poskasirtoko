@@ -19,22 +19,33 @@ function calcMovingAvgHpp(oldQty: number, oldHpp: number, addQty: number, newUni
 }
 
 async function syncParentVariantStock(ctx: TenantContext, produkIds: Iterable<string>) {
-  for (const pid of produkIds) {
-    const { data: allV } = await ctx.db
-      .from('varian')
-      .select('stok_toko, stok_gudang, aktif')
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('produk_id', pid)
-      .eq('deleted', false);
-    const activeV = (allV || []).filter((v) => v.aktif !== false);
-    const nt = roundQty(activeV.reduce((s, v) => s + roundQty(v.stok_toko), 0));
-    const ng = roundQty(activeV.reduce((s, v) => s + roundQty(v.stok_gudang), 0));
-    await ctx.db
-      .from('produk')
-      .update({ stok: roundQty(nt + ng), stok_toko: nt, stok_gudang: ng })
-      .eq('tenant_id', ctx.tenant.id)
-      .eq('id', pid);
+  const ids = Array.from(new Set(Array.from(produkIds).filter(Boolean)));
+  if (ids.length === 0) return;
+  const { data: allV } = await ctx.db
+    .from('varian')
+    .select('produk_id, stok_toko, stok_gudang, aktif')
+    .eq('tenant_id', ctx.tenant.id)
+    .in('produk_id', ids)
+    .eq('deleted', false);
+  const byParent = new Map<string, { toko: number; gudang: number }>();
+  for (const pid of ids) byParent.set(pid, { toko: 0, gudang: 0 });
+  for (const v of allV || []) {
+    if (v.aktif === false) continue;
+    const acc = byParent.get(String(v.produk_id));
+    if (!acc) continue;
+    acc.toko = roundQty(acc.toko + roundQty(v.stok_toko));
+    acc.gudang = roundQty(acc.gudang + roundQty(v.stok_gudang));
   }
+  await Promise.all(
+    ids.map((pid) => {
+      const acc = byParent.get(pid) || { toko: 0, gudang: 0 };
+      return ctx.db
+        .from('produk')
+        .update({ stok: roundQty(acc.toko + acc.gudang), stok_toko: acc.toko, stok_gudang: acc.gudang })
+        .eq('tenant_id', ctx.tenant.id)
+        .eq('id', pid);
+    })
+  );
 }
 
 // ----------------------------------------------------------------------------
@@ -123,17 +134,17 @@ export async function handlePembelianCreate(ctx: TenantContext) {
   const tglIso = tglInput && /^\d{4}-\d{2}-\d{2}/.test(tglInput)
     ? (tglInput.length === 10 ? `${tglInput}T${formatWib().slice(11)}+07:00` : `${tglInput.replace(' ', 'T')}+07:00`)
     : new Date().toISOString();
-  await assertPeriodNotLocked(ctx.db, ctx.tenant.id, tglIso);
 
-  const { data: sup } = await ctx.db.from('supplier').select('id, nama').eq('tenant_id', ctx.tenant.id).eq('id', supId).eq('deleted', false).maybeSingle();
-  if (!sup) throw new AppError(KODE.NOT_FOUND, 'Supplier tidak ditemukan.');
-
+  // Wave 1: Validasi periode, supplier, produk, varian & satuan konversi dalam 1 gelombang paralel
   const prodIds = Array.from(new Set((rawItems as Array<Record<string, unknown>>).map((it) => String(it.produk_id || '')).filter(Boolean)));
-  const [{ data: prods }, { data: vars }, { data: sats }] = await Promise.all([
+  const [_periodOk, { data: sup }, { data: prods }, { data: vars }, { data: sats }] = await Promise.all([
+    assertPeriodNotLocked(ctx.db, ctx.tenant.id, tglIso),
+    ctx.db.from('supplier').select('id, nama').eq('tenant_id', ctx.tenant.id).eq('id', supId).eq('deleted', false).maybeSingle(),
     ctx.db.from('produk').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('id', prodIds),
     ctx.db.from('varian').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds),
     ctx.db.from('satuan_konversi').select('*').eq('tenant_id', ctx.tenant.id).eq('deleted', false).in('produk_id', prodIds)
   ]);
+  if (!sup) throw new AppError(KODE.NOT_FOUND, 'Supplier tidak ditemukan.');
   const prodMap = new Map((prods || []).map((pr) => [pr.id, pr]));
   const varMap = new Map((vars || []).map((v) => [v.id, v]));
   const satByProd = new Map<string, Array<Record<string, unknown>>>();
@@ -273,19 +284,11 @@ export async function handlePembelianCreate(ctx: TenantContext) {
   });
   if (pblErr) throw new AppError(KODE.SERVER, pblErr.message);
 
-  await ctx.db.from('pembelian_item').insert(
-    parsed.map((it) => ({
-      id: generateSortableId('pbi'),
-      tenant_id: ctx.tenant.id,
-      pembelian_id: pblId,
-      ...it,
-      created_by: ctx.user.id
-    }))
-  );
-
-  // Update stok per lokasi + HPP Moving Average + Kartu Stok
+  // Hitung stok per lokasi + HPP Moving Average di memori dulu lalu tulis SEMUA serentak paralel
   const affectedParents = new Set<string>();
   const kartuRows: Array<Record<string, unknown>> = [];
+  const varUpdates = new Map<string, { stok: number; stok_toko: number; stok_gudang: number; hpp: number }>();
+  const prodUpdates = new Map<string, { stok: number; stok_toko: number; stok_gudang: number; hpp: number }>();
 
   for (const it of parsed) {
     const subNet = Number(it.subtotal);
@@ -308,7 +311,7 @@ export async function handlePembelianCreate(ctx: TenantContext) {
       const ng = roundQty(cur.stok_gudang + qGdg);
       const ntot = roundQty(nt + ng);
       vr.stok_toko = nt; vr.stok_gudang = ng; vr.stok = ntot; vr.hpp = newHpp;
-      await ctx.db.from('varian').update({ stok: ntot, stok_toko: nt, stok_gudang: ng, hpp: newHpp }).eq('tenant_id', ctx.tenant.id).eq('id', vr.id);
+      varUpdates.set(String(vr.id), { stok: ntot, stok_toko: nt, stok_gudang: ng, hpp: newHpp });
       affectedParents.add(String(it.produk_id));
       if (qToko > 0) {
         kartuRows.push({
@@ -332,7 +335,7 @@ export async function handlePembelianCreate(ctx: TenantContext) {
       const ng = roundQty(cur.stok_gudang + qGdg);
       const ntot = roundQty(nt + ng);
       pr.stok_toko = nt; pr.stok_gudang = ng; pr.stok = ntot; pr.hpp = newHpp;
-      await ctx.db.from('produk').update({ stok: ntot, stok_toko: nt, stok_gudang: ng, hpp: newHpp }).eq('tenant_id', ctx.tenant.id).eq('id', pr.id);
+      prodUpdates.set(String(pr.id), { stok: ntot, stok_toko: nt, stok_gudang: ng, hpp: newHpp });
       if (qToko > 0) {
         kartuRows.push({
           id: generateSortableId('kst'), tenant_id: ctx.tenant.id, produk_id: it.produk_id, varian_id: '',
@@ -348,24 +351,6 @@ export async function handlePembelianCreate(ctx: TenantContext) {
         });
       }
     }
-  }
-
-  await syncParentVariantStock(ctx, affectedParents);
-  if (kartuRows.length > 0) await ctx.db.from('kartu_stok').insert(kartuRows);
-
-  if (sisaHutang > 0) {
-    await ctx.db.from('hutang').insert({
-      id: generateSortableId('htg'),
-      tenant_id: ctx.tenant.id,
-      pembelian_id: pblId,
-      supplier_id: supId,
-      total: sisaHutang,
-      terbayar: 0,
-      sisa: sisaHutang,
-      jatuh_tempo: jatuhTempo,
-      status: 'belum',
-      created_by: ctx.user.id
-    });
   }
 
   const payInserts: Array<Record<string, unknown>> = [];
@@ -395,11 +380,47 @@ export async function handlePembelianCreate(ctx: TenantContext) {
       created_by: ctx.user.id
     });
   }
-  if (payInserts.length > 0) await ctx.db.from('pembayaran').insert(payInserts);
 
-  await auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'pembelian_create', 'PEMBELIAN', noFaktur, {
+  // Wave 3: Tulis item pembelian, stok/HPP produk & varian, kartu stok, hutang, pembayaran & audit secara paralel!
+  const writeTasks: Array<Promise<unknown>> = [
+    ctx.db.from('pembelian_item').insert(
+      parsed.map((it) => ({
+        id: generateSortableId('pbi'),
+        tenant_id: ctx.tenant.id,
+        pembelian_id: pblId,
+        ...it,
+        created_by: ctx.user.id
+      }))
+    )
+  ];
+  for (const [vid, patch] of varUpdates.entries()) {
+    writeTasks.push(ctx.db.from('varian').update(patch).eq('tenant_id', ctx.tenant.id).eq('id', vid));
+  }
+  for (const [pid, patch] of prodUpdates.entries()) {
+    writeTasks.push(ctx.db.from('produk').update(patch).eq('tenant_id', ctx.tenant.id).eq('id', pid));
+  }
+  if (kartuRows.length > 0) writeTasks.push(ctx.db.from('kartu_stok').insert(kartuRows));
+  if (sisaHutang > 0) {
+    writeTasks.push(ctx.db.from('hutang').insert({
+      id: generateSortableId('htg'),
+      tenant_id: ctx.tenant.id,
+      pembelian_id: pblId,
+      supplier_id: supId,
+      total: sisaHutang,
+      terbayar: 0,
+      sisa: sisaHutang,
+      jatuh_tempo: jatuhTempo,
+      status: 'belum',
+      created_by: ctx.user.id
+    }));
+  }
+  if (payInserts.length > 0) writeTasks.push(ctx.db.from('pembayaran').insert(payInserts));
+  writeTasks.push(auditLog(ctx.db, ctx.tenant.id, ctx.user.id, 'pembelian_create', 'PEMBELIAN', noFaktur, {
     total: totalTagihanSupplier, total_modal: totalModalKeseluruhan, status_bayar: statusBayar
-  });
+  }));
+
+  await Promise.all(writeTasks);
+  await syncParentVariantStock(ctx, affectedParents);
 
   return { pesan: `Pembelian ${noFaktur} berhasil disimpan.`, no_faktur: noFaktur, id: pblId, total: totalTagihanSupplier, status_bayar: statusBayar };
 }

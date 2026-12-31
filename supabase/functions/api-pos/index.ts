@@ -46,6 +46,7 @@ Deno.serve(async (req: Request) => {
     const payload = (body.payload && typeof body.payload === 'object' ? body.payload : {}) as Record<string, unknown>;
 
     if (!action) throw new AppError(KODE.VALIDATION, 'Parameter action wajib diisi.');
+    if (action === 'sistem.ping') return jsonOk({ warm: true, fn: 'api-pos', ts: Date.now() });
     const handler = HANDLERS[action];
     if (!handler) throw new AppError(KODE.NOT_FOUND, `Aksi tidak dikenal pada api-pos: ${action}`);
 

@@ -20,9 +20,17 @@
 
   <title>GAFFI POS Digital — Aplikasi Kasir Cloud &amp; Perlengkapan Alat Kasir Toko Bangunan</title>
 
-  <!-- Preconnect Supabase Cloud untuk muat Etalase Add-On real-time super cepat -->
+  <!-- Preconnect Supabase Cloud untuk muat CMS & Etalase Add-On real-time super cepat -->
   <link rel="preconnect" href="https://dibvlnoutezzusdjspxx.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="https://dibvlnoutezzusdjspxx.supabase.co">
+
+  <!-- Module Preload 1 gelombang paralel (hilangkan waterfall ES Module pada kunjungan pertama) -->
+  <link rel="modulepreload" href="/js/promo.js">
+  <link rel="modulepreload" href="/js/config.js">
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/utils/ui.js">
+  <link rel="modulepreload" href="/js/utils/format.js">
+  <link rel="modulepreload" href="/js/utils/lisensi.js">
 
   <!-- Routing cerdas 0ms: arahkan APK Android, tautan hash aplikasi (#/pos, #/lisensi-admin), atau ?kode= langsung ke /app -->
   <script>

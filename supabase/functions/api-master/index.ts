@@ -62,6 +62,7 @@ Deno.serve(async (req: Request) => {
     const payload = (body.payload && typeof body.payload === 'object' ? body.payload : {}) as Record<string, unknown>;
 
     if (!action) throw new AppError(KODE.VALIDATION, 'Parameter action wajib diisi.');
+    if (action === 'sistem.ping') return jsonOk({ warm: true, fn: 'api-master', ts: Date.now() });
 
     if (action === 'katalog.publik') {
       const { tenant, resolved } = await loadTenantByKode(cleanText(payload.kode_toko || tenantKode, 40));

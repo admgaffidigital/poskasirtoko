@@ -8729,7 +8729,9 @@ tr.lap-page-hidden,
   flex-direction: column;
   overflow: hidden;
   border: 1.5px solid var(--border);
-  transition: border-color var(--dur-fast) var(--ease);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+  transition: border-color var(--dur-fast) var(--ease), transform 0.12s var(--ease);
 }
 
 .addon-card.is-in-cart {

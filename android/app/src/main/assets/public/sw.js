@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.2.2';
+const CACHE_NAME = 'pos-kasir-static-v2.3.0';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -193,18 +193,25 @@ self.addEventListener('fetch', (event) => {
       const targetHtml = isPromoPublik ? './promo.html' : './katalog.html';
       event.respondWith(
         (async () => {
-          try {
-            const netRes = await fetch(targetHtml, { credentials: 'same-origin', redirect: 'follow' });
-            const cleanRes = await bersihkanRedirect(netRes);
-            if (cleanRes && cleanRes.status === 200) {
-              const cache = await caches.open(CACHE_NAME);
-              await cache.put(targetHtml, cleanRes.clone());
-            }
-            return cleanRes;
-          } catch (err) {
-            const fallback = await caches.match(targetHtml);
-            return fallback ? await bersihkanRedirect(fallback) : Response.error();
+          const cached = await caches.match(targetHtml);
+          // Stale-While-Revalidate 0ms untuk Beranda & Katalog Publik (langsung tampil instan, lalu perbarui diam-diam)
+          const networkFetch = fetch(targetHtml, { credentials: 'same-origin', redirect: 'follow', cache: 'no-cache' })
+            .then(async (netRes) => {
+              const cleanRes = await bersihkanRedirect(netRes);
+              if (cleanRes && cleanRes.status === 200) {
+                const cache = await caches.open(CACHE_NAME);
+                await cache.put(targetHtml, cleanRes.clone());
+              }
+              return cleanRes;
+            })
+            .catch(() => null);
+
+          if (cached) {
+            event.waitUntil(networkFetch);
+            return await bersihkanRedirect(cached);
           }
+          const fresh = await networkFetch;
+          return fresh || Response.error();
         })()
       );
       return;

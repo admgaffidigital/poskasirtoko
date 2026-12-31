@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-31
+### Diubah — Akselerasi Performa Turbo Menyeluruh (Website, Load/Ambil Data, Simpan Transaksi & Transisi 60fps)
+- **[BACKEND] [POS-JUAL] [POS-BELI] Paralelisasi Simpan Transaksi & Bootstrap (`shift_pos.ts`, `pembelian_stok.ts` → `api-pos` v5 & `api-inventory` v5)**:
+  - Mengubah `handlePenjualanCreate` dari ~18–24 round-trip berurutan menjadi **4 gelombang paralel (`Promise.all`)**: validasi periode, idempotency, pengaturan, shift, produk/varian/satuan, pelanggan & piutang dalam 1 gelombang; pengurangan stok unik di memori lalu seluruh tulis `penjualan_item`, `penjualan_bayar`, `produk`/`varian`, `kartu_stok`, `piutang`, `deposit_log`, `poin_log`, `pelanggan`, & `audit` serentak.
+  - Mengubah `handlePembelianCreate`, `handleGudangTransfer`, dan `syncParentVariantStock` agar memproses update stok/HPP dan sinkronisasi induk varian secara paralel (menghilangkan loop `for ... await` N+1).
+  - Mengoptimalkan `handleSistemBootstrap` agar login awal tidak menambah round-trip cek `updated_at` ekstra (dihitung di memori dalam 0ms) sekaligus mendukung Delta Sync 0-payload saat data belum berubah.
+  - Menambahkan jalur `sistem.ping` instan di `api-pos`, `api-inventory`, dan `api-master` untuk pre-warming Edge Functions di latar belakang.
+- **[PWA] [UI] Percepatan Muat Website, Pre-Warming & Transisi 60fps (`sw.js`, `promo.html`, `katalog.html`, `app.js`, `layout.css`, `promo.css`, `katalog-publik.css`, `components.css`)**:
+  - Mengupgrade `promo.html` (`/`) & `katalog.html` (`/katalog`) di Service Worker menjadi **Stale-While-Revalidate 0ms** (seperti `/app`), serta menambahkan `<link rel="modulepreload">` untuk menghilangkan waterfall ES Module saat kunjungan pertama.
+  - Menambahkan silent `prewarmEdgeFunctions` saat boot aplikasi dan paralelisasi `hangatkanCacheLatarBelakang` (`Promise.allSettled` tanpa jeda 250ms antar request).
+  - Menghaluskan animasi transisi halaman GPU-composited (`150ms` `translate3d` + `opacity` dengan dukungan `prefers-reduced-motion`) serta menambahkan `content-visibility: auto` pada kartu Katalog, Add-On, dan Testimoni untuk scrolling mulus 60fps di HP, Tablet, dan Desktop.
+  - **File terdampak**: `supabase/functions/api/handlers/shift_pos.ts`, `supabase/functions/api/handlers/pembelian_stok.ts`, `supabase/functions/api-pos/index.ts`, `supabase/functions/api-inventory/index.ts`, `supabase/functions/api-master/index.ts`, `frontend/sw.js`, `frontend/promo.html`, `frontend/katalog.html`, `frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/css/promo.css`, `frontend/css/katalog-publik.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.2.2] - 2026-12-31
 ### Diubah — Penyelarasan Visual Menyeluruh (Landing Page, Gerbang Login, Katalog Publik & Super Admin CMS)
 - **[UI] Ritme Visual Seragam Landing Page (`promo.js`, `promo.css`)**:

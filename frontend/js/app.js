@@ -182,6 +182,7 @@ class App {
     }
     this.setupNavHoverPrefetch();
     this.setupMultiDeviceAutoSync();
+    this.prewarmEdgeFunctions(['api-pos', 'api-master']);
     // Verifikasi lisensi / Kode Toko multi-tenant (Mode Default = Toko Utama 0ms tanpa gangguan)
     const statusLisensi = await inisialisasiLisensiStartup();
     const hashAwal = String(window.location.hash || '').split('?')[0];
@@ -475,8 +476,33 @@ class App {
   }
 
   /**
-   * Pemanasan cache bertahap (staggered) di latar belakang saat CPU idle
-   * Menghindari lonjakan request serentak ke Apps Script dan hanya memuat endpoint yang belum segar di cache
+   * Pre-warm Supabase Edge Functions di latar belakang (non-blocking, maks 1x per 4 menit)
+   * Menghilangkan cold-start 2-3 detik sebelum kasir selesai ketik PIN atau klik Bayar!
+   */
+  prewarmEdgeFunctions(fnNames = ['api-pos', 'api-master']) {
+    if (!navigator.onLine) return;
+    const base = String(CONFIG.SUPABASE_FUNCTIONS_URL || '').replace(/\/+$/, '');
+    if (!base) return;
+    const now = Date.now();
+    fnNames.forEach((fn) => {
+      try {
+        const key = `pos_warm_${fn}`;
+        const last = Number(sessionStorage.getItem(key) || 0);
+        if (now - last < 240000) return;
+        sessionStorage.setItem(key, String(now));
+        fetch(`${base}/${fn}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: '{"action":"sistem.ping","token":"","payload":{}}',
+          keepalive: true
+        }).catch(() => { });
+      } catch (_) { }
+    });
+  }
+
+  /**
+   * Pemanasan cache paralel di latar belakang saat CPU idle
+   * Supabase PostgreSQL melayani baca paralel instan (~120ms total) tanpa perlu jeda throttle lama.
    */
   hangatkanCacheLatarBelakang() {
     if (this._warmupRunning) return;
@@ -498,33 +524,33 @@ class App {
         return;
       }
       this._warmupRunning = true;
+      if (isOwnerOrAdmin && isProTenant) {
+        this.prewarmEdgeFunctions(['api-inventory']);
+      }
       // Prefetch modul JS yang paling sering diakses berikutnya agar pindah halaman 0ms instan
       const modulPrioritas = isOwnerOrAdmin
-        ? ['pos', 'produk', 'dashboard', 'pembelian', 'gudang', 'hutang-piutang', 'laporan', 'pelanggan']
+        ? ['pos', 'produk', 'dashboard', 'pembelian', 'gudang', 'hutang-piutang', 'pelanggan']
         : ['pos', 'produk', 'pelanggan'];
       modulPrioritas.forEach((rid, idx) => {
         if (idx < 3) preloadRouteModule(rid);
         else setTimeout(() => {
           if (store.get('token')) preloadRouteModule(rid);
-        }, idx * 140);
+        }, idx * 90);
       });
 
-      for (let i = 0; i < queue.length; i++) {
-        if (!store.get('token') || !navigator.onLine) break;
-        const item = queue[i];
-        if (hasFreshApiCache(item.action, item.payload)) continue;
-        try {
-          await apiCall(item.action, item.payload);
-        } catch (_) { }
-        await new Promise((r) => setTimeout(r, 250));
+      const pendingCalls = queue
+        .filter((item) => !hasFreshApiCache(item.action, item.payload))
+        .map((item) => apiCall(item.action, item.payload).catch(() => null));
+      if (pendingCalls.length > 0) {
+        await Promise.allSettled(pendingCalls);
       }
       this._warmupRunning = false;
     };
 
     if (typeof requestIdleCallback === 'function') {
-      requestIdleCallback(() => { runStep(); }, { timeout: 2200 });
+      requestIdleCallback(() => { runStep(); }, { timeout: 1400 });
     } else {
-      setTimeout(() => { runStep(); }, 900);
+      setTimeout(() => { runStep(); }, 450);
     }
   }
 
@@ -783,7 +809,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.2.2'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.3.0'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -1100,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.2.2'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.3.0'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2592,7 +2618,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.2.2'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.3.0'}</div>
         </div>
       `;
     };
