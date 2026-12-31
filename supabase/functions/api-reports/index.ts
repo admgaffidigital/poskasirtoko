@@ -35,6 +35,7 @@ Deno.serve(async (req: Request) => {
     const token = cleanText(body.token, 200);
     const payload = (body.payload && typeof body.payload === 'object' ? body.payload : {}) as Record<string, unknown>;
     if (!action) throw new AppError(KODE.VALIDATION, 'Parameter action wajib diisi.');
+    if (action === 'sistem.ping') return jsonOk({ warm: true, fn: 'api-reports', ts: Date.now() });
     const handler = HANDLERS[action];
     if (!handler) throw new AppError(KODE.NOT_FOUND, `Aksi tidak dikenal pada api-reports: ${action}`);
     const ctx = await authenticateTenantSession(token, action, payload);

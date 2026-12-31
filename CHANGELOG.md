@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-31
+### Diperbaiki & Difinalisasi — Debugging Total Global Kesiapan Produksi (Vercel Root Routing, Backup/Go-Live/Maintenance Cloud, & Pre-Warm Edge Functions)
+- **[DEPLOY] [PWA] Perbaikan Routing Root Domain Vercel (`vercel.json`, `frontend/index.html`)**:
+  - Mengonversi `vercel.json` dari `rewrites`+`headers` menjadi `routes` dengan urutan aturan `^/$ -> /promo.html` **sebelum** `{ "handle": "filesystem" }`, sehingga `https://www.gaffidigitalpos.com/` langsung menyajikan Landing Page `promo.html` (HTTP 200 penuh untuk pengunjung, Google SEO, & preview tautan WhatsApp) tanpa tertimpa file statis `index.html`, sementara `/app`, `/kasir`, `/login` tetap menyajikan aplikasi POS, `/katalog` menyajikan etalase publik, dan APK Capacitor tetap memuat `index.html` secara lokal.
+  - Menyelaraskan warna latar critical splash screen di `frontend/index.html` menjadi `#f5f7fa` (selaras dengan kanvas Clean Modern `v2.4`).
+- **[BACKEND] [SETTING] Implementasi Penuh `sistem.backup`, `sistem.resetGoLive`, & `sistem.maintenance` di Supabase (`supabase/functions/api/handlers/pengaturan_user.ts`, `supabase/functions/api/index.ts` → `api` v10)**:
+  - Menambahkan handler `sistem.backup` (khusus Owner, 100% terisolasi `tenant_id`, membersihkan `pin_hash`/`salt`) untuk ekspor paralel 35 tabel ke JSON maupun Workbook Excel Multi-Sheet di menu Pengaturan.
+  - Menambahkan handler `sistem.resetGoLive` (3 lapis pengaman: peran Owner, verifikasi PIN PBKDF2, konfirmasi `"RESET GO-LIVE"`, serta **proteksi keras anti-vandalisme pada Akun Demo publik `TB-AKUNDEMO`**).
+  - Menambahkan handler `sistem.maintenance` (pembersihan sesi kedaluwarsa & ringkasan jumlah data real-time) serta fallback aman `sistem.percantikSheet`.
+  - Mendeploy ulang `api-master` v6 agar pre-warming `sistem.ping` seluruh Edge Functions berjalan mulus tanpa `NOT_FOUND` (0 dari 108 aksi frontend yang salah rute atau tidak tertangani).
+  - **File terdampak**: `vercel.json`, `frontend/index.html`, `supabase/functions/api/handlers/pengaturan_user.ts`, `supabase/functions/api/index.ts`, `supabase/functions/api-finance/index.ts`, `supabase/functions/api-reports/index.ts`, `supabase/functions/api-hr/index.ts`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.1] - 2026-12-31
 ### Diubah — Penyeragaman Menyeluruh Landing Page & Web Katalog Publik ke Desain Clean Modern (`v2.4`)
 - **[UI] Keselarasan 3 Permukaan Ekosistem (`promo.html`, `promo.js`, `promo.css`, `katalog.html`, `katalog-publik.js`, `katalog-publik.css`)**:

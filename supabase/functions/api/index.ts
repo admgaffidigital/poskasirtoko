@@ -51,6 +51,10 @@ import {
   handlePengaturanSet,
   handlePengaturanSimpanPresetKatalog,
   handlePengaturanSimpanTema,
+  handleSistemBackup,
+  handleSistemMaintenance,
+  handleSistemPercantikSheet,
+  handleSistemResetGoLive,
   handleUserCreate,
   handleUserList,
   handleUserResetPin,
@@ -684,7 +688,11 @@ const LOCAL_HANDLERS: Record<string, (ctx: TenantContext) => Promise<unknown>> =
   'user.resetPin': handleUserResetPin,
   'addon.list': handleAddonMemberList,
   'addon.pesan': handleAddonMemberPesan,
-  'addon.riwayat': handleAddonMemberRiwayat
+  'addon.riwayat': handleAddonMemberRiwayat,
+  'sistem.backup': handleSistemBackup,
+  'sistem.resetGoLive': handleSistemResetGoLive,
+  'sistem.maintenance': handleSistemMaintenance,
+  'sistem.percantikSheet': handleSistemPercantikSheet
 };
 
 Deno.serve(async (req: Request) => {
