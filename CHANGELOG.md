@@ -17,6 +17,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 ## [Unreleased]
 
 
+
+## [2.4.28] - 2026-12-31
+### Fixed — Tombol Tampilan & Filter Kategori Kasir Desktop
+- **[UI][POS-JUAL] Toggle Grid/List kasir kembali normal** (`frontend/css/components.css`): aturan Folder Tab v2.4.24 ikut mengenai `.pos-view-toggle.segmented` sehingga melebar 100% di desktop, bergaya tab (garis merah atas), dan mendorong tombol "Pilih" serta chip kategori keluar layar. Kini `.pos-view-toggle` dikecualikan dari gaya Folder Tab.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.27] - 2026-12-31
 ### Fixed — Finalisasi Debugging Total (Layout POS, Sticky, & Kebocoran State Notifikasi)
 - **[UI] Footer BAYAR (F4) POS Desktop tidak lagi terpotong** (`frontend/css/layout.css`): tinggi area POS sebelumnya dihitung kaku `100dvh - topbar - tabbar`, sehingga banner offline / checklist Mulai Cepat yang tampil di atasnya mendorong footer keluar layar. Kini area POS mengisi sisa tinggi secara fleksibel (`flex: 1 1 0`).

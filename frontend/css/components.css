@@ -10257,7 +10257,7 @@ input[type="search"]::-webkit-search-decoration {
 /* Mengubah strip segmented pill/slide menjadi Folder Tab rapi ala Accurate   */
 /* ========================================================================== */
 #tabs-laporan,
-.segmented:not(.segmented-equal):not(#seg-periode) {
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) {
   background: transparent;
   padding: 0 2px;
   gap: 4px;
@@ -10268,7 +10268,7 @@ input[type="search"]::-webkit-search-decoration {
 
 @media (min-width: 768px) {
   #tabs-laporan,
-  .segmented:not(.segmented-equal):not(#seg-periode) {
+  .segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) {
     flex-wrap: wrap;
     overflow: visible;
     width: 100%;
@@ -10276,7 +10276,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 #tabs-laporan > button,
-.segmented:not(.segmented-equal):not(#seg-periode) > button {
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--border);
@@ -10292,7 +10292,7 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 #tabs-laporan > button:hover,
-.segmented:not(.segmented-equal):not(#seg-periode) > button:hover {
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button:hover {
   background: var(--surface);
   color: var(--text);
 }
@@ -10300,9 +10300,9 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-laporan > button[aria-pressed="true"],
 #tabs-laporan > button.active,
 #tabs-laporan > button.btn-primary,
-.segmented:not(.segmented-equal):not(#seg-periode) > button[aria-pressed="true"],
-.segmented:not(.segmented-equal):not(#seg-periode) > button.active,
-.segmented:not(.segmented-equal):not(#seg-periode) > button.btn-primary {
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button[aria-pressed="true"],
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button.active,
+.segmented:not(.segmented-equal):not(#seg-periode):not(.pos-view-toggle) > button.btn-primary {
   background: var(--surface);
   color: var(--primary);
   font-weight: var(--fw-semibold);
