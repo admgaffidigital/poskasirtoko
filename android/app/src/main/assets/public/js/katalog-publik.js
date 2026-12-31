@@ -244,12 +244,12 @@ function ambilProdukTersaring() {
 }
 
 function toggleTemaPublik() {
-  const urutan = ['warm', 'light', 'dark'];
-  const cur = document.documentElement.getAttribute('data-theme') || 'warm';
+  const urutan = ['light', 'warm', 'dark'];
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
   const next = urutan[(urutan.indexOf(cur) + 1) % urutan.length];
   document.documentElement.setAttribute('data-theme', next);
   try { localStorage.setItem(THEME_KEY, next); } catch (_) { }
-  const label = next === 'warm' ? 'Terang Hangat' : (next === 'dark' ? 'Gelap Malam' : 'Terang Sejuk');
+  const label = next === 'warm' ? 'Terang Hangat' : (next === 'dark' ? 'Gelap Malam' : 'Terang Bersih');
   showToast(`Tampilan: ${label}`, 'info', 1500);
 }
 

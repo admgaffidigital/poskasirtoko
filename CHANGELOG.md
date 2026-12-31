@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-31
+### Diubah — Penyeragaman Menyeluruh Landing Page & Web Katalog Publik ke Desain Clean Modern (`v2.4`)
+- **[UI] Keselarasan 3 Permukaan Ekosistem (`promo.html`, `promo.js`, `promo.css`, `katalog.html`, `katalog-publik.js`, `katalog-publik.css`)**:
+  - Menyeragamkan tema default Landing Page (`/`) dan Web Katalog Publik (`/katalog`) dari mode krem `warm` menjadi **Clean Modern `light` (`#f5f7fa`)** agar 100% selaras saat pengguna berpindah antara Landing Page, Katalog Publik, dan Aplikasi POS (`/app`) — tetap menyediakan tombol ganti tema (`Terang / Hangat / Gelap`) yang tersimpan hanya saat diubah eksplisit.
+  - Menyeragamkan seluruh kartu, topbar, bar filter, tab panduan, kartu testimoni, kartu perbandingan, 8 pilar, etalase Add-On, kartu paket harga, FAQ, serta kartu produk Katalog Publik menggunakan bingkai tipis presisi `1px solid var(--border)`, `border-radius: var(--radius-xl)`, elevasi halus `var(--shadow-card)` / `var(--shadow-md)`, dan lencana pill lembut yang identik dengan kartu POS Kasir.
+  - **File terdampak**: `frontend/promo.html`, `frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/katalog.html`, `frontend/js/katalog-publik.js`, `frontend/css/katalog-publik.css`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.0] - 2026-12-31
 ### Diubah — Upgrade Desain Clean Modern ala Accurate POS (Seluruh Aplikasi: HP, Tablet & Desktop)
 - **[UI] Permukaan Ultra-Clean, Hairline Border & Sidebar Terang Adaptif (`frontend/css/tokens.css`, `frontend/css/layout.css`)**:

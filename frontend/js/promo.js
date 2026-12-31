@@ -10,7 +10,7 @@ import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah } from './utils/format.js';
 import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
 
-const THEME_STORAGE_KEY = 'promo_theme';
+const THEME_STORAGE_KEY = 'promo_theme_v2';
 const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 
 const DEFAULT_CONFIG = {
@@ -332,10 +332,12 @@ function renderStarsHtml(rating) {
   return html;
 }
 
-function terapkanTemaPromo(theme) {
-  const valid = ['warm', 'light', 'dark'].includes(theme) ? theme : 'warm';
+function terapkanTemaPromo(theme, simpan = false) {
+  const valid = ['light', 'warm', 'dark'].includes(theme) ? theme : 'light';
   document.documentElement.setAttribute('data-theme', valid);
-  try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (_) { }
+  if (simpan) {
+    try { localStorage.setItem(THEME_STORAGE_KEY, valid); } catch (_) { }
+  }
   const btn = document.getElementById('btn-promo-theme');
   if (btn) {
     const label = valid === 'dark' ? 'Gelap' : (valid === 'light' ? 'Terang' : 'Hangat');
@@ -1737,14 +1739,14 @@ function initPromoPage() {
   applySectionVisibility();
 
   // Sync tombol tema & event global
-  const curTheme = document.documentElement.getAttribute('data-theme') || 'warm';
-  terapkanTemaPromo(curTheme);
+  const curTheme = document.documentElement.getAttribute('data-theme') || 'light';
+  terapkanTemaPromo(curTheme, false);
 
   document.getElementById('btn-promo-theme')?.addEventListener('click', () => {
-    const order = ['warm', 'light', 'dark'];
-    const now = document.documentElement.getAttribute('data-theme') || 'warm';
+    const order = ['light', 'warm', 'dark'];
+    const now = document.documentElement.getAttribute('data-theme') || 'light';
     const next = order[(order.indexOf(now) + 1) % order.length];
-    terapkanTemaPromo(next);
+    terapkanTemaPromo(next, true);
   });
 
   document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
