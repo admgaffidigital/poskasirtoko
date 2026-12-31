@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.7] - 2026-12-31
+### Ditambahkan & Disempurnakan — Mode Cetak 100% White-Label Paket Bisnis Pro & Finalisasi 7 Edge Functions
+- **[CETAK] [SETTING] [UI] Cetak 100% White-Label untuk Paket Bisnis Pro & Trial Pro 3 Bulan (`frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/native.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/lisensi.js`, `frontend/js/promo.js`)**:
+  - Menghilangkan seluruh watermark/footer promosi aplikasi (`Powered by GAFFI DIGITAL`, `GAFFI DIGITAL — Mitra Kasir Toko Bangunan`, serta sisa teks *"Hubungi WA ... untuk aktivasi toko"*) dari semua cetakan pelanggan **Paket Bisnis Pro / Trial Pro 3 Bulan**: Struk Thermal 58/80mm (ESC/POS & Browser 203 DPI), Faktur Penjualan A5, Dot-Matrix ESC/P, Surat Jalan, Penawaran RAB, Faktur Pembelian, Bon Mutasi, X-Report/Z-Report Shift, Laporan Evaluasi Tutup Buku A4, hingga Nota WhatsApp.
+  - Mempertahankan watermark halus satu baris (`GAFFI POS • gaffidigitalpos.com`) khusus untuk **Paket Basic (Gratis)** sebagai pembeda nilai jual nyata untuk upgrade ke Bisnis Pro, serta menampilkan informasi benefit White-Label di Pengaturan Nota, Modal Upgrade Bisnis Pro, dan kartu harga Landing Page.
+  - Membersihkan `nota_footer` akun demo `TB-AKUNDEMO` di PostgreSQL agar langsung menampilkan contoh cetakan White-Label profesional, serta mengganti default print job name Android ke `'Dokumen Toko'`.
+- **[BACKEND] [DEPLOY] Finalisasi 7/7 Supabase Edge Functions (`api-finance` v5 & `api-hr` v5)**:
+  - Menyelaraskan seluruh 7 Edge Functions (`api` v11, `api-master` v6, `api-pos` v5, `api-inventory` v5, `api-finance` v5, `api-reports` v5, `api-hr` v5) ke status ACTIVE dengan `sistem.ping` <100ms dan verifikasi E2E penuh 41/41 endpoint, 0 kebocoran `pin_hash`/`salt`, serta 0 Error & 0 Warning pada Supabase Security/Performance Advisors.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/native.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/lisensi.js`, `frontend/js/promo.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert fa74391`.
+
 ## [2.4.6] - 2026-12-31
 ### Disempurnakan — Kalibrasi Presisi Cetak Global (Semua Faktur A5, Dokumen A4, & Struk Thermal 58/80mm)
 - **[CETAK] Presisi Hasil Cetak Tanpa Terpotong, Tanpa Kertas Kosong Berlebih, & Logo Tajam Anti-Kosong (`frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `frontend/js/utils/katalog-pdf.js`)**:
