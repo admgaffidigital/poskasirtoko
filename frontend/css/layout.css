@@ -812,10 +812,11 @@
     max-width: 100% !important;
     width: 100% !important;
     padding: var(--sp-2) var(--sp-4) !important;
-    height: calc(100vh - var(--topbar-h) - var(--tabbar-h)) !important;
-    height: calc(100dvh - var(--topbar-h) - var(--tabbar-h)) !important;
-    max-height: calc(100vh - var(--topbar-h) - var(--tabbar-h)) !important;
-    max-height: calc(100dvh - var(--topbar-h) - var(--tabbar-h)) !important;
+    /* Isi sisa tinggi viewport secara fleksibel: otomatis menyesuaikan Topbar, Tab Bar Workspace,
+       banner offline, & checklist onboarding sehingga footer BAYAR (F4) tidak pernah terpotong. */
+    flex: 1 1 0 !important;
+    height: auto !important;
+    max-height: none !important;
     min-height: 0 !important;
     overflow: hidden !important;
     box-sizing: border-box;

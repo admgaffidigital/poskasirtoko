@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+
+## [2.4.27] - 2026-12-31
+### Fixed — Finalisasi Debugging Total (Layout POS, Sticky, & Kebocoran State Notifikasi)
+- **[UI] Footer BAYAR (F4) POS Desktop tidak lagi terpotong** (`frontend/css/layout.css`): tinggi area POS sebelumnya dihitung kaku `100dvh - topbar - tabbar`, sehingga banner offline / checklist Mulai Cepat yang tampil di atasnya mendorong footer keluar layar. Kini area POS mengisi sisa tinggi secara fleksibel (`flex: 1 1 0`).
+- **[UI] Elemen sticky tidak tertutup Tab Bar Workspace** (`frontend/css/components.css`): `.ptag-preview-sticky` dan `.net-status-bar` kini memperhitungkan `--tabbar-h`.
+- **[AUTH] Reset state notifikasi saat logout / ganti akun / ganti toko** (`frontend/js/app.js`): cache piutang/hutang jatuh tempo tidak bocor ke sesi berikutnya; semua popover ditutup otomatis saat logout.
+- **[UI] Command Palette (Ctrl+K)** menutup popover yang masih terbuka.
+- **Verifikasi**: 7 Edge Function & aksi inti diuji live pada TB-AKUNDEMO: 0 error. `npm run test:all` lulus 100%.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.26] - 2026-12-31
 ### Disempurnakan — Penyelarasan Konsistensi Total Seluruh Filter, Dropdown, Bar Periode, & Border 1px
 - **[UI] Penyeragaman Mikro-Komponen Lintas 22 Modul (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/gudang.js`)**:

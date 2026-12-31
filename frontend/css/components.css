@@ -6375,7 +6375,7 @@ a.list-item:hover {
 @media (min-width: 768px) {
   .ptag-preview-sticky {
     position: sticky;
-    top: calc(var(--topbar-h) + var(--sp-4));
+    top: calc(var(--topbar-h) + var(--tabbar-h) + var(--sp-4));
     display: flex;
     flex-direction: column;
   }
@@ -7022,7 +7022,7 @@ a.list-item:hover {
   text-align: center;
   border-bottom: 1px solid var(--border);
   position: sticky;
-  top: calc(var(--topbar-h) + var(--safe-top));
+  top: calc(var(--topbar-h) + var(--tabbar-h) + var(--safe-top));
   z-index: calc(var(--z-sticky) - 1);
   transition: background var(--dur-normal), color var(--dur-normal);
 }
