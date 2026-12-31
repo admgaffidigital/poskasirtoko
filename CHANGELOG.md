@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-31
+### Diperbaiki & Diseragamkan — Pratinjau Cetak Center Presisi & Konsistensi Menyeluruh Seluruh Modal UI/UX
+- **[CETAK] [UI] Perbaikan Pratinjau Cetak Thermal, A5, Katalog A4 & Price Tag (`frontend/css/components.css`, `frontend/js/utils/printer.js`, `frontend/js/utils/katalog-pdf.js`)**:
+  - Memperbaiki `.thermal-wysiwyg-frame` yang sebelumnya menempel ke tepi kiri pada modal **Pratinjau Cetak Thermal** (`58mm` & `80mm`) dengan pola *safe-centering* (`margin: 0 auto; flex-shrink: 0;`) sehingga struk selalu tepat di tengah di PC/Tablet maupun tetap aman di-scroll pada layar HP sempit, dengan warna kertas putih bersih (`#ffffff`) dan bingkai presisi di mode Terang maupun Gelap.
+  - Menyeragamkan seluruh area panggung pratinjau (`.thermal-preview-stage`, `.a5-preview-stage`, `.katalog-a4-stage`, `.ptag-preview-box`) menggunakan token identik (`background: var(--surface-2); border: 1.5px solid var(--border); border-radius: var(--radius-lg)`) serta menyelaraskan kotak kalibrasi `.thermal-cal-bar` menjadi grid 4 kolom rapi di desktop & 2 kolom di mobile tanpa teks terpotong.
+- **[UI] Penyeragaman Dropdown Global, Header/Footer Modal & Tombol Aksi (`frontend/css/components.css`, `frontend/js/utils/printer.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/produk-import.js`)**:
+  - Menambahkan aturan CSS kompak `.input-sm` / `.select-sm` serta menerapkan ikon panah dropdown kustom secara otomatis untuk seluruh `.select`, `select.input`, dan `select.form-input` di seluruh aplikasi (mode Terang & Gelap).
+  - Menyeragamkan seluruh chrome modal (`.dialog-header`, `.dialog-title`, `.btn-close-modal`, `.dialog-footer`, `.modal-footer`, dan sticky footer) dengan latar `var(--surface-2)`, garis pemisah `var(--border)`, tanpa warna `#111a2e` hardcoded di Dark Mode, serta tombol sekunder `.btn-outline` / `.btn-secondary` yang seragam di seluruh modal.
+  - Menghapus seluruh `font-size` px hardcoded tersisa pada alert & badge di modal cetak (`printer.js` & `katalog-pdf.js`).
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/utils/printer.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/produk-import.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.3.0] - 2026-12-31
 ### Diubah — Akselerasi Performa Turbo Menyeluruh (Website, Load/Ambil Data, Simpan Transaksi & Transisi 60fps)
 - **[BACKEND] [POS-JUAL] [POS-BELI] Paralelisasi Simpan Transaksi & Bootstrap (`shift_pos.ts`, `pembelian_stok.ts` → `api-pos` v5 & `api-inventory` v5)**:

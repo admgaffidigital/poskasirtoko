@@ -1242,39 +1242,39 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
       <div class="stack" style="gap: var(--sp-3);">
         <div class="thermal-cal-bar">
           <div>
-            <label class="form-label text-xs fw-semibold" for="cal-th-kertas" style="margin-bottom: 2px;">Kertas</label>
-            <select id="cal-th-kertas" class="input input-sm">
+            <label class="field-label" for="cal-th-kertas">Kertas</label>
+            <select id="cal-th-kertas" class="select input-sm">
               <option value="58" ${ukuranAktif === '58' ? 'selected' : ''}>58 mm</option>
               <option value="80" ${ukuranAktif === '80' ? 'selected' : ''}>80 mm</option>
             </select>
           </div>
           <div>
-            <label class="form-label text-xs fw-semibold" for="cal-th-lebar" style="margin-bottom: 2px;">Lebar Cetak</label>
-            <select id="cal-th-lebar" class="input input-sm">
+            <label class="field-label" for="cal-th-lebar">Lebar Cetak</label>
+            <select id="cal-th-lebar" class="select input-sm">
               ${lebarOpsiHtml(ukuranAktif, ukuranAktif === '80' ? cal.lebar80Mm : cal.lebar58Mm)}
             </select>
           </div>
           <div>
-            <label class="form-label text-xs fw-semibold" for="cal-th-font" style="margin-bottom: 2px;">Ukuran Huruf</label>
-            <select id="cal-th-font" class="input input-sm">
+            <label class="field-label" for="cal-th-font">Ukuran Huruf</label>
+            <select id="cal-th-font" class="select input-sm">
               <option value="kecil" ${cal.ukuranFont === 'kecil' ? 'selected' : ''}>Kecil</option>
               <option value="normal" ${cal.ukuranFont === 'normal' ? 'selected' : ''}>Normal (Tajam)</option>
               <option value="besar" ${cal.ukuranFont === 'besar' ? 'selected' : ''}>Besar (Tebal)</option>
             </select>
           </div>
           <div>
-            <label class="form-label text-xs fw-semibold" for="cal-th-feed" style="margin-bottom: 2px;">Sisa Potong</label>
-            <select id="cal-th-feed" class="input input-sm">
+            <label class="field-label" for="cal-th-feed">Sisa Potong</label>
+            <select id="cal-th-feed" class="select input-sm">
               ${[4, 8, 10, 14, 18].map((v) => `<option value="${v}" ${cal.feedBawahMm === v ? 'selected' : ''}>${v} mm${v === 10 ? ' (Std)' : ''}</option>`).join('')}
             </select>
           </div>
         </div>
 
-        <div class="thermal-preview-stage" style="max-height: 360px;">
+        <div class="thermal-preview-stage">
           <iframe id="iframe-preview-thermal" class="thermal-wysiwyg-frame" title="Pratinjau Struk Thermal"></iframe>
         </div>
 
-        <div class="alert alert-info" style="font-size: 12px; padding: var(--sp-2) var(--sp-3);">
+        <div class="alert alert-info text-xs" style="padding: var(--sp-2) var(--sp-3);">
           ${ICONS.info}
           <div>
             <strong>Tips Cetak Presisi dari Browser:</strong> Di dialog Print Chrome/Edge, pastikan <strong>Margins: None</strong>, <strong>Scale: 100%</strong>, dan matikan <strong>Headers &amp; footers</strong>. Panjang kertas otomatis disesuaikan persis dengan isi struk.
@@ -1283,8 +1283,8 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
       </div>
     `,
     footer: `
-      <div class="row" style="width: 100%; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-pratinjau-th">Tutup</button>
+      <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-pratinjau-th">Tutup</button>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           ${adaDirectUsb ? `
             <button type="button" class="btn btn-primary btn-sm" id="btn-cetak-serial-th" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -1730,17 +1730,17 @@ export function tampilkanModalKoneksiPrinter() {
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); margin-top: 4px;">
         <div>
-          <label class="form-label text-xs fw-semibold" for="sel-usb-mode" style="margin-bottom: 2px;">Jalur Direct USB PC</label>
-          <select id="sel-usb-mode" class="input input-sm">
+          <label class="field-label text-xs fw-semibold" for="sel-usb-mode" style="margin-bottom: 4px;">Jalur Direct USB PC</label>
+          <select id="sel-usb-mode" class="select input-sm">
             <option value="bridge" ${cal.usbMode === 'bridge' ? 'selected' : ''}>POS USB Bridge Windows (Rekomendasi)</option>
             <option value="webusb" ${cal.usbMode === 'webusb' ? 'selected' : ''}>Direct WebUSB (Tanpa Bridge / WinUSB)</option>
             <option value="serial" ${cal.usbMode === 'serial' ? 'selected' : ''}>Direct USB Serial / COM Port</option>
           </select>
         </div>
         <div id="wrap-usb-bridge-printer">
-          <label class="form-label text-xs fw-semibold" for="sel-usb-printer-name" style="margin-bottom: 2px;">Printer USB Windows</label>
+          <label class="field-label text-xs fw-semibold" for="sel-usb-printer-name" style="margin-bottom: 4px;">Printer USB Windows</label>
           <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px;">
-            <select id="sel-usb-printer-name" class="input input-sm" style="flex: 1; min-width: 0; width: auto;">
+            <select id="sel-usb-printer-name" class="select input-sm" style="flex: 1; min-width: 0; width: auto;">
               <option value="${escapeHtml(cal.usbPrinterName)}">${cal.usbPrinterName ? escapeHtml(cal.usbPrinterName) : '(Default Printer Windows)'}</option>
             </select>
             <button type="button" class="btn btn-secondary btn-sm btn-icon" id="btn-refresh-usb-bridge" title="Segarkan daftar printer Windows" style="flex-shrink: 0;">${ICONS.refresh}</button>
@@ -1847,7 +1847,7 @@ export function tampilkanModalKoneksiPrinter() {
         <div class="stack-sm">
           <div class="fw-bold text-sm" style="color: var(--text);">4 Langkah Mudah Menyambungkan Printer Android:</div>
           <div class="stack" style="gap: var(--sp-2); margin-top: 4px;">
-            <div class="row" style="align-items: flex-start; gap: 10px; font-size: 13px;">
+            <div class="row text-sm" style="align-items: flex-start; gap: 10px;">
               <span class="badge badge-primary" style="border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;">1</span>
               <div>
                 <strong>Pasang Aplikasi RawBT</strong> dari Google Play Store di HP/Tablet Android Anda.
@@ -1859,15 +1859,15 @@ export function tampilkanModalKoneksiPrinter() {
                 </div>
               </div>
             </div>
-            <div class="row" style="align-items: flex-start; gap: 10px; font-size: 13px;">
+            <div class="row text-sm" style="align-items: flex-start; gap: 10px;">
               <span class="badge badge-primary" style="border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;">2</span>
               <div><strong>Nyalakan Printer &amp; Bluetooth</strong> lalu pairing nama printer (PIN: <code>0000</code> atau <code>1234</code>).</div>
             </div>
-            <div class="row" style="align-items: flex-start; gap: 10px; font-size: 13px;">
+            <div class="row text-sm" style="align-items: flex-start; gap: 10px;">
               <span class="badge badge-primary" style="border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;">3</span>
               <div><strong>Pilih Printer di RawBT</strong>: Buka RawBT &gt; Settings &gt; Bluetooth &gt; Pilih Printer Anda.</div>
             </div>
-            <div class="row" style="align-items: flex-start; gap: 10px; font-size: 13px;">
+            <div class="row text-sm" style="align-items: flex-start; gap: 10px;">
               <span class="badge badge-primary" style="border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;">4</span>
               <div><strong>Tekan Uji Cetak RawBT</strong> — jika kertas keluar, printer siap dipakai kasir!</div>
             </div>
@@ -2134,7 +2134,7 @@ export function bukaModalPilihanCetakPenjualan(dataStruk, options = {}) {
             Total: ${formatRupiah(pj.total)} (${String(pj.status_bayar || 'lunas').toUpperCase()})
           </div>
           ${options.isNewTransaction && kembalian > 0 ? `
-            <div class="badge badge-success" style="font-size: 13px; margin-top: 6px;">
+            <div class="badge badge-success text-sm" style="margin-top: 6px;">
               Kembalian: ${formatRupiah(kembalian)}
             </div>
           ` : ''}
@@ -2195,12 +2195,12 @@ export function bukaModalPilihanCetakPenjualan(dataStruk, options = {}) {
     footer: `
       <div class="row" style="width: 100%; justify-content: ${options.isNewTransaction ? 'space-between' : 'flex-end'};">
         ${options.isNewTransaction ? `
-          <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-modal-cetak-jual">Tutup</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-transaksi-baru-modal" style="font-weight: 600;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-modal-cetak-jual">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm fw-semibold" id="btn-transaksi-baru-modal">
             Transaksi Baru
           </button>
         ` : `
-          <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-modal-cetak-jual">Tutup</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-modal-cetak-jual">Tutup</button>
         `}
       </div>
     `
@@ -2496,7 +2496,7 @@ export function bukaModalPilihanCetakPembelian(dataPembelian) {
     `,
     footer: `
       <div class="row" style="width: 100%; justify-content: flex-end;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-modal-cetak-beli">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-modal-cetak-beli">Tutup</button>
       </div>
     `
   });
@@ -2888,7 +2888,7 @@ export function bukaModalPilihanCetakShift(dataReport) {
     `,
     footer: `
       <div class="row" style="width: 100%; justify-content: flex-end;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-modal-cetak-shift">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-modal-cetak-shift">Tutup</button>
       </div>
     `
   });
@@ -3363,7 +3363,7 @@ export function bukaModalCetakSuratJalan(dataStruk) {
     `,
     footer: `
       <div class="row" style="width: 100%; justify-content: flex-end;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-modal-sj">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-modal-sj">Tutup</button>
       </div>
     `
   });
@@ -4085,7 +4085,7 @@ export function bukaModalHasilPenawaran(rab) {
     `,
     footer: `
       <div class="row" style="width: 100%; justify-content: flex-end;">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-rab-hasil-tutup">Selesai</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-rab-hasil-tutup">Selesai</button>
       </div>
     `
   });
@@ -4179,7 +4179,7 @@ export function cetakBonMutasiGudang(mutasi) {
     `,
     footer: `
       <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-bon-tutup">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-bon-tutup">Tutup</button>
         <div class="row" style="gap: 6px;">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-bon-usb" title="Cetak Direct USB ESC/POS">USB Direct</button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-bon-print" style="display: inline-flex; align-items: center; gap: 6px;">

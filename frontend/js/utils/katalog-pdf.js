@@ -955,7 +955,7 @@ export async function bukaModalKatalogPdf(params = {}) {
               ${ICONS.cloud}
               <span>Sinkron Cloud</span>
             </span>
-            <select id="sel-katalog-preset" class="input input-sm" style="min-width: 175px;" title="Muat daftar katalog yang pernah disimpan">
+            <select id="sel-katalog-preset" class="select input-sm" style="min-width: 175px;" title="Muat daftar katalog yang pernah disimpan">
               <option value="">-- Preset Katalog Tersimpan --</option>
             </select>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-simpan-preset-kat" title="Simpan pilihan produk ini ke Cloud agar bisa dibuka dari semua HP & PC">
@@ -975,7 +975,7 @@ export async function bukaModalKatalogPdf(params = {}) {
               <span class="input-icon">${ICONS.search}</span>
               <input type="text" id="inp-kat-cari" class="input input-sm" placeholder="Cari nama produk, varian, kategori, atau SKU...">
             </div>
-            <select id="sel-kat-filter" class="input input-sm" style="min-width: 165px;">
+            <select id="sel-kat-filter" class="select input-sm" style="min-width: 165px;">
               ${susunOpsiFilterKatHtml(stateKat.filterKat)}
             </select>
             <label class="row text-xs fw-semibold" style="gap: 6px; cursor: pointer; padding: 0 6px;">
@@ -1007,16 +1007,16 @@ export async function bukaModalKatalogPdf(params = {}) {
               <input type="text" id="inp-kat-subjudul" class="input input-sm" value="${escapeHtml(stateKat.opsi.subjudul)}">
             </div>
             <div>
-              <label class="form-label text-xs fw-semibold" for="sel-kat-layout" style="margin-bottom: 2px;">Tata Letak A4</label>
-              <select id="sel-kat-layout" class="input input-sm">
+              <label class="field-label text-xs fw-semibold" for="sel-kat-layout" style="margin-bottom: 4px;">Tata Letak A4</label>
+              <select id="sel-kat-layout" class="select input-sm">
                 <option value="grid2" selected>Brosur Modern 2 Kolom (Rapi &amp; Detail)</option>
                 <option value="grid3">Brosur Kompak 3 Kolom</option>
                 <option value="table">Daftar Harga Resmi (Tabel + Foto)</option>
               </select>
             </div>
             <div>
-              <label class="form-label text-xs fw-semibold" for="sel-kat-harga" style="margin-bottom: 2px;">Tampilan Harga</label>
-              <select id="sel-kat-harga" class="input input-sm">
+              <label class="field-label text-xs fw-semibold" for="sel-kat-harga" style="margin-bottom: 4px;">Tampilan Harga</label>
+              <select id="sel-kat-harga" class="select input-sm">
                 <option value="ritel" selected>Harga Ritel / Eceran</option>
                 <option value="grosir">Harga Grosir / Proyek</option>
                 <option value="keduanya">Harga Ritel + Grosir</option>
@@ -1024,8 +1024,8 @@ export async function bukaModalKatalogPdf(params = {}) {
               </select>
             </div>
             <div>
-              <label class="form-label text-xs fw-semibold" for="sel-kat-tema" style="margin-bottom: 2px;">Tema Warna Cetak</label>
-              <select id="sel-kat-tema" class="input input-sm">
+              <label class="field-label text-xs fw-semibold" for="sel-kat-tema" style="margin-bottom: 4px;">Tema Warna Cetak</label>
+              <select id="sel-kat-tema" class="select input-sm">
                 ${Object.entries(TEMA_KATALOG).map(([k, v]) => `<option value="${k}" ${stateKat.opsi.tema === k ? 'selected' : ''}>${escapeHtml(v.nama)}</option>`).join('')}
               </select>
             </div>
@@ -1057,7 +1057,7 @@ export async function bukaModalKatalogPdf(params = {}) {
             </div>
           </div>
 
-          <div class="alert alert-info" style="font-size: 12px; padding: var(--sp-2) var(--sp-3);">
+          <div class="alert alert-info text-xs" style="padding: var(--sp-2) var(--sp-3);">
             ${ICONS.info}
             <div>
               <strong>Tips PDF Bersih:</strong> Di dialog <em>Save as PDF</em> browser, matikan centang <strong>Headers &amp; footers</strong> (agar alamat URL di pojok tidak ikut tercetak) dan aktifkan <strong>Background graphics</strong>.
@@ -1074,7 +1074,7 @@ export async function bukaModalKatalogPdf(params = {}) {
     `,
     footer: `
       <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-tutup-katalog-pdf">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-tutup-katalog-pdf">Tutup</button>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-wa-katalog-pdf" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.messageCircle}
@@ -1378,7 +1378,7 @@ export async function bukaModalKatalogPdf(params = {}) {
         </div>
       `,
       footer: `
-        <button type="button" class="btn btn-outline btn-sm btn-cancel">Batal</button>
+        <button type="button" class="btn btn-secondary btn-sm btn-cancel">Batal</button>
         <button type="button" class="btn btn-primary btn-sm" id="btn-ok-simpan-preset">Simpan ke Cloud</button>
       `
     });

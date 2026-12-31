@@ -577,7 +577,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
     `,
     footer: `
       <div class="row-between" style="width: 100%; gap: var(--sp-2); flex-wrap: wrap;">
-        <button type="button" class="btn btn-outline btn-sm btn-cancel">Tutup</button>
+        <button type="button" class="btn btn-secondary btn-sm btn-cancel">Tutup</button>
         <div class="row" style="gap: var(--sp-2);">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-shortcut-ekspor-csv" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.download}
