@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.4] - 2026-12-31
+### Ditambahkan — Fitur Cetak Formulir Stok Opname Manual A4 & Ekspor Lembar Kerja CSV
+- **[OPNAME] [CETAK] Formulir Hitung Fisik Manual Lapangan (`frontend/js/utils/opname-pdf.js`, `frontend/js/modules/opname.js`)**:
+  - Menambahkan tombol **`Cetak Form Manual`** di halaman **Stok Opname Fisik Gudang** (untuk Owner & Admin) yang membuka modal pengaturan lengkap beserta **pratinjau live A4 terpusat** (responsif HP, Tablet, & Desktop).
+  - Mendukung 3 pilihan lokasi (**Stok Toko**, **Stok Gudang**, atau **Toko & Gudang 2 Kolom**), filter per **Kategori**, filter kondisi stok (Semua / Ada Stok / Menipis / Habis), pencarian kata kunci, area/lorong rak, nama petugas hitung, pengelompokan kategori, dan baris kosong tambahan (+0/+5/+10) untuk catatan temuan barang di lapangan.
+  - Menyediakan 2 mode cetak: **Blind Count** (tanpa angka stok sistem agar petugas lapangan menghitung fisik secara jujur) dan **Mode Audit** (menampilkan stok sistem beserta kolom tulis fisik & selisih), lengkap dengan kop toko, kolom garis tulis lebar nyaman untuk pulpen, serta blok tanda tangan 3 pihak (**Petugas Hitung**, **Admin/Gudang**, **Pemilik Toko**).
+  - Mendukung cetak langsung / **Simpan PDF A4** (Web & Android APK native PrintManager) sekaligus **Unduh Excel (CSV)** UTF-8 BOM.
+  - **File terdampak**: `frontend/js/utils/opname-pdf.js`, `frontend/js/modules/opname.js`, `tests/check_ui_consistency.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.3] - 2026-12-31
 ### Diperbaiki — Crash Tab Valuasi Stok & Keselarasan Penuh 9 Tab Dashboard Laporan (`laporan.js` & `api-reports` v5)
 - **[DASHBOARD] [BACKEND] Perbaikan `Cannot read properties of undefined (reading 'toUpperCase')` pada Tab Valuasi Stok (`frontend/js/modules/laporan.js`, `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `supabase/functions/api-reports/index.ts` → `api-reports` v5)**:

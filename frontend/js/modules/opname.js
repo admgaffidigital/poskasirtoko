@@ -10,6 +10,7 @@ import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatQty, parseQty, formatTanggal, formatSkuLabel } from '../utils/format.js';
 import { bukaKameraScanner } from '../utils/barcode.js';
 import { bukaModalPilihProduk } from '../utils/produk-picker.js';
+import { bukaModalCetakFormOpname } from '../utils/opname-pdf.js';
 
 export async function renderOpnameModule(container) {
   const user = store.get('user');
@@ -23,7 +24,11 @@ export async function renderOpnameModule(container) {
           <p>Pemeriksaan dan penyesuaian kuantitas fisik riil vs catatan sistem beserta alasan selisih</p>
         </div>
         ${canEdit ? `
-          <div>
+          <div class="cluster" style="gap: var(--sp-2);">
+            <button type="button" class="btn btn-secondary" id="btn-cetak-form-opname">
+              ${ICONS.printer}
+              <span>Cetak Form Manual</span>
+            </button>
             <button type="button" class="btn btn-primary" id="btn-tambah-opname">
               ${ICONS.plus}
               <span>Input Opname Baru</span>
@@ -71,6 +76,9 @@ export async function renderOpnameModule(container) {
   });
 
   if (canEdit) {
+    $('#btn-cetak-form-opname', container)?.addEventListener('click', () => {
+      bukaModalCetakFormOpname();
+    });
     $('#btn-tambah-opname', container)?.addEventListener('click', () => {
       bukaModalInputOpname(container);
     });

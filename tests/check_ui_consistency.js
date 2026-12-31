@@ -102,7 +102,7 @@ function main() {
     const src = fs.readFileSync(f, 'utf8');
     const lines = src.split(/\r?\n/);
     const isPaletteDef = r.endsWith('utils/ui.js') || r.endsWith('modules/pengaturan.js');
-    const isPrintTemplate = /(?:printer|katalog-pdf|evaluasi-pdf|barcode|pricetag)\.js$/i.test(r);
+    const isPrintTemplate = /(?:printer|katalog-pdf|evaluasi-pdf|opname-pdf|barcode|pricetag)\.js$/i.test(r);
     const isModule = r.includes('js/modules/');
 
     lines.forEach((line, idx) => {
