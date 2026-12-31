@@ -2398,6 +2398,11 @@ class App {
 
     const renderToken = ++this._renderSeq;
 
+    // Pastikan kunci scroll modal tidak pernah tertinggal saat berpindah halaman di perangkat HP
+    if (!document.querySelector('.overlay:not(.keluar)')) {
+      document.documentElement.classList.remove('pos-modal-open');
+    }
+
     window.scrollTo(0, 0);
     if (document.documentElement) document.documentElement.scrollTop = 0;
     if (document.body) document.body.scrollTop = 0;

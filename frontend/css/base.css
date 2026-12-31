@@ -8,10 +8,14 @@
   box-sizing: border-box;
 }
 
-html.pos-modal-open {
+html.pos-modal-open,
+html.pos-modal-open body {
   overflow: hidden !important;
 }
 
+/* Jangan pernah set overflow-y: auto / overflow-x: hidden / touch-action: pan-y pada html & body:
+   di Chrome Android & Safari iOS, kombinasi tersebut menciptakan scroll container bersarang
+   yang memblokir sentuhan gulir halaman di perangkat HP. Gunakan overflow-x: clip saja. */
 html {
   font-size: calc(16px * var(--font-scale));
   -webkit-text-size-adjust: 100%;
@@ -19,20 +23,13 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
   overflow-x: clip;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  overscroll-behavior-y: none;
 }
 
 body {
   margin: 0;
   width: 100%;
-  max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   font-family: var(--font-sans);
@@ -43,13 +40,7 @@ body {
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
   overflow-x: clip;
-  overflow-y: visible;
-  overscroll-behavior-y: contain;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
 }

@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.9] - 2026-12-31
+### Diperbaiki — Bug Web Tidak Bisa Di-Scroll pada Browser HP (Android Chrome & iOS Safari)
+- **[UI] [CSS] [PWA] Penghapusan Nested Scroll Container & Scroll Trap Mobile (`frontend/css/base.css`, `frontend/css/promo.css`, `frontend/css/layout.css`, `frontend/css/katalog-publik.css`, `frontend/js/app.js`)**:
+  - Menghapus kombinasi `overflow-y: auto` + `overscroll-behavior-y: contain` + `position: relative` + `touch-action: pan-y` pada `html` & `body` di `base.css`, serta mengganti `overflow-x: hidden` menjadi `overflow-x: clip` pada `.promo-body`, `.app`, `.main`, dan `.katalog-body`.
+  - Sebelumnya, `overflow-x: hidden` pada `body`/`.promo-body`/`.app`/`.main` secara otomatis memaksa `overflow-y: auto` (nested scroll container) yang berbenturan dengan `html { overflow-y: auto; overscroll-behavior-y: contain; }` sehingga sentuhan gulir di browser HP (Landing Page `/`, POS `/app`, maupun Katalog `/katalog`) terkunci tidak bisa digulir.
+  - Menambahkan pengaman pembersihan `pos-modal-open` pada perpindahan rute di `app.js` agar kunci scroll modal tidak pernah tertinggal.
+  - **File terdampak**: `frontend/css/base.css`, `frontend/css/promo.css`, `frontend/css/layout.css`, `frontend/css/katalog-publik.css`, `frontend/js/app.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.8] - 2026-12-31
 ### Diperbaiki — Keranjang Belanja Melayang Add-On Tidak Lagi Ikut Terscroll
 - **[UI] [CSS] Perbaikan Containing Block `transform` pada `.content.masuk` (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/addon.js`)**:

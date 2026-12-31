@@ -12,7 +12,7 @@
   max-width: 100%;
   position: relative;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ---------- Sidebar (Clean Light Modern ala Accurate POS — Adaptif Light/Warm/Dark) ---------- */
@@ -418,7 +418,7 @@
   box-sizing: border-box;
   padding-bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + var(--sp-8));
   transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1), width 0.22s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @media (min-width: 768px) {
