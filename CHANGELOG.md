@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.8] - 2026-12-31
+### Diperbaiki — Keranjang Belanja Melayang Add-On Tidak Lagi Ikut Terscroll
+- **[UI] [CSS] Perbaikan Containing Block `transform` pada `.content.masuk` (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/addon.js`)**:
+  - Mengubah `animation-fill-mode` animasi masuk halaman `.content.masuk` dari `both` menjadi `backwards` dengan akhir `transform: none` (sebelumnya `transform: translate3d(0, 0, 0)` tertahan permanen sehingga mematahkan `position: fixed` pada semua elemen melayang di dalam `#page-content`, termasuk `.addon-floating-cart`).
+  - Menyempurnakan `z-index`, jarak `--safe-bottom` mobile, dan `padding-bottom: 96px` halaman Add-On agar keranjang melayang selalu menempel presisi di kanan bawah layar tanpa ikut terscroll maupun menutupi kartu terbawah.
+  - **File terdampak**: `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/addon.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.7] - 2026-12-31
 ### Ditambahkan & Disempurnakan — Mode Cetak 100% White-Label Paket Bisnis Pro & Finalisasi 7 Edge Functions
 - **[CETAK] [SETTING] [UI] Cetak 100% White-Label untuk Paket Bisnis Pro & Trial Pro 3 Bulan (`frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/native.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/lisensi.js`, `frontend/js/promo.js`)**:

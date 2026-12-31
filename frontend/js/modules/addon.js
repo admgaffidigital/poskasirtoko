@@ -305,7 +305,7 @@ export function renderAddonModule(container) {
     });
 
     container.innerHTML = `
-      <div class="stack" style="gap: var(--sp-4); padding-bottom: ${ring.totalQty > 0 ? '84px' : 'var(--sp-4)'};">
+      <div class="stack" style="gap: var(--sp-4); padding-bottom: ${ring.totalQty > 0 ? '96px' : 'var(--sp-4)'};">
         <div class="page-header">
           <div class="page-header-info">
             <h1 class="page-title">Perlengkapan &amp; Add-On Kasir</h1>

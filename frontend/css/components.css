@@ -9068,8 +9068,8 @@ tr.lap-page-hidden,
 .addon-floating-cart {
   position: fixed;
   right: 20px;
-  bottom: max(18px, calc(var(--bottomnav-h) + 12px));
-  z-index: var(--z-nav);
+  bottom: max(18px, calc(var(--bottomnav-h) + var(--safe-bottom) + 12px));
+  z-index: calc(var(--z-nav) + 10);
   background: var(--primary);
   color: var(--text-on-primary);
   border: 1.5px solid var(--primary);
