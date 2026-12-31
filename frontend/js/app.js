@@ -1126,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.16'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.17'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1491,9 +1491,10 @@ class App {
       });
       popAppearance?.querySelectorAll('[data-q-font]').forEach((b) => {
         const fid = b.getAttribute('data-q-font');
-        const aktif = cfg.fontSize === fid
-          || (fid === 'kecil' && cfg.fontSize === 'ringkas')
-          || (fid === 'besar' && cfg.fontSize === 'ekstra');
+        const curFont = cfg.font || 'normal';
+        const aktif = curFont === fid
+          || (fid === 'kecil' && curFont === 'ringkas')
+          || (fid === 'besar' && curFont === 'ekstra');
         b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
       });
     };
@@ -1783,9 +1784,10 @@ class App {
       }
 
       const curCfg = getThemeConfig();
+      const quickFontOpts = FONT_SIZE_PRESETS.filter((f) => ['kecil', 'normal', 'besar'].includes(f.id));
       const modalUser = showModal({
         title: 'Akun Pengguna & Preferensi',
-        isSheet: true,
+        size: 'sm',
         body: `
           <div class="stack">
             <div class="row" style="gap: var(--sp-3);">
@@ -1821,12 +1823,17 @@ class App {
                   </button>
                 `).join('')}
               </div>
-              <div class="row" style="gap: 4px; margin-top: 4px;" id="quick-user-fonts">
-                ${FONT_SIZE_PRESETS.map((f) => `
-                  <button type="button" class="btn btn-xs grow ${curCfg.font === f.id ? 'btn-primary' : 'btn-secondary'}" data-quick-font="${f.id}" title="Ukuran Huruf ${escapeHtml(f.nama)} (${f.pct}%)">
-                    <span>${escapeHtml(f.nama)} (${f.pct}%)</span>
-                  </button>
-                `).join('')}
+              <div class="row" style="gap: 6px; margin-top: 4px;" id="quick-user-fonts">
+                ${quickFontOpts.map((f) => {
+                  const isAktif = curCfg.font === f.id
+                    || (f.id === 'kecil' && curCfg.font === 'ringkas')
+                    || (f.id === 'besar' && curCfg.font === 'ekstra');
+                  return `
+                    <button type="button" class="btn btn-xs grow ${isAktif ? 'btn-primary' : 'btn-secondary'}" data-quick-font="${f.id}" title="Ukuran Huruf ${escapeHtml(f.nama)} (${f.pct}%)">
+                      <span>${escapeHtml(f.nama)} (${f.pct}%)</span>
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
 

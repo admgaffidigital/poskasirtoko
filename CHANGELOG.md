@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.17] - 2026-12-31
+### Diperbaiki — Modal Profil Terpotong di Desktop, Highlight Ukuran Huruf, & Valuasi Aset Stok Tutup Buku
+- **[UI] [AUTH] Perbaikan Modal Akun Pengguna & Konsistensi Bottom-Sheet Desktop (`frontend/css/components.css`, `frontend/js/app.js`)**:
+  - Mengubah modal **Akun Pengguna & Preferensi** menjadi dialog terpusat (`size: 'sm'`) pada desktop/tablet serta menyembunyikan garis `.dialog-handle` dan memusatkan seluruh `.overlay.is-sheet` pada layar `>= 768px` sehingga tombol **Tutup Aplikasi** di bagian bawah tidak lagi terpotong.
+  - Merapikan baris cepat ukuran huruf menjadi 3 tombol simetris 1 baris (`Kecil` · `Standar` · `Besar`) sejajar dengan pilihan suasana tema, serta memperbaiki penanda aktif ukuran huruf (`cfg.font`) pada *Quick Appearance Popover* & modal profil.
+- **[DASHBOARD] [BACKEND] Perbaikan Valuasi Aset Stok & Donut Slow-Moving Tutup Buku (`supabase/functions/api/handlers/laporan_tutupbuku.ts`, `frontend/js/modules/laporan.js`)**:
+  - Memetakan `valuasi_stok`, `saldo_piutang`, `saldo_hutang`, dan `total_shift` pada respon realtime `tutupBuku.evaluasiBulanan` (`api-reports` v7) serta menambahkan fallback aman di `laporan.js` sehingga kartu **Valuasi Aset Stok** dan diagram donat **Produktivitas Aset Stok (Aktif vs Slow-Moving)** menampilkan nilai riil (bukan 0%).
+  - **File terdampak**: `frontend/css/components.css`, `frontend/js/app.js`, `frontend/js/modules/laporan.js`, `supabase/functions/api/handlers/laporan_tutupbuku.ts`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.16] - 2026-12-31
 ### Ditambahkan — Lonceng Notifikasi Pintar di Topbar & Checklist Mulai Cepat Toko Baru
 - **[UI] [DASHBOARD] [AUTH] Pusat Notifikasi Operasional & Smart Onboarding (`frontend/js/app.js`, `frontend/js/api.js`, `frontend/js/utils/ui.js`, `frontend/css/components.css`)**:

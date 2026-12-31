@@ -832,8 +832,12 @@ export async function handleTutupBukuEvaluasiBulanan(ctx: TenantContext) {
     omset_bersih: curr.ringkasan.total_penjualan,
     total_biaya: curr.ringkasan.total_biaya_operasional,
     laba_bersih: curr.ringkasan.laba_bersih_riil,
+    valuasi_stok: curr.ringkasan.total_nilai_aset_stok,
+    saldo_piutang: curr.ringkasan.total_piutang_aktif,
+    saldo_hutang: curr.ringkasan.total_hutang_aktif,
     selisih_shift: selisihShift,
-    jumlah_shift: (shiftsBulan || []).length
+    jumlah_shift: (shiftsBulan || []).length,
+    total_shift: (shiftsBulan || []).length
   };
 
   return {

@@ -2762,7 +2762,8 @@ a.list-item:hover {
 }
 
 @media (min-width: 768px) {
-  .overlay.is-modal {
+  .overlay.is-modal,
+  .overlay.is-sheet {
     align-items: center;
     padding: var(--sp-6);
     transform: none;
@@ -2798,8 +2799,10 @@ a.list-item:hover {
 }
 
 @media (min-width: 768px) {
-  .is-modal .dialog {
+  .is-modal .dialog,
+  .is-sheet .dialog {
     max-width: 520px;
+    max-height: calc(88dvh - var(--sp-6));
     border-radius: var(--radius-xl);
     border-bottom: 1.5px solid var(--border-strong);
     padding-bottom: 0;
@@ -2810,24 +2813,28 @@ a.list-item:hover {
     animation: muncul 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  .is-modal .dialog.dialog-sm {
+  .is-modal .dialog.dialog-sm,
+  .is-sheet .dialog.dialog-sm {
     max-width: 440px;
   }
 
-  .is-modal .dialog.dialog-md {
+  .is-modal .dialog.dialog-md,
+  .is-sheet .dialog.dialog-md {
     max-width: 620px;
   }
 
-  .is-modal .dialog.dialog-lg {
+  .is-modal .dialog.dialog-lg,
+  .is-sheet .dialog.dialog-lg {
     max-width: 800px;
   }
 
-  .is-modal .dialog.dialog-xl {
+  .is-modal .dialog.dialog-xl,
+  .is-sheet .dialog.dialog-xl {
     max-width: min(960px, calc(100vw - 48px));
   }
 
   .is-sheet .dialog {
-    max-width: 560px;
+    max-width: 480px;
   }
 }
 
@@ -2860,7 +2867,7 @@ a.list-item:hover {
 }
 
 @media (min-width: 768px) {
-  .is-modal .dialog-handle {
+  .dialog-handle {
     display: none;
   }
 }

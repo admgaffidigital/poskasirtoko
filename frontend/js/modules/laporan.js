@@ -3728,7 +3728,10 @@ function renderTabTutupBuku(target, data, rootContainer) {
   const tbBiaya = Number(r.total_biaya || 0);
   const tbLabaBersih = Number(r.laba_bersih || 0);
   const tbMargin = tbOmset > 0 ? Math.round((tbLabaBersih / tbOmset) * 1000) / 10 : Number(r.margin_persen || 0);
-  const tbValuasiStok = Number(r.valuasi_stok || 0);
+  const tbValuasiStok = Number(r.valuasi_stok ?? r.total_nilai_aset_stok ?? 0);
+  const tbSaldoPiutang = Number(r.saldo_piutang ?? r.total_piutang_aktif ?? 0);
+  const tbSaldoHutang = Number(r.saldo_hutang ?? r.total_hutang_aktif ?? 0);
+  const tbTotalShift = Number(r.total_shift ?? r.jumlah_shift ?? 0);
   const tbSlowVal = Math.min(tbValuasiStok, Math.max(0, Number(data?.nilai_slow_moving || 0)));
   const tbStokProduktif = Math.max(0, tbValuasiStok - tbSlowVal);
   const tbSlowPct = tbValuasiStok > 0 ? Math.round((tbSlowVal / tbValuasiStok) * 1000) / 10 : 0;
@@ -3751,8 +3754,8 @@ function renderTabTutupBuku(target, data, rootContainer) {
   if (tbSlowVal > 0 && tbValuasiStok > 0) {
     tbBullets.push(`Sebesar <strong>${tbSlowPct}%</strong> dari total aset stok (<strong>${formatRupiah(tbSlowVal)}</strong> pada ${formatAngka(data?.total_slow_moving || 0)} item) belum bergerak terjual — jadikan prioritas promo / paket diskon.`);
   }
-  if (Number(r.saldo_piutang || 0) > 0 || Number(r.saldo_hutang || 0) > 0) {
-    tbBullets.push(`Posisi tempo aktif: Piutang pelanggan <strong>${formatRupiah(r.saldo_piutang || 0)}</strong> berbanding Hutang supplier <strong>${formatRupiah(r.saldo_hutang || 0)}</strong>.`);
+  if (tbSaldoPiutang > 0 || tbSaldoHutang > 0) {
+    tbBullets.push(`Posisi tempo aktif: Piutang pelanggan <strong>${formatRupiah(tbSaldoPiutang)}</strong> berbanding Hutang supplier <strong>${formatRupiah(tbSaldoHutang)}</strong>.`);
   }
 
   const tbTone = tbOmset <= 0 ? 'info' : (tbMargin >= 10 ? 'success' : (tbMargin > 0 ? 'warning' : 'danger'));
@@ -3906,7 +3909,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
             <span class="stat-card-title">Valuasi Aset Stok</span>
             <div class="stat-card-icon icon-purple">${ICONS.box}</div>
           </div>
-          <div class="stat-card-value tabular">${formatRupiah(r.valuasi_stok || 0)}</div>
+          <div class="stat-card-value tabular">${formatRupiah(tbValuasiStok)}</div>
           <div class="tb-kpi-desc"><span>Pembelian bulan ini: <strong>${formatRupiah(r.total_pembelian || 0)}</strong></span></div>
         </div>
         <div class="stat-card-pro">
@@ -3914,12 +3917,12 @@ function renderTabTutupBuku(target, data, rootContainer) {
             <span class="stat-card-title">Piutang &amp; Hutang</span>
             <div class="stat-card-icon icon-rose">${ICONS.clipboard}</div>
           </div>
-          <div class="stat-card-value tabular">${formatRupiah(r.saldo_piutang || 0)}</div>
-          <div class="tb-kpi-desc"><span>Piutang • Hutang Supplier: <strong>${formatRupiah(r.saldo_hutang || 0)}</strong></span></div>
+          <div class="stat-card-value tabular">${formatRupiah(tbSaldoPiutang)}</div>
+          <div class="tb-kpi-desc"><span>Piutang • Hutang Supplier: <strong>${formatRupiah(tbSaldoHutang)}</strong></span></div>
         </div>
         <div class="stat-card-pro">
           <div class="stat-card-header">
-            <span class="stat-card-title">Disiplin Shift (${r.total_shift || 0} Shift)</span>
+            <span class="stat-card-title">Disiplin Shift (${tbTotalShift} Shift)</span>
             <div class="stat-card-icon icon-blue">${ICONS.cashier}</div>
           </div>
           <div class="stat-card-value tabular ${Number(r.selisih_shift || 0) < 0 ? 'text-danger' : 'text-success'}">${Number(r.selisih_shift || 0) >= 0 ? '+' : ''}${formatRupiah(r.selisih_shift || 0)}</div>
