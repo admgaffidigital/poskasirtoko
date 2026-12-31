@@ -78,6 +78,7 @@ function tampilkanModalSambutanDaftar(res, onLanjut) {
 
   const modalWelcome = showModal({
     title: 'Usaha Anda Siap Digunakan',
+    variant: 'auth',
     size: 'md',
     closeOnOverlay: false,
     closable: false,
@@ -275,6 +276,8 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
 
   modalLoginRef = showModal({
     title: 'Masuk / Daftar Usaha',
+    variant: 'auth',
+    hideHeader: true,
     size: 'md',
     body: bodyHtml,
     closeOnOverlay: false,
@@ -510,6 +513,8 @@ export function tampilkanDialogWajibGantiPin(tokenLangsung = null, onSuccess = n
 
   const modal = showModal({
     title: isWajib ? 'Wajib Ganti PIN' : 'Ganti PIN Keamanan',
+    variant: isWajib ? 'auth' : 'compact',
+    size: 'sm',
     closeOnOverlay: false,
     closable: !isWajib,
     onClose: () => {

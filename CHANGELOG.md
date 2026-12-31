@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.19] - 2026-12-31
+### Dirancang Ulang — Arsitektur Modal Full-Page Penuh, Dialog Ringkas Anti-Lag, & Halaman Login Full-Page
+- **[UI] [AUTH] Transformasi Mesin Modal Global & Halaman Autentikasi (`frontend/js/utils/ui.js`, `frontend/js/modules/auth.js`, `frontend/css/components.css`)**:
+  - **Full-Page Workspace Modal (`.overlay.is-fullpage`)**: Seluruh modal kerja (`md`, `lg`, `xl`, `drawer`, form produk, katalog PDF, bayar POS, printer, shift, detail transaksi, pembelian, retur, opname, upgrade) kini membuka penuh `100vw × 100dvh` tanpa backdrop hitam dan tanpa ruang kosong gelap, lengkap dengan App Bar sticky (`← Kembali` + Judul + `×`), konten lapang terpusat (`860px`–`1.360px`), footer aksi sticky, dan transisi *fade* ringan `120ms` bebas *lag* bottom-sheet di HP/WebView.
+  - **Fast Compact Dialog (`.overlay.is-compact`)**: Khusus dialog konfirmasi (`showConfirm`) dan aksi mikro (`size: 'sm'`, `Ctrl+K`, profil) tampil ringkas terpusat di HP maupun desktop tanpa animasi *bottom-sheet* drag berat.
+  - **Full-Page Auth (`.overlay.is-auth-page`)**: Halaman **Masuk / Daftar Usaha Gratis**, **Sambutan Usaha Baru**, dan **Wajib Ganti PIN** kini tampil sebagai halaman layar penuh solid (0 sidebar/skeleton mengintip di belakang) bergaya Accurate POS.
+  - **File terdampak**: `frontend/js/utils/ui.js`, `frontend/js/modules/auth.js`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.18] - 2026-12-31
 ### Ditingkatkan — Perluasan Ruang Kerja Modal, Kanvas Halaman, & Grid 2 Kolom Katalog PDF
 - **[UI] [PRODUK] Perluasan Tata Letak Desktop & Tablet agar Lebih Lega (`frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/modules/produk.js`)**:

@@ -9785,6 +9785,254 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
+/* ========================================================================== */
+/* ARSITEKTUR MODAL FULL-PAGE, COMPACT DIALOG, & AUTH PAGE (v2.4.19)          */
+/* Bebas space hitam & bebas lag bottom-sheet — 100% Solid Flat Accurate POS  */
+/* ========================================================================== */
+
+/* 1. Full-Page Workspace Modal (Form, Katalog, Detail, Bayar POS, Printer) */
+.overlay.is-fullpage {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0 !important;
+  background: var(--surface);
+  animation: pudar-masuk 120ms var(--ease) both;
+}
+
+.overlay.is-fullpage.keluar {
+  animation: pudar-keluar 110ms var(--ease) forwards;
+}
+
+.overlay.is-fullpage .dialog {
+  width: 100%;
+  max-width: 100% !important;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface);
+  transform: none !important;
+  will-change: auto !important;
+  animation: none !important;
+}
+
+.overlay.is-fullpage .dialog-handle {
+  display: none !important;
+}
+
+.overlay.is-fullpage .dialog-header {
+  min-height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) var(--sp-4) 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  gap: var(--sp-2);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-header {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+}
+
+.overlay.is-fullpage .btn-back-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 6px;
+  min-height: 34px;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  flex-shrink: 0;
+}
+
+.overlay.is-fullpage .btn-back-modal:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+
+.overlay.is-fullpage .btn-back-modal svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .overlay.is-fullpage .btn-back-label {
+    display: none;
+  }
+
+  .overlay.is-fullpage .btn-back-modal {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.overlay.is-fullpage .dialog-body {
+  padding: var(--sp-4);
+  background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-body {
+    padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  }
+}
+
+.overlay.is-fullpage .dialog-body > * {
+  width: 100%;
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.overlay.is-fullpage .dialog.dialog-md .dialog-body > * {
+  max-width: 860px;
+}
+
+.overlay.is-fullpage .dialog.dialog-lg .dialog-body > * {
+  max-width: 1120px;
+}
+
+.overlay.is-fullpage .dialog.dialog-xl .dialog-body > * {
+  max-width: 1360px;
+}
+
+.overlay.is-fullpage .dialog-footer {
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  padding: var(--sp-3) var(--sp-4);
+  padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+  justify-content: flex-end;
+}
+
+.overlay.is-fullpage .dialog-body .dialog-footer,
+.overlay.is-fullpage .dialog-body .modal-footer {
+  margin: var(--sp-4) 0 0 !important;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom)) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-footer {
+    padding: var(--sp-3) var(--sp-6);
+  }
+}
+
+/* Ruang ekstra lega untuk Generator Katalog PDF A4 di mode Full-Page */
+.overlay.is-fullpage .katalog-picker-list {
+  max-height: min(64dvh, 640px);
+}
+
+.overlay.is-fullpage .katalog-a4-stage {
+  height: min(72dvh, 760px);
+}
+
+/* 2. Fast Compact Dialog (Konfirmasi Hapus, Ctrl+K, Akun, Aksi Mikro — Anti-Lag di HP) */
+.overlay.is-compact {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: var(--sp-4) !important;
+  background: var(--overlay);
+  animation: pudar-masuk 120ms var(--ease) both;
+}
+
+.overlay.is-compact.keluar {
+  animation: pudar-keluar 110ms var(--ease) forwards;
+}
+
+.overlay.is-compact .dialog {
+  width: 100%;
+  max-width: min(460px, calc(100vw - 24px)) !important;
+  max-height: calc(88dvh - var(--safe-top));
+  border-radius: var(--radius-xl) !important;
+  border: 1.5px solid var(--border-strong) !important;
+  box-shadow: var(--shadow-xl);
+  transform: none !important;
+  will-change: auto !important;
+  animation: muncul 130ms var(--ease) both !important;
+}
+
+.overlay.is-compact.keluar .dialog {
+  animation: pudar-keluar 110ms var(--ease) forwards !important;
+}
+
+.overlay.is-compact .dialog-handle {
+  display: none !important;
+}
+
+/* 3. Full-Page Auth (Halaman Masuk / Daftar Usaha Gratis / Sambutan / Wajib Ganti PIN) */
+.overlay.is-auth-page {
+  z-index: calc(var(--z-modal) + 5);
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto;
+  background: var(--bg) !important;
+  padding: max(var(--sp-5), var(--safe-top)) var(--sp-4) max(var(--sp-6), var(--safe-bottom)) !important;
+  animation: pudar-masuk 140ms var(--ease) both;
+}
+
+.overlay.is-auth-page.keluar {
+  animation: pudar-keluar 110ms var(--ease) forwards;
+}
+
+.overlay.is-auth-page .dialog {
+  width: 100%;
+  max-width: 460px !important;
+  max-height: none !important;
+  margin: auto;
+  border-radius: var(--radius-xl) !important;
+  border: 1.5px solid var(--border) !important;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  overflow: visible;
+  transform: none !important;
+  will-change: auto !important;
+  animation: muncul 140ms var(--ease) both !important;
+}
+
+.overlay.is-auth-page.keluar .dialog {
+  animation: pudar-keluar 110ms var(--ease) forwards !important;
+}
+
+.overlay.is-auth-page .dialog-handle {
+  display: none !important;
+}
+
+.overlay.is-auth-page.is-auth-clean .dialog-header {
+  display: none !important;
+}
+
+.overlay.is-auth-page .dialog-header {
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+}
+
+.overlay.is-auth-page .dialog-body {
+  overflow: visible;
+  padding: var(--sp-6) var(--sp-6) var(--sp-5);
+}
+
+@media (max-width: 520px) {
+  .overlay.is-auth-page {
+    align-items: flex-start !important;
+    padding: max(var(--sp-4), var(--safe-top)) var(--sp-3) max(var(--sp-6), var(--safe-bottom)) !important;
+  }
+
+  .overlay.is-auth-page .dialog-body {
+    padding: var(--sp-5) var(--sp-4);
+  }
+}
+
+
 
 
 

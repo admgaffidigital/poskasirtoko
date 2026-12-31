@@ -207,17 +207,10 @@ export function showModal({
   width = null,
   closeOnOverlay = false,
   closable = true,
+  hideHeader = false,
   modalId = '',
   onClose = null
 }) {
-  const modeClass = variant === 'drawer'
-    ? 'is-drawer'
-    : (isSheet || variant === 'sheet' ? 'is-sheet' : 'is-modal');
-  const overlay = document.createElement('div');
-  overlay.className = `overlay ${modeClass}`;
-  overlay.dataset.closable = closable ? 'true' : 'false';
-  if (modalId) overlay.dataset.modalId = modalId;
-
   let resolvedSize = size;
   if (width && size === 'md') {
     const px = parseInt(String(width), 10);
@@ -225,6 +218,21 @@ export function showModal({
     else if (px >= 640) resolvedSize = 'lg';
     else if (px > 0 && px <= 480) resolvedSize = 'sm';
   }
+
+  let modeClass = 'is-fullpage';
+  if (variant === 'auth') {
+    modeClass = hideHeader ? 'is-auth-page is-auth-clean' : 'is-auth-page';
+  } else if (variant === 'compact' || (resolvedSize === 'sm' && variant !== 'fullpage' && variant !== 'drawer')) {
+    modeClass = 'is-compact';
+  } else if (variant === 'fullpage' || variant === 'drawer' || isSheet || resolvedSize === 'md' || resolvedSize === 'lg' || resolvedSize === 'xl') {
+    modeClass = 'is-fullpage';
+  }
+
+  const isFullPage = modeClass === 'is-fullpage';
+  const overlay = document.createElement('div');
+  overlay.className = `overlay ${modeClass}`;
+  overlay.dataset.closable = closable ? 'true' : 'false';
+  if (modalId) overlay.dataset.modalId = modalId;
 
   const sizeClass = resolvedSize === 'xl'
     ? 'dialog-xl'
@@ -241,10 +249,18 @@ export function showModal({
   dialog.innerHTML = `
     <div class="dialog-handle"></div>
     <div class="dialog-header">
+      ${isFullPage && closable ? `
+        <button type="button" class="btn btn-ghost btn-sm btn-back-modal" aria-label="Kembali" title="Kembali (Esc)">
+          ${ICONS.chevronLeft}
+          <span class="btn-back-label">Kembali</span>
+        </button>
+      ` : ''}
       <div class="dialog-title">${escapeHtml(title)}</div>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm btn-close-modal" aria-label="Tutup">
-        ${ICONS.x}
-      </button>
+      ${closable ? `
+        <button type="button" class="btn btn-ghost btn-icon btn-sm btn-close-modal" aria-label="Tutup">
+          ${ICONS.x}
+        </button>
+      ` : ''}
     </div>
     <div class="dialog-body"></div>
     ${footer ? '<div class="dialog-footer"></div>' : ''}
@@ -299,18 +315,18 @@ export function showModal({
   const triggerClose = () => modalRef.close();
   overlay._closeModal = triggerClose;
 
-  dialog.querySelectorAll('.btn-close-modal, .btn-batal-modal, .btn-cancel').forEach((btn) => {
+  dialog.querySelectorAll('.btn-close-modal, .btn-back-modal, .btn-batal-modal, .btn-cancel').forEach((btn) => {
     btn.addEventListener('click', triggerClose);
   });
 
-  if (closeOnOverlay) {
+  if (closeOnOverlay && !isFullPage && variant !== 'auth') {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) triggerClose();
     });
   }
 
-  // Native Swipe-Down Gesture khusus pure info bottom sheet (nonaktif untuk semua modal form/input agar anti tutup tak sengaja)
-  const dragTargets = [dialog.querySelector('.dialog-handle'), dialog.querySelector('.dialog-header')].filter(Boolean);
+  // Nonaktifkan swipe-down bottom sheet untuk mode Full-Page, Auth-Page, & Compact agar bebas lag di HP
+  const dragTargets = [];
   let startY = 0;
   let startTime = 0;
   let currentDy = 0;
@@ -569,6 +585,7 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
       title: '',
       body: bodyHtml,
       footer,
+      variant: 'compact',
       isSheet: false,
       size: 'sm',
       onClose: () => safeResolve(false)
