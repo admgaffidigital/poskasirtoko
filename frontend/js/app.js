@@ -1126,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.22'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.23'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1288,6 +1288,15 @@ class App {
             </div>
           </header>
 
+          <!-- Workspace Multi-Tab Bar ala Accurate POS (Tablet & Desktop >= 768px) -->
+          <div class="workspace-tabbar" id="workspace-tabbar" role="tablist" aria-label="Tab Halaman Terbuka">
+            <div class="workspace-tab-list" id="workspace-tab-list"></div>
+            <button type="button" class="workspace-tab-more" id="btn-workspace-tab-more" title="Daftar Tab Terbuka & Tutup Tab" aria-haspopup="true" aria-expanded="false" aria-controls="workspace-tab-menu">
+              <span id="lbl-workspace-tab-count">1</span>
+              ${ICONS.chevronDown}
+            </button>
+          </div>
+
           <!-- Banner Status Koneksi Realtime (Online/Offline Native Strip) -->
           <div class="net-status-bar" id="net-status-bar" role="status" aria-live="polite"></div>
 
@@ -1310,6 +1319,19 @@ class App {
         <button type="button" class="scroll-top-fab" id="btn-scroll-top" title="Kembali ke Atas" aria-label="Kembali ke Atas">
           ${ICONS.arrowUp}
         </button>
+
+        <!-- Popover Daftar Tab Terbuka (Accurate Workspace Tab Switcher) -->
+        <div class="workspace-tab-menu" id="workspace-tab-menu" role="dialog" aria-label="Daftar Tab Terbuka">
+          <div class="workspace-tab-menu-head">
+            <span>Tab Terbuka</span>
+            <span class="mono" id="lbl-workspace-tab-head-count">1</span>
+          </div>
+          <div class="workspace-tab-menu-list" id="workspace-tab-menu-list"></div>
+          <div class="workspace-tab-menu-foot">
+            <button type="button" class="btn btn-secondary btn-xs grow" id="btn-tabs-close-others">Tutup Lainnya</button>
+            <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-tabs-close-all">Tutup Semua</button>
+          </div>
+        </div>
 
         <!-- Popover Pusat Notifikasi Pintar (Topbar) -->
         <div class="notif-popover" id="notif-popover" role="dialog" aria-label="Pusat Notifikasi Operasional">
@@ -1994,6 +2016,243 @@ class App {
     this.setupPullToRefresh();
     this.setupGlobalUxEnhancements();
     this.setupSmartNotificationsAndOnboarding();
+    this.setupWorkspaceTabs();
+  }
+
+  /**
+   * Multi-Tab Workspace Bar ala Accurate Online / Accurate POS (v2.4.23)
+   * Membuka beberapa menu sekaligus sebagai tab dengan tombol tutup (x) & counter dropdown (N v).
+   */
+  setupWorkspaceTabs() {
+    const MAX_TABS = 10;
+    const STORAGE_KEY = 'pos_workspace_open_tabs_v1';
+    const RUTE_DIKECUALIKAN = new Set(['lainnya', 'desainsistem', 'lisensi-admin']);
+
+    const bacaTabsLokal = () => {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((id) => ROUTES.find((r) => r.id === id))
+          .filter((r) => r && !RUTE_DIKECUALIKAN.has(r.id))
+          .slice(0, MAX_TABS);
+      } catch (_) {
+        return [];
+      }
+    };
+
+    const simpanTabsLokal = (tabs) => {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tabs.map((t) => t.id)));
+      } catch (_) { }
+    };
+
+    this._openTabs = bacaTabsLokal();
+
+    const menuEl = $('#workspace-tab-menu');
+    const btnMore = $('#btn-workspace-tab-more');
+
+    const tutupTabMenu = () => {
+      menuEl?.classList.remove('is-open');
+      btnMore?.setAttribute('aria-expanded', 'false');
+    };
+    this._tutupTabMenu = tutupTabMenu;
+
+    const renderTabs = () => {
+      const appEl = $('.app');
+      const listEl = $('#workspace-tab-list');
+      const menuListEl = $('#workspace-tab-menu-list');
+      const lblCount = $('#lbl-workspace-tab-count');
+      const lblHeadCount = $('#lbl-workspace-tab-head-count');
+      const user = store.get('user');
+      const token = store.get('token');
+
+      if (!user || !token || this._openTabs.length === 0) {
+        appEl?.classList.remove('has-workspace-tabs');
+        if (listEl) listEl.innerHTML = '';
+        tutupTabMenu();
+        return;
+      }
+
+      // Filter hanya rute yang diizinkan untuk peran aktif
+      this._openTabs = this._openTabs.filter((r) => !r.roles || r.roles.includes(user.role));
+      if (this._openTabs.length === 0) {
+        const defRute = ROUTES.find((r) => r.id === 'pos');
+        if (defRute) this._openTabs.push(defRute);
+      }
+      simpanTabsLokal(this._openTabs);
+
+      const aktifId = this.currentRoute?.id || '';
+      appEl?.classList.add('has-workspace-tabs');
+
+      if (lblCount) lblCount.textContent = String(this._openTabs.length);
+      if (lblHeadCount) lblHeadCount.textContent = `${this._openTabs.length} tab`;
+
+      if (listEl) {
+        listEl.innerHTML = this._openTabs.map((t) => {
+          const isAktif = t.id === aktifId;
+          const bolehTutup = this._openTabs.length > 1;
+          return `
+            <div class="workspace-tab ${isAktif ? 'is-active' : ''}" role="tab" aria-selected="${isAktif}" data-wtab-id="${t.id}" data-wtab-path="${t.path}" title="${escapeHtml(t.title)}">
+              <span class="workspace-tab-icon" aria-hidden="true">${t.icon}</span>
+              <span class="workspace-tab-label">${escapeHtml(t.shortTitle || t.title)}</span>
+              ${bolehTutup ? `
+                <button type="button" class="workspace-tab-close" data-wtab-close="${t.id}" title="Tutup tab ${escapeHtml(t.shortTitle || t.title)}" aria-label="Tutup tab ${escapeHtml(t.shortTitle || t.title)}">
+                  ${ICONS.x}
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Scroll tab aktif agar selalu terlihat di strip horizontal
+        const activeTabEl = listEl.querySelector('.workspace-tab.is-active');
+        if (activeTabEl) {
+          try { activeTabEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) { }
+        }
+      }
+
+      if (menuListEl) {
+        menuListEl.innerHTML = this._openTabs.map((t) => {
+          const isAktif = t.id === aktifId;
+          return `
+            <button type="button" class="workspace-tab-menu-item ${isAktif ? 'is-active' : ''}" data-wmenu-path="${t.path}">
+              ${t.icon}
+              <span class="grow" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(t.title)}</span>
+              ${isAktif ? '<span class="badge badge-primary" style="font-size: var(--fs-2xs);">Aktif</span>' : ''}
+            </button>
+          `;
+        }).join('');
+      }
+    };
+
+    const tutupSatuTab = (tabId) => {
+      if (this._openTabs.length <= 1) return;
+      const idx = this._openTabs.findIndex((t) => t.id === tabId);
+      if (idx === -1) return;
+      const menutupAktif = this.currentRoute?.id === tabId;
+      this._openTabs.splice(idx, 1);
+      simpanTabsLokal(this._openTabs);
+      if (menutupAktif) {
+        const nextTab = this._openTabs[Math.max(0, idx - 1)] || this._openTabs[0];
+        if (nextTab) this.goTo(nextTab.path);
+      } else {
+        renderTabs();
+      }
+    };
+
+    this.daftarkanTabWorkspace = (rute) => {
+      if (!rute || RUTE_DIKECUALIKAN.has(rute.id) || !store.get('token') || !store.get('user')) {
+        renderTabs();
+        return;
+      }
+      if (!this._openTabs.some((t) => t.id === rute.id)) {
+        // Pastikan POS Kasir ada di awal bila daftar masih kosong
+        if (this._openTabs.length === 0 && rute.id !== 'pos') {
+          const posRute = ROUTES.find((r) => r.id === 'pos');
+          if (posRute) this._openTabs.push(posRute);
+        }
+        this._openTabs.push(rute);
+        if (this._openTabs.length > MAX_TABS) {
+          // Buang tab paling lama yang bukan tab aktif dan bukan tab POS Kasir
+          const idxBuang = this._openTabs.findIndex((t) => t.id !== rute.id && t.id !== 'pos');
+          if (idxBuang !== -1) this._openTabs.splice(idxBuang, 1);
+          else this._openTabs.shift();
+        }
+        simpanTabsLokal(this._openTabs);
+      }
+      renderTabs();
+    };
+
+    $('#workspace-tab-list')?.addEventListener('click', (e) => {
+      const btnClose = e.target.closest('[data-wtab-close]');
+      if (btnClose) {
+        e.stopPropagation();
+        haptic.light();
+        tutupSatuTab(btnClose.getAttribute('data-wtab-close'));
+        return;
+      }
+      const tabEl = e.target.closest('[data-wtab-path]');
+      if (tabEl) {
+        haptic.light();
+        const path = tabEl.getAttribute('data-wtab-path');
+        if (path && path !== this.currentRoute?.path) this.goTo(path);
+      }
+    });
+
+    // Middle-click mouse pada tab untuk tutup cepat seperti browser/Accurate desktop
+    $('#workspace-tab-list')?.addEventListener('auxclick', (e) => {
+      if (e.button !== 1) return;
+      const tabEl = e.target.closest('[data-wtab-id]');
+      if (tabEl) {
+        e.preventDefault();
+        tutupSatuTab(tabEl.getAttribute('data-wtab-id'));
+      }
+    });
+
+    btnMore?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      haptic.light();
+      if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+      if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+      const willOpen = !menuEl?.classList.contains('is-open');
+      if (willOpen) {
+        renderTabs();
+        menuEl?.classList.add('is-open');
+        btnMore.setAttribute('aria-expanded', 'true');
+      } else {
+        tutupTabMenu();
+      }
+    });
+
+    $('#workspace-tab-menu-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-wmenu-path]');
+      if (!btn) return;
+      tutupTabMenu();
+      const path = btn.getAttribute('data-wmenu-path');
+      if (path && path !== this.currentRoute?.path) this.goTo(path);
+    });
+
+    $('#btn-tabs-close-others')?.addEventListener('click', () => {
+      tutupTabMenu();
+      if (!this.currentRoute) return;
+      this._openTabs = [this.currentRoute];
+      simpanTabsLokal(this._openTabs);
+      renderTabs();
+      showToast('Tab lainnya ditutup.', 'info', 1600);
+    });
+
+    $('#btn-tabs-close-all')?.addEventListener('click', () => {
+      tutupTabMenu();
+      const posRute = ROUTES.find((r) => r.id === 'pos');
+      this._openTabs = posRute ? [posRute] : [];
+      simpanTabsLokal(this._openTabs);
+      if (posRute && this.currentRoute?.id !== 'pos') {
+        this.goTo(posRute.path);
+      } else {
+        renderTabs();
+      }
+      showToast('Semua tab ditutup — kembali ke POS Kasir.', 'info', 1800);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menuEl?.classList.contains('is-open')) return;
+      if (menuEl.contains(e.target) || btnMore?.contains(e.target)) return;
+      tutupTabMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuEl?.classList.contains('is-open')) tutupTabMenu();
+    });
+
+    store.subscribe('user', (u) => {
+      if (!u) {
+        this._openTabs = [];
+        simpanTabsLokal([]);
+      }
+      renderTabs();
+    });
   }
 
   /**
@@ -2973,6 +3232,7 @@ class App {
     this.currentRoute = rute;
     if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
     if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+    if (typeof this._tutupTabMenu === 'function') this._tutupTabMenu();
     $('#btn-scroll-top')?.classList.remove('is-visible');
     $('.topbar')?.classList.remove('is-scrolled');
 
@@ -2983,6 +3243,8 @@ class App {
 
     const titleEl = $('#topbar-title');
     if (titleEl) titleEl.textContent = rute.title;
+
+    if (typeof this.daftarkanTabWorkspace === 'function') this.daftarkanTabWorkspace(rute);
 
     window.setTimeout(() => {
       if (typeof this.refreshScrollEdgeCues === 'function') this.refreshScrollEdgeCues();

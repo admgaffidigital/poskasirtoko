@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.23] - 2026-12-31
+### Ditambahkan — Multi-Tab Workspace Bar ala Accurate Online / Accurate POS
+- **[UI] [PWA] Baris Tab Menu Terbuka & Tab Switcher Dropdown (`frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/tokens.css`, `frontend/css/components.css`)**:
+  - Menambahkan **Workspace Tab Bar** (`38px`) tepat di bawah Topbar untuk Tablet & Desktop (`>= 768px`, tetap tersembunyi di HP agar layar mobile lega): setiap menu yang dibuka dari sidebar tampil sebagai tab dengan tombol tutup **`×`** (termasuk dukungan *middle-click* mouse), dan tab aktif menyala penuh dengan warna aksen solid `var(--primary)` + teks putih persis gaya **Accurate Online**.
+  - Menambahkan tombol counter **`N ▾`** di pojok kanan tab bar untuk melihat daftar seluruh tab terbuka, lompat cepat, **Tutup Lainnya**, atau **Tutup Semua** kembali ke POS Kasir.
+  - Menyesuaikan tinggi `.pos-layout` (`calc(100dvh - var(--topbar-h) - var(--tabbar-h))`) & posisi `.toast-area` desktop agar 100% presisi tanpa memotong layar POS atau menutupi tab bar.
+  - **File terdampak**: `frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.22] - 2026-12-31
 ### Diperbaiki — Celah 4px Sticky Toolbar Pemilih Produk di Mode Full-Page Desktop
 - **[UI] Penyelarasan Sticky Offset `.prod-picker-toolbar` (`frontend/css/components.css`)**:

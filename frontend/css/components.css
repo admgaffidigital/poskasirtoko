@@ -2694,7 +2694,7 @@ a.list-item:hover {
   .toast-area {
     left: auto;
     right: var(--sp-5);
-    top: calc(var(--topbar-h) + 12px);
+    top: calc(var(--topbar-h) + var(--tabbar-h) + 12px);
     bottom: auto;
     transform: none;
     width: min(92vw, 390px);
