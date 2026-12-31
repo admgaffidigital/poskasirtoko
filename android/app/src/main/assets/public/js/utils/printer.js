@@ -586,10 +586,38 @@ async function konversiLogoKeEscPosBytes(logoUrl, ukuran = '58', kalibrasi = nul
     const natH = img.naturalHeight || img.height || 0;
     if (!natW || !natH) return null;
 
-    const ratio = Math.min(targetMaxW / natW, targetMaxH / natH, 1);
-    const rawW = Math.max(16, Math.round(natW * ratio));
+    // Auto-crop margin putih / transparan berlebih agar logo tercetak tajam, proporsional & tidak mengecil
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = natW;
+    srcCanvas.height = natH;
+    const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    if (!srcCtx) return null;
+    srcCtx.fillStyle = '#ffffff';
+    srcCtx.fillRect(0, 0, natW, natH);
+    srcCtx.drawImage(img, 0, 0, natW, natH);
+    const srcPixels = srcCtx.getImageData(0, 0, natW, natH).data;
+
+    let minX = natW, minY = natH, maxX = -1, maxY = -1;
+    for (let y = 0; y < natH; y++) {
+      for (let x = 0; x < natW; x++) {
+        const i4 = (y * natW + x) * 4;
+        if (srcPixels[i4] < 246 || srcPixels[i4 + 1] < 246 || srcPixels[i4 + 2] < 246) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    const cropX = maxX >= minX ? Math.max(0, minX - 2) : 0;
+    const cropY = maxY >= minY ? Math.max(0, minY - 2) : 0;
+    const cropW = maxX >= minX ? Math.min(natW - cropX, (maxX - minX) + 5) : natW;
+    const cropH = maxY >= minY ? Math.min(natH - cropY, (maxY - minY) + 5) : natH;
+
+    const ratio = Math.min(targetMaxW / cropW, targetMaxH / cropH, 1);
+    const rawW = Math.max(16, Math.round(cropW * ratio));
     const width = Math.max(16, Math.floor(rawW / 8) * 8);
-    const height = Math.max(16, Math.round(natH * (width / natW)));
+    const height = Math.max(16, Math.round(cropH * (width / cropW)));
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
@@ -600,7 +628,9 @@ async function konversiLogoKeEscPosBytes(logoUrl, ukuran = '58', kalibrasi = nul
     // Isi latar putih agar logo PNG transparan tidak tercetak blok hitam
     ctx2d.fillStyle = '#ffffff';
     ctx2d.fillRect(0, 0, width, height);
-    ctx2d.drawImage(img, 0, 0, width, height);
+    ctx2d.imageSmoothingEnabled = true;
+    ctx2d.imageSmoothingQuality = 'high';
+    ctx2d.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, width, height);
 
     const imgData = ctx2d.getImageData(0, 0, width, height).data;
     const widthBytes = width / 8;
@@ -946,7 +976,7 @@ function buatCssThermal203Dpi(ukuran = '58', kalibrasi = null, tinggiPageMm = nu
       padding: 0;
       background: #ffffff;
       color: #000000;
-      width: ${lebarCetakMm}mm;
+      width: 100%;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
       -webkit-font-smoothing: none;
@@ -957,11 +987,12 @@ function buatCssThermal203Dpi(ukuran = '58', kalibrasi = null, tinggiPageMm = nu
       font-size: ${basePt}pt;
       font-weight: 600;
       line-height: 1.32;
-      padding: 1.5mm 0.8mm ${feedMm}mm 0.8mm;
+      padding: 1.5mm 0 ${feedMm}mm 0;
       overflow-wrap: break-word;
       word-break: break-word;
     }
-    .rcpt-root { width: 100%; }
+    .rcpt-root { width: ${lebarCetakMm}mm; max-width: 100%; margin: 0 auto; padding: 0 0.8mm; }
+    .rcpt-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: 'Courier New', Courier, ui-monospace, monospace; font-size: inherit; line-height: 1.32; }
     .rcpt-center { text-align: center; }
     .rcpt-logo-wrap { display: ${tampilLogoCss}; justify-content: center; align-items: center; margin: 0 0 3px 0; }
     .rcpt-logo { max-height: ${logoMm}mm; max-width: 78%; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(${logoContrastPct}%); }
@@ -1010,6 +1041,45 @@ function bungkusDokumenThermalHtml(judul, bodyHtml, ukuran = '58', kalibrasi = n
 }
 
 /**
+ * Tunggu seluruh <img> (termasuk logo toko dari Cloud) selesai dimuat di iframe cetak
+ * sebelum mengukur tinggi struk atau memicu window.print() (aman offline dengan timeout).
+ */
+function tungguGambarIframe(doc, maxMs = 2500) {
+  return new Promise((resolve) => {
+    try {
+      const imgs = Array.from(doc.querySelectorAll('img'));
+      if (!imgs.length) {
+        resolve();
+        return;
+      }
+      let selesai = false;
+      const done = () => {
+        if (selesai) return;
+        selesai = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, maxMs);
+      let sisa = imgs.length;
+      const tick = () => {
+        sisa--;
+        if (sisa <= 0) done();
+      };
+      imgs.forEach((im) => {
+        if (im.complete) {
+          tick();
+        } else {
+          im.addEventListener('load', tick, { once: true });
+          im.addEventListener('error', tick, { once: true });
+        }
+      });
+    } catch (_) {
+      resolve();
+    }
+  });
+}
+
+/**
  * Cetak dokumen thermal HTML ke printer browser dengan pengukuran tinggi halaman EXACT (mm)
  * sehingga panjang kertas berhenti presisi di akhir struk (tidak keluar kertas kosong panjang).
  */
@@ -1017,18 +1087,21 @@ function cetakHtmlThermalAutoHeight(judul, bodyHtml, ukuran = '58', kalibrasi = 
   const cal = kalibrasi || ambilKalibrasiThermal();
   const is80 = String(ukuran) === '80';
   const lebarKertasMm = is80 ? 80 : 58;
-  const lebarCetakMm = is80 ? cal.lebar80Mm : cal.lebar58Mm;
   const fullHtml = bungkusDokumenThermalHtml(judul, bodyHtml, ukuran, cal, null);
 
   if (cetakHtmlPintar(fullHtml, judul || 'Struk Thermal POS')) {
     return;
   }
 
+  const oldFrame = document.getElementById('gaffi-print-thermal-frame');
+  if (oldFrame) oldFrame.remove();
+
   const printFrame = document.createElement('iframe');
+  printFrame.id = 'gaffi-print-thermal-frame';
   printFrame.style.position = 'fixed';
   printFrame.style.left = '-9999px';
   printFrame.style.top = '0';
-  printFrame.style.width = `${lebarCetakMm}mm`;
+  printFrame.style.width = `${lebarKertasMm}mm`;
   printFrame.style.height = '1000mm';
   printFrame.style.border = '0';
   printFrame.style.visibility = 'hidden';
@@ -1039,15 +1112,20 @@ function cetakHtmlThermalAutoHeight(judul, bodyHtml, ukuran = '58', kalibrasi = 
   doc.write(fullHtml);
   doc.close();
 
-  setTimeout(() => {
+  const bersihFrame = () => {
+    if (printFrame.parentElement) printFrame.remove();
+  };
+
+  setTimeout(async () => {
+    await tungguGambarIframe(doc, 2500);
     try {
       const rootEl = doc.querySelector('.rcpt-root') || doc.body;
       const bodyStyle = printFrame.contentWindow.getComputedStyle(doc.body);
       const padTop = parseFloat(bodyStyle.paddingTop) || 0;
       const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
       const kontenPx = Math.ceil((rootEl.getBoundingClientRect().height || rootEl.scrollHeight || 200) + padTop + padBottom);
-      // Konversi presisi CSS px (96 dpi) ke mm (25.4 mm/inch) + margin pengaman 2mm
-      const tinggiExactMm = Math.max(45, Math.ceil((kontenPx * 25.4) / 96) + 2);
+      // Konversi presisi CSS px (96 dpi) ke mm (25.4 mm/inch) + margin pengaman 3mm
+      const tinggiExactMm = Math.max(45, Math.ceil((kontenPx * 25.4) / 96) + 3);
 
       // Suntikkan @page size exact (lebar x tinggi mm) agar Chrome/Edge memotong kertas pas di akhir struk
       const styleExact = doc.createElement('style');
@@ -1056,13 +1134,14 @@ function cetakHtmlThermalAutoHeight(judul, bodyHtml, ukuran = '58', kalibrasi = 
     } catch (_) { }
 
     setTimeout(() => {
-      printFrame.contentWindow.focus();
-      printFrame.contentWindow.print();
-      setTimeout(() => {
-        if (printFrame.parentElement) printFrame.remove();
-      }, 1500);
+      try {
+        printFrame.contentWindow.addEventListener('afterprint', bersihFrame, { once: true });
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+      } catch (_) { }
+      setTimeout(bersihFrame, 60000);
     }, 80);
-  }, 180);
+  }, 120);
 }
 
 /** Susun blok HTML logo thermal (visibilitas & ukuran dikontrol dinamis via CSS 203 DPI) */
@@ -3222,18 +3301,23 @@ export function bukaModalPilihanCetakShift(dataReport) {
 /* MODUL SURAT JALAN (TANPA HARGA) & FAKTUR BESAR A5 (PROYEK / KONTRAKTOR)    */
 /* ========================================================================== */
 
-/** Helper cetak dokumen HTML via iframe tersembunyi (anti-popup blocker) */
+/** Helper cetak dokumen HTML via iframe tersembunyi (menunggu logo/gambar termuat penuh, anti-popup blocker) */
 function cetakHtmlViaIframe(htmlDoc, jobName = 'Dokumen POS Kasir') {
   if (cetakHtmlPintar(htmlDoc, jobName)) {
     return;
   }
+  const oldFrame = document.getElementById('gaffi-print-doc-frame');
+  if (oldFrame) oldFrame.remove();
+
   const printFrame = document.createElement('iframe');
+  printFrame.id = 'gaffi-print-doc-frame';
   printFrame.style.position = 'fixed';
   printFrame.style.right = '0';
   printFrame.style.bottom = '0';
   printFrame.style.width = '0';
   printFrame.style.height = '0';
   printFrame.style.border = '0';
+  printFrame.style.visibility = 'hidden';
   document.body.appendChild(printFrame);
 
   const doc = printFrame.contentWindow.document;
@@ -3241,13 +3325,19 @@ function cetakHtmlViaIframe(htmlDoc, jobName = 'Dokumen POS Kasir') {
   doc.write(htmlDoc);
   doc.close();
 
-  setTimeout(() => {
-    printFrame.contentWindow.focus();
-    printFrame.contentWindow.print();
-    setTimeout(() => {
-      if (printFrame.parentElement) printFrame.remove();
-    }, 1500);
-  }, 300);
+  const bersihFrame = () => {
+    if (printFrame.parentElement) printFrame.remove();
+  };
+
+  setTimeout(async () => {
+    await tungguGambarIframe(doc, 2500);
+    try {
+      printFrame.contentWindow.addEventListener('afterprint', bersihFrame, { once: true });
+      printFrame.contentWindow.focus();
+      printFrame.contentWindow.print();
+    } catch (_) { }
+    setTimeout(bersihFrame, 60000);
+  }, 150);
 }
 
 /** Helper ambil profil toko untuk dokumen A5/Surat Jalan (logo mematuhi pengaturan cetak logo dokumen) */
@@ -3431,7 +3521,8 @@ function buatHtmlSuratJalanA5(data, opsi = {}) {
   <style>
     @page { size: A5 landscape; margin: 8mm; }
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 11px; line-height: 1.4; }
+    html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 11px; line-height: 1.4; background: #ffffff; }
     .doc { width: 100%; max-width: 194mm; margin: 0 auto; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111827; padding-bottom: 8px; margin-bottom: 10px; }
     .toko-brand-row { display: flex; align-items: flex-start; gap: 8px; }
@@ -3445,14 +3536,16 @@ function buatHtmlSuratJalanA5(data, opsi = {}) {
     .meta-box { flex: 1; border: 1px solid #d1d5db; border-radius: 4px; padding: 6px 8px; }
     .meta-row { display: flex; gap: 6px; margin-bottom: 2px; }
     .meta-lbl { width: 72px; color: #4b5563; flex-shrink: 0; }
-    .meta-val { font-weight: 600; flex: 1; }
+    .meta-val { font-weight: 600; flex: 1; word-break: break-word; }
     table.keep-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 10.5px; }
+    table.keep-table thead { display: table-header-group; }
+    table.keep-table tr { page-break-inside: avoid; break-inside: avoid; }
     table.keep-table th { background: #f3f4f6; border: 1px solid #374151; padding: 5px 6px; text-align: left; font-weight: 700; }
-    table.keep-table td { border: 1px solid #9ca3af; padding: 5px 6px; vertical-align: top; }
+    table.keep-table td { border: 1px solid #9ca3af; padding: 5px 6px; vertical-align: top; word-break: break-word; }
     .c { text-align: center; }
     .r { text-align: right; font-family: 'Courier New', monospace; font-weight: 700; white-space: nowrap; }
-    .note-box { border: 1px dashed #6b7280; padding: 5px 8px; font-size: 10px; margin-bottom: 10px; }
-    .ttd-grid { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; text-align: center; font-size: 10.5px; }
+    .note-box { border: 1px dashed #6b7280; padding: 5px 8px; font-size: 10px; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
+    .ttd-grid { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; text-align: center; font-size: 10.5px; page-break-inside: avoid; break-inside: avoid; }
     .ttd-col { flex: 1; }
     .ttd-space { height: 42px; }
     .ttd-line { border-top: 1px solid #111827; padding-top: 3px; font-weight: 600; }
@@ -3749,7 +3842,8 @@ function buatHtmlFakturA5(data) {
   <style>
     @page { size: A5 landscape; margin: 8mm; }
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5px; line-height: 1.38; }
+    html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5px; line-height: 1.38; background: #ffffff; }
     .doc { width: 100%; max-width: 194mm; margin: 0 auto; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111827; padding-bottom: 7px; margin-bottom: 8px; }
     .toko-brand-row { display: flex; align-items: flex-start; gap: 8px; }
@@ -3764,13 +3858,15 @@ function buatHtmlFakturA5(data) {
     .meta-col { flex: 1; }
     .meta-item { display: flex; gap: 6px; margin-bottom: 2px; }
     .meta-lbl { width: 68px; color: #4b5563; flex-shrink: 0; }
-    .meta-val { font-weight: 600; flex: 1; }
+    .meta-val { font-weight: 600; flex: 1; word-break: break-word; }
     table.keep-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10px; }
+    table.keep-table thead { display: table-header-group; }
+    table.keep-table tr { page-break-inside: avoid; break-inside: avoid; }
     table.keep-table th { background: #f3f4f6; border: 1px solid #374151; padding: 4px 6px; text-align: left; font-weight: 700; }
-    table.keep-table td { border: 1px solid #9ca3af; padding: 4px 6px; vertical-align: top; }
+    table.keep-table td { border: 1px solid #9ca3af; padding: 4px 6px; vertical-align: top; word-break: break-word; }
     .c { text-align: center; }
     .r { text-align: right; font-family: 'Courier New', monospace; white-space: nowrap; }
-    .bottom-wrap { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .bottom-wrap { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; page-break-inside: avoid; break-inside: avoid; }
     .left-block { flex: 1.15; font-size: 9.5px; }
     .right-block { flex: 1; min-width: 62mm; }
     .sum-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 10px; white-space: nowrap; }
@@ -4197,7 +4293,8 @@ function buatHtmlPenawaranA5(rab) {
   <style>
     @page { size: A5 landscape; margin: 8mm; }
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5px; line-height: 1.38; }
+    html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 10.5px; line-height: 1.38; background: #ffffff; }
     .doc { width: 100%; max-width: 194mm; margin: 0 auto; }
     .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111827; padding-bottom: 7px; margin-bottom: 8px; }
     .toko-brand-row { display: flex; align-items: flex-start; gap: 8px; }
@@ -4212,13 +4309,15 @@ function buatHtmlPenawaranA5(rab) {
     .meta-col { flex: 1; }
     .meta-item { display: flex; gap: 6px; margin-bottom: 2px; }
     .meta-lbl { width: 76px; color: #4b5563; flex-shrink: 0; }
-    .meta-val { font-weight: 600; flex: 1; }
+    .meta-val { font-weight: 600; flex: 1; word-break: break-word; }
     table.keep-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10px; }
+    table.keep-table thead { display: table-header-group; }
+    table.keep-table tr { page-break-inside: avoid; break-inside: avoid; }
     table.keep-table th { background: #f3f4f6; border: 1px solid #374151; padding: 4px 6px; text-align: left; font-weight: 700; }
-    table.keep-table td { border: 1px solid #9ca3af; padding: 4px 6px; vertical-align: top; }
+    table.keep-table td { border: 1px solid #9ca3af; padding: 4px 6px; vertical-align: top; word-break: break-word; }
     .c { text-align: center; }
     .r { text-align: right; font-family: 'Courier New', monospace; white-space: nowrap; }
-    .bottom-wrap { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .bottom-wrap { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; page-break-inside: avoid; break-inside: avoid; }
     .left-block { flex: 1.2; font-size: 9.5px; }
     .right-block { flex: 1; min-width: 62mm; }
     .sum-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 10px; white-space: nowrap; }
@@ -4233,8 +4332,8 @@ function buatHtmlPenawaranA5(rab) {
 <body>
   <div class="doc">
     <div class="hdr">
-      <div style="display: flex; align-items: flex-start; gap: 8px;">
-        ${toko.logo ? `<img src="${escapeHtml(toko.logo)}" alt="Logo" style="width: 42px; height: 42px; object-fit: contain; border-radius: 4px; flex-shrink: 0;">` : ''}
+      <div class="toko-brand-row">
+        ${toko.logo ? `<img class="toko-logo-doc" src="${escapeHtml(toko.logo)}" alt="Logo">` : ''}
         <div>
           <div class="toko-nama">${escapeHtml((toko.nama || 'TOKO BANGUNAN').toUpperCase())}</div>
           ${toko.alamat ? `<div class="toko-sub">${escapeHtml(toko.alamat)}</div>` : ''}
@@ -4450,11 +4549,10 @@ export function cetakBonMutasiGudang(mutasi) {
   const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
   let ukuranAktif = ukuranDefault;
 
-  const buatHtmlBon = (uk) => {
+  const buatBodyBon = (uk) => {
     const teks = susunTeksBonMutasiGudang(mutasi, uk);
-    const css = buatCssThermal203Dpi(uk);
     const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.bon-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="bon-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `${logoHtml}<pre class="rcpt-pre">${escapeHtml(teks)}</pre>`;
   };
 
   const modal = showModal({
@@ -4506,7 +4604,7 @@ export function cetakBonMutasiGudang(mutasi) {
 
   modal.el.querySelector('#btn-bon-tutup')?.addEventListener('click', () => modal.close());
   modal.el.querySelector('#btn-bon-print')?.addEventListener('click', () => {
-    cetakHtmlViaIframe(buatHtmlBon(ukuranAktif));
+    cetakHtmlThermalAutoHeight(`Bon Gudang ${mutasi?.no_mutasi || ''}`, buatBodyBon(ukuranAktif), ukuranAktif);
   });
   modal.el.querySelector('#btn-bon-usb')?.addEventListener('click', async () => {
     const bytes = await teksKeEscPosDenganLogo(susunTeksBonMutasiGudang(mutasi, ukuranAktif), { ukuran: ukuranAktif });
@@ -4709,15 +4807,16 @@ function buatHtmlSlipGajiA5(slip) {
 <style>
   @page { size: A5 portrait; margin: 10mm; }
   * { box-sizing: border-box; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; font-size: 11px; line-height: 1.45; background: #fff; }
-  .sheet { border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 14px 16px; }
+  .sheet { max-width: 128mm; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 14px 16px; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 10px; gap: 10px; }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand img { width: 42px; height: 42px; border-radius: 6px; object-fit: contain; border: 1px solid #e2e8f0; }
+  .brand img { width: 42px; height: 42px; border-radius: 6px; object-fit: contain; border: 1px solid #e2e8f0; flex-shrink: 0; }
   .brand h1 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.02em; }
   .brand p { margin: 2px 0 0; font-size: 9.5px; color: #475569; }
-  .doc-tag { text-align: right; }
-  .doc-tag .title { font-size: 13px; font-weight: 700; color: #e8590c; letter-spacing: 0.04em; }
+  .doc-tag { text-align: right; flex-shrink: 0; }
+  .doc-tag .title { font-size: 13px; font-weight: 700; color: #c2410c; letter-spacing: 0.04em; }
   .doc-tag .no { font-family: monospace; font-size: 10px; color: #334155; margin-top: 2px; }
   .pill { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; background: ${slip?.status_bayar === 'lunas' ? '#dcfce7' : '#fef3c7'}; color: ${slip?.status_bayar === 'lunas' ? '#166534' : '#92400e'}; }
   .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
@@ -4727,15 +4826,16 @@ function buatHtmlSlipGajiA5(slip) {
   .absen-chip { border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 7px; font-size: 9.5px; background: #fff; }
   .sec-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin: 10px 0 4px; }
   table { width: 100%; border-collapse: collapse; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
   td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; }
   td.num { text-align: right; font-family: monospace; font-weight: 600; white-space: nowrap; }
   td.neg { color: #dc2626; }
   td.muted { color: #94a3b8; font-weight: 400; }
-  .total-box { margin-top: 12px; padding: 10px 12px; background: #fff4e6; border: 1.5px solid #e8590c; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .total-box { margin-top: 12px; padding: 10px 12px; background: #fff4e6; border: 1.5px solid #c2410c; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; page-break-inside: avoid; break-inside: avoid; }
   .total-box .lbl { font-size: 11px; font-weight: 700; color: #7c2d12; text-transform: uppercase; }
   .total-box .val { font-size: 16px; font-weight: 700; font-family: monospace; color: #c2410c; }
   .note { margin-top: 8px; font-size: 10px; color: #475569; }
-  .sign { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; }
+  .sign { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
   .sign-line { margin-top: 42px; border-top: 1px solid #64748b; padding-top: 4px; font-weight: 600; font-size: 10.5px; }
 </style>
 </head>
@@ -4822,11 +4922,10 @@ export function bukaModalCetakSlipGaji(slip) {
   const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
   let ukuranAktif = ukuranDefault;
 
-  const buatHtmlThermalSlip = (uk) => {
+  const buatBodyThermalSlip = (uk) => {
     const teks = susunTeksSlipGaji(slip, uk);
-    const css = buatCssThermal203Dpi(uk);
     const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `${logoHtml}<pre class="rcpt-pre">${escapeHtml(teks)}</pre>`;
   };
 
   const modal = showModal({
@@ -4899,7 +4998,7 @@ export function bukaModalCetakSlipGaji(slip) {
     bukaTautanEksternal(buatTautanWhatsAppSlipGaji(slip, slip?.pegawai_hp || ''));
   });
   modal.el.querySelector('#btn-slip-thermal-web')?.addEventListener('click', () => {
-    cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
+    cetakHtmlThermalAutoHeight(`Slip-Thermal-${slip?.no_slip || ''}`, buatBodyThermalSlip(ukuranAktif), ukuranAktif);
   });
   modal.el.querySelector('#btn-slip-thermal-usb')?.addEventListener('click', async () => {
     const bytes = await teksKeEscPosDenganLogo(susunTeksSlipGaji(slip, ukuranAktif), { ukuran: ukuranAktif });
@@ -4908,7 +5007,7 @@ export function bukaModalCetakSlipGaji(slip) {
   modal.el.querySelector('#btn-slip-thermal-rawbt')?.addEventListener('click', async () => {
     if (!adalahPerangkatAndroid()) {
       showToast('RawBT khusus Android. Dialihkan ke Thermal Browser...', 'info', 2600);
-      cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
+      cetakHtmlThermalAutoHeight(`Slip-Thermal-${slip?.no_slip || ''}`, buatBodyThermalSlip(ukuranAktif), ukuranAktif);
       return;
     }
     const bytes = await teksKeEscPosDenganLogo(susunTeksSlipGaji(slip, ukuranAktif), { ukuran: ukuranAktif });
@@ -4995,11 +5094,10 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
   let ukuranAktif = ukuranDefault;
 
-  const buatHtmlThermalKasbon = (uk) => {
+  const buatBodyThermalKasbon = (uk) => {
     const teks = susunTeksBuktiKasbon(kasbon, uk);
-    const css = buatCssThermal203Dpi(uk);
     const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `${logoHtml}<pre class="rcpt-pre">${escapeHtml(teks)}</pre>`;
   };
 
   const modal = showModal({
@@ -5067,7 +5165,7 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
     bukaTautanEksternal(buatTautanWhatsAppKasbon(kasbon, kasbon?.pegawai_hp || ''));
   });
   modal.el.querySelector('#btn-kbn-thermal-web')?.addEventListener('click', () => {
-    cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
+    cetakHtmlThermalAutoHeight(`Bukti-Kasbon-${kasbon?.no_kasbon || ''}`, buatBodyThermalKasbon(ukuranAktif), ukuranAktif);
   });
   modal.el.querySelector('#btn-kbn-thermal-usb')?.addEventListener('click', async () => {
     const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiKasbon(kasbon, ukuranAktif), { ukuran: ukuranAktif });
@@ -5076,7 +5174,7 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   modal.el.querySelector('#btn-kbn-thermal-rawbt')?.addEventListener('click', async () => {
     if (!adalahPerangkatAndroid()) {
       showToast('RawBT khusus Android. Dialihkan ke Cetak Browser...', 'info', 2600);
-      cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
+      cetakHtmlThermalAutoHeight(`Bukti-Kasbon-${kasbon?.no_kasbon || ''}`, buatBodyThermalKasbon(ukuranAktif), ukuranAktif);
       return;
     }
     const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiKasbon(kasbon, ukuranAktif), { ukuran: ukuranAktif });
@@ -5144,11 +5242,10 @@ export function bukaModalCetakBuktiTukarPoin(data) {
   const ukuranDefault = String(store.get('pengaturan')?.printer_ukuran || '58') === '80' ? '80' : '58';
   let ukuranAktif = ukuranDefault;
 
-  const buatHtmlThermalTukar = (uk) => {
+  const buatBodyThermalTukar = (uk) => {
     const teks = susunTeksBuktiTukarPoin(data, uk);
-    const css = buatCssThermal203Dpi(uk);
     const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    return `${logoHtml}<pre class="rcpt-pre">${escapeHtml(teks)}</pre>`;
   };
 
   const modal = showModal({
@@ -5216,7 +5313,7 @@ export function bukaModalCetakBuktiTukarPoin(data) {
     bukaTautanEksternal(buatTautanWhatsAppTukarPoin(data, data?.pelanggan_hp || ''));
   });
   modal.el.querySelector('#btn-tk-thermal-web')?.addEventListener('click', () => {
-    cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
+    cetakHtmlThermalAutoHeight(`Bukti-Tukar-Poin-${data?.no_tukar || ''}`, buatBodyThermalTukar(ukuranAktif), ukuranAktif);
   });
   modal.el.querySelector('#btn-tk-thermal-usb')?.addEventListener('click', async () => {
     const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiTukarPoin(data, ukuranAktif), { ukuran: ukuranAktif });
@@ -5225,7 +5322,7 @@ export function bukaModalCetakBuktiTukarPoin(data) {
   modal.el.querySelector('#btn-tk-thermal-rawbt')?.addEventListener('click', async () => {
     if (!adalahPerangkatAndroid()) {
       showToast('RawBT khusus Android. Dialihkan ke Cetak Browser...', 'info', 2600);
-      cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
+      cetakHtmlThermalAutoHeight(`Bukti-Tukar-Poin-${data?.no_tukar || ''}`, buatBodyThermalTukar(ukuranAktif), ukuranAktif);
       return;
     }
     const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiTukarPoin(data, ukuranAktif), { ukuran: ukuranAktif });

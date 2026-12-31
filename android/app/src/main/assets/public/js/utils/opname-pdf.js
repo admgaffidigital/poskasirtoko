@@ -303,6 +303,7 @@ export function buatHtmlFormOpnameA4(rows, opsi = {}) {
 <style>
   @page { size: A4 portrait; margin: 10mm 11mm; }
   * { box-sizing: border-box; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
     color: #0f172a;
@@ -553,19 +554,28 @@ function cetakDokumenHtmlA4(htmlDoc, jobName) {
   doc.write(htmlDoc);
   doc.close();
 
+  const bersih = () => { if (iframe.parentNode) iframe.remove(); };
   const mulaiPrint = () => {
     try {
+      iframe.contentWindow.addEventListener('afterprint', bersih, { once: true });
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
     } catch (err) {
       showToast('Gagal membuka dialog cetak browser: ' + err.message, 'error');
     }
-    setTimeout(() => {
-      if (iframe.parentNode) iframe.remove();
-    }, 60000);
+    setTimeout(bersih, 60000);
   };
 
-  setTimeout(mulaiPrint, 280);
+  setTimeout(() => {
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    if (!imgs.length) { mulaiPrint(); return; }
+    let done = false;
+    const go = () => { if (done) return; done = true; clearTimeout(t); mulaiPrint(); };
+    const t = setTimeout(go, 2500);
+    let sisa = imgs.length;
+    const tick = () => { if (--sisa <= 0) go(); };
+    imgs.forEach((im) => im.complete ? tick() : (im.addEventListener('load', tick, { once: true }), im.addEventListener('error', tick, { once: true })));
+  }, 140);
 }
 
 /** Buka Modal Cetak Formulir Stok Opname Manual (dengan filter & pratinjau live A4 terpusat) */

@@ -52,18 +52,21 @@ export function buatHtmlEvaluasiBulananA4(data) {
 <style>
   @page { size: A4 portrait; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; color: #111827; font-size: 11px; line-height: 1.45; margin: 0; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; color: #111827; font-size: 11px; line-height: 1.45; margin: 0; background: #ffffff; }
   .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 12px; }
   .hdr h1 { margin: 0; font-size: 16px; color: #0f766e; text-transform: uppercase; letter-spacing: 0.4px; }
   .hdr .sub { font-size: 10px; color: #4b5563; margin-top: 2px; }
   .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 9.5px; font-weight: 700; border: 1px solid #0f766e; color: #0f766e; background: #f0fdfa; }
   .sec-title { font-size: 12px; font-weight: 700; color: #0f766e; margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #cbd5e1; text-transform: uppercase; letter-spacing: 0.3px; }
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
   .kpi { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; background: #f9fafb; }
   .kpi-lbl { font-size: 9.5px; color: #6b7280; text-transform: uppercase; }
   .kpi-val { font-size: 13px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
   .kpi-sub { font-size: 9px; color: #4b5563; margin-top: 2px; }
   table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 10.5px; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
   th, td { border: 1px solid #d1d5db; padding: 5px 7px; text-align: left; }
   th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -241,13 +244,18 @@ export function cetakLaporanEvaluasiBulananPdf(data) {
   if (cetakHtmlPintar(html, `Evaluasi Bulanan ${data?.periode || 'POS'}`)) {
     return;
   }
+  const oldFrame = document.getElementById('gaffi-print-eval-frame');
+  if (oldFrame) oldFrame.remove();
+
   const iframe = document.createElement('iframe');
+  iframe.id = 'gaffi-print-eval-frame';
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
   iframe.style.bottom = '0';
   iframe.style.width = '0';
   iframe.style.height = '0';
   iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
   document.body.appendChild(iframe);
 
   const doc = iframe.contentWindow.document;
@@ -255,14 +263,26 @@ export function cetakLaporanEvaluasiBulananPdf(data) {
   doc.write(html);
   doc.close();
 
-  setTimeout(() => {
+  const bersih = () => { if (iframe.parentNode) iframe.remove(); };
+  const jalankanPrint = () => {
     try {
+      iframe.contentWindow.addEventListener('afterprint', bersih, { once: true });
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
-    } finally {
-      setTimeout(() => iframe.remove(), 1500);
-    }
-  }, 250);
+    } catch (_) { }
+    setTimeout(bersih, 60000);
+  };
+
+  setTimeout(() => {
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    if (!imgs.length) { jalankanPrint(); return; }
+    let done = false;
+    const go = () => { if (done) return; done = true; clearTimeout(t); jalankanPrint(); };
+    const t = setTimeout(go, 2500);
+    let sisa = imgs.length;
+    const tick = () => { if (--sisa <= 0) go(); };
+    imgs.forEach((im) => im.complete ? tick() : (im.addEventListener('load', tick, { once: true }), im.addEventListener('error', tick, { once: true })));
+  }, 150);
 }
 
 function escapeXmlCell(val) {

@@ -792,13 +792,18 @@ function cetakHtmlKatalogA4(htmlDoc) {
   if (cetakHtmlPintar(htmlDoc, 'Katalog Produk POS')) {
     return;
   }
+  const oldFrame = document.getElementById('gaffi-print-katalog-frame');
+  if (oldFrame) oldFrame.remove();
+
   const printFrame = document.createElement('iframe');
+  printFrame.id = 'gaffi-print-katalog-frame';
   printFrame.style.position = 'fixed';
   printFrame.style.right = '0';
   printFrame.style.bottom = '0';
   printFrame.style.width = '0';
   printFrame.style.height = '0';
   printFrame.style.border = '0';
+  printFrame.style.visibility = 'hidden';
   document.body.appendChild(printFrame);
 
   const doc = printFrame.contentWindow.document;
@@ -806,14 +811,14 @@ function cetakHtmlKatalogA4(htmlDoc) {
   doc.write(htmlDoc);
   doc.close();
 
+  const bersih = () => { if (printFrame.parentElement) printFrame.remove(); };
   const eksekusiCetak = () => {
     try {
+      printFrame.contentWindow.addEventListener('afterprint', bersih, { once: true });
       printFrame.contentWindow.focus();
       printFrame.contentWindow.print();
     } finally {
-      setTimeout(() => {
-        if (printFrame.parentElement) printFrame.remove();
-      }, 2000);
+      setTimeout(bersih, 60000);
     }
   };
 

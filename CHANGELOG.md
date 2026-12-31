@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.6] - 2026-12-31
+### Disempurnakan — Kalibrasi Presisi Cetak Global (Semua Faktur A5, Dokumen A4, & Struk Thermal 58/80mm)
+- **[CETAK] Presisi Hasil Cetak Tanpa Terpotong, Tanpa Kertas Kosong Berlebih, & Logo Tajam Anti-Kosong (`frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `frontend/js/utils/katalog-pdf.js`)**:
+  - **Sinkronisasi Muat Gambar Logo Sebelum Cetak (`tungguGambarIframe`)**: Seluruh jalur cetak iframe (Struk Thermal Auto-Height, Faktur A5, Surat Jalan A5, Penawaran RAB A5, Slip Gaji A5, Laporan Evaluasi A4, Form Opname A4, & Katalog PDF A4) kini menunggu 100% gambar/logo selesai dimuat (dengan batas aman offline 2,5 detik) sebelum mengukur tinggi kertas maupun membuka dialog print — mencegah logo kosong atau tinggi struk kependekan.
+  - **Auto-Crop Margin Putih Logo ESC/POS `GS v 0`**: Mesin konversi logo thermal ESC/POS otomatis memangkas ruang putih/transparan berlebih di pinggir gambar sebelum penskalaan ke titik 58mm/80mm, sehingga logo tercetak jauh lebih tajam, proporsional, dan pas di tengah kertas.
+  - **Centering Horizontal & Auto-Height untuk Semua Dokumen Thermal**: Area cetak thermal (`48mm` di kertas `58mm`, `72mm` di kertas `80mm`) kini terpusat presisi di tengah gulungan kertas, dan 4 dokumen thermal tambahan (**Bon Mutasi Gudang**, **Slip Gaji Thermal**, **Bukti Kasbon**, **Bukti Tukar Poin**) kini memakai `cetakHtmlThermalAutoHeight` agar panjang kertas berhenti pas di akhir struk (tidak lagi mengeluarkan kertas kosong panjang).
+  - **Presisi Multi-Halaman Faktur & Dokumen A4/A5**: Menambahkan `print-color-adjust: exact`, `thead { display: table-header-group; }` (header tabel otomatis berulang di halaman 2+), serta `page-break-inside: avoid` pada baris item, blok total, dan blok tanda tangan di Faktur A5, Surat Jalan A5, Penawaran RAB A5, Slip Gaji A5, Laporan Evaluasi A4, dan Form Opname A4, sekaligus pembersihan iframe berbasis `afterprint` + timeout pengaman 60 detik agar dialog pratinjau cetak tidak pernah hilang dini.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `frontend/js/utils/katalog-pdf.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.5] - 2026-12-31
 ### Ditambahkan — Dukungan Logo Bisnis pada Semua Struk Thermal (Browser & ESC/POS) + Pengaturan Tampil/Sembunyi Logo
 - **[CETAK] [SETTING] [BACKEND] Logo Bisnis Terpadu untuk Struk Thermal & Semua Dokumen Cetak (`frontend/js/utils/printer.js`, `frontend/js/state.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `supabase/functions/_shared/db.ts`, `supabase/functions/api/handlers/pengaturan_user.ts` → `api` v11)**:
