@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.16] - 2026-12-31
+### Ditambahkan — Lonceng Notifikasi Pintar di Topbar & Checklist Mulai Cepat Toko Baru
+- **[UI] [DASHBOARD] [AUTH] Pusat Notifikasi Operasional & Smart Onboarding (`frontend/js/app.js`, `frontend/js/api.js`, `frontend/js/utils/ui.js`, `frontend/css/components.css`)**:
+  - **Lonceng Notifikasi Pintar di Topbar (`ICONS.bell`)**: Memantau otomatis **Stok Habis**, **Stok Mendekati Minimum**, **Antrean Offline**, **Masa Aktif Paket ≤ 7 Hari** (0 ms dari cache lokal), serta **Piutang Pelanggan & Hutang Supplier Jatuh Tempo** (*lazy-check* ter-cache 5 menit khusus Owner/Admin Bisnis Pro). Setiap item 1-klik langsung membuka modul tujuan + tersedia di Command Palette (`Ctrl+K`).
+  - **Checklist Mulai Cepat Toko Baru (4 Langkah)**: Muncul otomatis hanya untuk Owner pada toko baru (otomatis tidak mengganggu toko operasional/demo dengan ≥ 5 produk & identitas lengkap), berisi progress bar solid-flat: (1) Lengkapi Profil & Logo Toko, (2) Tambah Produk Pertama, (3) Atur & Uji Printer Struk, (4) Coba Transaksi Pertama (tercentang otomatis lewat event `pos-sale-completed`), bisa diringkas atau ditutup permanen per Kode Toko.
+  - **File terdampak**: `frontend/js/app.js`, `frontend/js/api.js`, `frontend/js/utils/ui.js`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.15] - 2026-12-31
 ### Ditingkatkan — Peningkatan Kenyamanan & Konsistensi Antarmuka Bergaya Accurate POS
 - **[UI] [PWA] Paket Kenyamanan Harian & Konsistensi Global (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/app.js`)**:

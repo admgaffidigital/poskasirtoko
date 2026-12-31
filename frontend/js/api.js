@@ -876,6 +876,11 @@ export function patchLocalCacheAfterSale(txPayload = {}, txResult = {}, explicit
   }
 
   jadwalkanSimpanCachePersisten();
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('pos-sale-completed', { detail: txResult || {} }));
+    } catch (_) { }
+  }
 }
 
 /**
