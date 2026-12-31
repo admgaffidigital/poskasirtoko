@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.18] - 2026-12-31
+### Ditingkatkan — Perluasan Ruang Kerja Modal, Kanvas Halaman, & Grid 2 Kolom Katalog PDF
+- **[UI] [PRODUK] Perluasan Tata Letak Desktop & Tablet agar Lebih Lega (`frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/modules/produk.js`)**:
+  - Memperluas kanvas konten utama (`--content-max` menjadi `1380px`, dan `1560px` pada layar `>= 1440px`) serta seluruh skala modal desktop (`sm: 480px`, default `580px`, `md: 740px`, `lg: 960px`, `xl: 1180px`, `max-height: 92dvh`) agar form **Tambah/Edit Produk**, **Generator Katalog PDF**, **Import/Export**, **Pembelian**, dan seluruh dialog operasional terasa lega dan lapang.
+  - Merapikan baris filter & preset **Generator Katalog Produk PDF (A4)** menjadi 1 baris sejajar di desktop, menaikkan tinggi daftar pilih (`520px`) menjadi **grid 2 kolom** (menampilkan 10–14 produk sekaligus tanpa sempit), serta memperbesar panggung pratinjau A4 (`620px`).
+  - Memperbarui label `Foto Produk (Google Drive)` menjadi `Foto Produk (Cloud Storage)` pada form produk agar selaras dengan penyimpanan Cloud Storage GAFFI POS.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/modules/produk.js`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.17] - 2026-12-31
 ### Diperbaiki — Modal Profil Terpotong di Desktop, Highlight Ukuran Huruf, & Valuasi Aset Stok Tutup Buku
 - **[UI] [AUTH] Perbaikan Modal Akun Pengguna & Konsistensi Bottom-Sheet Desktop (`frontend/css/components.css`, `frontend/js/app.js`)**:

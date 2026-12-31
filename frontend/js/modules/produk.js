@@ -2220,9 +2220,9 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
 
       <!-- Tab 1: Dasar -->
       <div class="tab-pane stack" id="pane-dasar">
-        <!-- Foto Produk (Google Drive) -->
+        <!-- Foto Produk (Cloud Storage) -->
         <div class="field" style="margin-bottom: var(--sp-2);">
-          <label class="field-label">Foto Produk (Google Drive)</label>
+          <label class="field-label">Foto Produk (Cloud Storage)</label>
           <div class="row items-center" style="gap: var(--sp-3); flex-wrap: wrap;">
             <!-- Box Preview Foto (1:1 Square) -->
             <div id="prd-foto-preview-box" style="width: 90px; height: 90px; border-radius: var(--radius-lg); border: 2px dashed var(--border); display: grid; place-items: center; overflow: hidden; background: var(--surface-2); position: relative; flex-shrink: 0;">

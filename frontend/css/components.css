@@ -851,12 +851,21 @@ input[type="file"].input {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 360px;
+  max-height: min(56dvh, 520px);
   overflow-y: auto;
   padding: var(--sp-2);
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+}
+
+@media (min-width: 820px) {
+  .katalog-picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-content: start;
+  }
 }
 
 .katalog-picker-item {
@@ -901,7 +910,7 @@ input[type="file"].input {
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   padding: var(--sp-3);
-  height: min(56dvh, 460px);
+  height: min(64dvh, 620px);
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
@@ -2765,7 +2774,7 @@ a.list-item:hover {
   .overlay.is-modal,
   .overlay.is-sheet {
     align-items: center;
-    padding: var(--sp-6);
+    padding: var(--sp-4);
     transform: none;
     will-change: auto;
     -webkit-backface-visibility: visible;
@@ -2801,8 +2810,8 @@ a.list-item:hover {
 @media (min-width: 768px) {
   .is-modal .dialog,
   .is-sheet .dialog {
-    max-width: 520px;
-    max-height: calc(88dvh - var(--sp-6));
+    max-width: min(580px, calc(100vw - 32px));
+    max-height: min(92dvh, calc(100dvh - 32px));
     border-radius: var(--radius-xl);
     border-bottom: 1.5px solid var(--border-strong);
     padding-bottom: 0;
@@ -2815,26 +2824,26 @@ a.list-item:hover {
 
   .is-modal .dialog.dialog-sm,
   .is-sheet .dialog.dialog-sm {
-    max-width: 440px;
+    max-width: min(480px, calc(100vw - 32px));
   }
 
   .is-modal .dialog.dialog-md,
   .is-sheet .dialog.dialog-md {
-    max-width: 620px;
+    max-width: min(740px, calc(100vw - 32px));
   }
 
   .is-modal .dialog.dialog-lg,
   .is-sheet .dialog.dialog-lg {
-    max-width: 800px;
+    max-width: min(960px, calc(100vw - 32px));
   }
 
   .is-modal .dialog.dialog-xl,
   .is-sheet .dialog.dialog-xl {
-    max-width: min(960px, calc(100vw - 48px));
+    max-width: min(1180px, calc(100vw - 32px));
   }
 
   .is-sheet .dialog {
-    max-width: 480px;
+    max-width: min(520px, calc(100vw - 32px));
   }
 }
 

@@ -956,18 +956,18 @@ export async function bukaModalKatalogPdf(params = {}) {
           </div>
 
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
-            <span class="badge badge-info" id="badge-preset-cloud-status" title="Status sinkronisasi preset katalog lintas perangkat" style="display: inline-flex; align-items: center; gap: 4px;">
+            <span class="badge badge-info" id="badge-preset-cloud-status" title="Status sinkronisasi preset katalog lintas perangkat" style="display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
               ${ICONS.cloud}
               <span>Sinkron Cloud</span>
             </span>
-            <select id="sel-katalog-preset" class="select input-sm" style="min-width: 175px;" title="Muat daftar katalog yang pernah disimpan">
+            <select id="sel-katalog-preset" class="select input-sm" style="width: auto; min-width: 200px; max-width: 260px;" title="Muat daftar katalog yang pernah disimpan">
               <option value="">-- Preset Katalog Tersimpan --</option>
             </select>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-simpan-preset-kat" title="Simpan pilihan produk ini ke Cloud agar bisa dibuka dari semua HP & PC">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-simpan-preset-kat" style="flex-shrink: 0;" title="Simpan pilihan produk ini ke Cloud agar bisa dibuka dari semua HP & PC">
               ${ICONS.clipboard}
               <span>Simpan Preset</span>
             </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-hapus-preset-kat" style="display: none; color: var(--danger);" title="Hapus preset terpilih">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-hapus-preset-kat" style="display: none; color: var(--danger); flex-shrink: 0;" title="Hapus preset terpilih">
               ${ICONS.trash}
             </button>
           </div>
@@ -975,15 +975,15 @@ export async function bukaModalKatalogPdf(params = {}) {
 
         <!-- PANEL 1: PILIH & TANDAI PRODUK -->
         <div id="panel-katalog-pilih" class="stack-sm" style="display: ${stateKat.tab === 'pilih' ? 'flex' : 'none'};">
-          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-            <div class="input-group grow" style="min-width: 180px;">
+          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center;">
+            <div class="input-group grow" style="min-width: 240px; flex: 1 1 280px;">
               <span class="input-icon">${ICONS.search}</span>
               <input type="text" id="inp-kat-cari" class="input input-sm" placeholder="Cari nama produk, varian, kategori, atau SKU...">
             </div>
-            <select id="sel-kat-filter" class="select input-sm" style="min-width: 165px;">
+            <select id="sel-kat-filter" class="select input-sm" style="width: auto; min-width: 200px; max-width: 260px; flex: 0 1 220px;">
               ${susunOpsiFilterKatHtml(stateKat.filterKat)}
             </select>
-            <label class="row text-xs fw-semibold" style="gap: 6px; cursor: pointer; padding: 0 6px;">
+            <label class="row text-xs fw-semibold" style="gap: 6px; cursor: pointer; padding: 0 8px; flex-shrink: 0; white-space: nowrap;">
               <input type="checkbox" id="chk-kat-ready" style="width: 15px; height: 15px; accent-color: var(--primary);">
               <span>Ready Stok Saja</span>
             </label>
