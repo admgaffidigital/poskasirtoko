@@ -1,11 +1,13 @@
-/* promo.css — Styling Landing Page Promosi Publik (/promo)
+/* promo.css — Styling Landing Page Promosi Publik (/)
  * 100% Solid Flat (tanpa gradient & tanpa backdrop-filter), 100% CSS tokens tema.
+ * Responsif presisi untuk HP (<= 640px), Tablet (641px–1024px), dan Desktop (> 1024px).
  */
 
 .promo-body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 .promo-boot {
@@ -17,6 +19,9 @@
   padding: var(--sp-6);
 }
 
+/* ========================================================================== */
+/* TOPBAR & DRAWER NAVIGASI RESPONSIF                                         */
+/* ========================================================================== */
 .promo-nav {
   position: sticky;
   top: 0;
@@ -26,13 +31,14 @@
 }
 
 .promo-nav-inner {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 12px var(--sp-4);
+  padding: 10px var(--sp-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
+  min-height: 60px;
 }
 
 .promo-brand {
@@ -42,6 +48,7 @@
   text-decoration: none;
   color: var(--text);
   min-width: 0;
+  flex-shrink: 0;
 }
 
 .promo-brand-logo {
@@ -90,27 +97,27 @@
   display: none;
 }
 
-.promo-theme-btn,
-.promo-nav-wa {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
 .promo-nav-links {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
+  gap: 4px;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .promo-nav-links a {
   text-decoration: none;
   color: var(--text-muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .promo-nav-links a:hover {
+  background: var(--primary-soft);
   color: var(--primary);
 }
 
@@ -121,58 +128,272 @@
   flex-shrink: 0;
 }
 
-.promo-main {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: var(--sp-5) var(--sp-4) var(--sp-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
+.promo-theme-btn,
+.promo-nav-wa,
+.promo-nav-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
+.promo-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.promo-nav-drawer {
+  display: none;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+.promo-nav-drawer.is-open {
+  display: block;
+}
+
+.promo-nav-drawer-grid {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.promo-nav-drawer-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+
+.promo-nav-drawer-link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.promo-nav-drawer-actions {
+  max-width: 1160px;
+  margin: var(--sp-3) auto 0;
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ========================================================================== */
+/* MAIN CONTAINER & SECTION RHYTHM                                            */
+/* ========================================================================== */
+.promo-main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.promo-main > section[id] {
+  scroll-margin-top: 76px;
+}
+
+.promo-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: var(--sp-4);
+}
+
+.promo-section-head h2 {
+  font-size: clamp(var(--fs-xl), 2.3vw, var(--fs-2xl));
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+  margin: 0;
+  color: var(--text);
+}
+
+.promo-section-head p {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0;
+  max-width: 740px;
+}
+
+/* ========================================================================== */
+/* 1. HERO 2-KOLOM SEIMBANG                                                   */
+/* ========================================================================== */
 .promo-hero {
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-top: 4px solid var(--primary);
   border-radius: var(--radius-xl);
   padding: var(--sp-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(290px, 0.82fr);
+  gap: var(--sp-6);
+  align-items: center;
+}
+
+.promo-hero-left {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  min-width: 0;
 }
 
 .promo-hero-title {
-  font-size: clamp(var(--fs-2xl), 3.2vw, var(--fs-4xl));
+  font-size: clamp(var(--fs-2xl), 3vw, var(--fs-4xl));
   font-weight: var(--fw-bold);
-  line-height: 1.2;
+  line-height: 1.18;
   color: var(--text);
   margin: 0;
-  max-width: 860px;
 }
 
 .promo-hero-lead {
-  font-size: var(--fs-md);
-  line-height: 1.65;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
   color: var(--text-muted);
-  max-width: 780px;
   margin: 0;
 }
 
 .promo-hero-cta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: 10px;
   align-items: center;
 }
 
+.promo-hero-sub-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.promo-hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--border);
+}
+
+.promo-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+}
+
+.promo-trust-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--success);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.promo-trust-dot svg {
+  width: 11px;
+  height: 11px;
+}
+
+.promo-hero-aside {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.promo-hero-aside-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.promo-hero-aside-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.promo-hero-aside-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.promo-hero-aside-ico svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ========================================================================== */
+/* 2. KPI GRID (4 KOLOM DESKTOP, 2x2 KOMPAK DI TABLET & HP)                   */
+/* ========================================================================== */
+.promo-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-kpi-grid .stat-card-pro {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.promo-kpi-grid .stat-card-pro:hover {
+  border-color: var(--primary);
+}
+
+/* ========================================================================== */
+/* 2B. AKUN DEMO                                                              */
+/* ========================================================================== */
 .promo-demo-card {
   background: var(--surface);
   border: 2px solid var(--primary);
   border-radius: var(--radius-xl);
   padding: var(--sp-5);
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
-  gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+  gap: var(--sp-5);
   align-items: center;
 }
 
@@ -197,270 +418,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
-.promo-section-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: var(--sp-3);
-}
-
-.promo-section-head h2 {
-  font-size: clamp(var(--fs-xl), 2.2vw, var(--fs-2xl));
-  margin: 0;
-  color: var(--text);
-}
-
-.promo-section-head p {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.promo-compare-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-
-.promo-compare-card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--sp-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.promo-compare-card.is-bad {
-  border-top: 4px solid var(--danger);
-}
-
-.promo-compare-card.is-good {
-  border-top: 4px solid var(--success);
-}
-
-.promo-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.promo-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--text);
-}
-
-.promo-dot {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-full);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.promo-dot svg {
-  width: 12px;
-  height: 12px;
-}
-
-.promo-dot.is-bad {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.promo-dot.is-good {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.promo-pricing-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
-  align-items: stretch;
-}
-
-.promo-price-card {
-  background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: var(--sp-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.promo-price-card.is-featured {
-  border: 2px solid var(--primary);
-  background: var(--surface);
-}
-
-.promo-price-amount {
-  font-size: clamp(var(--fs-2xl), 2.4vw, var(--fs-3xl));
-  font-weight: var(--fw-bold);
-  color: var(--text);
-  line-height: 1.15;
-}
-
-.promo-faq-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.promo-faq-item {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.promo-faq-btn {
-  width: 100%;
-  background: transparent;
-  border: 0;
-  padding: var(--sp-3) var(--sp-4);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  text-align: left;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.promo-faq-btn:hover {
-  background: var(--surface-2);
-}
-
-.promo-faq-chevron {
-  width: 18px;
-  height: 18px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  transition: transform 0.18s ease;
-}
-
-.promo-faq-item.is-open .promo-faq-chevron {
-  transform: rotate(180deg);
-  color: var(--primary);
-}
-
-.promo-faq-ans {
-  display: none;
-  padding: 0 var(--sp-4) var(--sp-4);
-  font-size: var(--fs-sm);
-  line-height: 1.65;
-  color: var(--text-muted);
-  border-top: 1px dashed var(--border);
-  padding-top: var(--sp-3);
-}
-
-.promo-faq-item.is-open .promo-faq-ans {
-  display: block;
-}
-
-.promo-cta-final {
-  background: var(--surface);
-  border: 2px solid var(--primary);
-  border-radius: var(--radius-xl);
-  padding: var(--sp-6);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.promo-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding: var(--sp-4);
-  text-align: center;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-
-@media (max-width: 960px) {
-  .promo-nav-links {
-    display: none;
-  }
-  .promo-pricing-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .promo-compare-grid,
-  .promo-demo-card {
-    grid-template-columns: 1fr;
-  }
-  .promo-hero,
-  .promo-demo-card,
-  .promo-cta-final,
-  .promo-price-card {
-    padding: var(--sp-4);
-  }
-}
-
-@media (max-width: 640px) {
-  .promo-nav-inner {
-    padding: 10px var(--sp-3);
-    gap: 8px;
-  }
-  .promo-brand {
-    gap: 8px;
-  }
-  .promo-brand-logo {
-    width: 34px;
-    height: 34px;
-  }
-  .promo-brand-desktop {
-    display: none;
-  }
-  .promo-brand-mobile {
-    display: inline;
-  }
-  .promo-brand-title {
-    font-size: var(--fs-sm);
-  }
-  .promo-brand-sub {
-    font-size: var(--fs-2xs);
-  }
-  .promo-nav-actions {
-    gap: 6px;
-  }
-  .promo-theme-label {
-    display: none;
-  }
-  .promo-theme-btn {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-}
-
 /* ========================================================================== */
-/* PANDUAN MOCKUP HP INTERAKTIF, APA KATA MEREKA, LIGHTBOX & 3 LANGKAH        */
+/* 2C. PANDUAN MOCKUP HP INTERAKTIF (REALISTIC DARK BEZEL DI SEMUA TEMA)      */
 /* ========================================================================== */
 .promo-guide-tabs {
   display: flex;
@@ -472,14 +437,17 @@
 .promo-guide-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
   border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -492,14 +460,14 @@
 .promo-guide-tab.is-active {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-contrast);
+  color: var(--text-on-primary);
 }
 
 .promo-guide-tab-num {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-full);
   background: var(--surface-2);
   color: var(--text-muted);
@@ -517,14 +485,13 @@
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-xl);
-  padding: var(--sp-5);
+  padding: var(--sp-6);
   display: grid;
-  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+  grid-template-columns: minmax(256px, 310px) minmax(0, 1fr);
   gap: var(--sp-6);
   align-items: center;
 }
 
-/* Pure-CSS Smartphone Mockup Frame (100% Solid Flat) */
 .promo-phone-wrap {
   display: flex;
   flex-direction: column;
@@ -535,12 +502,35 @@
 .promo-phone-frame {
   position: relative;
   width: 100%;
-  max-width: 276px;
+  max-width: 274px;
   padding: 11px;
   border-radius: 36px;
-  background: var(--sidebar-bg);
-  border: 3px solid var(--border-strong);
+  background: var(--slate-900);
+  border: 3px solid var(--slate-700);
   box-sizing: border-box;
+}
+
+/* Tombol fisik samping kiri (volume) & kanan (power) */
+.promo-phone-frame::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 82px;
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--slate-600);
+}
+
+.promo-phone-frame::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: 104px;
+  width: 3px;
+  height: 46px;
+  border-radius: 2px;
+  background: var(--slate-600);
 }
 
 .promo-phone-notch {
@@ -548,31 +538,39 @@
   top: 17px;
   left: 50%;
   transform: translateX(-50%);
-  width: 74px;
-  height: 16px;
+  width: 78px;
+  height: 18px;
   border-radius: var(--radius-full);
-  background: var(--sidebar-bg);
+  background: var(--slate-900);
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
 }
 
 .promo-phone-speaker {
-  width: 34px;
+  width: 32px;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  background: var(--slate-700);
+}
+
+.promo-phone-cam {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--slate-700);
 }
 
 .promo-phone-screen {
   position: relative;
   width: 100%;
   aspect-ratio: 9 / 19;
-  border-radius: 26px;
+  border-radius: 25px;
   background: var(--bg);
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--slate-800);
   display: flex;
   flex-direction: column;
 }
@@ -623,7 +621,7 @@
   width: 84px;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  background: var(--slate-500);
   z-index: 3;
   pointer-events: none;
 }
@@ -631,11 +629,11 @@
 .promo-phone-placeholder {
   width: 100%;
   height: 100%;
-  padding: 36px 14px 24px;
+  padding: 38px 13px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   background: var(--surface-2);
   box-sizing: border-box;
 }
@@ -644,7 +642,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -692,7 +690,7 @@
 
 .promo-phone-ph-bar.is-accent {
   background: var(--primary-soft);
-  width: 48%;
+  width: 52%;
 }
 
 .promo-phone-ph-bar.w-85 { width: 85%; }
@@ -703,9 +701,11 @@
   font-size: var(--fs-2xs);
   color: var(--text-muted);
   text-align: center;
+  max-width: 240px;
+  line-height: 1.4;
 }
 
-/* Sisi Kanan Panduan: Daftar Langkah & Tips */
+/* Sisi Kanan Panduan */
 .promo-guide-detail {
   display: flex;
   flex-direction: column;
@@ -715,7 +715,7 @@
 
 .promo-guide-title {
   margin: 0;
-  font-size: clamp(var(--fs-lg), 2.1vw, var(--fs-2xl));
+  font-size: clamp(var(--fs-lg), 2vw, var(--fs-2xl));
   font-weight: var(--fw-bold);
   line-height: 1.25;
   color: var(--text);
@@ -740,8 +740,8 @@
 .promo-guide-steps li {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 11px 13px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -755,7 +755,7 @@
   height: 24px;
   border-radius: var(--radius-full);
   background: var(--primary);
-  color: var(--primary-contrast);
+  color: var(--text-on-primary);
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
   display: inline-grid;
@@ -767,8 +767,8 @@
 .promo-guide-tips {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 11px 14px;
+  gap: 10px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--primary-soft);
   border: 1px solid var(--border);
@@ -795,17 +795,18 @@
   justify-content: space-between;
   gap: var(--sp-2);
   flex-wrap: wrap;
-  padding-top: var(--sp-2);
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--border);
 }
 
 /* ========================================================================== */
-/* APA KATA MEREKA (SHOWCASE PELANGGAN / TOKO PENGGUNA)                       */
+/* 2D. APA KATA MEREKA (SHOWCASE PELANGGAN)                                   */
 /* ========================================================================== */
 .promo-cust-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-3);
+  align-items: stretch;
 }
 
 .promo-cust-card {
@@ -831,8 +832,8 @@
 }
 
 .promo-cust-avatar {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: var(--radius-lg);
   background: var(--primary-soft);
   color: var(--primary);
@@ -851,8 +852,8 @@
 }
 
 .promo-cust-avatar svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 .promo-cust-name {
@@ -888,7 +889,7 @@
 
 .promo-cust-quote {
   margin: 0;
-  padding: 10px 12px;
+  padding: 11px 13px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
   border-left: 3px solid var(--primary);
@@ -908,7 +909,271 @@
   border-top: 1px solid var(--border);
 }
 
-/* Lightbox Zoom Screenshot */
+.promo-cust-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.promo-cust-owner svg {
+  width: 14px;
+  height: 14px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+/* ========================================================================== */
+/* 3. PERBANDINGAN, 3 LANGKAH, ADD-ON FILTER, HARGA, FAQ & CTA                */
+/* ========================================================================== */
+.promo-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-compare-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.promo-compare-card.is-bad {
+  border-top: 4px solid var(--danger);
+}
+
+.promo-compare-card.is-good {
+  border-top: 4px solid var(--success);
+}
+
+.promo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.promo-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.promo-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.promo-dot svg {
+  width: 12px;
+  height: 12px;
+}
+
+.promo-dot.is-bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.promo-dot.is-good {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* 3 Langkah Aktivasi */
+.promo-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-step-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: 3px solid var(--primary);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.promo-step-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+}
+
+.promo-step-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.promo-step-num {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  letter-spacing: 0.06em;
+}
+
+/* Filter Kategori Add-On responsif */
+.promo-addon-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.promo-addon-cats .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Paket Harga */
+.promo-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  align-items: stretch;
+}
+
+.promo-price-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.promo-price-card.is-featured {
+  border: 2px solid var(--primary);
+  border-top: 5px solid var(--primary);
+  background: var(--surface);
+}
+
+.promo-price-amount {
+  font-size: clamp(var(--fs-2xl), 2.4vw, var(--fs-3xl));
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.promo-price-card.is-featured .promo-price-amount {
+  color: var(--primary);
+}
+
+/* FAQ */
+.promo-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.promo-faq-item {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.promo-faq-item.is-open {
+  border-color: var(--primary);
+}
+
+.promo-faq-btn {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 14px var(--sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.promo-faq-btn:hover {
+  background: var(--surface-2);
+}
+
+.promo-faq-chevron {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s ease;
+}
+
+.promo-faq-item.is-open .promo-faq-chevron {
+  transform: rotate(180deg);
+  color: var(--primary);
+}
+
+.promo-faq-ans {
+  display: none;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  font-size: var(--fs-sm);
+  line-height: 1.68;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
+}
+
+.promo-faq-item.is-open .promo-faq-ans {
+  display: block;
+}
+
+/* CTA Penutup & Footer */
+.promo-cta-final {
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-6);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.promo-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ========================================================================== */
+/* LIGHTBOX ZOOM SCREENSHOT                                                   */
+/* ========================================================================== */
 .promo-lightbox {
   position: fixed;
   inset: 0;
@@ -984,72 +1249,228 @@
   background: var(--surface-2);
 }
 
-/* 3 Langkah Aktivasi */
-.promo-steps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
+/* ========================================================================== */
+/* MOBILE STICKY ACTION BAR & BACK-TO-TOP BUTTON                              */
+/* ========================================================================== */
+.promo-mobile-bar {
+  display: none;
 }
 
-.promo-step-card {
-  background: var(--surface);
+.promo-back-top {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 35;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-full);
   border: 1.5px solid var(--border);
-  border-top: 3px solid var(--primary);
-  border-radius: var(--radius-lg);
-  padding: var(--sp-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.promo-step-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: var(--surface);
+  color: var(--text);
   display: grid;
   place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-.promo-step-icon svg {
+.promo-back-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.promo-back-top:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.promo-back-top svg {
   width: 18px;
   height: 18px;
 }
 
-.promo-step-num {
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-bold);
-  color: var(--primary);
-  letter-spacing: 0.06em;
-}
-
-@media (max-width: 960px) {
+/* ========================================================================== */
+/* BREAKPOINT TABLET (<= 1040px)                                              */
+/* ========================================================================== */
+@media (max-width: 1040px) {
+  .promo-nav-links {
+    display: none;
+  }
+  .promo-menu-toggle {
+    display: inline-flex;
+  }
+  .promo-hero {
+    grid-template-columns: 1fr;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+  }
+  .promo-hero-aside-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .promo-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .promo-cust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .promo-pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-price-card.is-featured {
+    grid-column: 1 / -1;
+  }
   .promo-steps-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+/* ========================================================================== */
+/* BREAKPOINT TABLET PORTRAIT (<= 820px)                                      */
+/* ========================================================================== */
 @media (max-width: 820px) {
+  .promo-main {
+    gap: var(--sp-6);
+    padding: var(--sp-4) var(--sp-3) var(--sp-8);
+  }
+  .promo-demo-card,
+  .promo-compare-grid,
+  .promo-steps-grid {
+    grid-template-columns: 1fr;
+  }
   .promo-guide-stage {
     grid-template-columns: 1fr;
     padding: var(--sp-4);
     gap: var(--sp-4);
   }
   .promo-phone-frame {
-    max-width: 248px;
+    max-width: 244px;
+  }
+  .promo-guide-tabs,
+  .promo-addon-cats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .promo-guide-tabs::-webkit-scrollbar,
+  .promo-addon-cats::-webkit-scrollbar {
+    display: none;
   }
 }
 
+/* ========================================================================== */
+/* BREAKPOINT HP / MOBILE (<= 640px)                                          */
+/* ========================================================================== */
 @media (max-width: 640px) {
-  .promo-cust-grid {
+  .promo-nav-inner {
+    padding: 8px var(--sp-3);
+    gap: 6px;
+    min-height: 54px;
+  }
+  .promo-brand {
+    gap: 8px;
+  }
+  .promo-brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+  .promo-brand-desktop {
+    display: none;
+  }
+  .promo-brand-mobile {
+    display: inline;
+  }
+  .promo-nav-actions {
+    gap: 6px;
+  }
+  .promo-theme-label {
+    display: none;
+  }
+  .promo-theme-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .promo-nav-login {
+    display: none;
+  }
+  .promo-nav-drawer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-hero,
+  .promo-demo-card,
+  .promo-compare-card,
+  .promo-price-card,
+  .promo-cta-final {
+    padding: var(--sp-4);
+  }
+  .promo-hero-aside-list {
     grid-template-columns: 1fr;
+  }
+  .promo-hero-cta {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .promo-hero-cta .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .promo-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .promo-kpi-grid .stat-card-pro {
+    padding: var(--sp-3);
+  }
+  .promo-cust-grid,
+  .promo-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .promo-price-card.is-featured {
+    grid-column: auto;
+  }
+  .promo-phone-frame {
+    max-width: 226px;
+  }
+  .promo-guide-nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .promo-guide-nav > .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promo-guide-nav > a {
+    justify-content: center;
   }
   .promo-lightbox {
     padding: var(--sp-2);
   }
+  .promo-back-top {
+    display: none;
+  }
+  .promo-mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 38;
+    background: var(--surface);
+    border-top: 1.5px solid var(--border);
+    padding: 8px var(--sp-3) calc(8px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 8px;
+  }
+  .promo-body.has-addon-cart .promo-mobile-bar {
+    display: none;
+  }
+  .promo-footer {
+    padding-bottom: calc(74px + var(--safe-bottom));
+  }
 }
-

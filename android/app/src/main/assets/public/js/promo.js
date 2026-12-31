@@ -317,6 +317,12 @@ function gabungConfig(rawCfg) {
   };
 }
 
+function ringkasLabelTab(guide) {
+  const raw = String(guide?.kategori || guide?.judul || 'Panduan').trim();
+  const stripped = raw.replace(/^langkah\s*\d+\s*[•\-:|]\s*/i, '').trim();
+  return stripped || raw;
+}
+
 function renderStarsHtml(rating) {
   const n = Math.max(1, Math.min(5, Math.round(Number(rating) || 5)));
   let html = '';
@@ -342,15 +348,16 @@ function initPromoPage() {
   const root = document.getElementById('promo-app');
   if (!root) return;
 
-  const versi = escapeHtml(CONFIG.VERSION || '2.2.0');
+  const versi = escapeHtml(CONFIG.VERSION || '2.2.1');
   const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
   const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://www.gaffidigitalpos.com');
   const urlPromo = `${origin}/`;
   const urlLoginApp = '/app';
   const urlDaftarApp = '/app?tab=daftar';
+  const urlApk = `${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}`;
 
-  // Boot 0ms dari cache lokal (jika ada) lalu sinkronisasi live dari Supabase di latar belakang
+  // Boot 0ms dari cache lokal lalu sinkronisasi live dari Supabase
   const cached = bacaCacheLanding();
   const cmsState = {
     config: gabungConfig(cached?.config),
@@ -393,26 +400,26 @@ function initPromoPage() {
       <div class="promo-nav-inner">
         <a href="#top" class="promo-brand">
           <span class="promo-brand-logo">
-            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL">
+            <img src="/assets/icon-192.png" alt="GAFFI POS Digital">
           </span>
           <div class="promo-brand-text">
             <div class="promo-brand-title">
-              <span class="promo-brand-desktop">GAFFI DIGITAL — Mitra Kasir Toko Bangunan</span>
-              <span class="promo-brand-mobile">GAFFI DIGITAL</span>
+              <span class="promo-brand-desktop">GAFFI POS Digital</span>
+              <span class="promo-brand-mobile">GAFFI POS</span>
             </div>
             <div class="promo-brand-sub">
-              <span class="promo-brand-desktop">v${versi} • Web PWA &amp; APK Android</span>
+              <span class="promo-brand-desktop">Kasir Cloud Toko Bangunan • v${versi}</span>
               <span class="promo-brand-mobile">Toko Bangunan</span>
             </div>
           </div>
         </a>
 
-        <nav class="promo-nav-links" aria-label="Navigasi Halaman Utama">
+        <nav class="promo-nav-links" aria-label="Navigasi Utama">
           <a href="#panduan" data-nav-sec="panduan">Panduan</a>
-          <a href="#pelanggan" data-nav-sec="pelanggan">Apa Kata Mereka</a>
-          <a href="#addon" data-nav-sec="addon">Add-On Kasir</a>
-          <a href="#fitur" data-nav-sec="fitur">8 Pilar Fitur</a>
-          <a href="#harga" data-nav-sec="harga">Paket Harga</a>
+          <a href="#pelanggan" data-nav-sec="pelanggan">Testimoni</a>
+          <a href="#addon" data-nav-sec="addon">Add-On</a>
+          <a href="#fitur" data-nav-sec="fitur">8 Pilar</a>
+          <a href="#harga" data-nav-sec="harga">Harga</a>
           <a href="#faq" data-nav-sec="faq">FAQ</a>
         </nav>
 
@@ -429,50 +436,129 @@ function initPromoPage() {
             ${ICONS.sparkles}
             <span>Daftar Gratis</span>
           </a>
+          <button type="button" class="btn btn-secondary btn-xs promo-menu-toggle" id="btn-promo-menu" aria-label="Buka Menu Navigasi" aria-expanded="false">
+            ${ICONS.menu}
+          </button>
+        </div>
+      </div>
+
+      <!-- DRAWER MENU TABLET & HP -->
+      <div class="promo-nav-drawer" id="promo-nav-drawer" aria-hidden="true">
+        <div class="promo-nav-drawer-grid">
+          <a href="#demo" data-nav-sec="demo" class="promo-nav-drawer-link">Akun Demo</a>
+          <a href="#panduan" data-nav-sec="panduan" class="promo-nav-drawer-link">Panduan HP</a>
+          <a href="#pelanggan" data-nav-sec="pelanggan" class="promo-nav-drawer-link">Apa Kata Mereka</a>
+          <a href="#addon" data-nav-sec="addon" class="promo-nav-drawer-link">Add-On Kasir</a>
+          <a href="#fitur" data-nav-sec="fitur" class="promo-nav-drawer-link">8 Pilar Fitur</a>
+          <a href="#harga" data-nav-sec="harga" class="promo-nav-drawer-link">Paket Harga</a>
+          <a href="#faq" data-nav-sec="faq" class="promo-nav-drawer-link">FAQ</a>
+          <a href="${urlLoginApp}" class="promo-nav-drawer-link">Masuk Kasir</a>
+        </div>
+        <div class="promo-nav-drawer-actions">
+          <a href="${urlApk}" class="btn btn-secondary btn-xs grow" style="text-decoration: none; justify-content: center;">
+            ${ICONS.download}
+            <span>Unduh APK Android</span>
+          </a>
+          <a href="${urlDaftarApp}" class="btn btn-primary btn-xs grow" style="text-decoration: none; justify-content: center;">
+            ${ICONS.sparkles}
+            <span>Daftar Usaha Gratis</span>
+          </a>
         </div>
       </div>
     </header>
 
     <main class="promo-main" id="top">
-      <!-- 1. HERO (DINAMIS DARI CMS) -->
+      <!-- 1. HERO 2-KOLOM SEIMBANG -->
       <section class="promo-hero" id="promo-hero-section">
-        <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
-          <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
-            ${ICONS.sparkles}
-            <span id="cms-hero-badge"></span>
-          </span>
-          <span class="badge badge-neutral mono text-xs">Rilis v${versi}</span>
+        <div class="promo-hero-left">
+          <div class="row-between items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
+            <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
+              ${ICONS.sparkles}
+              <span id="cms-hero-badge"></span>
+            </span>
+            <span class="badge badge-neutral mono text-xs">v${versi}</span>
+          </div>
+
+          <h1 class="promo-hero-title" id="cms-hero-title"></h1>
+          <p class="promo-hero-lead" id="cms-hero-lead"></p>
+
+          <div class="promo-hero-cta">
+            <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.sparkles}
+              <span>Daftar Usaha Gratis Sekarang</span>
+            </a>
+            <a href="${urlLoginApp}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.cashier}
+              <span>Masuk Panel Kasir</span>
+            </a>
+          </div>
+
+          <div class="promo-hero-sub-cta">
+            <a href="#addon" data-nav-sec="addon" class="btn btn-ghost btn-xs" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              ${ICONS.shoppingBag}
+              <span>Beli Alat Kasir &amp; Kertas Struk</span>
+            </a>
+            <a href="${urlApk}" class="btn btn-ghost btn-xs" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              ${ICONS.download}
+              <span>Unduh APK Android</span>
+            </a>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-promo-copy-url" style="display: inline-flex; align-items: center; gap: 6px;">
+              ${ICONS.copy}
+              <span>Salin Link</span>
+            </button>
+          </div>
+
+          <div class="promo-hero-trust">
+            <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>Basic Gratis Selamanya</span>
+            <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>0% Potongan Transaksi</span>
+            <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>Web PC, Tablet &amp; APK</span>
+          </div>
         </div>
 
-        <h1 class="promo-hero-title" id="cms-hero-title"></h1>
-        <p class="promo-hero-lead" id="cms-hero-lead"></p>
-
-        <div class="promo-hero-cta">
-          <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.sparkles}
-            <span>Daftar Usaha Gratis Sekarang</span>
+        <aside class="promo-hero-aside" aria-label="Ringkasan Cepat Ekosistem">
+          <div class="row-between items-center" style="gap: 8px;">
+            <span class="text-xs fw-bold uppercase" style="letter-spacing: 0.05em; color: var(--primary);">Ringkasan Cepat SaaS</span>
+            <span class="badge badge-success text-2xs">Siap Pakai</span>
+          </div>
+          <div class="promo-hero-aside-list">
+            <div class="promo-hero-aside-item">
+              <span class="promo-hero-aside-ico">${ICONS.zap}</span>
+              <div style="min-width: 0;">
+                <div class="text-xs fw-bold">Paket Basic Gratis</div>
+                <div class="text-2xs text-muted">Rp 0 selamanya • daftar 30 detik</div>
+              </div>
+            </div>
+            <div class="promo-hero-aside-item">
+              <span class="promo-hero-aside-ico">${ICONS.sparkles}</span>
+              <div style="min-width: 0;">
+                <div class="text-xs fw-bold">Trial Bisnis Pro 3 Bulan</div>
+                <div class="text-2xs text-muted">Gratis 90 hari khusus kunjungan sales</div>
+              </div>
+            </div>
+            <div class="promo-hero-aside-item">
+              <span class="promo-hero-aside-ico">${ICONS.award}</span>
+              <div style="min-width: 0;">
+                <div class="text-xs fw-bold">Bisnis Pro Tanpa Batas</div>
+                <div class="text-2xs text-muted">Flat Rp 100.000/bulan • multi-kasir</div>
+              </div>
+            </div>
+            <div class="promo-hero-aside-item">
+              <span class="promo-hero-aside-ico">${ICONS.shoppingBag}</span>
+              <div style="min-width: 0;">
+                <div class="text-xs fw-bold">Perlengkapan &amp; Add-On Kasir</div>
+                <div class="text-2xs text-muted">Printer, kertas struk, scanner &amp; tablet</div>
+              </div>
+            </div>
+          </div>
+          <a href="#demo" data-nav-sec="demo" class="btn btn-secondary btn-sm btn-block" style="text-decoration: none; justify-content: center;">
+            ${ICONS.eye}
+            <span>Lihat &amp; Coba Akun Demo</span>
           </a>
-          <a href="${urlLoginApp}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.cashier}
-            <span>Masuk Panel Kasir</span>
-          </a>
-          <a href="#addon" data-nav-sec="addon" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.shoppingBag}
-            <span>Beli Alat Kasir &amp; Kertas Struk</span>
-          </a>
-          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}" class="btn btn-ghost btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.download}
-            <span>Unduh APK Android</span>
-          </a>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-promo-copy-url" style="display: inline-flex; align-items: center; gap: 6px;">
-            ${ICONS.copy}
-            <span>Salin Link</span>
-          </button>
-        </div>
+        </aside>
       </section>
 
-      <!-- 2. 4 KPI STAT-CARD-PRO -->
-      <section class="about-kpi-grid" aria-label="Ringkasan Kapabilitas">
+      <!-- 2. 4 KPI STAT-CARD-PRO (2x2 KOMPAK DI HP/TABLET, 4 KOLOM DESKTOP) -->
+      <section class="promo-kpi-grid" aria-label="Ringkasan Kapabilitas">
         ${KPI_PROMO.map((k) => `
           <div class="stat-card-pro">
             <div class="stat-card-header">
@@ -491,7 +577,7 @@ function initPromoPage() {
       <!-- 2C. PANDUAN PENGGUNAAN DENGAN MOCKUP HP OTOMATIS (DINAMIS DARI CMS) -->
       <section id="panduan" data-sec="panduan" aria-label="Panduan Penggunaan Aplikasi">
         <div class="promo-section-head">
-          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px;">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
             ${ICONS.smartphone}
             <span>Panduan Visual Layar HP</span>
           </span>
@@ -504,7 +590,7 @@ function initPromoPage() {
       <!-- 2D. APA KATA MEREKA — SHOWCASE PELANGGAN (DINAMIS DARI CMS) -->
       <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI POS Digital">
         <div class="promo-section-head">
-          <div class="row items-center" style="gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+          <div class="row items-center" style="gap: 8px; flex-wrap: wrap;">
             <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
               ${ICONS.users}
               <span>Apa Kata Mereka</span>
@@ -608,13 +694,12 @@ function initPromoPage() {
       <!-- 4C. ETALASE ADD-ON & PERLENGKAPAN ALAT KASIR (LIVE SUPABASE) -->
       <section id="addon" data-sec="addon" aria-label="Add-On Perlengkapan dan Alat Kasir">
         <div class="promo-section-head">
-          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
-            <div>
-              <span class="badge badge-primary text-2xs" style="margin-bottom: 6px;">One-Stop Ekosistem Kasir</span>
-              <h2>Add-On Perlengkapan, Perangkat Kasir &amp; ATK Operasional</h2>
-              <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
-            </div>
-          </div>
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+            ${ICONS.shoppingBag}
+            <span>One-Stop Ekosistem Kasir</span>
+          </span>
+          <h2>Add-On Perlengkapan, Perangkat Kasir &amp; ATK Operasional</h2>
+          <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
         </div>
 
         <div class="card card-body stack" style="gap: var(--sp-3);" id="promo-addon-wrap">
@@ -651,7 +736,50 @@ function initPromoPage() {
     </main>
 
     <footer class="promo-footer" id="promo-footer"></footer>
+
+    <!-- MOBILE STICKY BOTTOM BAR (KHUSUS HP <= 640px, OTOMATIS SEMBUNYI SAAT ADA KERANJANG ADD-ON) -->
+    <div class="promo-mobile-bar" role="region" aria-label="Aksi Cepat">
+      <a href="${urlLoginApp}" class="btn btn-secondary btn-sm" style="text-decoration: none; justify-content: center;">
+        ${ICONS.userCheck}
+        <span>Masuk Kasir</span>
+      </a>
+      <a href="${urlDaftarApp}" class="btn btn-primary btn-sm" style="text-decoration: none; justify-content: center;">
+        ${ICONS.sparkles}
+        <span>Daftar Gratis</span>
+      </a>
+    </div>
+
+    <!-- TOMBOL KEMBALI KE ATAS (DESKTOP & TABLET) -->
+    <button type="button" class="promo-back-top" id="btn-promo-back-top" aria-label="Kembali ke atas" title="Kembali ke atas">
+      ${ICONS.arrowUp}
+    </button>
   `;
+
+  // ========================================================================
+  // DRAWER MENU TABLET/HP & TOMBOL BACK-TO-TOP
+  // ========================================================================
+  const drawerEl = document.getElementById('promo-nav-drawer');
+  const menuBtn = document.getElementById('btn-promo-menu');
+  const setDrawerOpen = (open) => {
+    if (!drawerEl || !menuBtn) return;
+    drawerEl.classList.toggle('is-open', open);
+    drawerEl.setAttribute('aria-hidden', open ? 'false' : 'true');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.innerHTML = open ? ICONS.x : ICONS.menu;
+  };
+  menuBtn?.addEventListener('click', () => {
+    setDrawerOpen(!drawerEl?.classList.contains('is-open'));
+  });
+
+  const backTopBtn = document.getElementById('btn-promo-back-top');
+  const onScrollPromo = () => {
+    if (!backTopBtn) return;
+    backTopBtn.classList.toggle('is-visible', window.scrollY > 480);
+  };
+  window.addEventListener('scroll', onScrollPromo, { passive: true });
+  backTopBtn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   // ========================================================================
   // RENDERER DINAMIS KONFIGURASI CMS (HERO, DEMO, HARGA, FOUNDER, FAQ, CTA)
@@ -888,7 +1016,7 @@ function initPromoPage() {
     const elFooter = document.getElementById('promo-footer');
     if (elFooter) {
       elFooter.innerHTML = `
-        <strong>GAFFI DIGITAL</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(cfg.founder_nama)} (${escapeHtml(cfg.founder_toko)})</strong>
+        <strong>GAFFI POS Digital</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(cfg.founder_nama)} (${escapeHtml(cfg.founder_toko)})</strong>
       `;
     }
   }
@@ -1023,17 +1151,18 @@ function initPromoPage() {
         ${list.map((g, i) => `
           <button type="button" role="tab" aria-selected="${i === idx ? 'true' : 'false'}" class="promo-guide-tab ${i === idx ? 'is-active' : ''}" data-guide-idx="${i}">
             <span class="promo-guide-tab-num mono">${String(i + 1).padStart(2, '0')}</span>
-            <span>${escapeHtml(g.kategori || g.judul)}</span>
+            <span>${escapeHtml(ringkasLabelTab(g))}</span>
           </button>
         `).join('')}
       </div>
 
       <div class="promo-guide-stage">
-        <!-- KIRI: PURE-CSS SMARTPHONE MOCKUP FRAME -->
+        <!-- KIRI: PURE-CSS SMARTPHONE MOCKUP FRAME (DARK BEZEL REALISTIS) -->
         <div class="promo-phone-wrap">
           <div class="promo-phone-frame">
             <div class="promo-phone-notch" aria-hidden="true">
               <span class="promo-phone-speaker"></span>
+              <span class="promo-phone-cam"></span>
             </div>
             <div class="promo-phone-screen">
               ${cur.foto_url ? `
@@ -1054,7 +1183,7 @@ function initPromoPage() {
                   <div class="promo-phone-ph-head">
                     <span class="promo-phone-ph-icon">${ICONS.smartphone}</span>
                     <div style="min-width: 0;">
-                      <div class="text-2xs fw-bold" style="color: var(--primary);">${escapeHtml(cur.kategori || 'Panduan')}</div>
+                      <div class="text-2xs fw-bold" style="color: var(--primary);">${escapeHtml(ringkasLabelTab(cur))}</div>
                       <div class="text-xs fw-bold truncate">${escapeHtml(cur.judul)}</div>
                     </div>
                   </div>
@@ -1076,7 +1205,7 @@ function initPromoPage() {
                   </div>
                   <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary btn-xs btn-block" style="text-decoration: none;">
                     ${ICONS.eye}
-                    <span>Coba Layar di Akun Demo</span>
+                    <span>Coba Layar di Demo</span>
                   </a>
                 </div>
               `}
@@ -1196,9 +1325,7 @@ function initPromoPage() {
                   }
                 </div>
                 <div class="grow" style="min-width: 0;">
-                  <div class="row-between items-center" style="gap: 6px; flex-wrap: wrap;">
-                    <h3 class="promo-cust-name">${escapeHtml(c.nama_toko)}</h3>
-                  </div>
+                  <h3 class="promo-cust-name">${escapeHtml(c.nama_toko)}</h3>
                   ${metaParts.length ? `<div class="promo-cust-meta">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
                 </div>
               </div>
@@ -1214,8 +1341,9 @@ function initPromoPage() {
               ${c.testimoni ? `<blockquote class="promo-cust-quote">"${escapeHtml(c.testimoni)}"</blockquote>` : ''}
 
               <div class="promo-cust-foot">
-                <div class="text-xs text-muted">
-                  ${c.nama_pemilik ? `<strong>${escapeHtml(c.nama_pemilik)}</strong>` : 'Pengguna Terverifikasi'}
+                <div class="promo-cust-owner">
+                  ${ICONS.userCheck}
+                  <span>${c.nama_pemilik ? `<strong>${escapeHtml(c.nama_pemilik)}</strong>` : 'Pengguna Terverifikasi'}</span>
                 </div>
                 ${katalogHref ? `
                   <a href="${katalogHref}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" style="text-decoration: none;">
@@ -1253,6 +1381,7 @@ function initPromoPage() {
   function updatePromoFloatingCart() {
     let bar = document.getElementById('promo-addon-floating-bar');
     const ring = getAddonCartSummary();
+    document.body.classList.toggle('has-addon-cart', ring.totalQty > 0);
     if (ring.totalQty <= 0) {
       if (bar) bar.remove();
       return;
@@ -1460,9 +1589,7 @@ function initPromoPage() {
     const wrap = document.getElementById('promo-addon-wrap');
     if (!wrap) return;
     if (!addonState.items.length) {
-      if (!cmsState.addonLoaded) {
-        return;
-      }
+      if (!cmsState.addonLoaded) return;
       wrap.innerHTML = `
         <div class="row-between items-center" style="gap: var(--sp-3); flex-wrap: wrap;">
           <div class="text-sm text-muted">Butuh printer thermal Bluetooth 58mm, kertas struk, barcode scanner, atau paket kasir siap pakai? Hubungi tim kami langsung via WhatsApp.</div>
@@ -1484,14 +1611,14 @@ function initPromoPage() {
 
     wrap.innerHTML = `
       <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
-        <div class="row" style="gap: 6px; flex-wrap: wrap;">
+        <div class="promo-addon-cats">
           ${kategoriSet.map((k) => `
             <button type="button" class="btn btn-xs ${addonState.kategori === k ? 'btn-primary' : 'btn-secondary'}" data-promo-addon-kat="${escapeHtml(k)}">
               ${escapeHtml(k)}
             </button>
           `).join('')}
         </div>
-        <span class="text-2xs text-muted">Harga khusus lebih hemat tersedia otomatis saat login Member Bisnis Pro</span>
+        <span class="text-2xs text-muted">Harga khusus lebih hemat otomatis saat login Member Bisnis Pro</span>
       </div>
 
       <div class="addon-grid">
@@ -1609,13 +1736,14 @@ function initPromoPage() {
     }
   });
 
-  // Smooth scroll tautan seksi internal
+  // Smooth scroll tautan seksi internal + tutup drawer otomatis
   root.querySelectorAll('a[href^="#"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       const targetId = (link.getAttribute('href') || '').slice(1);
       const targetEl = targetId ? document.getElementById(targetId) : null;
       if (!targetEl) return;
       e.preventDefault();
+      setDrawerOpen(false);
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });

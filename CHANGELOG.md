@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-31
+### Diubah & Diperbaiki — Poles UI/UX Landing Page Responsif Penuh (HP, Tablet & Desktop)
+- **[UI] Topbar Anti-Overlap + Drawer Navigasi Cepat HP & Tablet**:
+  - Memperbaiki judul brand & tautan navigasi satu baris (`white-space: nowrap`) agar tidak pernah tumpang tindih atau patah 2 baris di Desktop, serta menambahkan tombol menu drawer slide-down khusus Tablet & HP (`<= 1040px`) + `scroll-margin-top` di semua seksi.
+- **[UI] Hero 2-Kolom Seimbang + KPI 2×2 Kompak di HP/Tablet**:
+  - Merombak Hero Desktop menjadi grid 2 kolom (CTA utama + pill kepercayaan di kiri, Kartu Ringkasan Cepat SaaS di kanan), menyusun KPI 2×2 yang ringkas di HP/Tablet, serta merapikan grid Paket Harga (2 kolom + Bisnis Pro sorotan di Tablet, 3 kolom di Desktop).
+- **[UI] Perbaikan Frame Mockup HP Gelap Realistis & Kontras Tab Panduan**:
+  - Memperbaiki warna bezel smartphone menggunakan `var(--slate-900)` + `var(--slate-700)` lengkap dengan tombol fisik samping & kamera notch sehingga tampil hitam-slate realistis di seluruh tema (Hangat, Terang, Gelap), serta memperbaiki kontras teks putih (`var(--text-on-primary)`) pada tab aktif & nomor langkah panduan.
+  - Menjadikan tab panduan & filter kategori Add-On dapat digeser horizontal (`overflow-x: auto`) 1 baris rapi di layar HP/Tablet, serta menghilangkan pengulangan label `"Langkah 01"` pada pil tab.
+- **[UI] Mobile Sticky Action Bar & Tombol Kembali ke Atas**:
+  - Menambahkan bilah aksi bawah khusus HP (`<= 640px`: **Masuk Kasir** & **Daftar Gratis**, otomatis sembunyi saat Keranjang Add-On aktif) dan tombol melayang **Kembali ke Atas** di Desktop/Tablet.
+  - **File terdampak**: `frontend/css/promo.css`, `frontend/js/promo.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.2.0] - 2026-12-31
 ### Ditambahkan & Diubah — CMS Landing Page Penuh di Super Admin, Panduan Mockup HP Otomatis & Showcase "Apa Kata Mereka"
 - **[DB] [BACKEND] Skema & API CMS Landing Page (`landing_config`, `landing_guides`, `landing_customers` + Edge Function `api` v9)**:
