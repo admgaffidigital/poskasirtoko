@@ -2390,23 +2390,24 @@ a.list-item:hover {
 /* ---------- Alert & Kotak Panduan ---------- */
 .alert {
   display: flex;
+  align-items: flex-start;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   font-size: var(--fs-sm);
   line-height: 1.55;
   text-align: left;
   background: var(--info-soft);
   color: var(--info-text);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--info);
+  border-left: 3.5px solid var(--info);
 }
 
 .alert-info {
   background: var(--info-soft);
   color: var(--info-text);
   border-color: var(--border);
-  border-left: 3px solid var(--info);
+  border-left: 3.5px solid var(--info);
 }
 
 .alert.alert-block {
@@ -2658,77 +2659,151 @@ a.list-item:hover {
   margin: 0 auto;
 }
 
-/* ---------- Toast ---------- */
+/* ---------- Toast (Clean Accurate POS Surface Notification — Bebas Tabrak Bottom Nav/Cart) ---------- */
 .toast-area {
   position: fixed;
-  z-index: var(--z-toast);
+  z-index: calc(var(--z-toast) + 20);
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + var(--sp-3));
+  top: calc(var(--topbar-h) + var(--safe-top) + 8px);
+  bottom: auto;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: min(92vw, 420px);
+  width: min(94vw, 400px);
   pointer-events: none;
 }
 
 @media (min-width: 768px) {
   .toast-area {
     left: auto;
-    right: var(--sp-6);
-    bottom: var(--sp-6);
+    right: var(--sp-5);
+    top: calc(var(--topbar-h) + 12px);
+    bottom: auto;
     transform: none;
+    width: min(92vw, 390px);
   }
 }
 
 .toast {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-md);
-  background: var(--slate-900);
-  color: #fff;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--info);
   font-size: var(--fs-sm);
+  line-height: 1.4;
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
-  animation: toast-masuk var(--dur-normal) var(--ease);
+  animation: toast-masuk 160ms var(--ease) both;
 }
 
 [data-theme="dark"] .toast {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.toast-success {
+  border-left-color: var(--success);
+}
+
+.toast-error {
+  border-left-color: var(--danger);
+}
+
+.toast-warning {
+  border-left-color: var(--warning);
+}
+
+.toast-info {
+  border-left-color: var(--info);
+}
+
+.toast-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.toast-icon-badge svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.toast-success .toast-icon-badge {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast-error .toast-icon-badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toast-warning .toast-icon-badge {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.toast-info .toast-icon-badge {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.toast-body {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  word-break: break-word;
+}
+
+.toast-close-btn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.toast-close-btn:hover {
   background: var(--surface-3);
-  border: 1px solid var(--border-strong);
+  color: var(--text);
 }
 
-.toast svg {
-  width: 20px;
-  height: 20px;
-}
-
-.toast-success svg {
-  color: #4ade80;
-}
-
-.toast-error svg {
-  color: #f87171;
-}
-
-.toast-warning svg {
-  color: #fbbf24;
-}
-
-.toast-info svg {
-  color: #60a5fa;
+.toast-close-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
 }
 
 .toast.keluar {
-  animation: toast-keluar var(--dur-normal) var(--ease) forwards;
+  animation: toast-keluar 160ms var(--ease) forwards;
 }
 
 @keyframes toast-masuk {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, -8px, 0);
   }
 
   to {
@@ -9967,6 +10042,108 @@ input[type="search"]::-webkit-search-decoration {
 
 .overlay.is-compact .dialog-handle {
   display: none !important;
+}
+
+/* 2b. Confirm Alert Dialog (Tanpa Bar Header Kosong — Presisi & Rapi) */
+.overlay.is-confirm .dialog {
+  max-width: min(440px, calc(100vw - 24px)) !important;
+}
+
+.overlay.is-confirm .dialog-header {
+  display: none !important;
+}
+
+.overlay.is-confirm .dialog-body {
+  padding: var(--sp-5) var(--sp-5) var(--sp-4) !important;
+}
+
+.confirm-body-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.confirm-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.confirm-icon-badge svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.confirm-icon-badge.is-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.confirm-icon-badge.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.confirm-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.confirm-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.confirm-title {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.confirm-close-x {
+  margin: -4px -6px 0 0;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.confirm-message {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.overlay.is-confirm .dialog-footer {
+  padding: var(--sp-3) var(--sp-5);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  gap: var(--sp-2);
+}
+
+.overlay.is-confirm .dialog-footer > .btn {
+  min-height: 38px;
+  padding: 0 var(--sp-4);
+}
+
+@media (max-width: 520px) {
+  .overlay.is-confirm .dialog-body {
+    padding: var(--sp-4) !important;
+  }
+
+  .overlay.is-confirm .dialog-footer {
+    padding: var(--sp-3) var(--sp-4);
+  }
 }
 
 /* 3. Full-Page Auth (Halaman Masuk / Daftar Usaha Gratis / Sambutan / Wajib Ganti PIN) */

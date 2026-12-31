@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.20] - 2026-12-31
+### Diperbarui — Desain Ulang Notifikasi Toast, Confirm Alert Dialog, & Kotak Alert Gaya Accurate POS
+- **[UI] Pembaruan Menyeluruh Notifikasi Toast, Dialog Konfirmasi, & Alert (`frontend/js/utils/ui.js`, `frontend/css/components.css`)**:
+  - **Notifikasi Toast Modern (`.toast`)**: Berganti dari kotak hitam berat menjadi kartu permukaan bersih (`var(--surface)`) dengan aksen status 4px di kiri, badge ikon warna lembut, tombol tutup `×` kontras, *auto-pause* saat hover, serta posisi atas layar (kanan atas di desktop, atas terpusat di HP) sehingga tidak pernah menabrak tombol Bayar, Floating Cart, atau Bottom Nav.
+  - **Confirm Alert Dialog (`.overlay.is-confirm`)**: Menghilangkan bar header kosong di atas dialog konfirmasi, mengganti ikon hardcoded dengan token desain (`var(--danger-soft)`/`var(--primary-soft)`), tombol `×` halus di sudut kanan, footer simetris (`btn-secondary` + `btn-primary`/`btn-danger`), dan teks pesan multi-baris yang rapi.
+  - **Kotak `.alert`**: Penyelarasan ikon `flex-start` dan aksen tepi kiri `3.5px` agar konsisten di tema Terang, Hangat, maupun Gelap.
+  - **Loading Splash Screen 100% Center Geometris (`frontend/index.html`)**: Menggunakan `display: grid; place-items: center; height: 100dvh;` dengan footer versi terpisah `position: absolute` di bawah sehingga logo, cincin animasi (`inset: 10px`), judul `GAFFI POS Digital`, progress bar, dan status tepat berada di pusat layar di semua ukuran HP/Tablet/PC, serta logo toko kustom tampil utuh (`object-fit: contain`) tanpa terpotong.
+  - **File terdampak**: `frontend/js/utils/ui.js`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/js/app.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.19] - 2026-12-31
 ### Dirancang Ulang — Arsitektur Modal Full-Page Penuh, Dialog Ringkas Anti-Lag, & Halaman Login Full-Page
 - **[UI] [AUTH] Transformasi Mesin Modal Global & Halaman Autentikasi (`frontend/js/utils/ui.js`, `frontend/js/modules/auth.js`, `frontend/css/components.css`)**:

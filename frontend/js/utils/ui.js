@@ -133,19 +133,21 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
   toast.setAttribute('aria-live', tipeNormal === 'error' ? 'assertive' : 'polite');
 
   let ikon = ICONS.info;
-  if (tipeNormal === 'success') ikon = ICONS.check;
-  if (tipeNormal === 'error') ikon = ICONS.alertTriangle;
+  if (tipeNormal === 'success') ikon = ICONS.checkCircle;
+  if (tipeNormal === 'error') ikon = ICONS.xCircle;
   if (tipeNormal === 'warning') ikon = ICONS.alertTriangle;
 
   toast.innerHTML = `
-    ${ikon}
+    <span class="toast-icon-badge" aria-hidden="true">${ikon}</span>
     <div class="toast-body grow">${escapeHtml(pesan)}</div>
-    <button type="button" class="btn btn-ghost btn-icon btn-sm text-muted" aria-label="Tutup" style="margin: -6px -8px -6px auto; min-height: 28px; width: 28px;">
+    <button type="button" class="toast-close-btn" aria-label="Tutup">
       ${ICONS.x}
     </button>
   `;
 
   let timerId = null;
+  let remainingMs = durasiMs;
+  let startedAt = Date.now();
   const tutup = () => {
     if (timerId) {
       clearTimeout(timerId);
@@ -155,20 +157,36 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
     toast.classList.add('keluar');
     setTimeout(() => {
       if (toast.parentElement) toast.remove();
-    }, 200);
+    }, 180);
   };
 
   const resetTimer = (ms) => {
     if (timerId) clearTimeout(timerId);
+    remainingMs = ms;
+    startedAt = Date.now();
     if (ms > 0) {
       timerId = setTimeout(tutup, ms);
     }
   };
 
+  toast.addEventListener('mouseenter', () => {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+      remainingMs = Math.max(800, remainingMs - (Date.now() - startedAt));
+    }
+  });
+  toast.addEventListener('mouseleave', () => {
+    if (!toast.classList.contains('keluar') && remainingMs > 0) {
+      startedAt = Date.now();
+      timerId = setTimeout(tutup, remainingMs);
+    }
+  });
+
   toast._closeToast = tutup;
   toast._resetTimer = resetTimer;
 
-  const btnClose = toast.querySelector('button');
+  const btnClose = toast.querySelector('.toast-close-btn');
   btnClose.addEventListener('click', tutup);
 
   container.appendChild(toast);
@@ -222,6 +240,8 @@ export function showModal({
   let modeClass = 'is-fullpage';
   if (variant === 'auth') {
     modeClass = hideHeader ? 'is-auth-page is-auth-clean' : 'is-auth-page';
+  } else if (variant === 'confirm') {
+    modeClass = 'is-compact is-confirm';
   } else if (variant === 'compact' || (resolvedSize === 'sm' && variant !== 'fullpage' && variant !== 'drawer')) {
     modeClass = 'is-compact';
   } else if (variant === 'fullpage' || variant === 'drawer' || isSheet || resolvedSize === 'md' || resolvedSize === 'lg' || resolvedSize === 'xl') {
@@ -546,30 +566,23 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
       }
     };
 
-    const iconHtml = danger ? `
-      <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(239, 68, 68, 0.14); color: #ef4444; display: grid; place-items: center; flex-shrink: 0;">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      </div>
-    ` : `
-      <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex-shrink: 0;">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
+    const iconHtml = `
+      <div class="confirm-icon-badge ${danger ? 'is-danger' : 'is-primary'}" aria-hidden="true">
+        ${danger ? ICONS.alertTriangle : ICONS.helpCircle}
       </div>
     `;
 
     const bodyHtml = `
-      <div class="row" style="align-items: flex-start; gap: var(--sp-3); padding: var(--sp-1) 0;">
+      <div class="confirm-body-wrap">
         ${iconHtml}
-        <div class="stack" style="gap: 4px; flex: 1; min-width: 0;">
-          <div class="fw-bold text-base" style="color: var(--text);">${escapeHtml(title)}</div>
-          <div class="text-sm text-muted" style="line-height: 1.5;">${escapeHtml(message)}</div>
+        <div class="confirm-content">
+          <div class="confirm-title-row">
+            <div class="confirm-title">${escapeHtml(title)}</div>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs btn-close-modal confirm-close-x" aria-label="Tutup">
+              ${ICONS.x}
+            </button>
+          </div>
+          <div class="confirm-message">${escapeHtml(message)}</div>
         </div>
       </div>
     `;
@@ -577,30 +590,29 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
     const footer = document.createElement('div');
     footer.style.display = 'contents';
     footer.innerHTML = `
-      <button type="button" class="btn btn-ghost btn-cancel" style="font-weight: var(--fw-medium);">${escapeHtml(cancelText)}</button>
-      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm" style="font-weight: var(--fw-semibold); padding: 8px 18px;">${escapeHtml(confirmText)}</button>
+      <button type="button" class="btn btn-secondary btn-cancel">${escapeHtml(cancelText)}</button>
+      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm">${escapeHtml(confirmText)}</button>
     `;
 
     const modal = showModal({
       title: '',
       body: bodyHtml,
       footer,
-      variant: 'compact',
+      variant: 'confirm',
       isSheet: false,
       size: 'sm',
       onClose: () => safeResolve(false)
     });
-
-    const headerTitleEl = modal.el.querySelector('.dialog-title');
-    if (headerTitleEl) headerTitleEl.style.display = 'none';
 
     modal.el.querySelector('.btn-cancel')?.addEventListener('click', () => {
       safeResolve(false);
       modal.close();
     });
 
-    modal.el.querySelector('.btn-close-modal')?.addEventListener('click', () => {
-      safeResolve(false);
+    modal.el.querySelectorAll('.btn-close-modal').forEach((btnX) => {
+      btnX.addEventListener('click', () => {
+        safeResolve(false);
+      });
     });
 
     modal.el.querySelector('.btn-confirm')?.addEventListener('click', () => {
