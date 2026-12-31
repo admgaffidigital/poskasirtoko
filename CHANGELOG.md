@@ -21,6 +21,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.32] - 2027-01-01
+### Disempurnakan — Proporsi Global Kolom Input, Tombol, Kolom Aksi Tabel, & Tipografi Konsisten
+- **[UI] Skala kontrol terpusat anti-gepeng & anti-membesar** (`frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/css/layout.css`): tinggi `.input`, `.select`, `.btn`, `.btn-icon`, `.segmented`, dan tombol header disetarakan 100% melalui `--control-h` (`38px` Nyaman / `34px` Rapat ERP di desktop, `44px` sentuhan nyaman di HP); penambahan `.btn-icon.btn-xs` (`28×28` persegi presisi) dan `flex-shrink: 0` agar tombol tidak pernah gepeng atau membesar.
+- **[UI] Standarisasi Kolom Aksi Tabel lintas 16+ modul** (`frontend/css/components.css`, `frontend/js/modules/produk.js`, `frontend/js/modules/pos.js`, `frontend/js/modules/pembelian.js`, `frontend/js/modules/loyalti.js`): semua tombol pada `td[data-label="Aksi"]` rata vertikal `28px` sejajar satu baris (`nowrap`) dengan tombol ikon persegi `28×28` presisi, menghapus inline override tinggi/font yang jomplang.
+- **[UI] Penyelarasan Tipografi & Kolom Input Desktop/Mobile**: di desktop (`>= 768px`), `.input`, `.select`, `.textarea`, `.btn`, dan `.table td` seragam di `var(--fs-sm)` (`14px`) dengan `.field-label` / `.btn-sm` / `.btn-xs` di `var(--fs-xs)` dan `.table th` / `.badge` di `var(--fs-2xs)` (di HP `< 768px` input tetap `var(--fs-md)` / `16px` agar iOS tidak auto-zoom); ikon `.input-group` dan prefix `Rp`/`%` rata tengah presisi.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.31] - 2027-01-01
 ### Fixed — Bar Pencarian Manajemen Produk, Toggle Inline, & Kontras Bulk Action Bar
 - **[UI][PRODUK] Toggle List/Grid Manajemen Produk & semua kontrol segmented inline kembali presisi** (`frontend/css/components.css`): aturan Folder Tab kini memakai whitelist eksplisit khusus tab modul (`#tabs-laporan`, `#gudang-tabs`, `#tabs-hp`, `#tabs-loyalti`, `#pgw-tabs`, `#tabs-pembelian`, `#tabs-retur`, `#tab-form-produk`, `#tabs-import-produk`), sehingga `#toggle-view` (Produk), `#seg-filter-kat` (Kategori), dan `.hpp-calc-mode-seg` (Kalkulator HPP) tidak lagi melebar 100% dan mendorong tombol Pilih serta Urutkan keluar layar.

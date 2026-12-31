@@ -1703,7 +1703,7 @@ export function renderPosModule(container) {
                 ${it.diskon > 0 ? `<span class="badge badge-danger badge-sm">Hemat ${formatRupiah(it.diskon)}</span>` : ''}
               </div>
             </div>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger btn-hapus-item" data-idx="${idx}" title="Hapus Item" style="width: 26px; height: 26px;">
+            <button type="button" class="btn btn-ghost btn-icon btn-xs text-danger btn-hapus-item" data-idx="${idx}" title="Hapus Item">
               ${ICONS.x}
             </button>
           </div>

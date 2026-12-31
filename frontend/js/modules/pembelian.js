@@ -189,7 +189,7 @@ function renderFormInputBeli() {
               <label class="field-label" for="beli-diskon-persen">Diskon Supplier (%)</label>
               <input type="number" class="input tabular fw-bold" id="beli-diskon-persen" min="0" max="100" step="any" placeholder="0" value="0" inputmode="decimal" disabled>
             </div>
-            <button type="button" class="btn btn-primary" id="btn-tambah-item-beli" disabled style="min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            <button type="button" class="btn btn-primary" id="btn-tambah-item-beli" disabled>
               ${ICONS.plus}
               <span>Tambah ke Faktur</span>
             </button>
@@ -203,7 +203,7 @@ function renderFormInputBeli() {
             <label class="text-sm fw-semibold" for="beli-diskon-semua">Diskon supplier untuk semua barang (%)</label>
             <div class="beli-diskon-massal-aksi">
               <input type="number" class="input tabular" id="beli-diskon-semua" min="0" max="100" step="any" placeholder="cth: 5" inputmode="decimal">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-terapkan-diskon-semua" style="min-height: 42px;">Terapkan ke Semua</button>
+              <button type="button" class="btn btn-secondary" id="btn-terapkan-diskon-semua">Terapkan ke Semua</button>
             </div>
           </div>
           <div class="table-wrap">

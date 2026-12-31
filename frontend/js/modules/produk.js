@@ -98,7 +98,7 @@ function syncProdukBulkBar(container, canEdit) {
   const bar = $('#produk-bulk-bar', container);
   const btnToggle = $('#btn-toggle-select-produk', container);
   if (btnToggle) {
-    btnToggle.className = `btn btn-sm ${produkSelectMode ? 'btn-primary' : 'btn-secondary'}`;
+    btnToggle.className = `btn ${produkSelectMode ? 'btn-primary' : 'btn-secondary'}`;
     btnToggle.innerHTML = `${ICONS.check}<span>${produkSelectMode ? 'Selesai Pilih' : 'Pilih'}</span>`;
   }
   if (!bar) return;
@@ -176,7 +176,7 @@ export async function renderProdukModule(container) {
               <button type="button" data-view="grid" aria-pressed="${filterState.view === 'grid'}" title="Tampilan Grid">${ICONS.grid}</button>
             </div>
 
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-select-produk" title="Mode Tandai & Pilih Banyak Produk" style="gap: 5px; height: var(--control-h); flex-shrink: 0;">
+            <button type="button" class="btn btn-secondary" id="btn-toggle-select-produk" title="Mode Tandai & Pilih Banyak Produk">
               ${ICONS.check}
               <span>Pilih</span>
             </button>
@@ -955,21 +955,21 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
               </div>
             </td>
             ${canEdit ? `
-              <td style="text-align: right; width: 175px; min-width: 170px; white-space: nowrap;" data-label="Aksi">
-                <div class="table-actions" style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px;">
-                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs);">
+              <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok">
                     ${ICONS.zap}
                     <span>Cepat</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs); border: 1px solid var(--border-strong);">
+                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap">
                     ${ICONS.edit}
                     <span>Ubah</span>
                   </button>
-                  <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs);">
+                  <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk">
                     ${ICONS.copy}
                     <span>Salin</span>
                   </button>
-                  <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk" style="padding: 0 5px; height: 26px; min-height: 26px;">
+                  <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk">
                     ${ICONS.trash}
                     <span class="d-none-desktop">Hapus</span>
                   </button>

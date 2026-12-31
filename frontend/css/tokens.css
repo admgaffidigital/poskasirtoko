@@ -135,6 +135,23 @@
   --z-toast: 60;
 }
 
+/* Proporsi Kontrol Presisi Desktop & Tablet (>= 768px):
+   Input, Select, Button, & Icon Button 100% sejajar rata (38px Nyaman / 34px Rapat ERP),
+   sedangkan Mobile (< 768px) tetap 44px ramah sentuhan jari. */
+@media (min-width: 768px) {
+  :root {
+    --control-h: 38px;
+    --control-h-sm: 32px;
+    --control-h-lg: 44px;
+  }
+
+  :root[data-density="compact"] {
+    --control-h: 34px;
+    --control-h-sm: 28px;
+    --control-h-lg: 40px;
+  }
+}
+
 @media (min-width: 1440px) {
   :root {
     --content-max: 1560px;

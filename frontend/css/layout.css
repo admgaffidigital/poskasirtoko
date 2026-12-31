@@ -1926,7 +1926,8 @@
 
   .page-header>div:last-child:not(:first-child):not(.segmented)>.btn:not(.btn-icon),
   .page-header .page-header-actions>.btn:not(.btn-icon) {
-    min-height: 38px;
+    min-height: var(--control-h);
+    height: var(--control-h);
     padding: 0 var(--sp-3);
     font-size: var(--fs-sm);
     white-space: nowrap;
@@ -1959,7 +1960,8 @@
 
   [data-density="compact"] .page-header>div:last-child:not(:first-child):not(.segmented)>.btn:not(.btn-icon),
   [data-density="compact"] .page-header .page-header-actions>.btn:not(.btn-icon) {
-    min-height: 32px;
+    min-height: var(--control-h);
+    height: var(--control-h);
     padding: 0 10px;
     font-size: var(--fs-xs);
   }

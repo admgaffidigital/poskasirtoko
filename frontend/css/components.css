@@ -10,21 +10,24 @@
   --btn-text: var(--text);
   --btn-border: var(--border-strong);
   --btn-bg-hover: var(--surface-2);
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
+  gap: 6px;
   min-height: var(--control-h);
-  min-width: var(--touch);
-  padding: 0 var(--sp-4);
+  min-width: var(--control-h);
+  padding: 0 14px;
   border: 1px solid var(--btn-border);
   border-radius: var(--radius-md);
   background: var(--btn-bg);
   color: var(--btn-text);
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
-  line-height: 1.25;
+  line-height: 1.2;
   white-space: nowrap;
+  vertical-align: middle;
+  flex-shrink: 0;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -216,23 +219,29 @@
 
 .btn-xs {
   min-height: 28px;
-  padding: 0 10px;
+  min-width: 28px;
+  padding: 0 9px;
+  gap: 4px;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  line-height: 1.15;
   border-radius: var(--radius-sm);
 }
 
 .btn-sm {
   min-height: var(--control-h-sm);
-  padding: 0 var(--sp-3);
-  font-size: var(--fs-sm);
+  min-width: var(--control-h-sm);
+  padding: 0 11px;
+  gap: 5px;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  line-height: 1.2;
   border-radius: var(--radius-sm);
 }
 
 .btn-lg {
   min-height: var(--control-h-lg);
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-5);
   font-size: var(--fs-md);
   border-radius: var(--radius-md);
 }
@@ -240,6 +249,7 @@
 .btn-block {
   display: flex;
   width: 100%;
+  flex-shrink: 1;
 }
 
 .btn-icon {
@@ -247,6 +257,7 @@
   width: var(--control-h);
   min-width: var(--control-h);
   height: var(--control-h);
+  min-height: var(--control-h);
   flex-shrink: 0;
 }
 
@@ -255,6 +266,15 @@
   min-width: var(--control-h-sm);
   height: var(--control-h-sm);
   min-height: var(--control-h-sm);
+  flex-shrink: 0;
+}
+
+.btn-icon.btn-xs {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
   flex-shrink: 0;
 }
 
@@ -325,16 +345,34 @@
   min-width: 0;
   box-sizing: border-box;
   min-height: var(--control-h);
-  padding: 0 14px;
+  height: var(--control-h);
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: none;
   color: var(--text);
   font-size: var(--fs-md);
-  /* ≥16px mencegah zoom otomatis di iOS */
-  line-height: var(--lh-normal);
+  /* ≥16px mencegah zoom otomatis di iOS mobile; disetarakan ke --fs-sm di desktop >=768px */
+  line-height: 1.35;
+  vertical-align: middle;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast), background var(--dur-fast);
+}
+
+@media (min-width: 768px) {
+  .input,
+  .select,
+  .textarea,
+  .form-input {
+    font-size: var(--fs-sm);
+  }
+
+  .field-label,
+  .form-label {
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    margin-bottom: 3px;
+  }
 }
 
 .input:hover:not(:disabled):not(:focus),
@@ -365,27 +403,28 @@ select.form-input {
 
 .input-sm,
 .select-sm {
-  min-height: 36px;
-  height: 36px;
-  padding: 0 11px;
-  font-size: var(--fs-sm);
-  border-radius: var(--radius-md);
+  min-height: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-sm);
 }
 
 .select.input-sm,
 select.input.input-sm,
 select.form-input.input-sm,
 .select-sm {
-  padding-right: 32px;
-  background-position: right 10px center;
+  padding-right: 30px;
+  background-position: right 9px center;
   background-size: 14px 14px;
 }
 
 .textarea,
 textarea.input,
 textarea.form-input {
-  padding: var(--sp-3) 14px;
-  min-height: 96px;
+  padding: var(--sp-2) 12px;
+  height: auto;
+  min-height: 88px;
   resize: vertical;
   line-height: var(--lh-normal);
 }
@@ -446,14 +485,17 @@ input[type="password"] {
 }
 
 .input-group>.input {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 .input-group>.input-icon {
   position: absolute;
-  left: 12px;
-  width: 18px;
-  height: 18px;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text-muted);
   pointer-events: none;
 }
@@ -464,16 +506,18 @@ input[type="password"] {
 
 .input-prefix>span {
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
   pointer-events: none;
 }
 
 .input-prefix>.input {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 input[type="file"].input {
@@ -8878,10 +8922,9 @@ tr.lap-page-hidden,
   }
 
   [data-density="compact"] .btn-sm {
-    min-height: 30px;
+    min-height: var(--control-h-sm);
     font-size: var(--fs-xs);
-    padding: 0 var(--sp-2);
-    font-size: var(--fs-xs);
+    padding: 0 9px;
   }
 
   [data-density="compact"] .table-actions {
@@ -10660,4 +10703,79 @@ input[type="search"]::-webkit-search-decoration {
   flex-shrink: 0;
   background: var(--surface);
 }
+
+/* ========================================================================== */
+/* STANDARISASI PRESISI KOLOM AKSI TABEL, BUTTON, INPUT & TIPOGRAFI (v2.4.32) */
+/* Anti-gepeng, anti-membesar, 100% sejajar vertikal & konsisten lintas modul */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .table td[data-label="Aksi"] {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .table td[data-label="Aksi"] > .row,
+  .table td[data-label="Aksi"] > .table-actions,
+  .table td[data-label="Aksi"] > .pel-actions-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .table td[data-label="Aksi"] .btn {
+    height: 28px;
+    min-height: 28px;
+    min-width: 28px;
+    padding: 0 9px;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    gap: 4px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .table td[data-label="Aksi"] .btn.btn-icon,
+  .table td[data-label="Aksi"] .btn.btn-del-prd {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+  }
+
+  .table td[data-label="Aksi"] .btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Pastikan tombol dalam baris filter / form sejajar rata dengan tinggi input */
+  .produk-filter-controls .segmented,
+  .simple-filter-bar .btn:not(.btn-xs),
+  .date-range-bar .btn:not(.btn-xs),
+  .filter-bar-responsive .btn:not(.btn-xs) {
+    height: var(--control-h);
+    min-height: var(--control-h);
+  }
+
+  .produk-filter-controls .segmented button {
+    min-height: calc(var(--control-h) - 8px);
+    height: calc(var(--control-h) - 8px);
+  }
+
+  /* Selaraskan tipografi isi tabel, subteks, dan badge */
+  .table td {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+
+  .table .badge {
+    font-size: var(--fs-2xs);
+    min-height: 22px;
+    padding: 2px 7px;
+  }
+}
+
 
