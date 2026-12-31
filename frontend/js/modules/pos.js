@@ -4828,7 +4828,9 @@ export function renderPosModule(container) {
     try {
       const [resPending, resRab] = await Promise.all([
         api.post('penjualan.pending.list').catch(() => ({ ok: false })),
-        apiCall('penawaran.list', { limit: 50 }).catch(() => ({ items: [] }))
+        (store.isPro && store.isPro())
+          ? apiCall('penawaran.list', { limit: 50 }, { silentPlanGate: true }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] })
       ]);
       if (resPending && resPending.ok) pendingItems = resPending.data.items || [];
       rabItems = (resRab && Array.isArray(resRab.items)) ? resRab.items : [];

@@ -9,6 +9,7 @@ import { store } from '../state.js';
 import { $, $$, escapeHtml, renderSkeleton } from '../utils/dom.js';
 import { formatRupiah, formatQty, formatTanggal, formatAngka } from '../utils/format.js';
 import { ICONS, showToast, showModal, showDrawer, showConfirm } from '../utils/ui.js';
+import { bukaModalUpgradePro } from '../utils/lisensi.js';
 import { haptic, unduhFilePintar } from '../utils/native.js';
 import { bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakPembelian, bukaModalPilihanCetakShift, cetakFakturA5, bukaModalCetakSuratJalan } from '../utils/printer.js';
 import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
@@ -423,6 +424,37 @@ function pasangEventHeader(container) {
   }
 }
 
+const LAPORAN_PRO_TABS = {
+  pembelian: { nama: 'Laporan Pembelian & Kulakan', desc: 'Analisis riwayat faktur kulakan distributor, HPP landed cost, dan performa supplier.' },
+  aruskas: { nama: 'Laporan Arus Kas', desc: 'Pantau arus uang masuk dan keluar (tunai, transfer, QRIS, biaya operasional, hingga kasbon).' },
+  labarugi: { nama: 'Laporan Laba Rugi & Margin', desc: 'Hitung laba kotor, beban operasional, laba bersih, dan margin per produk secara otomatis.' },
+  stok: { nama: 'Valuasi Aset & Persediaan Stok', desc: 'Nilai total modal persediaan (HPP), deteksi stok kritis/habis, dan barang slow-moving.' },
+  shift: { nama: 'Riwayat Shift Kasir (Z-Report)', desc: 'Rekonsiliasi laci kasir, selisih fisik kas, dan rekap per shift.' },
+  pengiriman: { nama: 'Antrean Pengiriman & Surat Jalan', desc: 'Pantau status kirim barang proyek, kirim sebagian (bon), dan cetak Surat Jalan.' },
+  tutupbuku: { nama: 'Tutup Buku & Evaluasi Bulanan', desc: 'Kunci periode akuntansi bulanan, perbandingan MoM, serta ekspor PDF A4 & Excel.' }
+};
+
+function renderProLockedState(target, tabId) {
+  const meta = LAPORAN_PRO_TABS[tabId] || { nama: 'Laporan Bisnis Pro', desc: 'Laporan analitik lengkap tersedia pada Paket Bisnis Pro.' };
+  target.innerHTML = `
+    <div class="card card-body stack" style="padding: var(--sp-6); text-align: center; align-items: center; gap: var(--sp-3); max-width: 520px; margin: var(--sp-2) auto;">
+      <div style="width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--primary-soft); color: var(--primary); display: grid; place-items: center;">
+        ${ICONS.lock}
+      </div>
+      <span class="badge badge-warning badge-sm">Fitur Paket Bisnis Pro</span>
+      <div class="fw-bold text-lg">${escapeHtml(meta.nama)}</div>
+      <p class="text-sm text-muted" style="margin: 0; line-height: 1.55;">${escapeHtml(meta.desc)} Upgrade ke <strong>Paket Bisnis Pro (Rp 100.000/bulan)</strong> untuk membuka seluruh 9 tab laporan analitik lengkap.</p>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-lap-upgrade-pro">
+        ${ICONS.sparkles}
+        <span>Upgrade ke Bisnis Pro</span>
+      </button>
+    </div>
+  `;
+  target.querySelector('#btn-lap-upgrade-pro')?.addEventListener('click', () => {
+    bukaModalUpgradePro(meta.nama);
+  });
+}
+
 let laporanReqSeq = 0;
 
 /**
@@ -435,6 +467,12 @@ async function muatDataTabAktif(container) {
   const cardPeriodeGlobal = $('#card-periode-laporan-global', container);
   if (cardPeriodeGlobal) {
     cardPeriodeGlobal.style.display = stateLaporan.tabAktif === 'tutupbuku' ? 'none' : '';
+  }
+
+  // Untuk Paket Basic Gratis: langsung tampilkan kartu ajakan Bisnis Pro yang rapi pada tab PRO (tanpa pesan error merah)
+  if (store.isPro && !store.isPro() && LAPORAN_PRO_TABS[stateLaporan.tabAktif]) {
+    renderProLockedState(target, stateLaporan.tabAktif);
+    return;
   }
 
   const seq = ++laporanReqSeq;
@@ -500,8 +538,13 @@ async function muatDataTabAktif(container) {
   }
 
   try {
-    const res = await kirimRequest(targetAction, targetPayload);
+    const res = await kirimRequest(targetAction, targetPayload, { silentPlanGate: true });
     if (seq !== laporanReqSeq) return; // Abaikan respons lama jika user sudah berpindah tab/periode
+
+    if (res && !res.ok && res.code === 'PLAN_REQUIRED') {
+      renderProLockedState(target, stateLaporan.tabAktif);
+      return;
+    }
 
     if (stateLaporan.tabAktif === 'dashboard') {
       if (res && res.ok) {

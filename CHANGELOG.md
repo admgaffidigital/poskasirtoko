@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.11] - 2026-12-31
+### Diperbaiki — Pengalaman Paket Basic Tanpa Error Merah di Tab Laporan & Tanpa Popup Berlebih di POS Pending
+- **[POS-JUAL] [DASHBOARD] Perbaikan Transisi Basic ↔ Bisnis Pro (`frontend/js/modules/pos.js`, `frontend/js/modules/laporan.js`)**:
+  - Melewati pemanggilan `penawaran.list` (fitur RAB Bisnis Pro) saat pengguna Paket Basic membuka modal **Pending / Hold Cart** di POS Kasir sehingga tidak memunculkan popup upgrade yang tidak perlu saat kasir hanya ingin memanggil keranjang tertahan.
+  - Menampilkan kartu informasi **Fitur Paket Bisnis Pro** yang rapi (dilengkapi tombol *Upgrade ke Bisnis Pro*) saat pengguna Paket Basic membuka 7 tab laporan analitik Pro (`Pembelian`, `Arus Kas`, `Laba Rugi`, `Valuasi Stok`, `Shift Kasir`, `Pengiriman`, `Tutup Bulanan`), menggantikan tampilan error merah *"Gagal Memuat Data"*.
+  - **File terdampak**: `frontend/js/modules/pos.js`, `frontend/js/modules/laporan.js`, `frontend/index.html`, `frontend/js/app.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.10] - 2026-12-31
 ### Diperbaiki — Audit Debugging Total (Auto-Update SW Halaman Publik HP, Crash Null-Safe, & Sinkronisasi Versi)
 - **[PWA] Auto-Update Service Worker Halaman Publik (`frontend/js/promo.js`, `frontend/js/katalog-publik.js`)**:
