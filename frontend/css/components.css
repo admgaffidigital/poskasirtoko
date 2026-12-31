@@ -10233,6 +10233,68 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
+/* ========================================================================== */
+/* FOLDER TAB ACCURATE UNTUK SELURUH SUB-MENU MODUL (v2.4.24)                 */
+/* Mengubah strip segmented pill/slide menjadi Folder Tab rapi ala Accurate   */
+/* ========================================================================== */
+#tabs-laporan,
+.segmented:not(.segmented-equal):not(#seg-periode) {
+  background: transparent;
+  padding: 0 2px;
+  gap: 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border-strong);
+  align-items: flex-end;
+}
+
+@media (min-width: 768px) {
+  #tabs-laporan,
+  .segmented:not(.segmented-equal):not(#seg-periode) {
+    flex-wrap: wrap;
+    overflow: visible;
+    width: 100%;
+  }
+}
+
+#tabs-laporan > button,
+.segmented:not(.segmented-equal):not(#seg-periode) > button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  position: relative;
+  margin-bottom: -1px;
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+
+#tabs-laporan > button:hover,
+.segmented:not(.segmented-equal):not(#seg-periode) > button:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+#tabs-laporan > button[aria-pressed="true"],
+#tabs-laporan > button.active,
+#tabs-laporan > button.btn-primary,
+.segmented:not(.segmented-equal):not(#seg-periode) > button[aria-pressed="true"],
+.segmented:not(.segmented-equal):not(#seg-periode) > button.active,
+.segmented:not(.segmented-equal):not(#seg-periode) > button.btn-primary {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: var(--fw-semibold);
+  border-color: var(--border-strong);
+  border-top: 2.5px solid var(--primary);
+  border-bottom: 1px solid var(--surface);
+  box-shadow: none;
+  z-index: 1;
+}
+
+
 
 
 

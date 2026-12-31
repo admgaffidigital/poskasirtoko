@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.24] - 2026-12-31
+### Dirancang Ulang — Rail Ikon Kategori + Popout Submenu ala Accurate, Folder Tab Global, & Splash Screen Center Mutlak
+- **[UI] [PWA] Rail Kategori Accurate Online & Folder Tab Sub-Menu (`frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/index.html`)**:
+  - **Accurate Category Rail + Popout Submenu (`>= 768px`)**: Mengganti sidebar slide panjang 18 ikon menjadi **Rail Ikon 5 Kategori Utama** (`Kasir`, `Stok`, `Mitra`, `Keuangan`, `Sistem`) yang ramping & permanen (tanpa slide/scroll panjang). Klik ikon kategori langsung membuka **Popout Submenu** persis Accurate Online, dan menu yang dipilih terbuka sebagai Tab di Workspace Tab Bar atas (Mobile `< 768px` tetap memakai Drawer + Bottom Nav).
+  - **Folder Tab Accurate untuk Semua Sub-Menu Modul**: Mengubah `#tabs-laporan` dan `.segmented` sub-menu di seluruh modul (Laporan, Gudang, Hutang-Piutang, Pegawai, Pembelian, Retur, Loyalti, Add-On, Produk) dari strip pill/slide menjadi **Folder Tab** bergaris bawah tegas dengan aksen garis atas `2.5px var(--primary)` dan pembungkusan rapi di desktop.
+  - **Perbaikan Final Splash Screen 100% Center Geometris**: Menyelaraskan aturan `.splash-screen` di `frontend/css/layout.css` (yang sebelumnya menimpa inline CSS `index.html`) dengan `display: grid; place-items: center; height: 100dvh;` + padding simetris & `.splash-footer` `position: absolute` di bawah sehingga splash screen tepat di pusat layar di semua perangkat.
+  - **File terdampak**: `frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.23] - 2026-12-31
 ### Ditambahkan — Multi-Tab Workspace Bar ala Accurate Online / Accurate POS
 - **[UI] [PWA] Baris Tab Menu Terbuka & Tab Switcher Dropdown (`frontend/js/app.js`, `frontend/css/layout.css`, `frontend/css/tokens.css`, `frontend/css/components.css`)**:

@@ -1126,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.23'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.24'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1320,6 +1320,15 @@ class App {
           ${ICONS.arrowUp}
         </button>
 
+        <!-- Popover Submenu Kategori Rail (Accurate Online Style >= 768px) -->
+        <div class="rail-popout" id="rail-popout" role="dialog" aria-label="Menu Kategori">
+          <div class="rail-popout-head">
+            <span id="rail-popout-title">Menu</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-close-rail-popout" aria-label="Tutup">${ICONS.x}</button>
+          </div>
+          <div class="rail-popout-list" id="rail-popout-list"></div>
+        </div>
+
         <!-- Popover Daftar Tab Terbuka (Accurate Workspace Tab Switcher) -->
         <div class="workspace-tab-menu" id="workspace-tab-menu" role="dialog" aria-label="Daftar Tab Terbuka">
           <div class="workspace-tab-menu-head">
@@ -1435,13 +1444,39 @@ class App {
       groups[r.group].push(r);
     });
 
-    let html = '';
+    const GROUP_META = {
+      Transaksi: { short: 'Kasir', icon: ICONS.cashier },
+      'Katalog & Stok': { short: 'Stok', icon: ICONS.box },
+      'Mitra & Loyalitas': { short: 'Mitra', icon: ICONS.users },
+      Keuangan: { short: 'Keuangan', icon: ICONS.wallet },
+      Sistem: { short: 'Sistem', icon: ICONS.settings }
+    };
+
+    this._sidebarGroups = groups;
+
+    // 1. Rail Ikon Kategori ringkas untuk Desktop & Tablet (ala Accurate Online — tanpa scroll/slide panjang)
+    const activeGroup = this.currentRoute?.group || 'Transaksi';
+    let railHtml = '<div class="sidebar-rail-cats" role="navigation" aria-label="Kategori Menu">';
     Object.entries(groups).forEach(([groupName, items]) => {
-      html += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
+      const meta = GROUP_META[groupName] || { short: groupName, icon: items[0]?.icon || ICONS.grid };
+      const isAktif = groupName === activeGroup;
+      railHtml += `
+        <button type="button" class="rail-cat-btn ${isAktif ? 'is-active' : ''}" data-rail-group="${escapeHtml(groupName)}" title="${escapeHtml(groupName)}" aria-haspopup="true" aria-expanded="false">
+          ${meta.icon}
+          <span class="rail-cat-label">${escapeHtml(meta.short)}</span>
+        </button>
+      `;
+    });
+    railHtml += '</div>';
+
+    // 2. Daftar lengkap untuk Mobile Drawer (< 768px)
+    let mobileHtml = '<div class="sidebar-mobile-list">';
+    Object.entries(groups).forEach(([groupName, items]) => {
+      mobileHtml += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
       items.forEach((r) => {
         const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
         const labelTooltip = isLockedPro ? `${r.shortTitle || r.title} (PRO)` : (r.shortTitle || r.title);
-        html += `
+        mobileHtml += `
           <a href="${r.path}" class="nav-link" data-path="${r.path}" id="nav-side-${r.id}" title="${escapeHtml(labelTooltip)}" data-tooltip="${escapeHtml(labelTooltip)}">
             ${r.icon}
             <span class="nav-label">${escapeHtml(r.shortTitle || r.title)}</span>
@@ -1450,8 +1485,102 @@ class App {
         `;
       });
     });
+    mobileHtml += '</div>';
 
-    navEl.innerHTML = html;
+    navEl.innerHTML = railHtml + mobileHtml;
+    this.ikatEventRailPopout();
+  }
+
+  ikatEventRailPopout() {
+    const popEl = $('#rail-popout');
+    const titleEl = $('#rail-popout-title');
+    const listEl = $('#rail-popout-list');
+    if (!popEl || !listEl) return;
+
+    const tutupPopout = () => {
+      popEl.classList.remove('is-open');
+      $$('.rail-cat-btn').forEach((b) => {
+        b.classList.remove('is-open');
+        b.setAttribute('aria-expanded', 'false');
+      });
+    };
+    this._tutupRailPopout = tutupPopout;
+
+    const bukaPopout = (btn, groupName) => {
+      const items = (this._sidebarGroups && this._sidebarGroups[groupName]) || [];
+      if (!items.length) return;
+      if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+      if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+      if (typeof this._tutupTabMenu === 'function') this._tutupTabMenu();
+
+      const sudahTerbuka = btn.classList.contains('is-open') && popEl.classList.contains('is-open');
+      if (sudahTerbuka) {
+        tutupPopout();
+        return;
+      }
+
+      const showProBadges = Boolean(store.get('token') && store.getTenant() && !store.isPro());
+      const aktifPath = this.currentRoute?.path || '';
+      if (titleEl) titleEl.textContent = groupName;
+
+      listEl.innerHTML = items.map((r) => {
+        const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
+        const isCurr = r.path === aktifPath;
+        return `
+          <a href="${r.path}" class="rail-popout-item" data-pop-path="${r.path}" ${isCurr ? 'aria-current="page"' : ''}>
+            ${r.icon}
+            <span class="grow">${escapeHtml(r.shortTitle || r.title)}</span>
+            ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="font-size: var(--fs-2xs);">PRO</span>' : ''}
+          </a>
+        `;
+      }).join('');
+
+      $$('.rail-cat-btn').forEach((b) => {
+        const match = b === btn;
+        b.classList.toggle('is-open', match);
+        b.setAttribute('aria-expanded', match ? 'true' : 'false');
+      });
+
+      // Posisikan vertikal sejajar tombol kategori tanpa keluar viewport bawah
+      const rect = btn.getBoundingClientRect();
+      const topSafe = Math.max(58, Math.min(rect.top, window.innerHeight - Math.min(items.length * 42 + 64, 380)));
+      popEl.style.top = `${Math.round(topSafe)}px`;
+      popEl.classList.add('is-open');
+
+      listEl.querySelectorAll('.rail-popout-item').forEach((a) => {
+        a.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          haptic.light();
+          const p = a.getAttribute('data-pop-path');
+          tutupPopout();
+          if (p) this.goTo(p);
+        });
+      });
+    };
+
+    $$('.rail-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        haptic.light();
+        const grp = btn.getAttribute('data-rail-group') || '';
+        bukaPopout(btn, grp);
+      });
+    });
+
+    if (!this._railPopoutGlobalBound) {
+      this._railPopoutGlobalBound = true;
+      $('#btn-close-rail-popout')?.addEventListener('click', () => this._tutupRailPopout && this._tutupRailPopout());
+      document.addEventListener('click', (e) => {
+        if (!popEl.classList.contains('is-open')) return;
+        if (popEl.contains(e.target) || e.target.closest('.rail-cat-btn')) return;
+        if (this._tutupRailPopout) this._tutupRailPopout();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && popEl.classList.contains('is-open') && this._tutupRailPopout) {
+          this._tutupRailPopout();
+        }
+      });
+    }
   }
 
   renderBottomNav() {
@@ -3233,8 +3362,13 @@ class App {
     if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
     if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
     if (typeof this._tutupTabMenu === 'function') this._tutupTabMenu();
+    if (typeof this._tutupRailPopout === 'function') this._tutupRailPopout();
     $('#btn-scroll-top')?.classList.remove('is-visible');
     $('.topbar')?.classList.remove('is-scrolled');
+
+    $$('.rail-cat-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-rail-group') === rute.group);
+    });
 
     const crumbEl = $('#topbar-crumb');
     if (crumbEl) {
