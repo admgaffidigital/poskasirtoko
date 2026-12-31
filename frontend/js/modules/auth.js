@@ -261,6 +261,15 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
           <span>Buat Toko &amp; Mulai Gratis</span>
         </button>
       </form>
+
+      ${!(typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ? `
+        <div class="text-center" style="padding-top: var(--sp-2); border-top: 1px solid var(--border);">
+          <a href="/" class="btn btn-ghost btn-xs text-muted" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+            ${ICONS.chevronLeft}
+            <span>Kembali ke Beranda &amp; Info Paket / Add-On</span>
+          </a>
+        </div>
+      ` : ''}
     </div>
   `;
 
@@ -300,6 +309,14 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
   tabMasukBtn?.addEventListener('click', () => switchAuthTab('masuk'));
   tabDaftarBtn?.addEventListener('click', () => switchAuthTab('daftar'));
   modalLoginRef.el.querySelector('#btn-ke-tab-daftar')?.addEventListener('click', () => switchAuthTab('daftar'));
+
+  // Otomatis buka tab Daftar Usaha Gratis jika datang dari tombol "Daftar Gratis" Landing Page (/app?tab=daftar)
+  try {
+    const spAuth = new URLSearchParams(window.location.search || '');
+    if (String(spAuth.get('tab') || '').toLowerCase() === 'daftar') {
+      switchAuthTab('daftar');
+    }
+  } catch (_) { }
 
   modalLoginRef.el.querySelectorAll('.btn-auth-quick-kode').forEach((btnQuick) => {
     btnQuick.addEventListener('click', () => {

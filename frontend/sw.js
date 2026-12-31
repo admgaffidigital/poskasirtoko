@@ -4,12 +4,11 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.0.5';
+const CACHE_NAME = 'pos-kasir-static-v2.1.0';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
 const ASSETS = [
-  './',
   './index.html',
   './katalog.html',
   './promo.html',
@@ -46,6 +45,7 @@ const ASSETS = [
   './js/modules/pos.js',
   './js/modules/biaya.js',
   './js/modules/pegawai.js',
+  './js/modules/addon.js',
   './js/modules/lisensi-admin.js',
   './js/utils/format.js',
   './js/utils/ui.js',
@@ -183,10 +183,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Penanganan khusus request navigasi halaman (SPA / index.html, Etalase Publik /katalog, & Halaman Promo /promo)
+  // Penanganan khusus request navigasi halaman (Beranda /promo.html, Aplikasi /app -> index.html, & Etalase /katalog)
   if (req.mode === 'navigate') {
     const isKatalogPublik = url.pathname === '/katalog' || url.pathname.startsWith('/katalog/') || url.pathname.endsWith('/katalog.html');
-    const isPromoPublik = url.pathname === '/promo' || url.pathname.startsWith('/promo/') || url.pathname.endsWith('/promo.html');
+    const isRootBeranda = (url.pathname === '/' || url.pathname === '') && !url.searchParams.has('kode') && !url.searchParams.has('toko') && url.searchParams.get('tab') !== 'daftar';
+    const isPromoPublik = isRootBeranda || url.pathname === '/promo' || url.pathname.startsWith('/promo/') || url.pathname.endsWith('/promo.html');
     if (isKatalogPublik || isPromoPublik) {
       const targetHtml = isPromoPublik ? './promo.html' : './katalog.html';
       event.respondWith(
@@ -210,7 +211,7 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
       (async () => {
-        const cached = (await caches.match('./index.html')) || (await caches.match('./'));
+        const cached = await caches.match('./index.html');
         // Stale-While-Revalidate untuk navigasi instan 0ms (app.js tetap mengecek version.json untuk pembaruan OTA)
         const networkFetch = fetch('./index.html', {
           credentials: 'same-origin',
@@ -220,7 +221,6 @@ self.addEventListener('fetch', (event) => {
           const cleanResponse = await bersihkanRedirect(networkResponse);
           if (cleanResponse && cleanResponse.status === 200) {
             const cache = await caches.open(CACHE_NAME);
-            await cache.put('./', cleanResponse.clone());
             await cache.put('./index.html', cleanResponse.clone());
           }
           return cleanResponse;

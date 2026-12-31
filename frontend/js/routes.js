@@ -203,6 +203,17 @@ export const ROUTES = [
 
   // ---- Pengaturan & Sistem ----
   {
+    path: '#/addon',
+    id: 'addon',
+    title: 'Perlengkapan & Add-On Kasir',
+    shortTitle: 'Add-On Kasir',
+    icon: ICONS.shoppingBag,
+    roles: ['owner', 'admin', 'kasir'],
+    fase: 'Fase 8',
+    inBottomNav: false,
+    group: 'Sistem'
+  },
+  {
     path: '#/pengaturan',
     id: 'pengaturan',
     title: 'Pengaturan Umum',

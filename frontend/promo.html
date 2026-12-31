@@ -5,20 +5,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#e8590c">
-  <meta name="description" content="GAFFI DIGITAL, Mitra Kasir Toko Bangunan — Aplikasi Kasir, Stok Toko & Gudang, HPP Landed Cost, Piutang Proyek, Kasbon & Gaji Pegawai, Laporan Grafik 9 Tab, & Katalog Order WA. Asli dibuat oleh Owner Toko Bangunan.">
-  <meta property="og:title" content="GAFFI DIGITAL, Mitra Kasir Toko Bangunan — Solusi Kasir, Stok Gudang, HPP & Piutang Proyek">
-  <meta property="og:description" content="Dirancang khusus untuk usaha material & teknik. Daftar Paket Basic Gratis selamanya, Trial Bisnis Pro 3 Bulan kunjungan sales, atau Bisnis Pro Rp 100.000/bulan.">
+  <meta name="description" content="GAFFI POS Digital — Aplikasi Kasir Cloud PostgreSQL, Stok Toko & Gudang, HPP, Piutang Proyek, Laporan Grafik, & Perlengkapan Alat Kasir Lengkap Khusus Toko Bangunan.">
+  <meta property="og:title" content="GAFFI POS Digital — Aplikasi Kasir & Perlengkapan Alat Kasir Toko Bangunan">
+  <meta property="og:description" content="Daftar Paket Basic Gratis selamanya, Trial Bisnis Pro 3 Bulan kunjungan sales, atau Bisnis Pro Rp 100.000/bulan. Tersedia juga kertas struk thermal, printer Bluetooth, scanner, laci uang & tablet kasir.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://admgaffidigital-poskasirtoko.vercel.app/promo">
+  <meta property="og:url" content="https://admgaffidigital-poskasirtoko.vercel.app/">
   <meta property="og:image" content="https://admgaffidigital-poskasirtoko.vercel.app/assets/promo/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="GAFFI DIGITAL — Mitra Kasir Toko Bangunan">
-  <meta name="twitter:description" content="Kasir cepat, stok toko & gudang, HPP landed cost, piutang proyek, & Katalog Order WA. Coba Akun Demo gratis sekarang.">
+  <meta name="twitter:title" content="GAFFI POS Digital — Aplikasi Kasir & Alat Kasir Toko Bangunan">
+  <meta name="twitter:description" content="Kasir cepat, stok toko & gudang, HPP landed cost, piutang proyek, Katalog Order WA, serta perlengkapan printer & kertas struk lengkap.">
   <meta name="twitter:image" content="https://admgaffidigital-poskasirtoko.vercel.app/assets/promo/og-banner.png">
 
-  <title>GAFFI DIGITAL, Mitra Kasir Toko Bangunan — Aplikasi Kasir, Stok &amp; Pembukuan Khusus Material</title>
+  <title>GAFFI POS Digital — Aplikasi Kasir Cloud &amp; Perlengkapan Alat Kasir Toko Bangunan</title>
+
+  <!-- Preconnect Supabase Cloud untuk muat Etalase Add-On real-time super cepat -->
+  <link rel="preconnect" href="https://dibvlnoutezzusdjspxx.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="https://dibvlnoutezzusdjspxx.supabase.co">
+
+  <!-- Routing cerdas 0ms: arahkan APK Android, tautan hash aplikasi (#/pos, #/lisensi-admin), atau ?kode= langsung ke /app -->
+  <script>
+    (function () {
+      try {
+        var h = String(window.location.hash || '');
+        var s = String(window.location.search || '');
+        var sp = new URLSearchParams(s);
+        var isCap = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        var isAppHash = h.indexOf('#/') === 0;
+        var hasAppParam = sp.has('kode') || sp.has('toko') || sp.get('tab') === 'daftar';
+        if (isCap || isAppHash || hasAppParam) {
+          window.location.replace('/app' + s + h);
+          return;
+        }
+      } catch (_) { }
+    })();
+  </script>
 
   <script>
     (function () {
@@ -71,6 +93,7 @@
   </div>
 
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="modal-root"></div>
   <script type="module" src="/js/promo.js"></script>
 </body>
 

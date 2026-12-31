@@ -3,7 +3,7 @@
   "appName": "GAFFI DIGITAL",
   "webDir": "frontend",
   "server": {
-    "url": "https://admgaffidigital-poskasirtoko.vercel.app",
+    "url": "https://admgaffidigital-poskasirtoko.vercel.app/app",
     "allowNavigation": [
       "admgaffidigital-poskasirtoko.vercel.app"
     ],

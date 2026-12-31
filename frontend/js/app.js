@@ -69,6 +69,7 @@ const ROUTE_MODULE_LOADERS = {
   pengaturan: () => import('./modules/pengaturan.js').then((m) => m.renderPengaturanModule),
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
   pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
+  addon: () => import('./modules/addon.js').then((m) => m.renderAddonModule),
   'lisensi-admin': () => import('./modules/lisensi-admin.js').then((m) => m.renderLisensiAdminModule)
 };
 
@@ -711,7 +712,7 @@ class App {
     const baseLiveUrl = (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app').replace(/\/+$/, '');
     const versionEndpoint = isLocalhostOrigin
       ? `${baseLiveUrl}/version.json?t=${Date.now()}`
-      : `./version.json?t=${Date.now()}`;
+      : `/version.json?t=${Date.now()}`;
 
     let remoteInfo = null;
     try {
@@ -782,7 +783,7 @@ class App {
         showToast(`Pembaruan ${labelVer} siap diterapkan! Ketuk tombol "Perbarui & Restart Aplikasi".`, 'warning', 4500);
       }
     } else if (!silent) {
-      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.0.5'})!`, 'success');
+      showToast(`Aplikasi Anda sudah menggunakan versi paling baru (v${CONFIG.VERSION || '2.1.0'})!`, 'success');
     }
 
     return { hasUpdate, remoteVer, needsNativeApk: window.appNeedsNativeApk };
@@ -790,7 +791,7 @@ class App {
 
   registerServiceWorker() {
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((registration) => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((registration) => {
         window.swRegistration = registration;
 
         // Cek update segera saat registrasi berhasil
@@ -1099,7 +1100,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.0.5'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.1.0'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2591,7 +2592,7 @@ class App {
         <div class="card card-body" style="background: var(--surface-2); padding: var(--sp-3); border: 1px solid var(--border);">
           <div class="text-xs text-muted">Service Worker Offline</div>
           <div class="fw-bold" style="font-size: var(--fs-md); margin-top: 2px; color: ${swAktif ? 'var(--success-text)' : 'var(--text-muted)'};">${swAktif ? 'Aktif (Cache-First)' : 'Mode Standar'}</div>
-          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.0.5'}</div>
+          <div class="text-xs text-muted">Versi v${CONFIG.VERSION || '2.1.0'}</div>
         </div>
       `;
     };
@@ -2932,6 +2933,7 @@ class App {
       pegawai: 'Absensi masuk/pulang pegawai, rekap bulanan, bonus & cetak slip gaji',
       biaya: 'Pencatatan kas operasional, petty cash kasir & beban toko',
       retur: 'Pengembalian barang rusak pelanggan & retur ke supplier',
+      addon: 'Pesan kertas struk thermal, printer Bluetooth, scanner & perangkat kasir',
       pengaturan: 'Profil toko, struk nota, printer & preferensi sistem',
       users: 'Manajemen pengguna, peran kasir/admin & ganti PIN',
       sistem: 'Status server backend Apps Script, memori & diagnosis',

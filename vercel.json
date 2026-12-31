@@ -2,10 +2,16 @@
   "outputDirectory": "frontend",
   "cleanUrls": false,
   "rewrites": [
-    { "source": "/katalog", "destination": "/katalog.html" },
-    { "source": "/katalog/(.*)", "destination": "/katalog.html" },
+    { "source": "/", "destination": "/promo.html" },
     { "source": "/promo", "destination": "/promo.html" },
     { "source": "/promo/(.*)", "destination": "/promo.html" },
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/app/(.*)", "destination": "/index.html" },
+    { "source": "/kasir", "destination": "/index.html" },
+    { "source": "/kasir/(.*)", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/katalog", "destination": "/katalog.html" },
+    { "source": "/katalog/(.*)", "destination": "/katalog.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

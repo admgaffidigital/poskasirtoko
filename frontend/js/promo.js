@@ -5,8 +5,10 @@
  */
 
 import { CONFIG } from './config.js';
-import { ICONS, showToast } from './utils/ui.js';
-import { escapeHtml } from './utils/format.js';
+import { saasCall } from './api.js';
+import { ICONS, showToast, showModal } from './utils/ui.js';
+import { escapeHtml, formatRupiah } from './utils/format.js';
+import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
 
 const THEME_STORAGE_KEY = 'promo_theme';
 const WA_ADMIN = String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
@@ -128,7 +130,7 @@ const SOLUSI_KAMI = [
   'HPP Moving Average otomatis membagi proporsional Landed Cost (ongkir & bongkar) + pelindung jual di bawah modal.',
   'Kontrol limit kredit, jatuh tempo, Deposit Kontraktor, & tombol Tagih Piutang WhatsApp 1-klik siap kirim.',
   'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas double-count di Arus Kas & Laba Rugi).',
-  'Database 38 tabel tersimpan langsung di Google Sheets & Drive pribadi — 100% aman, transparan, & mudah diekspor Excel.'
+  'Database Cloud PostgreSQL (Supabase) terisolasi aman per Kode Toko — cepat, stabil, & data tetap aman meski kembali ke Paket Basic.'
 ];
 
 const PILAR_RINGKAS = [
@@ -143,7 +145,7 @@ const PILAR_RINGKAS = [
   {
     no: '02', ikon: 'package', judul: 'Produk, Multi-Gudang & Price Tag A4',
     poin: [
-      'Foto produk tersimpan di Google Drive toko sendiri, multi-varian, & multi-satuan konversi.',
+      'Foto produk tersimpan ringan (WebP) di Cloud Storage, multi-varian, & multi-satuan konversi.',
       'Stok terpisah Toko & Gudang, Transfer Stok double-entry, Opname, & klaim Barang Rusak.',
       'Cetak Price Tag rak A4 ber-barcode SVG, Katalog PDF A4, & Import/Export Excel massal.'
     ]
@@ -252,28 +254,28 @@ const PAKET_HARGA = [
 
 const DAFTAR_FAQ = [
   {
-    tanya: 'Apakah data barang & transaksi saya aman jika suatu saat berhenti langganan?',
-    jawab: '100% aman! Seluruh 38 tabel (produk, harga, stok, pelanggan, piutang, penjualan, laporan) tersimpan rapi di Google Spreadsheet terpisah khusus toko Anda lengkap dengan backup otomatis Google Drive. Data tidak pernah disandera.'
+    tanya: 'Apakah data barang & transaksi saya aman jika suatu saat berhenti langganan Bisnis Pro?',
+    jawab: '100% aman! Seluruh data produk, harga, stok, pelanggan, piutang, dan transaksi tersimpan rapi di database cloud PostgreSQL (Supabase) terisolasi khusus Kode Toko Anda. Jika masa Bisnis Pro atau Trial 3 Bulan berakhir, akun kembali ke Paket Basic Gratis tanpa menghapus data lama.'
   },
   {
     tanya: 'Apakah bisa dipakai di komputer kasir dan dipantau dari HP Owner secara bersamaan?',
     jawab: 'Bisa! Anda bisa membuka aplikasi di 1 atau lebih PC kasir, tablet gudang, sekaligus HP Owner bersamaan. Transaksi divalidasi real-time di server sehingga stok & nomor nota tidak mungkin bentrok, dan tampilan otomatis tersinkron.'
   },
   {
-    tanya: 'Printer thermal merek apa saja yang didukung?',
-    jawab: 'Mendukung semua printer thermal 58mm & 80mm (Eppos, Panda, VSC, Blueprint, Xprinter, Epson, Iware, Codeshop, POS-58/80). Di PC Windows tersedia Direct POS USB Bridge (1 klik langsung cetak tajam tanpa dialog browser + auto-start saat PC nyala), di HP Android memakai RawBT Bluetooth.'
+    tanya: 'Apakah saya juga bisa membeli printer thermal, kertas struk, dan perangkat kasir di sini?',
+    jawab: 'Bisa sekali! Di menu Add-On & Perlengkapan Kasir (tersedia langsung di beranda ini maupun di dalam aplikasi POS), Anda dapat memesan kertas struk thermal 58mm, printer Bluetooth/USB siap pakai, barcode scanner, laci uang, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.'
   },
   {
     tanya: 'Bagaimana kalau internet atau WiFi di toko sedang mati?',
-    jawab: 'Kasir tetap bisa melayani pembeli! Berkat Mode Turbo IndexedDB + Antrean Transaksi Offline, katalog tetap terbuka cepat, transaksi tersimpan aman di perangkat, struk tetap bisa dicetak, lalu otomatis terkirim ke Google Sheets saat sinyal kembali.'
+    jawab: 'Kasir tetap bisa melayani pembeli! Berkat Mode Turbo IndexedDB + Antrean Transaksi Offline, katalog tetap terbuka cepat, transaksi tersimpan aman di perangkat, struk tetap bisa dicetak, lalu otomatis terkirim ke Cloud saat sinyal kembali.'
   },
   {
     tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
-    jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Semua transaksi 100% milik toko Anda.'
+    jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro flat Rp 100.000/bulan untuk multi-kasir tanpa batas.'
   },
   {
     tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
-    jawab: 'Sekitar 5 menit setelah konfirmasi via WhatsApp! Kami buatkan database khusus toko Anda, kirim Link Aktivasi & Kode Toko, dan jika perlu kami bantu import daftar barang Excel awal serta setting printer.'
+    jawab: 'Hanya 30 detik! Klik Daftar Usaha Gratis, isi nama toko, username & PIN 6 digit — Kode Toko Anda langsung aktif saat itu juga. Jika didaftarkan lewat kunjungan tim sales, masukkan kode sales untuk langsung aktif Trial Bisnis Pro 3 Bulan (90 Hari) GRATIS.'
   }
 ];
 
@@ -301,8 +303,10 @@ function initPromoPage() {
   const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
   const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
-  const urlPromo = `${origin}/promo`;
-  const urlDemoPos = `/?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
+  const urlPromo = `${origin}/`;
+  const urlLoginApp = '/app';
+  const urlDaftarApp = '/app?tab=daftar';
+  const urlDemoPos = `/app?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
   const urlDemoKatalog = `/katalog?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
 
   const waTanyaUmum = buatLinkWa(
@@ -329,10 +333,9 @@ function initPromoPage() {
           </div>
         </a>
 
-        <nav class="promo-nav-links" aria-label="Navigasi Halaman Promo">
-          <a href="#demo">Coba Demo</a>
+        <nav class="promo-nav-links" aria-label="Navigasi Halaman Utama">
+          <a href="#addon">Add-On &amp; Alat Kasir</a>
           <a href="#galeri">Galeri</a>
-          <a href="#banding">Kenapa Kami</a>
           <a href="#fitur">8 Pilar Fitur</a>
           <a href="#harga">Paket Harga</a>
           <a href="#faq">FAQ</a>
@@ -343,10 +346,13 @@ function initPromoPage() {
             ${ICONS.sun}
             <span class="promo-theme-label">Tema</span>
           </button>
-          <a href="/" class="btn btn-secondary btn-xs promo-nav-login" style="text-decoration: none;">Masuk</a>
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-xs promo-nav-wa" style="text-decoration: none;">
-            ${ICONS.messageCircle}
-            <span>Daftar WA</span>
+          <a href="${urlLoginApp}" class="btn btn-secondary btn-xs promo-nav-login" style="text-decoration: none;">
+            ${ICONS.userCheck}
+            <span>Masuk Kasir</span>
+          </a>
+          <a href="${urlDaftarApp}" class="btn btn-primary btn-xs promo-nav-wa" style="text-decoration: none;">
+            ${ICONS.sparkles}
+            <span>Daftar Gratis</span>
           </a>
         </div>
       </div>
@@ -368,25 +374,29 @@ function initPromoPage() {
         </h1>
 
         <p class="promo-hero-lead">
-          Satu sistem kasir modern yang benar-benar paham dunia material: dukung penjualan kiloan &amp; meteran desimal, konversi sak/dus, ongkir kulakan masuk HPP, pemisahan stok Toko &amp; Gudang, piutang proyek, kasbon &amp; slip gaji karyawan, cetak thermal USB 1-klik tanpa dialog, hingga Etalase Katalog Online WA.
+          Satu ekosistem kasir modern lengkap — dari <strong>Aplikasi POS Cloud PostgreSQL</strong> (kiloan/meteran desimal, multi-satuan, stok Toko &amp; Gudang, HPP, piutang proyek, kasbon &amp; slip gaji, Katalog WA) hingga <strong>Add-On Perlengkapan Kasir</strong> (kertas struk thermal, printer Bluetooth, barcode scanner, laci uang &amp; tablet siap pakai).
         </p>
 
         <div class="promo-hero-cta">
-          <a href="/" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.sparkles}
             <span>Daftar Usaha Gratis Sekarang</span>
           </a>
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.messageCircle}
-            <span>Tanya Bisnis Pro / Trial 3 Bln WA</span>
+          <a href="${urlLoginApp}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.cashier}
+            <span>Masuk Panel Kasir</span>
           </a>
-          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="#addon" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.shoppingBag}
+            <span>Beli Alat Kasir &amp; Kertas Struk</span>
+          </a>
+          <a href="${escapeHtml(CONFIG.APK_DOWNLOAD_URL)}?v=${encodeURIComponent(CONFIG.VERSION || '')}" class="btn btn-ghost btn-sm" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.download}
             <span>Unduh APK Android</span>
           </a>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-promo-copy-url" style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.copy}
-            <span>Salin Link Promo</span>
+            <span>Salin Link</span>
           </button>
         </div>
       </section>
@@ -626,6 +636,26 @@ function initPromoPage() {
         </div>
       </section>
 
+      <!-- 4C. ETALASE ADD-ON & PERLENGKAPAN ALAT KASIR (LIVE SUPABASE) -->
+      <section id="addon" aria-label="Add-On Perlengkapan dan Alat Kasir">
+        <div class="promo-section-head">
+          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+            <div>
+              <span class="badge badge-primary text-2xs" style="margin-bottom: 6px;">One-Stop Ekosistem Kasir</span>
+              <h2>Add-On Perlengkapan, Perangkat Kasir &amp; ATK Operasional</h2>
+              <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-body stack" style="gap: var(--sp-3);" id="promo-addon-wrap">
+          <div class="row items-center" style="gap: var(--sp-2); padding: var(--sp-4); justify-content: center;">
+            <div class="spinner" aria-hidden="true"></div>
+            <span class="text-sm text-muted">Memuat katalog perlengkapan &amp; alat kasir terbaru...</span>
+          </div>
+        </div>
+      </section>
+
       <!-- 5. PAKET HARGA -->
       <section id="harga">
         <div class="promo-section-head">
@@ -637,7 +667,7 @@ function initPromoPage() {
             const linkWaPaket = buatLinkWa(
               `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
             );
-            const hrefTarget = pk.directApp ? '/' : linkWaPaket;
+            const hrefTarget = pk.directApp ? urlDaftarApp : linkWaPaket;
             const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
             return `
               <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
@@ -708,19 +738,23 @@ function initPromoPage() {
 
       <!-- 8. CTA PENUTUP -->
       <section class="promo-cta-final">
-        <span class="badge badge-primary text-xs">Siap Aktif dalam 5 Menit</span>
+        <span class="badge badge-primary text-xs">Daftar Mandiri 30 Detik • Gratis Selamanya</span>
         <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.4vw, var(--fs-3xl));">Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi &amp; Terkendali?</h2>
         <p class="text-sm text-muted" style="max-width: 620px; margin: 0;">
-          Mulai dengan <strong>Trial Gratis 14 Hari</strong> atau konsultasikan dulu kebutuhan printer &amp; jumlah barang toko Anda langsung bersama pengembang via WhatsApp.
+          Mulai gratis dengan <strong>Paket Basic (Rp 0)</strong>, nikmati <strong>Trial Bisnis Pro 3 Bulan</strong> saat kunjungan sales, atau konsultasikan paket aplikasi + perangkat kasir langsung via WhatsApp.
         </p>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; justify-content: center; margin-top: var(--sp-1);">
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.messageCircle}
-            <span>Chat WhatsApp Pengembang Sekarang</span>
+          <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.sparkles}
+            <span>Daftar Usaha Gratis</span>
           </a>
-          <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            ${ICONS.store}
-            <span>Coba Demo POS (${escapeHtml(DEMO_INFO.kode)})</span>
+          <a href="${urlLoginApp}" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.cashier}
+            <span>Masuk Panel Kasir</span>
+          </a>
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            ${ICONS.messageCircle}
+            <span>Chat WhatsApp Pengembang</span>
           </a>
         </div>
       </section>
@@ -745,11 +779,374 @@ function initPromoPage() {
   document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(urlPromo);
-      showToast('Link halaman Promo (/promo) berhasil disalin!', 'success');
+      showToast('Link beranda GAFFI POS Digital berhasil disalin!', 'success');
     } catch (_) {
       showToast(`Link: ${urlPromo}`, 'info', 4000);
     }
   });
+
+  // ========================================================================
+  // ETALASE ADD-ON & PERLENGKAPAN KASIR LIVE DARI SUPABASE
+  // ========================================================================
+  const addonState = {
+    items: [],
+    kategori: 'Semua',
+    cart: new Map()
+  };
+
+  function getAddonCartSummary() {
+    let totalQty = 0;
+    let totalRp = 0;
+    const list = [];
+    for (const [id, qty] of addonState.cart.entries()) {
+      const p = addonState.items.find((x) => x.id === id);
+      if (!p || qty <= 0) continue;
+      const harga = Number(p.harga_rp) || 0;
+      const sub = harga * qty;
+      totalQty += qty;
+      totalRp += sub;
+      list.push({ produk: p, qty, harga, subtotal: sub });
+    }
+    return { totalQty, totalRp, list };
+  }
+
+  function updatePromoFloatingCart() {
+    let bar = document.getElementById('promo-addon-floating-bar');
+    const ring = getAddonCartSummary();
+    if (ring.totalQty <= 0) {
+      if (bar) bar.remove();
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'promo-addon-floating-bar';
+      bar.className = 'addon-floating-cart';
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML = `
+      <div>
+        <div class="text-2xs" style="opacity: 0.9;">Keranjang Add-On (${ring.totalQty} item)</div>
+        <div class="mono fw-bold text-md">${formatRupiah(ring.totalRp)}</div>
+      </div>
+      <div class="row" style="gap: 6px;">
+        <button type="button" class="btn btn-secondary btn-xs" id="btn-promo-addon-clear">Reset</button>
+        <button type="button" class="btn btn-secondary btn-sm fw-bold" id="btn-promo-addon-co" style="color: var(--primary); background: var(--surface);">
+          <span>Pesan Sekarang</span>
+          ${ICONS.arrowRight}
+        </button>
+      </div>
+    `;
+    bar.querySelector('#btn-promo-addon-clear')?.addEventListener('click', () => {
+      addonState.cart.clear();
+      renderPromoAddons();
+    });
+    bar.querySelector('#btn-promo-addon-co')?.addEventListener('click', () => bukaModalCheckoutPromoAddon());
+  }
+
+  function bukaModalCheckoutPromoAddon() {
+    const ring = getAddonCartSummary();
+    if (!ring.list.length) return;
+    let bankAktif = REKENING_UPGRADE_PRO[0];
+
+    const modal = showModal({
+      title: `Pesan Perlengkapan & Add-On Kasir (${ring.totalQty} Item)`,
+      size: 'md',
+      body: `
+        <form id="form-promo-addon-co" class="stack" style="gap: var(--sp-3);">
+          <div class="card card-body stack" style="gap: 6px; padding: var(--sp-3); background: var(--surface-2);">
+            ${ring.list.map((it) => `
+              <div class="row-between items-center text-xs" style="padding-bottom: 5px; border-bottom: 1px dashed var(--border);">
+                <span><strong>${escapeHtml(it.produk.nama)}</strong> &times; ${it.qty} ${escapeHtml(it.produk.satuan || 'Unit')}</span>
+                <span class="mono fw-bold">${formatRupiah(it.subtotal)}</span>
+              </div>
+            `).join('')}
+            <div class="row-between items-center" style="padding-top: 4px;">
+              <span class="fw-bold text-sm">Estimasi Subtotal (Belum Ongkir)</span>
+              <span class="mono fw-bold text-lg text-primary">${formatRupiah(ring.totalRp)}</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Nama Pemesan <span class="wajib">*</span></label>
+              <input type="text" class="input" name="nama_pemesan" placeholder="Nama lengkap Anda" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">No. WhatsApp Aktif <span class="wajib">*</span></label>
+              <input type="tel" class="input mono" name="no_wa" placeholder="08xxxxxxxxxx" required>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Nama Toko (Opsional)</label>
+              <input type="text" class="input" name="nama_toko" placeholder="Contoh: TB. Berkah Jaya">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Kode Toko GAFFI POS (Jika Sudah Daftar)</label>
+              <input type="text" class="input mono uppercase" name="kode_toko" placeholder="Contoh: TB-XXXXXX">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Alamat Pengiriman Lengkap <span class="wajib">*</span></label>
+            <textarea class="input" name="alamat_kirim" rows="2" placeholder="Jalan, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Kode Pos" required></textarea>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Catatan (Opsional)</label>
+            <input type="text" class="input" name="catatan_pemesan" placeholder="Contoh: sekalian konsultasi paket Bisnis Pro">
+          </div>
+
+          <div class="card card-body stack" style="gap: 6px; padding: var(--sp-3); border: 1px solid var(--border);">
+            <div class="row-between items-center" style="flex-wrap: wrap; gap: 4px;">
+              <div class="fw-bold text-xs">Rekening Resmi Transfer</div>
+              <span class="badge badge-info text-2xs">a.n. NOVAN RESTU UTOMO</span>
+            </div>
+            <div class="stack" style="gap: 6px;">
+              ${REKENING_UPGRADE_PRO.map((b, idx) => `
+                <div class="row-between items-center promo-bank-item" data-bank-id="${escapeHtml(b.id)}" style="gap: 8px; padding: 7px 9px; border-radius: var(--radius-md); border: 1.5px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}; background: ${idx === 0 ? 'var(--primary-soft)' : 'var(--surface-2)'}; cursor: pointer;">
+                  <div class="row items-center" style="gap: 8px; min-width: 0;">
+                    <div style="flex-shrink: 0; display: flex; align-items: center;">${b.logoSvg}</div>
+                    <div style="min-width: 0;">
+                      <div class="fw-bold mono text-xs">${escapeHtml(b.nomor)}</div>
+                      <div class="text-2xs text-muted">${escapeHtml(b.nama)}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-xs btn-copy-promo-rek" data-rek="${escapeHtml(b.nomor)}" data-bank="${escapeHtml(b.nama)}">
+                    ${ICONS.copy}
+                    <span>Salin</span>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="row" style="gap: var(--sp-2);">
+            <button type="submit" class="btn btn-primary grow" id="btn-promo-co-submit">
+              ${ICONS.messageCircle}
+              <span>Buat Pesanan &amp; Lanjut ke WhatsApp</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-promo-co-cancel">Batal</button>
+          </div>
+        </form>
+      `
+    });
+
+    modal.el.querySelectorAll('.promo-bank-item').forEach((row) => {
+      row.addEventListener('click', () => {
+        const id = row.getAttribute('data-bank-id');
+        const found = REKENING_UPGRADE_PRO.find((x) => x.id === id);
+        if (!found) return;
+        bankAktif = found;
+        modal.el.querySelectorAll('.promo-bank-item').forEach((r) => {
+          const sel = r.getAttribute('data-bank-id') === id;
+          r.style.borderColor = sel ? 'var(--primary)' : 'var(--border)';
+          r.style.background = sel ? 'var(--primary-soft)' : 'var(--surface-2)';
+        });
+      });
+    });
+
+    modal.el.querySelectorAll('.btn-copy-promo-rek').forEach((btn) => {
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const rek = btn.getAttribute('data-rek') || '';
+        const bank = btn.getAttribute('data-bank') || '';
+        try {
+          await navigator.clipboard.writeText(rek);
+          showToast(`No. rekening ${bank} (${rek}) disalin!`, 'success', 2200);
+        } catch (_) {
+          showToast(`${bank}: ${rek}`, 'info', 3000);
+        }
+      });
+    });
+
+    modal.el.querySelector('#btn-promo-co-cancel')?.addEventListener('click', () => modal.close());
+
+    modal.el.querySelector('#form-promo-addon-co')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.currentTarget);
+      const btn = modal.el.querySelector('#btn-promo-co-submit');
+      btn.disabled = true;
+      try {
+        const payload = {
+          nama_pemesan: String(fd.get('nama_pemesan') || '').trim(),
+          no_wa: String(fd.get('no_wa') || '').trim(),
+          nama_toko: String(fd.get('nama_toko') || '').trim(),
+          kode_toko: String(fd.get('kode_toko') || '').trim().toUpperCase(),
+          alamat_kirim: String(fd.get('alamat_kirim') || '').trim(),
+          catatan_pemesan: String(fd.get('catatan_pemesan') || '').trim(),
+          metode_bayar: bankAktif ? `${bankAktif.nama} (${bankAktif.nomor})` : 'Transfer Bank',
+          items: ring.list.map((it) => ({ addon_id: it.produk.id, qty: it.qty }))
+        };
+        const res = await saasCall('addon.pesanPublik', payload, { timeoutMs: 25000 });
+        const order = res.order || {};
+        addonState.cart.clear();
+        modal.close();
+        renderPromoAddons();
+        showToast(res.pesan || 'Pesanan berhasil dibuat! Membuka WhatsApp...', 'success', 4000);
+
+        const rincian = (order.items || ring.list.map((x) => ({ nama: x.produk.nama, qty: x.qty, satuan: x.produk.satuan, subtotal_rp: x.subtotal })))
+          .map((it, i) => `${i + 1}. ${it.nama} (${it.qty} ${it.satuan || 'Unit'}) = ${formatRupiah(it.subtotal_rp)}`)
+          .join('\n');
+        const pesanWa = [
+          `Halo Mas ${DEV_INFO.nama}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI POS Digital:`,
+          ``,
+          `No. Pesanan: *${order.no_pesanan || '-'}*`,
+          `Nama: ${payload.nama_pemesan}`,
+          payload.nama_toko ? `Toko: ${payload.nama_toko}${payload.kode_toko ? ` (${payload.kode_toko})` : ''}` : '',
+          `No. WA: ${payload.no_wa}`,
+          `Alamat Kirim: ${payload.alamat_kirim}`,
+          ``,
+          `*Daftar Barang:*`,
+          rincian,
+          ``,
+          `*Total: ${formatRupiah(order.total_rp || ring.totalRp)}*`,
+          `Rekening Tujuan: ${payload.metode_bayar} a.n. NOVAN RESTU UTOMO`,
+          payload.catatan_pemesan ? `Catatan: ${payload.catatan_pemesan}` : '',
+          ``,
+          `Mohon info ongkir & konfirmasi pesanan saya ya.`
+        ].filter((x, i, arr) => x !== '' || (i > 0 && arr[i - 1] !== '')).join('\n');
+
+        window.open(buatLinkWa(pesanWa), '_blank', 'noopener');
+      } catch (err) {
+        showToast(err?.message || 'Gagal mengirim pesanan. Silakan coba lagi.', 'error', 4500);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function renderPromoAddons() {
+    const wrap = document.getElementById('promo-addon-wrap');
+    if (!wrap) return;
+    if (!addonState.items.length) {
+      wrap.innerHTML = `
+        <div class="row-between items-center" style="gap: var(--sp-3); flex-wrap: wrap;">
+          <div class="text-sm text-muted">Butuh printer thermal Bluetooth 58mm, kertas struk, barcode scanner, atau paket kasir siap pakai? Hubungi tim kami langsung via WhatsApp.</div>
+          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
+            ${ICONS.messageCircle}
+            <span>Tanya Katalog Alat Kasir via WA</span>
+          </a>
+        </div>
+      `;
+      updatePromoFloatingCart();
+      return;
+    }
+
+    const kategoriSet = ['Semua', ...new Set(addonState.items.map((p) => p.kategori).filter(Boolean))];
+    const list = addonState.kategori === 'Semua'
+      ? addonState.items
+      : addonState.items.filter((p) => p.kategori === addonState.kategori);
+
+    wrap.innerHTML = `
+      <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+        <div class="row" style="gap: 6px; flex-wrap: wrap;">
+          ${kategoriSet.map((k) => `
+            <button type="button" class="btn btn-xs ${addonState.kategori === k ? 'btn-primary' : 'btn-secondary'}" data-promo-addon-kat="${escapeHtml(k)}">
+              ${escapeHtml(k)}
+            </button>
+          `).join('')}
+        </div>
+        <span class="text-2xs text-muted">Harga khusus lebih hemat tersedia otomatis saat login Member Bisnis Pro</span>
+      </div>
+
+      <div class="addon-grid">
+        ${list.map((p) => {
+          const harga = Number(p.harga_rp) || 0;
+          const hargaCoret = Number(p.harga_coret_rp) || 0;
+          const hargaPro = Number(p.harga_pro_rp) || 0;
+          const isHabis = p.status_stok === 'habis';
+          const qtyInCart = addonState.cart.get(p.id) || 0;
+          return `
+            <article class="card addon-card ${qtyInCart > 0 ? 'is-in-cart' : ''}">
+              <div class="addon-card-media">
+                ${p.foto_url
+                  ? `<img src="${escapeHtml(p.foto_url)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async">`
+                  : `<div class="addon-card-placeholder">${ICONS.shoppingBag}<span>${escapeHtml(p.kategori || 'Perlengkapan')}</span></div>`
+                }
+                <div class="addon-card-badges">
+                  ${p.badge ? `<span class="badge badge-primary badge-xs">${escapeHtml(p.badge)}</span>` : '<span></span>'}
+                  <span class="badge ${p.status_stok === 'tersedia' ? 'badge-success' : (p.status_stok === 'preorder' ? 'badge-info' : 'badge-danger')} badge-xs">${p.status_stok === 'tersedia' ? 'Tersedia' : (p.status_stok === 'preorder' ? 'Pre-Order' : 'Habis')}</span>
+                </div>
+              </div>
+              <div class="addon-card-body">
+                <div class="text-2xs text-muted uppercase fw-semibold">${escapeHtml(p.kategori || 'Perlengkapan')}</div>
+                <h3 class="addon-card-title">${escapeHtml(p.nama)}</h3>
+                ${p.deskripsi ? `<p class="text-xs text-muted addon-card-desc">${escapeHtml(p.deskripsi)}</p>` : ''}
+                ${p.spesifikasi ? `<div class="text-2xs addon-card-spec">${escapeHtml(p.spesifikasi)}</div>` : ''}
+                <div class="addon-card-price-box">
+                  <div class="row items-center" style="gap: 6px; flex-wrap: wrap;">
+                    <span class="mono fw-bold text-lg text-primary">${formatRupiah(harga)}</span>
+                    <span class="text-2xs text-muted">/ ${escapeHtml(p.satuan || 'Unit')}</span>
+                    ${hargaCoret > harga ? `<span class="mono text-2xs text-muted" style="text-decoration: line-through;">${formatRupiah(hargaCoret)}</span>` : ''}
+                  </div>
+                  ${hargaPro > 0 && hargaPro < harga ? `<div class="text-2xs text-success fw-semibold">Member Bisnis Pro: ${formatRupiah(hargaPro)}</div>` : ''}
+                </div>
+              </div>
+              <div class="addon-card-foot">
+                ${isHabis ? `
+                  <button type="button" class="btn btn-secondary btn-sm btn-block" disabled>Stok Habis</button>
+                ` : (qtyInCart > 0 ? `
+                  <div class="row-between items-center" style="gap: 6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-pa-dec="${escapeHtml(p.id)}">${ICONS.minus}</button>
+                    <span class="mono fw-bold text-sm grow text-center">${qtyInCart} ${escapeHtml(p.satuan || 'Unit')}</span>
+                    <button type="button" class="btn btn-primary btn-sm" data-pa-inc="${escapeHtml(p.id)}">${ICONS.plus}</button>
+                  </div>
+                ` : `
+                  <button type="button" class="btn btn-primary btn-sm btn-block" data-pa-add="${escapeHtml(p.id)}">
+                    ${ICONS.plus}
+                    <span>Tambah ke Pesanan</span>
+                  </button>
+                `)}
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    wrap.querySelectorAll('[data-promo-addon-kat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        addonState.kategori = b.getAttribute('data-promo-addon-kat') || 'Semua';
+        renderPromoAddons();
+      });
+    });
+    wrap.querySelectorAll('[data-pa-add]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-pa-add');
+        addonState.cart.set(id, (addonState.cart.get(id) || 0) + 1);
+        renderPromoAddons();
+      });
+    });
+    wrap.querySelectorAll('[data-pa-inc]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-pa-inc');
+        addonState.cart.set(id, Math.min(999, (addonState.cart.get(id) || 0) + 1));
+        renderPromoAddons();
+      });
+    });
+    wrap.querySelectorAll('[data-pa-dec]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-pa-dec');
+        const next = (addonState.cart.get(id) || 0) - 1;
+        if (next <= 0) addonState.cart.delete(id);
+        else addonState.cart.set(id, next);
+        renderPromoAddons();
+      });
+    });
+
+    updatePromoFloatingCart();
+  }
+
+  saasCall('addon.publikList', {}, { timeoutMs: 15000 })
+    .then((res) => {
+      addonState.items = Array.isArray(res?.items) ? res.items : [];
+      renderPromoAddons();
+    })
+    .catch(() => {
+      addonState.items = [];
+      renderPromoAddons();
+    });
 
   // Tombol salin cepat kredensial Akun Demo (Kode Toko, Username, PIN)
   root.querySelectorAll('.btn-copy-demo').forEach((btn) => {

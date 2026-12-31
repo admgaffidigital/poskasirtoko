@@ -16,6 +16,25 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-31
+### Ditambahkan — Ekosistem Add-On Perlengkapan Kasir (Super Admin, Member & Publik) + Landing Page sebagai Beranda Domain
+- **[DB] [BACKEND] Tabel & API Add-On Marketplace (`addon_products`, `addon_orders` + Edge Function `api` v8)**:
+  - Menambahkan migrasi `supabase/migrations/20261231000001_addon_marketplace.sql` untuk tabel `public.addon_products` & `public.addon_orders` lengkap dengan RLS ketat, `REVOKE anon/authenticated`, indeks performa, & 6 produk contoh siap pakai (Kertas Struk Thermal 58mm, Printer Bluetooth 58mm, Barcode Scanner 2D, Cash Drawer, Paket Tablet 10 Inch, & Paket Bundling Kasir).
+  - Menambahkan handler `supabase/functions/api/handlers/addon.ts` untuk aksi publik (`addon.publikList`, `addon.pesanPublik`), member POS (`addon.list`, `addon.pesan`, `addon.riwayat` dengan harga spesial otomatis member Bisnis Pro), dan Super Admin (`superAdmin.addon.list/save/uploadFoto/delete/orders/updateOrder` dengan upload WebP + auto-cleanup Storage).
+- **[UI] Panel Super Admin: Tab `Add-On & Alat Kasir` + Tab `Pesanan Add-On` (`frontend/js/modules/lisensi-admin.js`)**:
+  - Super Admin dapat menambah, mengedit, mengunggah foto WebP 640px, mengatur harga reguler / harga khusus Bisnis Pro / harga coret, status stok, & centang tampil di Landing Page Beranda.
+  - Tab **Pesanan Add-On** memantau semua order masuk dari Member POS maupun Landing Page, lengkap dengan update status (`Menunggu Bayar` → `Diproses` → `Dikirim` → `Selesai`), input ekspedisi + nomor resi, dan tombol Chat WA pemesan.
+- **[UI] Modul Member `Perlengkapan & Add-On Kasir` (`#/addon` — `frontend/js/modules/addon.js`)**:
+  - Tersedia bagi seluruh member (Basic & Bisnis Pro) di Sidebar, Menu Lainnya, dan tombol cepat di Modal Upgrade Pro.
+  - Keranjang Add-On multi-item + checkout otomatis terisi profil toko + 5 rekening resmi transfer (BCA, Mandiri, BSI, BTN, DANA a.n. NOVAN RESTU UTOMO) + konfirmasi otomatis ke WhatsApp & tab **Pesanan Saya** untuk lacak status dan nomor resi.
+- **[DEPLOY] [UI] Landing Page sebagai Beranda Domain (`/`) & Gerbang Login Kasir (`/app`)**:
+  - Memperbarui `vercel.json` sehingga `/` langsung menyajikan Landing Page (`promo.html`) sebagai gerbang utama bisnis, sedangkan panel Login & Aplikasi Kasir diakses di `/app` (juga `/kasir` & `/login`).
+  - Menambahkan redirect cerdas 0ms di `promo.html` untuk APK Android (`window.Capacitor`), tautan hash aplikasi (`#/pos`, `#/lisensi-admin`), dan `?kode=` agar kompatibel 100% dengan APK lama maupun bookmark.
+  - Memperbarui Landing Page (`promo.html`, `promo.js`) dengan **Etalase Add-On & Alat Kasir live dari Supabase** (bisa langsung pesan & checkout dari beranda), tombol tegas **Daftar Usaha Gratis** (`/app?tab=daftar` → auto-buka tab daftar di `auth.js`) & **Masuk Panel Kasir** (`/app`), serta copywriting mutakhir 100% berbasis Supabase PostgreSQL Cloud.
+  - Memperbarui `capacitor.config.json` (`server.url: .../app`), `manifest.json` (`start_url: /app`), `index.html` (root-relative assets), dan `sw.js` (routing navigasi `/` vs `/app`).
+  - **File terdampak**: `supabase/migrations/20261231000001_addon_marketplace.sql`, `supabase/functions/api/handlers/addon.ts`, `supabase/functions/api/index.ts`, `scripts/check-supabase.js`, `frontend/js/modules/addon.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/modules/auth.js`, `frontend/js/utils/lisensi.js`, `frontend/js/routes.js`, `frontend/js/app.js`, `frontend/js/promo.js`, `frontend/css/components.css`, `frontend/index.html`, `frontend/promo.html`, `frontend/manifest.json`, `frontend/sw.js`, `vercel.json`, `capacitor.config.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.0.5] - 2026-12-31
 ### Ditingkatkan — Standarisasi Penuh Tipografi, Ukuran Font & Skala Huruf 100% Konsisten
 - **[UI] Standarisasi 100% Token Tipografi (`--fs-*`, `--fw-*`, `--font-sans`, `--font-mono`)**:

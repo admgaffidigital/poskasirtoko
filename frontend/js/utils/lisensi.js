@@ -39,7 +39,7 @@ let bannerDitutupSesiIni = (() => {
 let terakhirCekLisensiAt = 0;
 let modalUpgradeAktif = null;
 
-const REKENING_UPGRADE_PRO = [
+export const REKENING_UPGRADE_PRO = [
   {
     id: 'bca',
     nama: 'Bank BCA',
@@ -664,6 +664,10 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
             ${ICONS.messageCircle}
             <span>Kirim Bukti Transfer via WhatsApp</span>
           </button>
+          <button type="button" class="btn btn-secondary" id="btn-upgrade-ke-addon">
+            ${ICONS.shoppingBag}
+            <span>Add-On Alat Kasir</span>
+          </button>
           <button type="button" class="btn btn-secondary" id="btn-upgrade-close">Tutup</button>
         </div>
       </div>
@@ -708,6 +712,14 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
   modal.el.querySelector('#btn-upgrade-wa-now')?.addEventListener('click', () => {
     bukaTautanEksternal(formatTautanWaUpgrade(st, 'upgrade', bankAktif));
   });
+  modal.el.querySelector('#btn-upgrade-ke-addon')?.addEventListener('click', () => {
+    modal.close();
+    if (typeof window !== 'undefined') {
+      if (typeof window.__posNavigate === 'function') window.__posNavigate('#/addon');
+      else window.location.hash = '#/addon';
+    }
+  });
+
   modal.el.querySelector('#btn-upgrade-close')?.addEventListener('click', () => modal.close());
   return modal;
 }

@@ -56,6 +56,19 @@ import {
   handleUserResetPin,
   handleUserUpdate
 } from './handlers/pengaturan_user.ts';
+import {
+  handleAddonMemberList,
+  handleAddonMemberPesan,
+  handleAddonMemberRiwayat,
+  handleAddonPesanPublik,
+  handleAddonPublikList,
+  handleSuperAdminAddonDelete,
+  handleSuperAdminAddonList,
+  handleSuperAdminAddonOrders,
+  handleSuperAdminAddonSave,
+  handleSuperAdminAddonUpdateOrder,
+  handleSuperAdminAddonUploadFoto
+} from './handlers/addon.ts';
 
 interface RequestBody {
   action?: string;
@@ -658,7 +671,10 @@ const LOCAL_HANDLERS: Record<string, (ctx: TenantContext) => Promise<unknown>> =
   'user.list': handleUserList,
   'user.create': handleUserCreate,
   'user.update': handleUserUpdate,
-  'user.resetPin': handleUserResetPin
+  'user.resetPin': handleUserResetPin,
+  'addon.list': handleAddonMemberList,
+  'addon.pesan': handleAddonMemberPesan,
+  'addon.riwayat': handleAddonMemberRiwayat
 };
 
 Deno.serve(async (req: Request) => {
@@ -702,6 +718,8 @@ Deno.serve(async (req: Request) => {
     }
     if (action === 'saas.daftarToko') return jsonOk(await handleDaftarToko(payload));
     if (action === 'saas.cekToko') return jsonOk(await handleCekToko(payload, tenantKode));
+    if (action === 'addon.publikList') return jsonOk(await handleAddonPublikList());
+    if (action === 'addon.pesanPublik') return jsonOk(await handleAddonPesanPublik(payload));
     if (action === 'auth.login') return jsonOk(await handleAuthLogin(payload, tenantKode));
 
     if (action === 'superAdmin.bootstrap') return jsonOk(await handleSuperAdminBootstrap(payload));
@@ -731,6 +749,12 @@ Deno.serve(async (req: Request) => {
         if (error) throw new AppError(KODE.SERVER, error.message);
         return jsonOk({ pesan: `Kode promo ${aktif ? 'diaktifkan' : 'dinonaktifkan'}.` });
       }
+      if (action === 'superAdmin.addon.list') return jsonOk(await handleSuperAdminAddonList());
+      if (action === 'superAdmin.addon.save') return jsonOk(await handleSuperAdminAddonSave(payload));
+      if (action === 'superAdmin.addon.uploadFoto') return jsonOk(await handleSuperAdminAddonUploadFoto(payload));
+      if (action === 'superAdmin.addon.delete') return jsonOk(await handleSuperAdminAddonDelete(payload));
+      if (action === 'superAdmin.addon.orders') return jsonOk(await handleSuperAdminAddonOrders(payload));
+      if (action === 'superAdmin.addon.updateOrder') return jsonOk(await handleSuperAdminAddonUpdateOrder(payload));
       throw new AppError(KODE.NOT_FOUND, `Aksi Super Admin tidak dikenal: ${action}`);
     }
 

@@ -70,9 +70,62 @@ function badgePaketTenant(t) {
   return '<span class="badge badge-secondary">Basic Gratis</span>';
 }
 
+const ADDON_KATEGORI_LIST = [
+  'Printer Thermal',
+  'Kertas Struk & ATK',
+  'Tablet & Perangkat Kasir',
+  'Scanner & Laci Uang',
+  'Paket Bundling',
+  'Jasa Setup & Training'
+];
+
+const ADDON_ORDER_STATUS_META = {
+  menunggu_bayar: { label: 'Menunggu Bayar', cls: 'badge-warning' },
+  diproses: { label: 'Diproses', cls: 'badge-info' },
+  dikirim: { label: 'Dikirim', cls: 'badge-primary' },
+  selesai: { label: 'Selesai', cls: 'badge-success' },
+  batal: { label: 'Dibatalkan', cls: 'badge-danger' }
+};
+
+function kompresFotoAddonWebp(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+      img.onload = () => {
+        const maxSide = 640;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else { w = Math.round((w * maxSide) / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let dataUrl = canvas.toDataURL('image/webp', 0.78);
+        let mimeType = 'image/webp';
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          mimeType = 'image/jpeg';
+        }
+        resolve({ base64: dataUrl, mimeType });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function renderLisensiAdminModule(container) {
   const state = {
-    tab: 'toko', // 'toko' | 'promo'
+    tab: 'toko', // 'toko' | 'promo' | 'addon' | 'addon_orders'
     filter: 'semua',
     q: '',
     loading: false,
@@ -86,8 +139,21 @@ export function renderLisensiAdminModule(container) {
       tidak_aktif_30_hari: 0,
       estimasi_mrr_rp: 0
     },
+    addonSummary: {
+      total_produk: 0,
+      produk_aktif: 0,
+      produk_landing: 0,
+      total_pesanan: 0,
+      pesanan_menunggu: 0,
+      pesanan_diproses: 0,
+      omzet_selesai_rp: 0
+    },
     items: [],
     promos: [],
+    addons: [],
+    addonOrders: [],
+    addonOrderFilter: 'semua',
+    addonOrderQ: '',
     reqSeq: 0
   };
 
@@ -303,14 +369,22 @@ export function renderLisensiAdminModule(container) {
           </div>
         </div>
 
-        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr;">
+        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px;">
           <button type="button" class="btn btn-sm ${state.tab === 'toko' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="toko">
             ${ICONS.store}
             <span>Daftar Toko (${r.total_toko})</span>
           </button>
           <button type="button" class="btn btn-sm ${state.tab === 'promo' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="promo">
             ${ICONS.tag}
-            <span>Kode Promo Sales Offline</span>
+            <span>Kode Promo Sales</span>
+          </button>
+          <button type="button" class="btn btn-sm ${state.tab === 'addon' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon">
+            ${ICONS.shoppingBag}
+            <span>Add-On &amp; Alat Kasir (${state.addonSummary.total_produk})</span>
+          </button>
+          <button type="button" class="btn btn-sm ${state.tab === 'addon_orders' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon_orders">
+            ${ICONS.clipboard}
+            <span>Pesanan Add-On${state.addonSummary.pesanan_menunggu > 0 ? ` (${state.addonSummary.pesanan_menunggu} Baru)` : ''}</span>
           </button>
         </div>
 
@@ -319,7 +393,7 @@ export function renderLisensiAdminModule(container) {
     `;
 
     container.querySelector('#btn-sa-open-promo')?.addEventListener('click', () => {
-      bukaTautanEksternal(`${ambilOriginPublik()}/promo`);
+      bukaTautanEksternal(`${ambilOriginPublik()}/`);
     });
 
     container.querySelector('#btn-sa-logout')?.addEventListener('click', async () => {
@@ -334,12 +408,16 @@ export function renderLisensiAdminModule(container) {
         state.tab = btn.dataset.saTab;
         renderDashboardAdmin();
         if (state.tab === 'toko') muatDaftarToko();
-        else muatDaftarPromo();
+        else if (state.tab === 'promo') muatDaftarPromo();
+        else if (state.tab === 'addon') muatDaftarAddon();
+        else if (state.tab === 'addon_orders') muatDaftarAddonOrders();
       });
     });
 
     if (state.tab === 'toko') renderTabToko();
-    else renderTabPromo();
+    else if (state.tab === 'promo') renderTabPromo();
+    else if (state.tab === 'addon') renderTabAddon();
+    else if (state.tab === 'addon_orders') renderTabAddonOrders();
   }
 
   function renderTabToko() {
@@ -942,8 +1020,597 @@ export function renderLisensiAdminModule(container) {
     }
   }
 
+  function renderTabAddon() {
+    const body = container.querySelector('#sa-tab-body');
+    if (!body) return;
+    const s = state.addonSummary;
+
+    body.innerHTML = `
+      <div class="stack" style="gap: var(--sp-3);">
+        <div class="card-grid stat-grid">
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Total Produk Add-On</span>
+              <span class="stat-card-icon">${ICONS.shoppingBag}</span>
+            </div>
+            <div class="stat-card-value">${s.total_produk}</div>
+            <div class="stat-card-desc">${s.produk_aktif} aktif • ${s.produk_landing} tampil di beranda</div>
+          </div>
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Pesanan Menunggu</span>
+              <span class="stat-card-icon">${ICONS.clock}</span>
+            </div>
+            <div class="stat-card-value" style="color: ${s.pesanan_menunggu > 0 ? 'var(--warning-text)' : 'var(--text)'};">${s.pesanan_menunggu}</div>
+            <div class="stat-card-desc">${s.pesanan_diproses} sedang diproses / dikirim</div>
+          </div>
+          <div class="stat-card-pro">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Omzet Add-On Terkonfirmasi</span>
+              <span class="stat-card-icon">${ICONS.banknote}</span>
+            </div>
+            <div class="stat-card-value" style="font-size: var(--fs-lg); color: var(--success);">${formatRupiah(s.omzet_selesai_rp || 0)}</div>
+            <div class="stat-card-desc">Dari total ${s.total_pesanan} pesanan masuk</div>
+          </div>
+        </div>
+
+        <div class="card card-body stack" style="gap: var(--sp-3);">
+          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+            <div>
+              <div class="fw-bold text-sm">Katalog Add-On &amp; Perlengkapan Alat Kasir</div>
+              <div class="text-xs text-muted">Produk aktif otomatis muncul di menu <strong>Add-On Kasir</strong> member &amp; <strong>Landing Page Beranda</strong>.</div>
+            </div>
+            <div class="row" style="gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-xs" id="btn-sa-add-addon">
+                ${ICONS.plus}
+                <span>Tambah Produk Add-On</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-sa-refresh-addon">
+                ${ICONS.refresh}
+                <span>Segarkan</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.loading ? renderSkeleton('table', 4) : (
+            !state.addons.length ? `
+              <div class="empty-state" style="padding: var(--sp-8) var(--sp-4);">
+                <div class="empty-state-icon">${ICONS.shoppingBag}</div>
+                <div class="empty-state-title">Belum Ada Produk Add-On</div>
+                <div class="empty-state-desc">Tambahkan kertas struk thermal, printer Bluetooth, scanner barcode, laci uang, atau tablet kasir.</div>
+              </div>
+            ` : `
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Produk</th>
+                      <th>Kategori</th>
+                      <th class="num">Harga Jual</th>
+                      <th>Stok &amp; Tampil</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${state.addons.map((p) => `
+                      <tr>
+                        <td data-label="Produk">
+                          <div class="row items-center" style="gap: 10px;">
+                            <div style="width: 46px; height: 46px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+                              ${p.foto_url
+                                ? `<img src="${escapeHtml(p.foto_url)}" alt="${escapeHtml(p.nama)}" style="width: 100%; height: 100%; object-fit: cover;">`
+                                : `<span style="color: var(--text-muted);">${ICONS.shoppingBag}</span>`
+                              }
+                            </div>
+                            <div style="min-width: 0;">
+                              <div class="fw-bold text-xs">${escapeHtml(p.nama)}</div>
+                              <div class="text-2xs text-muted mono">${escapeHtml(p.kode)} • / ${escapeHtml(p.satuan || 'Unit')} ${p.badge ? `• <span class="text-primary fw-semibold">${escapeHtml(p.badge)}</span>` : ''}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td data-label="Kategori"><span class="badge badge-secondary badge-xs">${escapeHtml(p.kategori)}</span></td>
+                        <td data-label="Harga Jual" class="num">
+                          <div class="mono fw-bold text-xs">${formatRupiah(p.harga_rp)}</div>
+                          ${Number(p.harga_pro_rp) > 0 ? `<div class="text-2xs text-success mono">Pro: ${formatRupiah(p.harga_pro_rp)}</div>` : ''}
+                          ${Number(p.harga_coret_rp) > Number(p.harga_rp) ? `<div class="text-2xs text-muted mono" style="text-decoration: line-through;">${formatRupiah(p.harga_coret_rp)}</div>` : ''}
+                        </td>
+                        <td data-label="Stok & Tampil">
+                          <div class="row" style="gap: 4px; flex-wrap: wrap;">
+                            <span class="badge ${p.status_stok === 'tersedia' ? 'badge-success' : (p.status_stok === 'preorder' ? 'badge-info' : 'badge-danger')} badge-xs">${escapeHtml(p.status_stok)}</span>
+                            ${p.aktif ? '<span class="badge badge-success badge-xs">Aktif</span>' : '<span class="badge badge-danger badge-xs">Nonaktif</span>'}
+                            ${p.tampil_landing ? '<span class="badge badge-primary badge-xs">Beranda</span>' : ''}
+                          </div>
+                        </td>
+                        <td data-label="Aksi">
+                          <div class="table-actions">
+                            <button type="button" class="btn btn-secondary btn-xs" data-addon-edit="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
+                            <button type="button" class="btn btn-danger btn-xs" data-addon-del="${escapeHtml(p.id)}">${ICONS.trash}<span>Hapus</span></button>
+                          </div>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `
+          )}
+        </div>
+      </div>
+    `;
+
+    body.querySelector('#btn-sa-add-addon')?.addEventListener('click', () => bukaModalFormAddon(null));
+    body.querySelector('#btn-sa-refresh-addon')?.addEventListener('click', () => muatDaftarAddon());
+
+    body.querySelectorAll('[data-addon-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = state.addons.find((x) => x.id === btn.dataset.addonEdit);
+        if (item) bukaModalFormAddon(item);
+      });
+    });
+
+    body.querySelectorAll('[data-addon-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const item = state.addons.find((x) => x.id === btn.dataset.addonDel);
+        if (!item) return;
+        const ok = await showConfirm({
+          title: `Hapus Produk Add-On "${item.nama}"?`,
+          message: 'Produk akan dihapus dari etalase member dan landing page. Riwayat pesanan lama tetap aman.',
+          confirmText: 'Ya, Hapus',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          const res = await callAdmin('superAdmin.addon.delete', { id: item.id });
+          showToast(res.pesan || 'Produk Add-On dihapus.', 'success');
+          muatDaftarAddon();
+        } catch (err) {
+          tanganiErrAdmin(err);
+        }
+      });
+    });
+  }
+
+  function bukaModalFormAddon(existing) {
+    const isEdit = Boolean(existing && existing.id);
+    let currentFotoUrl = existing?.foto_url || '';
+
+    const modal = showModal({
+      title: isEdit ? `Edit Add-On: ${existing.nama}` : 'Tambah Produk Add-On & Alat Kasir',
+      size: 'lg',
+      body: `
+        <form id="form-sa-addon" class="stack" style="gap: var(--sp-3);">
+          <div class="row items-center" style="gap: var(--sp-3); padding: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap;">
+            <div id="sa-addon-foto-prev" style="width: 78px; height: 78px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+              ${currentFotoUrl
+                ? `<img src="${escapeHtml(currentFotoUrl)}" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">`
+                : `<span style="color: var(--text-muted);">${ICONS.image}</span>`
+              }
+            </div>
+            <div class="stack" style="gap: 6px; flex: 1; min-width: 180px;">
+              <div class="fw-semibold text-xs">Foto Produk Add-On (Otomatis WebP 640px di Supabase Cloud)</div>
+              <div class="row" style="gap: 6px; flex-wrap: wrap;">
+                <label class="btn btn-secondary btn-xs" style="cursor: pointer;">
+                  ${ICONS.upload}
+                  <span>Pilih / Unggah Foto</span>
+                  <input type="file" id="inp-sa-addon-file" accept="image/*" style="display: none;">
+                </label>
+                <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-sa-addon-clear-foto" style="${currentFotoUrl ? '' : 'display: none;'}">Hapus Foto</button>
+              </div>
+              <div class="text-2xs text-muted" id="sa-addon-foto-status">${currentFotoUrl ? 'Foto terpasang di Cloud Storage.' : 'Opsional. Format JPG/PNG/WebP otomatis diperkecil.'}</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Nama Produk <span class="wajib">*</span></label>
+              <input type="text" class="input" name="nama" value="${escapeHtml(existing?.nama || '')}" placeholder="Contoh: Kertas Struk Thermal 58mm (10 Roll)" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Kategori <span class="wajib">*</span></label>
+              <select class="select" name="kategori">
+                ${ADDON_KATEGORI_LIST.map((k) => `<option value="${escapeHtml(k)}" ${existing?.kategori === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Harga Jual Reguler (Rp) <span class="wajib">*</span></label>
+              <input type="number" min="1000" class="input mono" name="harga_rp" value="${existing?.harga_rp || ''}" placeholder="45000" required>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Harga Khusus Bisnis Pro (Rp)</label>
+              <input type="number" min="0" class="input mono" name="harga_pro_rp" value="${existing?.harga_pro_rp || 0}" placeholder="40000 (0 = sama)">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Harga Coret / Promo (Rp)</label>
+              <input type="number" min="0" class="input mono" name="harga_coret_rp" value="${existing?.harga_coret_rp || 0}" placeholder="55000 (opsional)">
+            </div>
+          </div>
+
+          <div class="grid-3" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Satuan</label>
+              <input type="text" class="input" name="satuan" value="${escapeHtml(existing?.satuan || 'Unit')}" placeholder="Unit / Pack / Roll / Paket">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Status Stok</label>
+              <select class="select" name="status_stok">
+                <option value="tersedia" ${(existing?.status_stok || 'tersedia') === 'tersedia' ? 'selected' : ''}>Tersedia (Ready)</option>
+                <option value="preorder" ${existing?.status_stok === 'preorder' ? 'selected' : ''}>Pre-Order</option>
+                <option value="habis" ${existing?.status_stok === 'habis' ? 'selected' : ''}>Stok Habis</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Label / Badge</label>
+              <input type="text" class="input" name="badge" value="${escapeHtml(existing?.badge || '')}" placeholder="Terlaris / Rekomendasi / Promo">
+            </div>
+          </div>
+
+          <div class="grid-3" style="gap: var(--sp-2);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Kode Produk (Auto jika kosong)</label>
+              <input type="text" class="input mono uppercase" name="kode" value="${escapeHtml(existing?.kode || '')}" placeholder="ADD-STRUK58">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Estimasi Stok Qty</label>
+              <input type="number" min="0" class="input mono" name="stok_qty" value="${existing?.stok_qty ?? 10}">
+            </div>
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label">Urutan Tampil (Kecil = Atas)</label>
+              <input type="number" min="1" max="9999" class="input mono" name="urutan" value="${existing?.urutan ?? 50}">
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Deskripsi Singkat</label>
+            <textarea class="input" name="deskripsi" rows="2" placeholder="Jelaskan keunggulan & manfaat produk untuk operasional kasir toko bangunan...">${escapeHtml(existing?.deskripsi || '')}</textarea>
+          </div>
+
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Spesifikasi / Kompatibilitas (1 baris ringkas)</label>
+            <input type="text" class="input" name="spesifikasi" value="${escapeHtml(existing?.spesifikasi || '')}" placeholder="Contoh: Lebar 58mm • Bluetooth & USB • Siap RawBT GAFFI POS">
+          </div>
+
+          <div class="row" style="gap: var(--sp-4); flex-wrap: wrap;">
+            <label class="row items-center" style="gap: 8px; cursor: pointer;">
+              <input type="checkbox" name="tampil_landing" ${existing?.tampil_landing !== false ? 'checked' : ''}>
+              <span class="text-xs fw-semibold">Tampilkan di Landing Page Beranda</span>
+            </label>
+            <label class="row items-center" style="gap: 8px; cursor: pointer;">
+              <input type="checkbox" name="aktif" ${existing?.aktif !== false ? 'checked' : ''}>
+              <span class="text-xs fw-semibold">Produk Aktif (Tampil ke Member)</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-sa-save-addon">
+            ${ICONS.check}
+            <span>${isEdit ? 'Simpan Perubahan Produk' : 'Tambahkan ke Katalog Add-On'}</span>
+          </button>
+        </form>
+      `
+    });
+
+    const prevEl = modal.el.querySelector('#sa-addon-foto-prev');
+    const statusEl = modal.el.querySelector('#sa-addon-foto-status');
+    const clearBtn = modal.el.querySelector('#btn-sa-addon-clear-foto');
+
+    modal.el.querySelector('#inp-sa-addon-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (statusEl) statusEl.textContent = 'Mengompres & mengunggah foto ke Supabase Cloud...';
+      try {
+        const { base64, mimeType } = await kompresFotoAddonWebp(file);
+        const namaInp = modal.el.querySelector('input[name="nama"]')?.value || 'addon';
+        const res = await callAdmin('superAdmin.addon.uploadFoto', {
+          base64,
+          mimeType,
+          nama: namaInp,
+          old_url: currentFotoUrl
+        });
+        currentFotoUrl = res.url || '';
+        if (prevEl && currentFotoUrl) {
+          prevEl.innerHTML = `<img src="${escapeHtml(currentFotoUrl)}" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">`;
+        }
+        if (clearBtn) clearBtn.style.display = '';
+        if (statusEl) statusEl.textContent = 'Foto berhasil diunggah ke Cloud Storage!';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err?.message || 'Gagal mengunggah foto.';
+        showToast(err?.message || 'Gagal upload foto Add-On.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      currentFotoUrl = '';
+      if (prevEl) prevEl.innerHTML = `<span style="color: var(--text-muted);">${ICONS.image}</span>`;
+      clearBtn.style.display = 'none';
+      if (statusEl) statusEl.textContent = 'Foto dihapus (klik Simpan untuk menerapkan).';
+    });
+
+    modal.el.querySelector('#form-sa-addon')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const btn = modal.el.querySelector('#btn-sa-save-addon');
+      btn.disabled = true;
+      try {
+        const res = await callAdmin('superAdmin.addon.save', {
+          id: existing?.id || '',
+          kode: String(fd.get('kode') || '').trim().toUpperCase(),
+          nama: String(fd.get('nama') || '').trim(),
+          kategori: String(fd.get('kategori') || 'Printer Thermal'),
+          deskripsi: String(fd.get('deskripsi') || '').trim(),
+          spesifikasi: String(fd.get('spesifikasi') || '').trim(),
+          satuan: String(fd.get('satuan') || 'Unit').trim(),
+          harga_rp: Number(fd.get('harga_rp') || 0),
+          harga_pro_rp: Number(fd.get('harga_pro_rp') || 0),
+          harga_coret_rp: Number(fd.get('harga_coret_rp') || 0),
+          status_stok: String(fd.get('status_stok') || 'tersedia'),
+          stok_qty: Number(fd.get('stok_qty') || 0),
+          badge: String(fd.get('badge') || '').trim(),
+          urutan: Number(fd.get('urutan') || 50),
+          foto_url: currentFotoUrl,
+          tampil_landing: fd.get('tampil_landing') === 'on',
+          aktif: fd.get('aktif') === 'on'
+        });
+        modal.close();
+        showToast(res.pesan || 'Produk Add-On disimpan!', 'success');
+        muatDaftarAddon();
+      } catch (err) {
+        tanganiErrAdmin(err);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function renderTabAddonOrders() {
+    const body = container.querySelector('#sa-tab-body');
+    if (!body) return;
+
+    const statusFilters = [
+      { id: 'semua', label: 'Semua' },
+      { id: 'menunggu_bayar', label: 'Menunggu Bayar' },
+      { id: 'diproses', label: 'Diproses' },
+      { id: 'dikirim', label: 'Dikirim' },
+      { id: 'selesai', label: 'Selesai' },
+      { id: 'batal', label: 'Dibatalkan' }
+    ];
+
+    body.innerHTML = `
+      <div class="card card-body stack" style="gap: var(--sp-3);">
+        <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+          <div class="row" style="gap: 6px; flex-wrap: wrap;">
+            ${statusFilters.map((f) => `
+              <button type="button" class="btn btn-xs ${state.addonOrderFilter === f.id ? 'btn-primary' : 'btn-secondary'}" data-aor-filter="${f.id}">
+                ${escapeHtml(f.label)}
+              </button>
+            `).join('')}
+          </div>
+          <button type="button" class="btn btn-secondary btn-xs" id="btn-sa-refresh-aor">
+            ${ICONS.refresh}
+            <span>Segarkan</span>
+          </button>
+        </div>
+
+        <div class="input-group">
+          <span class="input-icon">${ICONS.search}</span>
+          <input type="search" class="input" id="inp-sa-cari-aor" placeholder="Cari no. pesanan, kode toko, nama pemesan, WA, atau no. resi..." value="${escapeHtml(state.addonOrderQ)}">
+        </div>
+
+        ${state.loading ? renderSkeleton('table', 4) : (
+          !state.addonOrders.length ? `
+            <div class="empty-state" style="padding: var(--sp-8) var(--sp-4);">
+              <div class="empty-state-icon">${ICONS.clipboard}</div>
+              <div class="empty-state-title">Belum Ada Pesanan Add-On</div>
+              <div class="empty-state-desc">Pesanan alat kasir &amp; ATK dari member POS maupun pengunjung Landing Page akan muncul di sini.</div>
+            </div>
+          ` : `
+            <div class="stack" style="gap: var(--sp-3);">
+              ${state.addonOrders.map((o) => {
+                const sm = ADDON_ORDER_STATUS_META[o.status] || ADDON_ORDER_STATUS_META.menunggu_bayar;
+                const itemsArr = Array.isArray(o.items) ? o.items : [];
+                return `
+                  <div class="card card-body stack" style="gap: 8px; padding: var(--sp-3); border: 1px solid var(--border);">
+                    <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
+                      <div class="row items-center" style="gap: 6px; flex-wrap: wrap;">
+                        <span class="mono fw-bold text-sm">${escapeHtml(o.no_pesanan)}</span>
+                        <span class="badge ${sm.cls} badge-xs">${escapeHtml(sm.label)}</span>
+                        <span class="badge badge-secondary badge-xs">${o.sumber === 'landing' ? 'Landing Page' : 'Member POS'}</span>
+                      </div>
+                      <span class="text-2xs text-muted">${formatTanggal(o.created_at, true)}</span>
+                    </div>
+
+                    <div class="grid-2" style="gap: 8px;">
+                      <div class="text-xs">
+                        <div><strong>${escapeHtml(o.nama_pemesan)}</strong> • <span class="mono">${escapeHtml(o.no_wa)}</span></div>
+                        <div class="text-muted">${o.kode_toko ? `<span class="mono fw-semibold">${escapeHtml(o.kode_toko)}</span> • ` : ''}${escapeHtml(o.nama_toko || 'Pengunjung Umum')}</div>
+                      </div>
+                      <div class="text-xs text-muted">
+                        <strong>Alamat:</strong> ${escapeHtml(o.alamat_kirim || '-')}
+                      </div>
+                    </div>
+
+                    <div class="stack" style="gap: 4px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--radius-md);">
+                      ${itemsArr.map((it) => `
+                        <div class="row-between text-xs">
+                          <span>${escapeHtml(it.nama)} &times; <strong>${it.qty} ${escapeHtml(it.satuan || 'Unit')}</strong></span>
+                          <span class="mono fw-semibold">${formatRupiah(it.subtotal_rp)}</span>
+                        </div>
+                      `).join('')}
+                      <div class="row-between text-xs" style="padding-top: 4px; border-top: 1px dashed var(--border);">
+                        <span class="fw-bold">Total (${escapeHtml(o.metode_bayar || 'Transfer')})</span>
+                        <span class="mono fw-bold text-sm text-primary">${formatRupiah(o.total_rp)}</span>
+                      </div>
+                    </div>
+
+                    ${o.no_resi ? `<div class="text-xs"><strong>Resi (${escapeHtml(o.ekspedisi || '-')}):</strong> <span class="mono fw-bold">${escapeHtml(o.no_resi)}</span></div>` : ''}
+                    ${o.catatan_pemesan ? `<div class="text-xs text-muted"><strong>Catatan Pemesan:</strong> ${escapeHtml(o.catatan_pemesan)}</div>` : ''}
+
+                    <div class="row" style="gap: 6px; flex-wrap: wrap;">
+                      <button type="button" class="btn btn-primary btn-xs" data-aor-edit="${escapeHtml(o.id)}">${ICONS.edit}<span>Update Status &amp; Resi</span></button>
+                      <button type="button" class="btn btn-secondary btn-xs" data-aor-wa="${escapeHtml(o.id)}">${ICONS.messageCircle}<span>Chat WA Pemesan</span></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `
+        )}
+      </div>
+    `;
+
+    body.querySelectorAll('[data-aor-filter]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.addonOrderFilter = b.dataset.aorFilter;
+        muatDaftarAddonOrders();
+      });
+    });
+
+    let tCari = null;
+    body.querySelector('#inp-sa-cari-aor')?.addEventListener('input', (e) => {
+      state.addonOrderQ = e.target.value;
+      clearTimeout(tCari);
+      tCari = setTimeout(() => muatDaftarAddonOrders(), 250);
+    });
+
+    body.querySelector('#btn-sa-refresh-aor')?.addEventListener('click', () => muatDaftarAddonOrders());
+
+    body.querySelectorAll('[data-aor-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ord = state.addonOrders.find((x) => x.id === btn.dataset.aorEdit);
+        if (ord) bukaModalUpdateOrderAddon(ord);
+      });
+    });
+
+    body.querySelectorAll('[data-aor-wa]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ord = state.addonOrders.find((x) => x.id === btn.dataset.aorWa);
+        if (!ord) return;
+        const wa = normalisasiWa(ord.no_wa);
+        if (!wa) { showToast('Nomor WA pemesan tidak valid.', 'warning'); return; }
+        const sm = ADDON_ORDER_STATUS_META[ord.status] || ADDON_ORDER_STATUS_META.menunggu_bayar;
+        const pesan = [
+          `Halo Kak *${ord.nama_pemesan}*, update pesanan Add-On GAFFI POS *${ord.no_pesanan}*:`,
+          `Status: *${sm.label}*`,
+          ord.no_resi ? `Ekspedisi: ${ord.ekspedisi || '-'} | No. Resi: *${ord.no_resi}*` : '',
+          ord.catatan_admin ? `Catatan: ${ord.catatan_admin}` : '',
+          `Total: ${formatRupiah(ord.total_rp)}`
+        ].filter(Boolean).join('\n');
+        bukaTautanEksternal(`https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`);
+      });
+    });
+  }
+
+  function bukaModalUpdateOrderAddon(ord) {
+    const modal = showModal({
+      title: `Update Pesanan ${ord.no_pesanan}`,
+      size: 'sm',
+      body: `
+        <form id="form-sa-aor-upd" class="stack" style="gap: var(--sp-3);">
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Status Pesanan</label>
+            <select class="select" name="status">
+              <option value="menunggu_bayar" ${ord.status === 'menunggu_bayar' ? 'selected' : ''}>Menunggu Pembayaran</option>
+              <option value="diproses" ${ord.status === 'diproses' ? 'selected' : ''}>Sedang Diproses / Packing</option>
+              <option value="dikirim" ${ord.status === 'dikirim' ? 'selected' : ''}>Sudah Dikirim</option>
+              <option value="selesai" ${ord.status === 'selesai' ? 'selected' : ''}>Selesai</option>
+              <option value="batal" ${ord.status === 'batal' ? 'selected' : ''}>Dibatalkan</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Ekspedisi (Opsional)</label>
+            <input type="text" class="input" name="ekspedisi" value="${escapeHtml(ord.ekspedisi || '')}" placeholder="J&amp;T / JNE / SPX / Kurir Lokal">
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Nomor Resi Pengiriman</label>
+            <input type="text" class="input mono" name="no_resi" value="${escapeHtml(ord.no_resi || '')}" placeholder="Masukkan nomor resi...">
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label">Catatan Admin untuk Member</label>
+            <textarea class="input" name="catatan_admin" rows="2" placeholder="Contoh: Paket dikirim hari ini, estimasi tiba 2 hari">${escapeHtml(ord.catatan_admin || '')}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="btn-sa-aor-save">
+            ${ICONS.check}
+            <span>Simpan Status Pesanan</span>
+          </button>
+        </form>
+      `
+    });
+
+    modal.el.querySelector('#form-sa-aor-upd')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const btn = modal.el.querySelector('#btn-sa-aor-save');
+      btn.disabled = true;
+      try {
+        const res = await callAdmin('superAdmin.addon.updateOrder', {
+          id: ord.id,
+          status: String(fd.get('status') || 'menunggu_bayar'),
+          ekspedisi: String(fd.get('ekspedisi') || '').trim(),
+          no_resi: String(fd.get('no_resi') || '').trim(),
+          catatan_admin: String(fd.get('catatan_admin') || '').trim()
+        });
+        modal.close();
+        showToast(res.pesan || 'Status pesanan diperbarui!', 'success');
+        muatDaftarAddonOrders();
+        muatRingkasanAddonRingan();
+      } catch (err) {
+        tanganiErrAdmin(err);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  async function muatRingkasanAddonRingan() {
+    try {
+      const res = await callAdmin('superAdmin.addon.list', {});
+      if (res?.ringkasan) state.addonSummary = res.ringkasan;
+      if (Array.isArray(res?.items)) state.addons = res.items;
+    } catch (_) { }
+  }
+
+  async function muatDaftarAddon() {
+    const seq = ++state.reqSeq;
+    state.loading = true;
+    renderTabAddon();
+    try {
+      const res = await callAdmin('superAdmin.addon.list', {});
+      if (seq !== state.reqSeq) return;
+      state.addons = Array.isArray(res.items) ? res.items : [];
+      state.addonSummary = res.ringkasan || state.addonSummary;
+      state.loading = false;
+      renderDashboardAdmin();
+    } catch (err) {
+      if (seq !== state.reqSeq) return;
+      state.loading = false;
+      tanganiErrAdmin(err);
+    }
+  }
+
+  async function muatDaftarAddonOrders() {
+    const seq = ++state.reqSeq;
+    state.loading = true;
+    renderTabAddonOrders();
+    try {
+      const res = await callAdmin('superAdmin.addon.orders', {
+        status: state.addonOrderFilter,
+        q: state.addonOrderQ
+      });
+      if (seq !== state.reqSeq) return;
+      state.addonOrders = Array.isArray(res.items) ? res.items : [];
+      state.loading = false;
+      renderTabAddonOrders();
+    } catch (err) {
+      if (seq !== state.reqSeq) return;
+      state.loading = false;
+      tanganiErrAdmin(err);
+    }
+  }
+
   render();
   if (getAdminToken()) {
     muatDaftarToko();
+    muatRingkasanAddonRingan();
   }
 }

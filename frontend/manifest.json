@@ -2,9 +2,9 @@
   "name": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan",
   "short_name": "Gaffi POS",
   "description": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan: aplikasi kasir (POS), stok, hutang-piutang & laporan khusus toko bangunan dan material.",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#e8590c",
@@ -17,29 +17,29 @@
       "name": "Kasir POS",
       "short_name": "Kasir",
       "description": "Buka langsung layar transaksi kasir POS",
-      "url": "./#/pos",
-      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/app#/pos",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Produk & Stok",
       "short_name": "Produk",
       "description": "Kelola katalog barang, harga, dan stok",
-      "url": "./#/produk",
-      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/app#/produk",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Dashboard & Laporan",
       "short_name": "Laporan",
       "description": "Pantau omset, laba rugi, dan kas harian",
-      "url": "./#/dashboard",
-      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/app#/dashboard",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Hutang & Piutang",
       "short_name": "Tempo",
       "description": "Kelola tagihan piutang pelanggan dan hutang supplier",
-      "url": "./#/hutang-piutang",
-      "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "/app#/hutang-piutang",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "icons": [
