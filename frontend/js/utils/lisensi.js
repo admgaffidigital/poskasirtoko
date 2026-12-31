@@ -621,6 +621,7 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Piutang Tempo, Hutang, Deposit &amp; Split Bayar</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Absensi, Kasbon, Slip Gaji &amp; Loyalti</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Foto Cloud, Multi-Varian &amp; Katalog Online</span></div>
+            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Faktur &amp; Struk 100% White-Label + Logo Toko</span></div>
           </div>
         </div>
 

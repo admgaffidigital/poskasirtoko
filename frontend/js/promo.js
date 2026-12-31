@@ -273,7 +273,8 @@ const PAKET_HARGA = [
       'Multi-User (Owner, Admin, Kasir) & Multi-Perangkat serentak',
       'Multi-Varian, Multi-Satuan, Upload Foto Cloud, & Price Tag A4',
       'Pembelian Kulakan, HPP Landed Cost, Multi-Gudang, Opname & Retur',
-      'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online'
+      'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online',
+      'Faktur A5, Katalog PDF & Struk Thermal 100% White-Label + Logo Toko (tanpa watermark)'
     ]
   }
 ];

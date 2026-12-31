@@ -374,6 +374,7 @@ async function muatPengaturan(container) {
           <div class="field" style="margin-top: var(--sp-3);">
             <label class="field-label" for="cfg-nota-footer">Pesan Kaki Nota (Footer)</label>
             <textarea class="textarea" id="cfg-nota-footer" rows="2">${escapeHtml(cfg.nota_footer || '')}</textarea>
+            <span class="field-hint">${store.isPro && store.isPro() ? '<strong>White-Label 100% Aktif (Bisnis Pro):</strong> Seluruh hasil cetak faktur, dokumen A4/A5, &amp; struk thermal bersih hanya atas nama &amp; logo toko Anda (tanpa watermark aplikasi).' : 'Paket Basic menampilkan watermark halus di kaki struk. Upgrade ke <strong>Bisnis Pro</strong> agar seluruh faktur &amp; struk <strong>100% White-Label</strong>.'}</span>
           </div>
         </div>
 

@@ -488,13 +488,13 @@ export function bukaTautanEksternal(url) {
  * - Android APK: memanggil Android PrintManager native (`window.AndroidApp.printHtml`) -> langsung bisa Print / Save as PDF.
  * - Web / PWA: mencetak via iframe tersembunyi (anti popup blocker).
  * @param {string} htmlDoc Dokumen HTML lengkap (<!DOCTYPE html>...)
- * @param {string} [jobName='GAFFI DIGITAL']
+ * @param {string} [jobName='Dokumen Toko']
  * @returns {boolean} true jika ditangani native Android PrintManager, false jika memakai iframe web
  */
-export function cetakHtmlPintar(htmlDoc, jobName = 'GAFFI DIGITAL') {
+export function cetakHtmlPintar(htmlDoc, jobName = 'Dokumen Toko') {
   try {
     if (typeof window !== 'undefined' && window.AndroidApp && typeof window.AndroidApp.printHtml === 'function') {
-      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'GAFFI DIGITAL'));
+      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'Dokumen Toko'));
       if (ok) return true;
     }
   } catch (err) {
