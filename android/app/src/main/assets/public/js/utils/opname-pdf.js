@@ -154,7 +154,7 @@ export function buatHtmlFormOpnameA4(rows, opsi = {}) {
   const tokoNama = String(cfg.toko_nama || 'TOKO BANGUNAN').trim();
   const tokoAlamat = String(cfg.toko_alamat || '').trim();
   const tokoHp = String(cfg.toko_hp || '').trim();
-  const logoToko = store.getLogoToko ? store.getLogoToko() : String(cfg.toko_logo_url || '');
+  const logoToko = store.getLogoCetak ? store.getLogoCetak('dokumen') : (store.getLogoToko ? store.getLogoToko() : String(cfg.toko_logo_url || ''));
 
   const lokasi = opsi.lokasi || 'toko';
   const isGabungan = lokasi === 'semua';

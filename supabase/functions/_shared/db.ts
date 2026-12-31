@@ -282,6 +282,10 @@ export const PENGATURAN_DEFAULT: Record<string, unknown> = {
   nota_footer: 'Terima kasih atas kunjungan Anda.\nBarang yang sudah dibeli dapat diretur sesuai ketentuan toko.',
   printer_ukuran: '58',
   printer_jalur: 'otomatis',
+  printer_cetak_logo_thermal: true,
+  printer_cetak_logo_dokumen: true,
+  printer_logo_ukuran: 'sedang',
+  printer_logo_kontras: 160,
   katalog_pdf_presets: [],
   tampilan_tema: {
     theme: 'light',

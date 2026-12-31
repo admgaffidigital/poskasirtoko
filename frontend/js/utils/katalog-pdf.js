@@ -251,7 +251,7 @@ function formatHargaVarian(v, modeHarga) {
  */
 export function buatHtmlKatalogPdf(produkList, opsi = {}, petaKategori = new Map()) {
   const toko = ambilInfoTokoKatalog();
-  const logoToko = toko.logo || (store.getLogoToko ? store.getLogoToko() : '');
+  const logoToko = store.getLogoCetak ? store.getLogoCetak('dokumen') : (toko.logo || (store.getLogoToko ? store.getLogoToko() : ''));
   const tema = TEMA_KATALOG[opsi.tema] || TEMA_KATALOG.teal;
   const layout = ['grid2', 'grid3', 'table'].includes(opsi.layout) ? opsi.layout : 'grid2';
   const modeHarga = ['ritel', 'grosir', 'keduanya', 'tanpa_harga'].includes(opsi.modeHarga) ? opsi.modeHarga : 'ritel';

@@ -10,7 +10,7 @@ import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PA
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
 import { $, renderSkeleton } from '../utils/dom.js';
 import { escapeHtml } from '../utils/format.js';
-import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk } from '../utils/printer.js';
+import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk, simpanKalibrasiThermal } from '../utils/printer.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, kosongkanAntreanOffline } from '../utils/offline-queue.js';
 
 function escapeXmlExcel(val) {
@@ -300,6 +300,49 @@ async function muatPengaturan(container) {
             </div>
           </div>
 
+          <div class="card card-body stack-sm" style="margin-top: var(--sp-3); background: var(--surface-2); border: 1px solid var(--border);">
+            <div class="fw-bold text-sm" style="display: flex; align-items: center; gap: 6px;">
+              <span style="color: var(--primary);">${ICONS.image}</span>
+              <span>Logo Bisnis pada Struk Thermal &amp; Semua Dokumen Cetak</span>
+            </div>
+            <div class="form-grid cols-2" style="margin-top: 2px;">
+              <label class="switch">
+                <input type="checkbox" id="cfg-logo-thermal" ${cfg.printer_cetak_logo_thermal !== false ? 'checked' : ''}>
+                <span class="switch-track"></span>
+                <div>
+                  <div class="text-sm fw-semibold">Tampilkan Logo di Struk Thermal</div>
+                  <div class="text-xs text-muted">Cetak logo di struk 58/80mm (Browser, Direct USB, Bluetooth &amp; RawBT)</div>
+                </div>
+              </label>
+              <label class="switch">
+                <input type="checkbox" id="cfg-logo-dokumen" ${cfg.printer_cetak_logo_dokumen !== false ? 'checked' : ''}>
+                <span class="switch-track"></span>
+                <div>
+                  <div class="text-sm fw-semibold">Tampilkan Logo di Faktur &amp; Katalog A4/A5</div>
+                  <div class="text-xs text-muted">Faktur A5, Surat Jalan, Penawaran RAB, Slip Gaji, Katalog PDF, Opname &amp; Evaluasi</div>
+                </div>
+              </label>
+            </div>
+            <div class="form-grid cols-2" style="margin-top: 2px;">
+              <div class="field">
+                <label class="field-label" for="cfg-logo-ukuran">Ukuran Logo pada Struk Thermal</label>
+                <select class="select" id="cfg-logo-ukuran">
+                  <option value="kecil" ${cfg.printer_logo_ukuran === 'kecil' ? 'selected' : ''}>Kecil (Hemat Kertas)</option>
+                  <option value="sedang" ${(!cfg.printer_logo_ukuran || cfg.printer_logo_ukuran === 'sedang') ? 'selected' : ''}>Sedang (Standar)</option>
+                  <option value="besar" ${cfg.printer_logo_ukuran === 'besar' ? 'selected' : ''}>Besar (Menonjol)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="cfg-logo-kontras">Kontras Hitam-Putih Thermal</label>
+                <select class="select" id="cfg-logo-kontras">
+                  <option value="130" ${Number(cfg.printer_logo_kontras) > 0 && Number(cfg.printer_logo_kontras) <= 140 ? 'selected' : ''}>Halus (Cocok untuk Logo Gelap)</option>
+                  <option value="160" ${(!cfg.printer_logo_kontras || (Number(cfg.printer_logo_kontras) > 140 && Number(cfg.printer_logo_kontras) < 180)) ? 'selected' : ''}>Standar (Seimbang)</option>
+                  <option value="195" ${Number(cfg.printer_logo_kontras) >= 180 ? 'selected' : ''}>Pekat (Cocok untuk Logo Terang / Tipis)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <div class="card card-body stack-sm" style="margin-top: var(--sp-3); background: var(--surface-2); border: 1.5px solid var(--border);">
             <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2);">
               <div>
@@ -581,6 +624,10 @@ async function muatPengaturan(container) {
         toko_logo_url: logoDraft,
         printer_ukuran: $('#cfg-printer-ukuran', form).value,
         printer_jalur: $('#cfg-printer-jalur', form).value,
+        printer_cetak_logo_thermal: Boolean($('#cfg-logo-thermal', form)?.checked),
+        printer_cetak_logo_dokumen: Boolean($('#cfg-logo-dokumen', form)?.checked),
+        printer_logo_ukuran: $('#cfg-logo-ukuran', form)?.value || 'sedang',
+        printer_logo_kontras: parseInt($('#cfg-logo-kontras', form)?.value || '160', 10) || 160,
         diskon_maks_kasir_persen: Number.isFinite(parsedDiskonKasir) ? parsedDiskonKasir : 10,
         nota_footer: $('#cfg-nota-footer', form).value.trim(),
         pajak_aktif: $('#cfg-pajak-aktif', form).checked,
@@ -596,6 +643,12 @@ async function muatPengaturan(container) {
         const res = await apiCall('pengaturan.set', payload);
         const cfgBaru = res.pengaturan || payload;
         store.set('pengaturan', cfgBaru);
+        simpanKalibrasiThermal({
+          cetakLogoThermal: cfgBaru.printer_cetak_logo_thermal !== false,
+          cetakLogoDokumen: cfgBaru.printer_cetak_logo_dokumen !== false,
+          logoUkuran: cfgBaru.printer_logo_ukuran || 'sedang',
+          logoKontras: Number(cfgBaru.printer_logo_kontras) || 160
+        });
         const tokoBaru = {
           nama: cfgBaru.toko_nama,
           alamat: cfgBaru.toko_alamat,

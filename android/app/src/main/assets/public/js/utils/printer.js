@@ -11,6 +11,7 @@
 import { formatRupiah, formatQty, formatTanggal, escapeHtml } from './format.js';
 import { showToast, showModal, ICONS } from './ui.js';
 import { store } from '../state.js';
+import { apiCall } from '../api.js';
 import { cetakHtmlPintar, bukaTautanEksternal } from './native.js';
 
 /** Lebar kolom karakter printer thermal standar */
@@ -395,6 +396,13 @@ export function teksKeEscPos(teksStruk, opsi = {}) {
     bytes.push(0x1b, 0x70, 0x00, 0x19, 0xfa);
   }
 
+  // Cetak logo raster ESC/POS (GS v 0) di posisi tengah atas jika tersedia
+  if (opsi && opsi.logoBytes && opsi.logoBytes.length > 0) {
+    for (let i = 0; i < opsi.logoBytes.length; i++) {
+      bytes.push(opsi.logoBytes[i]);
+    }
+  }
+
   // Parse baris demi baris teks
   const baris = String(teksStruk || '').split('\n');
   let barisNamaTokoSudah = false;
@@ -454,10 +462,14 @@ let webUsbEndpointOut = null;
 
 const KEY_KALIBRASI_THERMAL = 'pos_thermal_web_cal_v1';
 
+/** Cache bitmap ESC/POS logo agar cetak berulang 0 ms */
+const _cacheLogoEscPos = new Map();
+
 /**
- * Ambil pengaturan kalibrasi cetak thermal web & Direct USB Desktop untuk perangkat ini
+ * Ambil pengaturan kalibrasi cetak thermal web, Direct USB Desktop, & Logo Cetak
  */
 export function ambilKalibrasiThermal() {
+  const cfg = store.get('pengaturan') || {};
   const def = {
     lebar58Mm: 48,   // Area cetak riil kertas 58mm (head thermal 48mm)
     lebar80Mm: 72,   // Area cetak riil kertas 80mm (head thermal 72mm)
@@ -467,7 +479,11 @@ export function ambilKalibrasiThermal() {
     usbBridgeUrl: 'http://127.0.0.1:9199',
     usbPrinterName: '',
     usbMode: 'bridge', // 'bridge' | 'webusb' | 'serial'
-    bukaLaciOtomatis: false
+    bukaLaciOtomatis: false,
+    cetakLogoThermal: typeof cfg.printer_cetak_logo_thermal === 'boolean' ? cfg.printer_cetak_logo_thermal : true,
+    cetakLogoDokumen: typeof cfg.printer_cetak_logo_dokumen === 'boolean' ? cfg.printer_cetak_logo_dokumen : true,
+    logoUkuran: ['kecil', 'sedang', 'besar'].includes(cfg.printer_logo_ukuran) ? cfg.printer_logo_ukuran : 'sedang',
+    logoKontras: Number.isFinite(Number(cfg.printer_logo_kontras)) ? Math.max(100, Math.min(220, Math.round(Number(cfg.printer_logo_kontras)))) : 160
   };
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_KALIBRASI_THERMAL) : null;
@@ -482,7 +498,11 @@ export function ambilKalibrasiThermal() {
       usbBridgeUrl: String(parsed.usbBridgeUrl || def.usbBridgeUrl).replace(/\/+$/, ''),
       usbPrinterName: String(parsed.usbPrinterName || ''),
       usbMode: ['bridge', 'webusb', 'serial'].includes(parsed.usbMode) ? parsed.usbMode : def.usbMode,
-      bukaLaciOtomatis: Boolean(parsed.bukaLaciOtomatis)
+      bukaLaciOtomatis: Boolean(parsed.bukaLaciOtomatis),
+      cetakLogoThermal: typeof parsed.cetakLogoThermal === 'boolean' ? parsed.cetakLogoThermal : def.cetakLogoThermal,
+      cetakLogoDokumen: typeof parsed.cetakLogoDokumen === 'boolean' ? parsed.cetakLogoDokumen : def.cetakLogoDokumen,
+      logoUkuran: ['kecil', 'sedang', 'besar'].includes(parsed.logoUkuran) ? parsed.logoUkuran : def.logoUkuran,
+      logoKontras: Number.isFinite(Number(parsed.logoKontras)) ? Math.max(100, Math.min(220, Math.round(Number(parsed.logoKontras)))) : def.logoKontras
     };
   } catch (_) {
     return def;
@@ -501,6 +521,136 @@ export function simpanKalibrasiThermal(patch) {
     }
   } catch (_) { }
   return next;
+}
+
+/**
+ * Simpan pengaturan logo cetak ke lokal + memori store + sinkron Cloud Pengaturan (jika Owner)
+ */
+export function simpanPengaturanLogoCetak(patch) {
+  const next = simpanKalibrasiThermal(patch);
+  const cfg = store.get('pengaturan') || {};
+  const cloudPatch = {
+    printer_cetak_logo_thermal: Boolean(next.cetakLogoThermal),
+    printer_cetak_logo_dokumen: Boolean(next.cetakLogoDokumen),
+    printer_logo_ukuran: next.logoUkuran,
+    printer_logo_kontras: next.logoKontras
+  };
+  store.set('pengaturan', { ...cfg, ...cloudPatch });
+  const user = store.get('user');
+  if (user && user.role === 'owner') {
+    apiCall('pengaturan.set', cloudPatch, { silent: true }).catch(() => {});
+  }
+  return next;
+}
+
+/**
+ * Konversi logo bisnis (URL HTTPS / Data URL base64) menjadi perintah raster ESC/POS `GS v 0`
+ * (monokrom 1-bit tajam, latar putih bersih, di-cache lokal agar cetak berikutnya 0 ms).
+ */
+async function konversiLogoKeEscPosBytes(logoUrl, ukuran = '58', kalibrasi = null) {
+  const url = String(logoUrl || '').trim();
+  if (!url || typeof document === 'undefined' || typeof Image === 'undefined') return null;
+
+  const cal = kalibrasi || ambilKalibrasiThermal();
+  if (!cal.cetakLogoThermal) return null;
+
+  const is80 = String(ukuran) === '80';
+  const uk = cal.logoUkuran || 'sedang';
+  const threshold = Math.max(100, Math.min(220, Number(cal.logoKontras) || 160));
+  const cacheKey = `${url}|${is80 ? '80' : '58'}|${uk}|${threshold}`;
+  if (_cacheLogoEscPos.has(cacheKey)) {
+    return _cacheLogoEscPos.get(cacheKey);
+  }
+
+  const maxWidthMap = is80
+    ? { kecil: 192, sedang: 272, besar: 368 }
+    : { kecil: 144, sedang: 208, besar: 280 };
+  const maxHeightMap = is80
+    ? { kecil: 112, sedang: 152, besar: 200 }
+    : { kecil: 88, sedang: 128, besar: 168 };
+
+  const targetMaxW = maxWidthMap[uk] || maxWidthMap.sedang;
+  const targetMaxH = maxHeightMap[uk] || maxHeightMap.sedang;
+
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      if (!url.startsWith('data:')) el.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => reject(new Error('timeout')), 2500);
+      el.onload = () => { clearTimeout(timer); resolve(el); };
+      el.onerror = () => { clearTimeout(timer); reject(new Error('load_error')); };
+      el.src = url;
+    });
+
+    const natW = img.naturalWidth || img.width || 0;
+    const natH = img.naturalHeight || img.height || 0;
+    if (!natW || !natH) return null;
+
+    const ratio = Math.min(targetMaxW / natW, targetMaxH / natH, 1);
+    const rawW = Math.max(16, Math.round(natW * ratio));
+    const width = Math.max(16, Math.floor(rawW / 8) * 8);
+    const height = Math.max(16, Math.round(natH * (width / natW)));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx2d) return null;
+
+    // Isi latar putih agar logo PNG transparan tidak tercetak blok hitam
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.fillRect(0, 0, width, height);
+    ctx2d.drawImage(img, 0, 0, width, height);
+
+    const imgData = ctx2d.getImageData(0, 0, width, height).data;
+    const widthBytes = width / 8;
+    const out = [
+      0x1b, 0x61, 0x01, // ESC a 1 (Rata tengah)
+      0x1d, 0x76, 0x30, 0x00, // GS v 0 m=0 (Normal raster bit image)
+      widthBytes & 0xff, (widthBytes >> 8) & 0xff,
+      height & 0xff, (height >> 8) & 0xff
+    ];
+
+    for (let y = 0; y < height; y++) {
+      for (let xb = 0; xb < widthBytes; xb++) {
+        let byte = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = xb * 8 + bit;
+          const idx = (y * width + x) * 4;
+          const alpha = imgData[idx + 3] / 255;
+          const r = imgData[idx] * alpha + 255 * (1 - alpha);
+          const g = imgData[idx + 1] * alpha + 255 * (1 - alpha);
+          const b = imgData[idx + 2] * alpha + 255 * (1 - alpha);
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum < threshold) {
+            byte |= (0x80 >> bit);
+          }
+        }
+        out.push(byte);
+      }
+    }
+
+    // Baris kosong tipis di bawah logo + kembalikan rata kiri
+    out.push(0x0a, 0x1b, 0x61, 0x00);
+
+    const result = new Uint8Array(out);
+    if (_cacheLogoEscPos.size > 16) _cacheLogoEscPos.clear();
+    _cacheLogoEscPos.set(cacheKey, result);
+    return result;
+  } catch (_) {
+    // Fallback aman: cetak teks struk normal tanpa error bila offline / CORS
+    return null;
+  }
+}
+
+/**
+ * Susun byte ESC/POS lengkap dengan logo bisnis raster (bila pengaturan logo thermal ON & toko punya logo).
+ */
+export async function teksKeEscPosDenganLogo(teksStruk, opsi = {}) {
+  const cal = ambilKalibrasiThermal();
+  const logoUrl = cal.cetakLogoThermal ? (opsi.logoUrl || (store.getLogoToko ? store.getLogoToko() : '')) : '';
+  const logoBytes = logoUrl ? await konversiLogoKeEscPosBytes(logoUrl, opsi.ukuran || '58', cal) : null;
+  return teksKeEscPos(teksStruk, { ...opsi, logoBytes });
 }
 
 /** Konversi Uint8Array ke Base64 secara aman */
@@ -688,28 +838,28 @@ export async function cetakUsbDirect(dataStruk, ukuran = '58') {
   const pj = dataStruk?.penjualan || {};
   const isTunai = String(pj.metode_bayar || 'tunai').toLowerCase() === 'tunai' || (Array.isArray(dataStruk?.pembayaran) && dataStruk.pembayaran.some((b) => String(b.metode || '').toLowerCase() === 'tunai'));
   const teksStruk = susunTeksStruk(dataStruk, ukuran);
-  const bytes = teksKeEscPos(teksStruk, { bukaLaci: cal.bukaLaciOtomatis && isTunai });
+  const bytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran, bukaLaci: cal.bukaLaciOtomatis && isTunai });
   return await cetakDirectUsbDesktop(bytes, pj.no_nota || 'Nota Penjualan');
 }
 
 /** Cetak Faktur Pembelian langsung ke Printer POS USB Desktop (Direct ESC/POS) */
 export async function cetakUsbDirectPembelian(dataPembelian, ukuran = '58') {
   const teksStruk = susunTeksStrukPembelian(dataPembelian, ukuran);
-  const bytes = teksKeEscPos(teksStruk);
+  const bytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return await cetakDirectUsbDesktop(bytes, dataPembelian?.pembelian?.no_faktur || 'Faktur Pembelian');
 }
 
 /** Cetak Rekap Shift (X/Z-Report) langsung ke Printer POS USB Desktop (Direct ESC/POS) */
 export async function cetakUsbDirectShift(dataReport, ukuran = '58') {
   const teksStruk = susunTeksXReport(dataReport, ukuran);
-  const bytes = teksKeEscPos(teksStruk);
+  const bytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return await cetakDirectUsbDesktop(bytes, dataReport?.no_shift || 'Rekap Shift');
 }
 
 /** Cetak Surat Jalan langsung ke Printer POS USB Desktop (Direct ESC/POS) */
 export async function cetakUsbDirectSuratJalan(dataStruk, ukuran = '58', opsi = {}) {
   const teksStruk = susunTeksSuratJalan(dataStruk, ukuran, opsi);
-  const bytes = teksKeEscPos(teksStruk);
+  const bytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return await cetakDirectUsbDesktop(bytes, dataStruk?.penjualan?.no_nota || 'Surat Jalan');
 }
 
@@ -776,6 +926,13 @@ function buatCssThermal203Dpi(ukuran = '58', kalibrasi = null, tinggiPageMm = nu
   const subPt = Number(Math.max(7.4, basePt - 1.0).toFixed(1));
   const totalPt = Number((basePt + 1.4).toFixed(1));
   const feedMm = Math.max(2, Number(cal.feedBawahMm ?? 10));
+  const logoHeightMap = is80
+    ? { kecil: 10, sedang: 14, besar: 19 }
+    : { kecil: 8.5, sedang: 12, besar: 16 };
+  const logoMm = logoHeightMap[cal.logoUkuran] || logoHeightMap.sedang;
+  const kontrasVal = Number(cal.logoKontras) || 160;
+  const logoContrastPct = Math.round(105 + ((kontrasVal - 100) / 120) * 90);
+  const tampilLogoCss = cal.cetakLogoThermal ? 'flex' : 'none';
 
   const pageRule = tinggiPageMm
     ? `@page { size: ${lebarKertasMm}mm ${tinggiPageMm}mm; margin: 0; }`
@@ -806,6 +963,8 @@ function buatCssThermal203Dpi(ukuran = '58', kalibrasi = null, tinggiPageMm = nu
     }
     .rcpt-root { width: 100%; }
     .rcpt-center { text-align: center; }
+    .rcpt-logo-wrap { display: ${tampilLogoCss}; justify-content: center; align-items: center; margin: 0 0 3px 0; }
+    .rcpt-logo { max-height: ${logoMm}mm; max-width: 78%; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(${logoContrastPct}%); }
     .rcpt-toko { font-size: ${headPt}pt; font-weight: 800; letter-spacing: 0.2px; line-height: 1.2; text-transform: uppercase; }
     .rcpt-sub { font-size: ${subPt}pt; font-weight: 600; line-height: 1.28; margin-top: 1px; }
     .rcpt-title { font-size: ${basePt}pt; font-weight: 800; text-align: center; letter-spacing: 0.3px; margin: 2px 0; text-transform: uppercase; }
@@ -906,6 +1065,13 @@ function cetakHtmlThermalAutoHeight(judul, bodyHtml, ukuran = '58', kalibrasi = 
   }, 180);
 }
 
+/** Susun blok HTML logo thermal (visibilitas & ukuran dikontrol dinamis via CSS 203 DPI) */
+function buatBlokLogoThermalHtml(toko) {
+  const url = String(toko?.logoRaw || (store.getLogoToko ? store.getLogoToko() : '') || '').trim();
+  if (!url) return '';
+  return `<div class="rcpt-logo-wrap"><img class="rcpt-logo" src="${escapeHtml(url)}" alt="Logo"></div>`;
+}
+
 /** Susun HTML thermal 203 DPI untuk Struk Penjualan */
 function buatHtmlThermalPenjualan(data) {
   const pj = data.penjualan || {};
@@ -961,6 +1127,7 @@ function buatHtmlThermalPenjualan(data) {
 
   return `
     <div class="rcpt-center">
+      ${buatBlokLogoThermalHtml(toko)}
       <div class="rcpt-toko">${escapeHtml(toko.nama || 'TOKO')}</div>
       ${toko.alamat ? `<div class="rcpt-sub">${escapeHtml(toko.alamat)}</div>` : ''}
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
@@ -1037,6 +1204,7 @@ function buatHtmlThermalPembelian(data) {
 
   return `
     <div class="rcpt-center">
+      ${buatBlokLogoThermalHtml(toko)}
       <div class="rcpt-toko">${escapeHtml(toko.nama || 'TOKO')}</div>
       ${toko.alamat ? `<div class="rcpt-sub">${escapeHtml(toko.alamat)}</div>` : ''}
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
@@ -1102,6 +1270,7 @@ function buatHtmlThermalShift(data) {
 
   return `
     <div class="rcpt-center">
+      ${buatBlokLogoThermalHtml(toko)}
       <div class="rcpt-toko">${escapeHtml(toko.nama || 'TOKO')}</div>
       ${toko.alamat ? `<div class="rcpt-sub">${escapeHtml(toko.alamat)}</div>` : ''}
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
@@ -1188,6 +1357,7 @@ function buatHtmlThermalSuratJalan(data, opsi = {}) {
 
   return `
     <div class="rcpt-center">
+      ${buatBlokLogoThermalHtml(toko)}
       <div class="rcpt-toko">${escapeHtml(toko.nama || 'TOKO')}</div>
       ${toko.alamat ? `<div class="rcpt-sub">${escapeHtml(toko.alamat)}</div>` : ''}
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
@@ -1229,6 +1399,7 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
   let ukuranAktif = String(ukuranAwal) === '80' ? '80' : '58';
   let cal = ambilKalibrasiThermal();
   const adaDirectUsb = !adalahPerangkatAndroid() && typeof ambilTeksEscPos === 'function';
+  const punyaLogoToko = Boolean(store.getLogoToko ? store.getLogoToko() : '');
 
   const lebarOpsiHtml = (uk, aktifVal) => {
     const daftar = uk === '80' ? [68, 70, 72, 74, 76, 78] : [44, 46, 48, 50, 52, 54];
@@ -1270,6 +1441,23 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
           </div>
         </div>
 
+        ${punyaLogoToko ? `
+          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border);">
+            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;" class="text-xs fw-semibold">
+              <input type="checkbox" id="cal-th-logo-on" ${cal.cetakLogoThermal ? 'checked' : ''} style="accent-color: var(--primary);">
+              <span>Tampilkan Logo Bisnis di Struk</span>
+            </label>
+            <div class="row items-center" style="gap: 6px;">
+              <label class="text-2xs text-muted" for="cal-th-logo-sz">Ukuran:</label>
+              <select id="cal-th-logo-sz" class="select input-sm" style="width: auto; min-width: 96px;" ${cal.cetakLogoThermal ? '' : 'disabled'}>
+                <option value="kecil" ${cal.logoUkuran === 'kecil' ? 'selected' : ''}>Kecil</option>
+                <option value="sedang" ${cal.logoUkuran === 'sedang' ? 'selected' : ''}>Sedang</option>
+                <option value="besar" ${cal.logoUkuran === 'besar' ? 'selected' : ''}>Besar</option>
+              </select>
+            </div>
+          </div>
+        ` : ''}
+
         <div class="thermal-preview-stage">
           <iframe id="iframe-preview-thermal" class="thermal-wysiwyg-frame" title="Pratinjau Struk Thermal"></iframe>
         </div>
@@ -1306,7 +1494,18 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
   const selLebar = modal.el.querySelector('#cal-th-lebar');
   const selFont = modal.el.querySelector('#cal-th-font');
   const selFeed = modal.el.querySelector('#cal-th-feed');
+  const chkLogoOn = modal.el.querySelector('#cal-th-logo-on');
+  const selLogoSz = modal.el.querySelector('#cal-th-logo-sz');
   const btnCetak = modal.el.querySelector('#btn-eksekusi-cetak-th');
+
+  const sesuaikanTinggiIframe = () => {
+    try {
+      const doc = iframe.contentWindow?.document;
+      if (!doc || !doc.body) return;
+      const h = Math.ceil((doc.body.scrollHeight || 300) + 10);
+      iframe.style.height = `${Math.max(180, Math.min(h, 720))}px`;
+    } catch (_) { }
+  };
 
   const renderPratinjau = () => {
     const lebarCetakMm = ukuranAktif === '80' ? cal.lebar80Mm : cal.lebar58Mm;
@@ -1317,12 +1516,13 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
     doc.open();
     doc.write(bungkusDokumenThermalHtml(judulDokumen, bodyHtml, ukuranAktif, cal, null));
     doc.close();
-    setTimeout(() => {
-      try {
-        const h = Math.ceil((doc.body.scrollHeight || 300) + 8);
-        iframe.style.height = `${Math.max(180, Math.min(h, 680))}px`;
-      } catch (_) { }
-    }, 60);
+    setTimeout(sesuaikanTinggiIframe, 60);
+    setTimeout(sesuaikanTinggiIframe, 280);
+    try {
+      doc.querySelectorAll('img').forEach((im) => {
+        im.addEventListener('load', sesuaikanTinggiIframe, { once: true });
+      });
+    } catch (_) { }
     if (btnCetak) {
       btnCetak.innerHTML = `${ICONS.printer} <span>Cetak Browser (${ukuranAktif}mm)</span>`;
     }
@@ -1352,6 +1552,17 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
     renderPratinjau();
   });
 
+  chkLogoOn?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ cetakLogoThermal: Boolean(chkLogoOn.checked) });
+    if (selLogoSz) selLogoSz.disabled = !cal.cetakLogoThermal;
+    renderPratinjau();
+  });
+
+  selLogoSz?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ logoUkuran: selLogoSz.value });
+    renderPratinjau();
+  });
+
   btnCetak?.addEventListener('click', () => {
     cetakHtmlThermalAutoHeight(judulDokumen, bodyHtml, ukuranAktif, cal);
   });
@@ -1359,7 +1570,8 @@ function bukaModalPratinjauThermalWeb({ judulModal, judulDokumen, bodyHtml, ukur
   modal.el.querySelector('#btn-cetak-serial-th')?.addEventListener('click', async () => {
     if (typeof ambilTeksEscPos === 'function') {
       const teks = ambilTeksEscPos(ukuranAktif);
-      await cetakDirectUsbDesktop(teksKeEscPos(teks), judulDokumen || 'Struk Thermal');
+      const bytes = await teksKeEscPosDenganLogo(teks, { ukuran: ukuranAktif });
+      await cetakDirectUsbDesktop(bytes, judulDokumen || 'Struk Thermal');
     }
   });
 
@@ -1455,7 +1667,7 @@ async function kirimBytesKeBluetooth(escposBytes) {
  */
 export async function cetakBluetooth(dataStruk, ukuran = '58') {
   const teksStruk = susunTeksStruk(dataStruk, ukuran);
-  const escposBytes = teksKeEscPos(teksStruk);
+  const escposBytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return await kirimBytesKeBluetooth(escposBytes);
 }
 
@@ -1651,16 +1863,16 @@ export async function cetakUjiStruk(jalur = 'rawbt', ukuran = '58') {
     return await cetakUsbDirect(data, ukuran);
   } else if (jalur === 'webusb') {
     const teks = susunTeksStruk(data, ukuran);
-    return await kirimEscPosKeWebUsb(teksKeEscPos(teks));
+    return await kirimEscPosKeWebUsb(await teksKeEscPosDenganLogo(teks, { ukuran }));
   } else if (jalur === 'serial') {
     const teks = susunTeksStruk(data, ukuran);
-    return await kirimEscPosKeSerial(teksKeEscPos(teks));
+    return await kirimEscPosKeSerial(await teksKeEscPosDenganLogo(teks, { ukuran }));
   } else if (jalur === 'bluetooth') {
     return await cetakBluetooth(data, ukuran);
   } else if (jalur === 'browser') {
     return cetakBrowser(data, ukuran);
   } else {
-    return cetakRawBT(data, ukuran);
+    return await cetakRawBT(data, ukuran);
   }
 }
 
@@ -1670,14 +1882,14 @@ export async function cetakUjiStruk(jalur = 'rawbt', ukuran = '58') {
  * @param {Object} dataStruk
  * @param {'58'|'80'} [ukuran='58']
  */
-export function cetakRawBT(dataStruk, ukuran = '58') {
+export async function cetakRawBT(dataStruk, ukuran = '58') {
   if (!adalahPerangkatAndroid()) {
     showToast('RawBT khusus Android. Dialihkan ke dialog Cetak Browser komputer...', 'info', 3000);
     return cetakBrowser(dataStruk, ukuran);
   }
 
   const teksStruk = susunTeksStruk(dataStruk, ukuran);
-  const escposBytes = teksKeEscPos(teksStruk);
+  const escposBytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return kirimEscPosKeRawBT(escposBytes, 'struk penjualan');
 }
 
@@ -1786,6 +1998,58 @@ export function tampilkanModalKoneksiPrinter() {
           <div class="row" style="gap: 6px;" id="modal-printer-size-toggle">
             <button type="button" class="btn btn-xs ${ukuranKertas === '58' ? 'btn-primary' : 'btn-secondary'}" data-paper-size="58">58 mm (32 Kolom)</button>
             <button type="button" class="btn btn-xs ${ukuranKertas === '80' ? 'btn-primary' : 'btn-secondary'}" data-paper-size="80">80 mm (48 Kolom)</button>
+          </div>
+        </div>
+
+        <!-- Pengaturan Logo Bisnis pada Struk & Dokumen -->
+        <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1px solid var(--border);">
+          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+            <div class="row items-center" style="gap: 10px; min-width: 0;">
+              <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
+                ${(store.getLogoToko && store.getLogoToko())
+                  ? `<img src="${escapeHtml(store.getLogoToko())}" alt="Logo" style="width: 100%; height: 100%; object-fit: contain; padding: 3px;">`
+                  : `<span style="color: var(--text-muted); display: inline-flex;">${ICONS.image}</span>`}
+              </div>
+              <div style="min-width: 0;">
+                <div class="fw-bold text-sm" style="color: var(--text);">Logo Bisnis pada Struk &amp; Dokumen Cetak</div>
+                <div class="text-xs text-muted">${(store.getLogoToko && store.getLogoToko())
+                  ? 'Logo aktif — atur tampil/sembunyi untuk struk thermal maupun faktur &amp; katalog.'
+                  : 'Belum ada logo toko. Unggah logo terlebih dahulu di Pengaturan → Profil Toko.'}</div>
+              </div>
+            </div>
+            ${!(store.getLogoToko && store.getLogoToko()) ? `
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-modal-unggah-logo">Unggah Logo</button>
+            ` : ''}
+          </div>
+
+          <div class="stack-sm" style="margin-top: 2px;">
+            <label class="text-xs" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="chk-prn-logo-thermal" ${cal.cetakLogoThermal ? 'checked' : ''} style="width: 15px; height: 15px; flex-shrink: 0; accent-color: var(--primary);">
+              <span><strong>Tampilkan Logo di Struk Thermal (58/80mm)</strong> — Browser, Direct USB, Bluetooth &amp; RawBT</span>
+            </label>
+            <label class="text-xs" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" id="chk-prn-logo-dokumen" ${cal.cetakLogoDokumen ? 'checked' : ''} style="width: 15px; height: 15px; flex-shrink: 0; accent-color: var(--primary);">
+              <span><strong>Tampilkan Logo di Semua Faktur, Katalog &amp; Dokumen A4/A5</strong> (Faktur, Surat Jalan, RAB, Opname, Laporan)</span>
+            </label>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: var(--sp-2); margin-top: 2px;">
+            <div>
+              <label class="field-label text-xs fw-semibold" for="sel-prn-logo-ukuran" style="margin-bottom: 4px;">Ukuran Logo Thermal</label>
+              <select id="sel-prn-logo-ukuran" class="select input-sm" ${cal.cetakLogoThermal ? '' : 'disabled'}>
+                <option value="kecil" ${cal.logoUkuran === 'kecil' ? 'selected' : ''}>Kecil (Hemat Kertas)</option>
+                <option value="sedang" ${cal.logoUkuran === 'sedang' ? 'selected' : ''}>Sedang (Standar)</option>
+                <option value="besar" ${cal.logoUkuran === 'besar' ? 'selected' : ''}>Besar (Menonjol)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label text-xs fw-semibold" for="sel-prn-logo-kontras" style="margin-bottom: 4px;">Kontras Hitam-Putih Thermal</label>
+              <select id="sel-prn-logo-kontras" class="select input-sm" ${cal.cetakLogoThermal ? '' : 'disabled'}>
+                <option value="130" ${Number(cal.logoKontras) <= 140 ? 'selected' : ''}>Halus (Untuk Logo Gelap)</option>
+                <option value="160" ${Number(cal.logoKontras) > 140 && Number(cal.logoKontras) < 180 ? 'selected' : ''}>Standar (Seimbang)</option>
+                <option value="195" ${Number(cal.logoKontras) >= 180 ? 'selected' : ''}>Pekat (Untuk Logo Terang/Tipis)</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1958,6 +2222,38 @@ export function tampilkanModalKoneksiPrinter() {
       const lblUsb = modal.el.querySelector('#lbl-btn-test-usb');
       if (lblUsb) lblUsb.textContent = `Uji Cetak Direct POS USB (${ukuranKertas}mm)`;
     });
+  });
+
+  // Event Pengaturan Logo Cetak (Struk Thermal & Dokumen A4/A5/Katalog)
+  const chkLogoTh = modal.el.querySelector('#chk-prn-logo-thermal');
+  const chkLogoDok = modal.el.querySelector('#chk-prn-logo-dokumen');
+  const selLogoUk = modal.el.querySelector('#sel-prn-logo-ukuran');
+  const selLogoKt = modal.el.querySelector('#sel-prn-logo-kontras');
+
+  chkLogoTh?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ cetakLogoThermal: Boolean(chkLogoTh.checked) });
+    if (selLogoUk) selLogoUk.disabled = !cal.cetakLogoThermal;
+    if (selLogoKt) selLogoKt.disabled = !cal.cetakLogoThermal;
+    showToast(cal.cetakLogoThermal ? 'Logo pada Struk Thermal diaktifkan.' : 'Logo pada Struk Thermal dinonaktifkan.', 'info', 2000);
+  });
+
+  chkLogoDok?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ cetakLogoDokumen: Boolean(chkLogoDok.checked) });
+    showToast(cal.cetakLogoDokumen ? 'Logo pada Faktur, Katalog & Dokumen A4/A5 diaktifkan.' : 'Logo pada Faktur, Katalog & Dokumen A4/A5 dinonaktifkan.', 'info', 2000);
+  });
+
+  selLogoUk?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ logoUkuran: selLogoUk.value });
+  });
+
+  selLogoKt?.addEventListener('change', () => {
+    cal = simpanPengaturanLogoCetak({ logoKontras: Number(selLogoKt.value) || 160 });
+  });
+
+  modal.el.querySelector('#btn-modal-unggah-logo')?.addEventListener('click', () => {
+    modal.close();
+    if (typeof window.__posNavigate === 'function') window.__posNavigate('#/pengaturan');
+    else window.location.hash = '#/pengaturan';
   });
 
   modal.el.querySelector('#btn-modal-open-rawbt')?.addEventListener('click', () => {
@@ -2380,14 +2676,14 @@ export function susunTeksStrukPembelian(data, ukuran = '58') {
  * @param {'58'|'80'} [ukuran='58']
  * @returns {boolean}
  */
-export function cetakRawBTPembelian(dataPembelian, ukuran = '58') {
+export async function cetakRawBTPembelian(dataPembelian, ukuran = '58') {
   if (!adalahPerangkatAndroid()) {
     showToast('RawBT khusus Android. Dialihkan ke dialog Cetak Browser komputer...', 'info', 3000);
     return cetakBrowserPembelian(dataPembelian, ukuran);
   }
 
   const teksStruk = susunTeksStrukPembelian(dataPembelian, ukuran);
-  const escposBytes = teksKeEscPos(teksStruk);
+  const escposBytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return kirimEscPosKeRawBT(escposBytes, 'faktur pembelian');
 }
 
@@ -2399,7 +2695,7 @@ export function cetakRawBTPembelian(dataPembelian, ukuran = '58') {
  */
 export async function cetakBluetoothPembelian(dataPembelian, ukuran = '58') {
   const teksStruk = susunTeksStrukPembelian(dataPembelian, ukuran);
-  const escposBytes = teksKeEscPos(teksStruk);
+  const escposBytes = await teksKeEscPosDenganLogo(teksStruk, { ukuran });
   return await kirimBytesKeBluetooth(escposBytes);
 }
 
@@ -2743,7 +3039,7 @@ export async function cetakRawBTShift(dataReport, ukuran = '58') {
   }
 
   const teks = susunTeksXReport(dataReport, ukuran);
-  const escposBytes = teksKeEscPos(teks);
+  const escposBytes = await teksKeEscPosDenganLogo(teks, { ukuran });
   return kirimEscPosKeRawBT(escposBytes, 'rekap shift');
 }
 
@@ -2752,7 +3048,7 @@ export async function cetakRawBTShift(dataReport, ukuran = '58') {
  */
 export async function cetakBluetoothShift(dataReport, ukuran = '58') {
   const teks = susunTeksXReport(dataReport, ukuran);
-  const escposBytes = teksKeEscPos(teks);
+  const escposBytes = await teksKeEscPosDenganLogo(teks, { ukuran });
   return await kirimBytesKeBluetooth(escposBytes);
 }
 
@@ -2954,17 +3250,20 @@ function cetakHtmlViaIframe(htmlDoc, jobName = 'Dokumen POS Kasir') {
   }, 300);
 }
 
-/** Helper ambil profil toko untuk dokumen A5/Surat Jalan */
+/** Helper ambil profil toko untuk dokumen A5/Surat Jalan (logo mematuhi pengaturan cetak logo dokumen) */
 function ambilInfoTokoDokumen(data) {
   const cfg = store.get('pengaturan') || {};
   const tokoStore = store.get('toko') || {};
   const namaFallback = store.getNamaToko ? store.getNamaToko() : 'TOKO BANGUNAN';
   const base = (data && data.toko) || {};
+  const cal = ambilKalibrasiThermal();
+  const logoRaw = base.logo || cfg.toko_logo_url || tokoStore.logo || '';
   return {
     nama: base.nama || cfg.toko_nama || tokoStore.nama || namaFallback,
     alamat: base.alamat || cfg.toko_alamat || tokoStore.alamat || '',
     hp: base.hp || cfg.toko_hp || tokoStore.hp || '',
-    logo: base.logo || cfg.toko_logo_url || tokoStore.logo || '',
+    logo: cal.cetakLogoDokumen ? logoRaw : '',
+    logoRaw,
     nota_footer: base.nota_footer || cfg.nota_footer || tokoStore.nota_footer || ''
   };
 }
@@ -3384,18 +3683,18 @@ export function bukaModalCetakSuratJalan(dataStruk) {
   modal.el.querySelector('#btn-sj-thermal-web')?.addEventListener('click', () => {
     cetakSuratJalanThermalBrowser(dataStruk, ukuran, ambilOpsi());
   });
-  modal.el.querySelector('#btn-sj-rawbt')?.addEventListener('click', () => {
+  modal.el.querySelector('#btn-sj-rawbt')?.addEventListener('click', async () => {
     const teks = susunTeksSuratJalan(dataStruk, ukuran, ambilOpsi());
     if (!adalahPerangkatAndroid()) {
       showToast('RawBT khusus Android. Membuka cetak Thermal Web presisi...', 'info', 2500);
       cetakSuratJalanThermalBrowser(dataStruk, ukuran, ambilOpsi());
       return;
     }
-    kirimEscPosKeRawBT(teksKeEscPos(teks), 'surat jalan');
+    kirimEscPosKeRawBT(await teksKeEscPosDenganLogo(teks, { ukuran }), 'surat jalan');
   });
   modal.el.querySelector('#btn-sj-bt')?.addEventListener('click', async () => {
     const teks = susunTeksSuratJalan(dataStruk, ukuran, ambilOpsi());
-    await kirimBytesKeBluetooth(teksKeEscPos(teks));
+    await kirimBytesKeBluetooth(await teksKeEscPosDenganLogo(teks, { ukuran }));
   });
   modal.el.querySelector('#btn-sj-wa')?.addEventListener('click', () => {
     bukaTautanEksternal(buatTautanWhatsAppSuratJalan(dataStruk, ambilOpsi()));
@@ -4154,7 +4453,8 @@ export function cetakBonMutasiGudang(mutasi) {
   const buatHtmlBon = (uk) => {
     const teks = susunTeksBonMutasiGudang(mutasi, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.bon-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="bon-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.bon-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="bon-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4209,7 +4509,7 @@ export function cetakBonMutasiGudang(mutasi) {
     cetakHtmlViaIframe(buatHtmlBon(ukuranAktif));
   });
   modal.el.querySelector('#btn-bon-usb')?.addEventListener('click', async () => {
-    const bytes = teksKeEscPos(susunTeksBonMutasiGudang(mutasi, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksBonMutasiGudang(mutasi, ukuranAktif), { ukuran: ukuranAktif });
     await cetakDirectUsbDesktop(bytes, mutasi?.no_mutasi || 'Bon Gudang');
   });
 }
@@ -4525,7 +4825,8 @@ export function bukaModalCetakSlipGaji(slip) {
   const buatHtmlThermalSlip = (uk) => {
     const teks = susunTeksSlipGaji(slip, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4601,7 +4902,7 @@ export function bukaModalCetakSlipGaji(slip) {
     cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
   });
   modal.el.querySelector('#btn-slip-thermal-usb')?.addEventListener('click', async () => {
-    const bytes = teksKeEscPos(susunTeksSlipGaji(slip, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksSlipGaji(slip, ukuranAktif), { ukuran: ukuranAktif });
     await cetakDirectUsbDesktop(bytes, slip?.no_slip || 'Slip Gaji');
   });
   modal.el.querySelector('#btn-slip-thermal-rawbt')?.addEventListener('click', async () => {
@@ -4610,7 +4911,7 @@ export function bukaModalCetakSlipGaji(slip) {
       cetakHtmlViaIframe(buatHtmlThermalSlip(ukuranAktif), `Slip-Thermal-${slip?.no_slip || ''}`);
       return;
     }
-    const bytes = teksKeEscPos(susunTeksSlipGaji(slip, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksSlipGaji(slip, ukuranAktif), { ukuran: ukuranAktif });
     await kirimEscPosKeRawBT(bytes, 'slip gaji');
   });
 }
@@ -4697,7 +4998,8 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
   const buatHtmlThermalKasbon = (uk) => {
     const teks = susunTeksBuktiKasbon(kasbon, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4768,7 +5070,7 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
     cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
   });
   modal.el.querySelector('#btn-kbn-thermal-usb')?.addEventListener('click', async () => {
-    const bytes = teksKeEscPos(susunTeksBuktiKasbon(kasbon, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiKasbon(kasbon, ukuranAktif), { ukuran: ukuranAktif });
     await cetakDirectUsbDesktop(bytes, kasbon?.no_kasbon || 'Bukti Kasbon');
   });
   modal.el.querySelector('#btn-kbn-thermal-rawbt')?.addEventListener('click', async () => {
@@ -4777,7 +5079,7 @@ export function bukaModalCetakBuktiKasbon(kasbon) {
       cetakHtmlViaIframe(buatHtmlThermalKasbon(ukuranAktif), `Bukti-Kasbon-${kasbon?.no_kasbon || ''}`);
       return;
     }
-    const bytes = teksKeEscPos(susunTeksBuktiKasbon(kasbon, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiKasbon(kasbon, ukuranAktif), { ukuran: ukuranAktif });
     await kirimEscPosKeRawBT(bytes, 'bukti kasbon');
   });
 }
@@ -4845,7 +5147,8 @@ export function bukaModalCetakBuktiTukarPoin(data) {
   const buatHtmlThermalTukar = (uk) => {
     const teks = susunTeksBuktiTukarPoin(data, uk);
     const css = buatCssThermal203Dpi(uk);
-    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap"><pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
+    const logoHtml = buatBlokLogoThermalHtml(ambilInfoTokoDokumen({}));
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${css} pre.slip-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Courier New',Courier,ui-monospace,monospace;font-size:inherit;line-height:1.35;}</style></head><body><div class="rcpt-wrap">${logoHtml}<pre class="slip-pre">${escapeHtml(teks)}</pre></div></body></html>`;
   };
 
   const modal = showModal({
@@ -4916,7 +5219,7 @@ export function bukaModalCetakBuktiTukarPoin(data) {
     cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
   });
   modal.el.querySelector('#btn-tk-thermal-usb')?.addEventListener('click', async () => {
-    const bytes = teksKeEscPos(susunTeksBuktiTukarPoin(data, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiTukarPoin(data, ukuranAktif), { ukuran: ukuranAktif });
     await cetakDirectUsbDesktop(bytes, data?.no_tukar || 'Bukti Tukar Poin');
   });
   modal.el.querySelector('#btn-tk-thermal-rawbt')?.addEventListener('click', async () => {
@@ -4925,7 +5228,7 @@ export function bukaModalCetakBuktiTukarPoin(data) {
       cetakHtmlViaIframe(buatHtmlThermalTukar(ukuranAktif), `Bukti-Tukar-Poin-${data?.no_tukar || ''}`);
       return;
     }
-    const bytes = teksKeEscPos(susunTeksBuktiTukarPoin(data, ukuranAktif));
+    const bytes = await teksKeEscPosDenganLogo(susunTeksBuktiTukarPoin(data, ukuranAktif), { ukuran: ukuranAktif });
     await kirimEscPosKeRawBT(bytes, 'bukti tukar poin');
   });
 }

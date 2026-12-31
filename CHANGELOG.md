@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.5] - 2026-12-31
+### Ditambahkan — Dukungan Logo Bisnis pada Semua Struk Thermal (Browser & ESC/POS) + Pengaturan Tampil/Sembunyi Logo
+- **[CETAK] [SETTING] [BACKEND] Logo Bisnis Terpadu untuk Struk Thermal & Semua Dokumen Cetak (`frontend/js/utils/printer.js`, `frontend/js/state.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `supabase/functions/_shared/db.ts`, `supabase/functions/api/handlers/pengaturan_user.ts` → `api` v11)**:
+  - Menambahkan 4 pengaturan cetak logo tersinkron Cloud (`printer_cetak_logo_thermal`, `printer_cetak_logo_dokumen`, `printer_logo_ukuran`, `printer_logo_kontras`) yang bisa diatur langsung di **Modal Koneksi Printer**, **Modal Pratinjau Struk Thermal (Live Toggle)**, maupun menu **Pengaturan → Format Nota & Printer Thermal**.
+  - Menambahkan mesin konversi logo monokrom **ESC/POS Raster `GS v 0`** (Canvas 1-bit latar putih bersih + cache 0 ms + fallback aman tanpa error saat offline) sehingga printer thermal 58mm/80mm jalur **Direct POS USB**, **Web Bluetooth**, dan **RawBT Android** benar-benar mencetak gambar logo bisnis pada Struk Penjualan, Pembelian, Shift, Surat Jalan, Bon Mutasi Gudang, Slip Gaji, Kasbon, & Bukti Tukar Poin.
+  - Menambahkan blok logo monokrom tajam pada seluruh **Struk Thermal Browser & Pratinjau WYSIWYG** (dengan pengaturan ukuran *Kecil / Sedang / Besar* & kontras *Halus / Standar / Pekat*) serta menyambungkan saklar logo dokumen ke seluruh Faktur A5, Surat Jalan A5, Penawaran RAB A5, Slip Gaji A5, Katalog PDF A4, Form Opname A4, dan Laporan Evaluasi A4.
+  - **File terdampak**: `frontend/js/utils/printer.js`, `frontend/js/state.js`, `frontend/js/modules/pengaturan.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/evaluasi-pdf.js`, `frontend/js/utils/opname-pdf.js`, `supabase/functions/_shared/db.ts`, `supabase/functions/api/handlers/pengaturan_user.ts`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.4] - 2026-12-31
 ### Ditambahkan — Fitur Cetak Formulir Stok Opname Manual A4 & Ekspor Lembar Kerja CSV
 - **[OPNAME] [CETAK] Formulir Hitung Fisik Manual Lapangan (`frontend/js/utils/opname-pdf.js`, `frontend/js/modules/opname.js`)**:

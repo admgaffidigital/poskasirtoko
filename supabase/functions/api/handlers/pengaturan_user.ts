@@ -84,6 +84,13 @@ export async function handlePengaturanSet(ctx: TenantContext) {
       const n = Math.round(Number(rawVal));
       if (!Number.isFinite(n) || n < 1 || n > 1440) throw new AppError(KODE.VALIDATION, 'Durasi kunci login harus 1..1440 menit.');
       val = n;
+    } else if (key === 'printer_cetak_logo_thermal' || key === 'printer_cetak_logo_dokumen') {
+      val = Boolean(rawVal);
+    } else if (key === 'printer_logo_ukuran') {
+      val = ['kecil', 'sedang', 'besar'].includes(String(rawVal)) ? String(rawVal) : 'sedang';
+    } else if (key === 'printer_logo_kontras') {
+      const n = Math.round(Number(rawVal));
+      val = Number.isFinite(n) ? Math.max(100, Math.min(220, n)) : 160;
     } else if (key === 'tempo_default_hari') {
       const n = Math.round(Number(rawVal));
       if (!Number.isFinite(n) || n < 1 || n > 365) throw new AppError(KODE.VALIDATION, 'Tempo default harus 1..365 hari.');

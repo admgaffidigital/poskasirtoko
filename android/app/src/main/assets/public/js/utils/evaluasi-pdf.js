@@ -29,7 +29,7 @@ function formatDeltaPersen(val) {
 /** Susun dokumen HTML A4 siap cetak / Save as PDF untuk Laporan Evaluasi Bulanan */
 export function buatHtmlEvaluasiBulananA4(data) {
   const toko = data?.toko || { nama: 'TOKO BANGUNAN', alamat: '', hp: '' };
-  const logoToko = toko.logo || (store.getLogoToko ? store.getLogoToko() : '');
+  const logoToko = store.getLogoCetak ? store.getLogoCetak('dokumen') : (toko.logo || (store.getLogoToko ? store.getLogoToko() : ''));
   const r = data?.ringkasan || {};
   const mom = data?.perbandingan_mom || {};
   const lalu = mom.ringkasan_lalu || {};

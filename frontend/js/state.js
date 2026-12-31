@@ -116,6 +116,30 @@ class Store {
     return String(this.state.toko?.logo || this.state.pengaturan?.toko_logo_url || '').trim();
   }
 
+  /**
+   * Ambil URL logo untuk cetak dokumen ('dokumen' = A4/A5/Katalog/Faktur, 'thermal' = Struk 58/80mm).
+   * Mematuhi saklar Pengaturan Logo Cetak (Cloud Pengaturan + preferensi lokal perangkat).
+   */
+  getLogoCetak(jenis = 'dokumen') {
+    const logo = this.getLogoToko();
+    if (!logo) return '';
+    const cfg = this.state.pengaturan || {};
+    let cal = null;
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_thermal_web_cal_v1') : null;
+      if (raw) cal = JSON.parse(raw);
+    } catch (_) { }
+
+    if (jenis === 'thermal') {
+      if (cal && typeof cal.cetakLogoThermal === 'boolean') return cal.cetakLogoThermal ? logo : '';
+      if (typeof cfg.printer_cetak_logo_thermal === 'boolean') return cfg.printer_cetak_logo_thermal ? logo : '';
+      return logo;
+    }
+    if (cal && typeof cal.cetakLogoDokumen === 'boolean') return cal.cetakLogoDokumen ? logo : '';
+    if (typeof cfg.printer_cetak_logo_dokumen === 'boolean') return cfg.printer_cetak_logo_dokumen ? logo : '';
+    return logo;
+  }
+
   setToko(toko) {
     const logoVal = (toko && toko.logo !== undefined)
       ? String(toko.logo || '').trim()
