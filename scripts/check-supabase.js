@@ -22,6 +22,7 @@ const FN_FILES = [
   'supabase/functions/api/index.ts',
   'supabase/functions/api/handlers/pengaturan_user.ts',
   'supabase/functions/api/handlers/addon.ts',
+  'supabase/functions/api/handlers/landing.ts',
   'supabase/functions/api/handlers/katalog_produk.ts',
   'supabase/functions/api/handlers/mitra.ts',
   'supabase/functions/api/handlers/shift_pos.ts',

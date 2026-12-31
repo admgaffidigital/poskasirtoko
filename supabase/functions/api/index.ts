@@ -69,6 +69,16 @@ import {
   handleSuperAdminAddonUpdateOrder,
   handleSuperAdminAddonUploadFoto
 } from './handlers/addon.ts';
+import {
+  handleLandingPublikData,
+  handleSuperAdminLandingDeleteCustomer,
+  handleSuperAdminLandingDeleteGuide,
+  handleSuperAdminLandingGet,
+  handleSuperAdminLandingSaveConfig,
+  handleSuperAdminLandingSaveCustomer,
+  handleSuperAdminLandingSaveGuide,
+  handleSuperAdminLandingUploadFoto
+} from './handlers/landing.ts';
 
 interface RequestBody {
   action?: string;
@@ -720,6 +730,7 @@ Deno.serve(async (req: Request) => {
     if (action === 'saas.cekToko') return jsonOk(await handleCekToko(payload, tenantKode));
     if (action === 'addon.publikList') return jsonOk(await handleAddonPublikList());
     if (action === 'addon.pesanPublik') return jsonOk(await handleAddonPesanPublik(payload));
+    if (action === 'landing.publikData') return jsonOk(await handleLandingPublikData());
     if (action === 'auth.login') return jsonOk(await handleAuthLogin(payload, tenantKode));
 
     if (action === 'superAdmin.bootstrap') return jsonOk(await handleSuperAdminBootstrap(payload));
@@ -755,6 +766,13 @@ Deno.serve(async (req: Request) => {
       if (action === 'superAdmin.addon.delete') return jsonOk(await handleSuperAdminAddonDelete(payload));
       if (action === 'superAdmin.addon.orders') return jsonOk(await handleSuperAdminAddonOrders(payload));
       if (action === 'superAdmin.addon.updateOrder') return jsonOk(await handleSuperAdminAddonUpdateOrder(payload));
+      if (action === 'superAdmin.landing.get') return jsonOk(await handleSuperAdminLandingGet());
+      if (action === 'superAdmin.landing.saveConfig') return jsonOk(await handleSuperAdminLandingSaveConfig(payload));
+      if (action === 'superAdmin.landing.saveGuide') return jsonOk(await handleSuperAdminLandingSaveGuide(payload));
+      if (action === 'superAdmin.landing.deleteGuide') return jsonOk(await handleSuperAdminLandingDeleteGuide(payload));
+      if (action === 'superAdmin.landing.saveCustomer') return jsonOk(await handleSuperAdminLandingSaveCustomer(payload));
+      if (action === 'superAdmin.landing.deleteCustomer') return jsonOk(await handleSuperAdminLandingDeleteCustomer(payload));
+      if (action === 'superAdmin.landing.uploadFoto') return jsonOk(await handleSuperAdminLandingUploadFoto(payload));
       throw new AppError(KODE.NOT_FOUND, `Aksi Super Admin tidak dikenal: ${action}`);
     }
 

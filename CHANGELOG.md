@@ -16,6 +16,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-31
+### Ditambahkan & Diubah — CMS Landing Page Penuh di Super Admin, Panduan Mockup HP Otomatis & Showcase "Apa Kata Mereka"
+- **[DB] [BACKEND] Skema & API CMS Landing Page (`landing_config`, `landing_guides`, `landing_customers` + Edge Function `api` v9)**:
+  - Menambahkan migrasi `supabase/migrations/20261231000002_landing_cms.sql` untuk 3 tabel baru (`public.landing_config`, `public.landing_guides`, `public.landing_customers`) lengkap dengan RLS ketat, `REVOKE anon/authenticated`, indeks parsial, serta data contoh awal siap pakai.
+  - Menambahkan handler `supabase/functions/api/handlers/landing.ts` dengan endpoint publik 1-shot super cepat `landing.publikData` (memuat config, panduan, testimoni pelanggan, katalog add-on, dan jumlah toko aktif secara paralel) serta endpoint Super Admin (`superAdmin.landing.get`, `saveConfig`, `saveGuide`, `deleteGuide`, `saveCustomer`, `deleteCustomer`, `uploadFoto` ke Storage WebP + auto-cleanup file lama).
+- **[UI] Panel Super Admin: Tab `Kelola Landing Page` (`frontend/js/modules/landing-cms-admin.js` & `lisensi-admin.js`)**:
+  - Menambahkan 4 sub-tab manajemen konten beranda tanpa perlu ubah kode/redeploy: **Panduan Mockup HP** (CRUD + upload screenshot HP WebP 960px dengan pratinjau langsung frame HP), **Apa Kata Mereka** (CRUD toko pengguna + upload foto/logo + rating bintang 1–5 + testimoni + tautan katalog opsional), **Teks Hero, Profil & Seksi** (edit Hero, WA Admin, Akun Demo, Profil Owner, CTA & 10 saklar tampil/sembunyi seksi), serta **FAQ Beranda**.
+- **[UI] Upgrade Landing Page Beranda (`frontend/js/promo.js` & `frontend/css/promo.css`)**:
+  - **Menghapus seksi Galeri statis lama** dan menggantinya dengan **Panduan Penggunaan Interaktif ber-Frame Mockup HP Otomatis** (tab topik, layar HP berbingkai CSS murni 100% Solid Flat, klik layar untuk zoom lightbox, daftar langkah bernomor, tips praktis, serta tombol Sebelumnya/Berikutnya).
+  - Menambahkan seksi **"Apa Kata Mereka"** yang menampilkan profil toko pengguna, rating bintang 5, kutipan testimoni, jumlah toko aktif, serta tombol **"Lihat Katalog"** langsung bagi toko yang menampilkan etalase publik.
+  - Mengimplementasikan boot instan 0ms dengan cache lokal (`gaffi_landing_cache_v1`) + sinkronisasi otomatis live 1-shot dari `landing.publikData`.
+  - **File terdampak**: `supabase/migrations/20261231000002_landing_cms.sql`, `supabase/functions/api/handlers/landing.ts`, `supabase/functions/api/index.ts`, `scripts/check-supabase.js`, `frontend/js/modules/landing-cms-admin.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/promo.js`, `frontend/css/promo.css`, `frontend/sw.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.1.2] - 2026-12-31
 ### Diperbaiki — Eliminasi Loop "Unduh APK Terus-Menerus" & Sinkronisasi Otomatis `NATIVE_BUILD` OTA
 - **[APK] [PWA] Perbaikan Bug Loop Unduh APK pada Aplikasi Terpasang**:

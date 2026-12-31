@@ -1,7 +1,7 @@
 /**
- * promo.js — Landing Page Promosi Publik POS Kasir Toko Bangunan (/promo)
- * Tanpa login, super cepat (0 panggilan API), 100% Solid Flat & CSS tokens,
- * siap dibagikan ke WhatsApp, Facebook, TikTok, dan grup pemilik toko bangunan.
+ * promo.js — Landing Page Promosi Publik GAFFI POS Digital (/)
+ * Terhubung ke CMS Super Admin (Supabase landing.publikData) dengan cache lokal 0 ms,
+ * dilengkapi Panduan Interaktif Mockup HP, Showcase "Apa Kata Mereka", & Etalase Add-On Kasir.
  */
 
 import { CONFIG } from './config.js';
@@ -11,87 +11,113 @@ import { escapeHtml, formatRupiah } from './utils/format.js';
 import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
 
 const THEME_STORAGE_KEY = 'promo_theme';
-const WA_ADMIN = String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
-const DEV_INFO = {
-  nama: 'Novan Restu Utomo',
-  toko: 'TB. PUTRI UTAMA TEKNIK',
-  alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri'
+const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
+
+const DEFAULT_CONFIG = {
+  hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bangunan (TB. PUTRI UTAMA TEKNIK)',
+  hero_title: 'Kelola Toko Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
+  hero_lead: 'Satu ekosistem kasir modern lengkap — dari Aplikasi POS Cloud PostgreSQL (kiloan/meteran desimal, multi-satuan, stok Toko & Gudang, HPP, piutang proyek, kasbon & slip gaji, Katalog WA) hingga Add-On Perlengkapan Kasir (kertas struk thermal, printer Bluetooth, barcode scanner, laci uang & tablet siap pakai).',
+  wa_admin: String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, ''),
+  demo_kode: 'TB-AKUNDEMO',
+  demo_nama_toko: 'TB. DEMO POS KASIR',
+  demo_username: 'demo',
+  demo_pin: '123456',
+  founder_nama: 'Novan Restu Utomo',
+  founder_toko: 'TB. PUTRI UTAMA TEKNIK',
+  founder_alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri',
+  founder_pesan: 'Aplikasi ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola TB. PUTRI UTAMA TEKNIK setiap hari — menghadapi pembeli kiloan, harga kulakan yang naik-turun, stok gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bangunan bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit.',
+  cta_badge: 'Daftar Mandiri 30 Detik • Gratis Selamanya',
+  cta_title: 'Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi & Terkendali?',
+  cta_desc: 'Mulai gratis dengan Paket Basic (Rp 0), nikmati Trial Bisnis Pro 3 Bulan saat kunjungan sales, atau konsultasikan paket aplikasi + perangkat kasir langsung via WhatsApp.',
+  sections: {
+    demo: true,
+    panduan: true,
+    pelanggan: true,
+    addon: true,
+    banding: true,
+    fitur: true,
+    langkah: true,
+    harga: true,
+    founder: true,
+    faq: true
+  },
+  faqs: [
+    {
+      tanya: 'Apakah data barang & transaksi saya aman jika suatu saat berhenti langganan Bisnis Pro?',
+      jawab: '100% aman! Seluruh data produk, harga, stok, pelanggan, piutang, dan transaksi tersimpan rapi di database cloud PostgreSQL (Supabase) terisolasi khusus Kode Toko Anda. Jika masa Bisnis Pro atau Trial 3 Bulan berakhir, akun kembali ke Paket Basic Gratis tanpa menghapus data lama.'
+    },
+    {
+      tanya: 'Apakah bisa dipakai di komputer kasir dan dipantau dari HP Owner secara bersamaan?',
+      jawab: 'Bisa! Anda bisa membuka aplikasi di 1 atau lebih PC kasir, tablet gudang, sekaligus HP Owner bersamaan. Transaksi divalidasi real-time di server sehingga stok & nomor nota tidak mungkin bentrok, dan tampilan otomatis tersinkron.'
+    },
+    {
+      tanya: 'Apakah saya juga bisa membeli printer thermal, kertas struk, dan perangkat kasir di sini?',
+      jawab: 'Bisa sekali! Di menu Add-On & Perlengkapan Kasir (tersedia langsung di beranda ini maupun di dalam aplikasi POS), Anda dapat memesan kertas struk thermal 58mm, printer Bluetooth/USB siap pakai, barcode scanner, laci uang, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.'
+    },
+    {
+      tanya: 'Bagaimana kalau internet atau WiFi di toko sedang mati?',
+      jawab: 'Kasir tetap bisa melayani pembeli! Berkat Mode Turbo IndexedDB + Antrean Transaksi Offline, katalog tetap terbuka cepat, transaksi tersimpan aman di perangkat, struk tetap bisa dicetak, lalu otomatis terkirim ke Cloud saat sinyal kembali.'
+    },
+    {
+      tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
+      jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro flat Rp 100.000/bulan untuk multi-kasir tanpa batas.'
+    },
+    {
+      tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
+      jawab: 'Hanya 30 detik! Klik Daftar Usaha Gratis, isi nama toko, username & PIN 6 digit — Kode Toko Anda langsung aktif saat itu juga. Jika didaftarkan lewat kunjungan tim sales, masukkan kode sales untuk langsung aktif Trial Bisnis Pro 3 Bulan (90 Hari) GRATIS.'
+    }
+  ]
 };
-const DEMO_INFO = {
-  kode: 'TB-AKUNDEMO',
-  namaToko: 'TB. DEMO POS KASIR',
-  username: 'demo',
-  pin: '123456'
-};
+
+const DEFAULT_GUIDES = [
+  {
+    id: 'gd_default_1',
+    kategori: 'Mulai Cepat',
+    judul: 'Cara Daftar Usaha & Login ke Panel Kasir',
+    ringkasan: 'Mulai pakai GAFFI POS Digital dalam 30 detik langsung dari HP Android maupun browser PC tanpa perlu instal server sendiri.',
+    langkah: [
+      'Buka aplikasi GAFFI POS Digital atau klik tombol Masuk Kasir di pojok kanan atas.',
+      'Jika baru pertama kali, pilih tab Daftar Usaha Gratis lalu isi Nama Toko, Username, & PIN 6 digit.',
+      'Setelah Kode Toko aktif, masukkan Kode Toko, Username, dan PIN untuk langsung masuk ke layar kasir.'
+    ],
+    tips: 'Simpan Kode Toko Anda (misal TB-XXXXXX) untuk login bersama di HP Owner, tablet gudang, dan PC kasir.',
+    foto_url: ''
+  },
+  {
+    id: 'gd_default_2',
+    kategori: 'Kasir Harian',
+    judul: 'Transaksi Kasir Cepat, Qty Desimal & Cetak Struk',
+    ringkasan: 'Layani pembeli material eceran, kiloan (2,5 kg), meteran (12,75 m), hingga grosir sak/dus dalam hitungan detik.',
+    langkah: [
+      'Ketik nama barang atau scan barcode produk memakai kamera HP / scanner USB.',
+      'Pilih satuan (pcs, kg, meter, sak, dus) dan ubah jumlah termasuk angka desimal bila perlu.',
+      'Klik Bayar, pilih Tunai/QRIS/Transfer/Tempo, lalu cetak struk thermal 58mm atau kirim ke WhatsApp.'
+    ],
+    tips: 'Gunakan fitur Hold Cart / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
+    foto_url: ''
+  }
+];
+
+const DEFAULT_CUSTOMERS = [
+  {
+    id: 'cust_default_1',
+    nama_toko: 'TB. PUTRI UTAMA TEKNIK',
+    kota: 'Kediri, Jawa Timur',
+    bidang: 'Toko Bangunan & Alat Teknik',
+    nama_pemilik: 'Novan Restu Utomo',
+    testimoni: 'Stok toko dan gudang sekarang selalu cocok, paku kiloan & kabel meteran tercatat akurat, piutang proyek gampang ditagih 1-klik WA, dan laba bersih kelihatan real-time setiap hari.',
+    rating: 5,
+    foto_url: '',
+    kode_toko: '',
+    badge: 'Toko Pelopor'
+  }
+];
 
 const KPI_PROMO = [
   { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
   { judul: 'Database Cloud SQL', nilai: 'PostgreSQL', ikon: 'database', ket: 'Supabase PostgreSQL cepat, terisolasi aman per Kode Toko' },
   { judul: 'Jalur Cetak & WA', nilai: '5 Mode', ikon: 'printer', ket: 'Direct USB PC (tanpa dialog), RawBT, BLE, PDF A4/A5 & WA' },
   { judul: 'Mulai Gratis', nilai: 'Rp 0', ikon: 'zap', ket: 'Daftar mandiri Paket Basic Gratis, atau Trial Pro 3 Bulan via Sales' }
-];
-
-const GALERI_APLIKASI = [
-  {
-    no: '01',
-    baseName: '01-pos-kasir',
-    badge: 'POS Kasir',
-    ikon: 'cashier',
-    judul: 'Layar Kasir POS Turbo (0 ms)',
-    deskripsi: 'Katalog produk berfoto dengan indikator stok Toko & Gudang (T / G), multi-satuan & multi-varian, harga grosir otomatis, RAB/Tahan, dan keranjang kanan siap scan barcode.',
-    sorotan: ['Cari 0 ms', 'Multi-Satuan & Varian', 'Stok Toko & Gudang'],
-    demoTarget: 'pos'
-  },
-  {
-    no: '02',
-    baseName: '02-dashboard-laporan',
-    badge: 'Ringkasan Eksekutif',
-    ikon: 'chart',
-    judul: 'Dashboard Laba Bersih & Tindakan Cepat',
-    deskripsi: 'Pantau Laba Bersih Riil, omset, piutang aktif, hutang supplier, tren harian, produk terlaris, pelanggan terbesar, metode bayar, dan stok kritis dalam satu layar.',
-    sorotan: ['9 Tab Laporan', 'Analisa Otomatis', 'PO Restock 1-Klik'],
-    demoTarget: 'pos'
-  },
-  {
-    no: '03',
-    baseName: '03-tutup-bulanan',
-    badge: 'Tutup Buku Bulanan',
-    ikon: 'award',
-    judul: 'Evaluasi Tutup Buku & Produktivitas Stok',
-    deskripsi: 'Laporan evaluasi bulanan lengkap dengan grafik struktur omset, rasio stok produktif vs slow-moving, arus kas, piutang vs hutang, Top 10 Terlaris, & ekspor PDF A4/Excel.',
-    sorotan: ['Kunci Periode', 'PDF A4 & Excel', 'Deteksi Slow-Moving'],
-    demoTarget: 'pos'
-  },
-  {
-    no: '04',
-    baseName: '04-katalog-produk',
-    badge: 'Mode Rapat ERP',
-    ikon: 'package',
-    judul: 'Manajemen Katalog & Stok Multi-Lokasi',
-    deskripsi: 'Tabel padat ala ERP (Mode Rapat) dengan foto produk, SKU/barcode, HPP, harga ritel & grosir, rincian stok Toko vs Gudang, import Excel, dan katalog PDF.',
-    sorotan: ['Compact ERP', 'HPP & Grosir', 'Import Excel & PDF'],
-    demoTarget: 'pos'
-  },
-  {
-    no: '05',
-    baseName: '05-pricetag-rak',
-    badge: 'Label Rak A4',
-    ikon: 'printer',
-    judul: 'Cetak Price Tag & Label Harga Rak A4',
-    deskripsi: 'Cetak ratusan label harga rak material dalam grid A4 (24 label/lembar) lengkap dengan nama toko, harga ritel tajam, harga grosir minimum, dan opsi barcode SVG.',
-    sorotan: ['A4 Grid 24 Label', 'Harga Grosir', 'Siap Cetak Massal'],
-    demoTarget: 'pos'
-  },
-  {
-    no: '06',
-    baseName: '06-katalog-online',
-    badge: 'Etalase Publik',
-    ikon: 'store',
-    judul: 'Etalase Katalog Online Publik (/katalog)',
-    deskripsi: 'Bagikan link katalog produk toko ke Bio WhatsApp & Google Maps. Pembeli bisa filter kategori, pilih satuan/varian, dan kirim keranjang pesanan langsung ke WA toko.',
-    sorotan: ['Tanpa Login', 'Order ke WA', 'HPP Aman Terjaga'],
-    demoTarget: 'katalog'
-  }
 ];
 
 const LANGKAH_AKTIVASI = [
@@ -252,35 +278,52 @@ const PAKET_HARGA = [
   }
 ];
 
-const DAFTAR_FAQ = [
-  {
-    tanya: 'Apakah data barang & transaksi saya aman jika suatu saat berhenti langganan Bisnis Pro?',
-    jawab: '100% aman! Seluruh data produk, harga, stok, pelanggan, piutang, dan transaksi tersimpan rapi di database cloud PostgreSQL (Supabase) terisolasi khusus Kode Toko Anda. Jika masa Bisnis Pro atau Trial 3 Bulan berakhir, akun kembali ke Paket Basic Gratis tanpa menghapus data lama.'
-  },
-  {
-    tanya: 'Apakah bisa dipakai di komputer kasir dan dipantau dari HP Owner secara bersamaan?',
-    jawab: 'Bisa! Anda bisa membuka aplikasi di 1 atau lebih PC kasir, tablet gudang, sekaligus HP Owner bersamaan. Transaksi divalidasi real-time di server sehingga stok & nomor nota tidak mungkin bentrok, dan tampilan otomatis tersinkron.'
-  },
-  {
-    tanya: 'Apakah saya juga bisa membeli printer thermal, kertas struk, dan perangkat kasir di sini?',
-    jawab: 'Bisa sekali! Di menu Add-On & Perlengkapan Kasir (tersedia langsung di beranda ini maupun di dalam aplikasi POS), Anda dapat memesan kertas struk thermal 58mm, printer Bluetooth/USB siap pakai, barcode scanner, laci uang, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.'
-  },
-  {
-    tanya: 'Bagaimana kalau internet atau WiFi di toko sedang mati?',
-    jawab: 'Kasir tetap bisa melayani pembeli! Berkat Mode Turbo IndexedDB + Antrean Transaksi Offline, katalog tetap terbuka cepat, transaksi tersimpan aman di perangkat, struk tetap bisa dicetak, lalu otomatis terkirim ke Cloud saat sinyal kembali.'
-  },
-  {
-    tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
-    jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro flat Rp 100.000/bulan untuk multi-kasir tanpa batas.'
-  },
-  {
-    tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
-    jawab: 'Hanya 30 detik! Klik Daftar Usaha Gratis, isi nama toko, username & PIN 6 digit — Kode Toko Anda langsung aktif saat itu juga. Jika didaftarkan lewat kunjungan tim sales, masukkan kode sales untuk langsung aktif Trial Bisnis Pro 3 Bulan (90 Hari) GRATIS.'
+function bacaCacheLanding() {
+  try {
+    const raw = localStorage.getItem(LANDING_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
   }
-];
+}
 
-function buatLinkWa(pesan) {
-  return `https://wa.me/${WA_ADMIN}?text=${encodeURIComponent(pesan)}`;
+function simpanCacheLanding(data) {
+  try {
+    localStorage.setItem(LANDING_CACHE_KEY, JSON.stringify({
+      ts: Date.now(),
+      config: data.config || null,
+      guides: Array.isArray(data.guides) ? data.guides : [],
+      customers: Array.isArray(data.customers) ? data.customers : [],
+      addons: Array.isArray(data.addons) ? data.addons : [],
+      stats: data.stats || {}
+    }));
+  } catch (_) { }
+}
+
+function gabungConfig(rawCfg) {
+  const c = rawCfg && typeof rawCfg === 'object' ? rawCfg : {};
+  const secRaw = c.sections && typeof c.sections === 'object' ? c.sections : {};
+  return {
+    ...DEFAULT_CONFIG,
+    ...c,
+    wa_admin: String(c.wa_admin || DEFAULT_CONFIG.wa_admin).replace(/\D/g, '') || DEFAULT_CONFIG.wa_admin,
+    sections: {
+      ...DEFAULT_CONFIG.sections,
+      ...secRaw
+    },
+    faqs: Array.isArray(c.faqs) && c.faqs.length ? c.faqs : DEFAULT_CONFIG.faqs
+  };
+}
+
+function renderStarsHtml(rating) {
+  const n = Math.max(1, Math.min(5, Math.round(Number(rating) || 5)));
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    html += `<span class="promo-cust-star ${i <= n ? 'is-on' : 'is-off'}" aria-hidden="true">${i <= n ? '&#9733;' : '&#9734;'}</span>`;
+  }
+  return html;
 }
 
 function terapkanTemaPromo(theme) {
@@ -299,20 +342,51 @@ function initPromoPage() {
   const root = document.getElementById('promo-app');
   if (!root) return;
 
-  const versi = escapeHtml(CONFIG.VERSION || '1.0.201');
+  const versi = escapeHtml(CONFIG.VERSION || '2.2.0');
   const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
   const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://www.gaffidigitalpos.com');
   const urlPromo = `${origin}/`;
   const urlLoginApp = '/app';
   const urlDaftarApp = '/app?tab=daftar';
-  const urlDemoPos = `/app?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
-  const urlDemoKatalog = `/katalog?kode=${encodeURIComponent(DEMO_INFO.kode)}`;
 
-  const waTanyaUmum = buatLinkWa(
-    `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan *GAFFI POS Digital* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro Rp 100.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
-  );
+  // Boot 0ms dari cache lokal (jika ada) lalu sinkronisasi live dari Supabase di latar belakang
+  const cached = bacaCacheLanding();
+  const cmsState = {
+    config: gabungConfig(cached?.config),
+    guides: Array.isArray(cached?.guides) && cached.guides.length ? cached.guides : DEFAULT_GUIDES,
+    customers: Array.isArray(cached?.customers) && cached.customers.length ? cached.customers : DEFAULT_CUSTOMERS,
+    stats: cached?.stats || {},
+    activeGuideIdx: 0,
+    addonLoaded: Array.isArray(cached?.addons) && cached.addons.length > 0
+  };
 
+  const addonState = {
+    items: Array.isArray(cached?.addons) ? cached.addons : [],
+    kategori: 'Semua',
+    cart: new Map()
+  };
+
+  function buatLinkWa(pesan) {
+    const nomor = String(cmsState.config.wa_admin || DEFAULT_CONFIG.wa_admin).replace(/\D/g, '') || '6285733242474';
+    return `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
+  }
+
+  function getUrlDemoPos() {
+    return `/app?kode=${encodeURIComponent(cmsState.config.demo_kode || 'TB-AKUNDEMO')}`;
+  }
+
+  function getUrlDemoKatalog() {
+    return `/katalog?kode=${encodeURIComponent(cmsState.config.demo_kode || 'TB-AKUNDEMO')}`;
+  }
+
+  function getWaTanyaUmum() {
+    return buatLinkWa(
+      `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *GAFFI POS Digital* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro Rp 100.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
+    );
+  }
+
+  // Render kerangka utama 1 kali
   root.innerHTML = `
     <!-- TOPBAR -->
     <header class="promo-nav">
@@ -334,11 +408,12 @@ function initPromoPage() {
         </a>
 
         <nav class="promo-nav-links" aria-label="Navigasi Halaman Utama">
-          <a href="#addon">Add-On &amp; Alat Kasir</a>
-          <a href="#galeri">Galeri</a>
-          <a href="#fitur">8 Pilar Fitur</a>
-          <a href="#harga">Paket Harga</a>
-          <a href="#faq">FAQ</a>
+          <a href="#panduan" data-nav-sec="panduan">Panduan</a>
+          <a href="#pelanggan" data-nav-sec="pelanggan">Apa Kata Mereka</a>
+          <a href="#addon" data-nav-sec="addon">Add-On Kasir</a>
+          <a href="#fitur" data-nav-sec="fitur">8 Pilar Fitur</a>
+          <a href="#harga" data-nav-sec="harga">Paket Harga</a>
+          <a href="#faq" data-nav-sec="faq">FAQ</a>
         </nav>
 
         <div class="promo-nav-actions">
@@ -359,23 +434,18 @@ function initPromoPage() {
     </header>
 
     <main class="promo-main" id="top">
-      <!-- 1. HERO -->
-      <section class="promo-hero">
+      <!-- 1. HERO (DINAMIS DARI CMS) -->
+      <section class="promo-hero" id="promo-hero-section">
         <div class="row-between" style="flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
           <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
             ${ICONS.sparkles}
-            <span>Asli Dibangun &amp; Dipakai Harian oleh Owner Toko Bangunan (${escapeHtml(DEV_INFO.toko)})</span>
+            <span id="cms-hero-badge"></span>
           </span>
           <span class="badge badge-neutral mono text-xs">Rilis v${versi}</span>
         </div>
 
-        <h1 class="promo-hero-title">
-          Kelola Toko Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, &amp; Piutang Proyek
-        </h1>
-
-        <p class="promo-hero-lead">
-          Satu ekosistem kasir modern lengkap — dari <strong>Aplikasi POS Cloud PostgreSQL</strong> (kiloan/meteran desimal, multi-satuan, stok Toko &amp; Gudang, HPP, piutang proyek, kasbon &amp; slip gaji, Katalog WA) hingga <strong>Add-On Perlengkapan Kasir</strong> (kertas struk thermal, printer Bluetooth, barcode scanner, laci uang &amp; tablet siap pakai).
-        </p>
+        <h1 class="promo-hero-title" id="cms-hero-title"></h1>
+        <p class="promo-hero-lead" id="cms-hero-lead"></p>
 
         <div class="promo-hero-cta">
           <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
@@ -386,7 +456,7 @@ function initPromoPage() {
             ${ICONS.cashier}
             <span>Masuk Panel Kasir</span>
           </a>
-          <a href="#addon" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="#addon" data-nav-sec="addon" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.shoppingBag}
             <span>Beli Alat Kasir &amp; Kertas Struk</span>
           </a>
@@ -415,141 +485,40 @@ function initPromoPage() {
         `).join('')}
       </section>
 
-      <!-- 2B. COBA AKUN DEMO LANGSUNG -->
-      <section id="demo" class="promo-demo-card" aria-label="Coba Akun Demo Langsung">
-        <div class="stack" style="gap: var(--sp-3); min-width: 0;">
-          <div>
-            <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
-              ${ICONS.zap}
-              <span>Coba Langsung Tanpa Daftar</span>
-            </span>
-          </div>
-          <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.2vw, var(--fs-2xl)); line-height: 1.25;">
-            Tes Sendiri POS Kasir &amp; Katalog Online di Akun Demo
-          </h2>
-          <p class="text-sm text-muted" style="margin: 0; line-height: 1.65;">
-            Ingin lihat kecepatan kasir 0 ms, pilih varian barang, cetak struk, Mode Rapat ERP, dan Etalase Katalog WA sebelum berlangganan? Langsung masuk ke toko simulasi terisolasi <strong>${escapeHtml(DEMO_INFO.namaToko)}</strong> — sudah terisi <strong>150 produk material, 300 transaksi, piutang, shift &amp; laporan grafik siap uji</strong>.
-          </p>
-          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1);">
-            <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-              ${ICONS.cashier}
-              <span>Buka Demo POS Kasir</span>
-            </a>
-            <a href="${urlDemoKatalog}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-              ${ICONS.store}
-              <span>Lihat Katalog Online Demo</span>
-            </a>
-          </div>
+      <!-- 2B. COBA AKUN DEMO LANGSUNG (DINAMIS DARI CMS) -->
+      <section id="demo" data-sec="demo" class="promo-demo-card" aria-label="Coba Akun Demo Langsung"></section>
+
+      <!-- 2C. PANDUAN PENGGUNAAN DENGAN MOCKUP HP OTOMATIS (DINAMIS DARI CMS) -->
+      <section id="panduan" data-sec="panduan" aria-label="Panduan Penggunaan Aplikasi">
+        <div class="promo-section-head">
+          <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px;">
+            ${ICONS.smartphone}
+            <span>Panduan Visual Layar HP</span>
+          </span>
+          <h2>Panduan Penggunaan Aplikasi Langkah demi Langkah</h2>
+          <p>Pilih topik panduan di bawah untuk melihat tampilan langsung di layar HP beserta langkah mudah memakainya. Klik layar HP untuk memperbesar.</p>
         </div>
-
-        <div class="promo-demo-creds">
-          <div class="row-between items-center" style="gap: 8px;">
-            <span class="text-xs fw-bold uppercase" style="letter-spacing: 0.05em; color: var(--primary);">Akses Login Akun Demo</span>
-            <span class="badge badge-success text-2xs">Aktif 24 Jam</span>
-          </div>
-
-          <div class="promo-cred-list">
-            <div class="promo-cred-row">
-              <div>
-                <div class="text-2xs text-muted">Kode Toko (Web otomatis / untuk APK)</div>
-                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.kode)}</div>
-              </div>
-              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.kode)}" data-label="Kode Toko">
-                ${ICONS.copy}
-                <span>Salin</span>
-              </button>
-            </div>
-
-            <div class="promo-cred-row">
-              <div>
-                <div class="text-2xs text-muted">Username Login</div>
-                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.username)}</div>
-              </div>
-              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.username)}" data-label="Username">
-                ${ICONS.copy}
-                <span>Salin</span>
-              </button>
-            </div>
-
-            <div class="promo-cred-row">
-              <div>
-                <div class="text-2xs text-muted">PIN Login (6 Digit)</div>
-                <div class="fw-bold mono text-sm">${escapeHtml(DEMO_INFO.pin)}</div>
-              </div>
-              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(DEMO_INFO.pin)}" data-label="PIN Demo">
-                ${ICONS.copy}
-                <span>Salin</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="text-2xs text-muted" style="line-height: 1.5;">
-            Di Web Browser cukup klik <strong>Buka Demo POS Kasir</strong> lalu masukkan Username &amp; PIN di atas. Di APK Android, klik <em>Aktivasi Kode Toko</em> lalu ketik <strong class="mono">${escapeHtml(DEMO_INFO.kode)}</strong>.
-          </div>
-        </div>
+        <div id="promo-panduan-wrap"></div>
       </section>
 
-      <!-- 2C. GALERI TAMPILAN APLIKASI -->
-      <section id="galeri" aria-label="Galeri Tampilan Aplikasi">
+      <!-- 2D. APA KATA MEREKA — SHOWCASE PELANGGAN (DINAMIS DARI CMS) -->
+      <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI POS Digital">
         <div class="promo-section-head">
-          <h2>Gambaran Tampilan Asli Aplikasi</h2>
-          <p>Intip antarmuka bersih ala ERP untuk kasir harian, stok gudang, laporan grafik, hingga etalase katalog publik. Klik gambar untuk memperbesar.</p>
+          <div class="row items-center" style="gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+            <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.users}
+              <span>Apa Kata Mereka</span>
+            </span>
+            <span class="badge badge-success text-2xs" id="cms-toko-count-badge" style="display: none;"></span>
+          </div>
+          <h2>Dipercaya Pemilik Toko Bangunan &amp; Usaha Ritel</h2>
+          <p>Cerita nyata dan pengalaman para pemilik toko yang sudah merapikan stok, kasir, dan laporan keuangannya bersama GAFFI POS Digital.</p>
         </div>
-        <div class="promo-gallery-grid" id="promo-gallery-grid">
-          ${GALERI_APLIKASI.map((g, idx) => {
-            const hrefDemo = g.demoTarget === 'katalog' ? urlDemoKatalog : urlDemoPos;
-            return `
-              <article class="promo-gallery-card" data-gallery-idx="${idx}">
-                <div class="promo-gallery-media is-fallback" data-gallery-media="${idx}">
-                  <img
-                    class="promo-gallery-img"
-                    src="/assets/promo/${escapeHtml(g.baseName)}.jpg"
-                    alt="${escapeHtml(g.judul)} — GAFFI DIGITAL"
-                    loading="lazy"
-                    decoding="async"
-                    data-base="${escapeHtml(g.baseName)}"
-                    data-ext-step="0"
-                  >
-                  <div class="promo-gallery-fallback" aria-hidden="true">
-                    <div class="promo-gallery-fb-head">
-                      <span class="promo-gallery-fb-icon">${ICONS[g.ikon] || ICONS.image}</span>
-                      <span class="badge badge-primary text-2xs">${escapeHtml(g.badge)}</span>
-                    </div>
-                    <div class="promo-gallery-fb-title">${escapeHtml(g.judul)}</div>
-                    <div class="promo-gallery-fb-wire" aria-hidden="true">
-                      <span class="wire-bar w-70"></span>
-                      <span class="wire-bar w-90"></span>
-                      <span class="wire-bar w-55"></span>
-                    </div>
-                    <a href="${hrefDemo}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs promo-gallery-fb-btn" style="text-decoration: none;">
-                      ${ICONS.eye}
-                      <span>Lihat Langsung di Demo</span>
-                    </a>
-                  </div>
-                  <button type="button" class="promo-gallery-zoom-btn" data-zoom-idx="${idx}" title="Perbesar Tampilan" aria-label="Perbesar ${escapeHtml(g.judul)}">
-                    ${ICONS.eye}
-                    <span>Perbesar</span>
-                  </button>
-                </div>
-                <div class="promo-gallery-body">
-                  <div class="row-between items-center" style="gap: 6px;">
-                    <span class="badge badge-neutral text-2xs">${escapeHtml(g.badge)}</span>
-                    <span class="text-2xs mono text-muted">#${escapeHtml(g.no)}</span>
-                  </div>
-                  <h3 class="promo-gallery-title">${escapeHtml(g.judul)}</h3>
-                  <p class="promo-gallery-desc">${escapeHtml(g.deskripsi)}</p>
-                  <div class="promo-gallery-tags">
-                    ${g.sorotan.map((tag) => `<span class="promo-gallery-tag">${escapeHtml(tag)}</span>`).join('')}
-                  </div>
-                </div>
-              </article>
-            `;
-          }).join('')}
-        </div>
+        <div id="promo-pelanggan-wrap"></div>
       </section>
 
       <!-- 3. PERBANDINGAN MASALAH VS SOLUSI -->
-      <section id="banding">
+      <section id="banding" data-sec="banding">
         <div class="promo-section-head">
           <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bangunan?</h2>
           <p>Lihat perbedaan nyata antara pembukuan manual / POS kafe biasa dengan sistem yang lahir langsung dari meja kasir toko material.</p>
@@ -588,7 +557,7 @@ function initPromoPage() {
       </section>
 
       <!-- 4. 8 PILAR FITUR LENGKAP -->
-      <section id="fitur">
+      <section id="fitur" data-sec="fitur">
         <div class="promo-section-head">
           <h2>8 Pilar Fitur Lengkap dari Meja Kasir hingga Laporan Laba Bersih</h2>
           <p>Semua kebutuhan operasional harian toko bangunan &amp; teknik sudah menyatu tanpa perlu aplikasi tambahan.</p>
@@ -617,7 +586,7 @@ function initPromoPage() {
       </section>
 
       <!-- 4B. 3 LANGKAH MULAI DALAM 5 MENIT -->
-      <section id="cara-mulai" aria-label="Cara Mulai dalam 5 Menit">
+      <section id="cara-mulai" data-sec="langkah" aria-label="Cara Mulai dalam 5 Menit">
         <div class="promo-section-head">
           <h2>Mulai Pakai di Toko Anda Hanya dalam 3 Langkah (~5 Menit)</h2>
           <p>Tidak perlu server sendiri, tidak perlu keahlian IT — kami pandu sampai kasir dan printer siap jalan.</p>
@@ -637,7 +606,7 @@ function initPromoPage() {
       </section>
 
       <!-- 4C. ETALASE ADD-ON & PERLENGKAPAN ALAT KASIR (LIVE SUPABASE) -->
-      <section id="addon" aria-label="Add-On Perlengkapan dan Alat Kasir">
+      <section id="addon" data-sec="addon" aria-label="Add-On Perlengkapan dan Alat Kasir">
         <div class="promo-section-head">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <div>
@@ -657,92 +626,248 @@ function initPromoPage() {
       </section>
 
       <!-- 5. PAKET HARGA -->
-      <section id="harga">
+      <section id="harga" data-sec="harga">
         <div class="promo-section-head">
           <h2>Pilihan Paket SaaS Transparan — Mulai Gratis, Upgrade Kapan Saja</h2>
           <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro hanya Rp 100.000/bulan.</p>
         </div>
-        <div class="promo-pricing-grid">
-          ${PAKET_HARGA.map((pk) => {
-            const linkWaPaket = buatLinkWa(
-              `Halo Mas ${DEV_INFO.nama}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
-            );
-            const hrefTarget = pk.directApp ? urlDaftarApp : linkWaPaket;
-            const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
-            return `
-              <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
-                <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
-                  <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
-                  <span class="badge ${pk.featured ? 'badge-primary' : 'badge-neutral'} text-2xs">${escapeHtml(pk.badge)}</span>
-                </div>
-                <div>
-                  <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
-                  <div class="text-xs text-muted">${escapeHtml(pk.periode)}</div>
-                </div>
-                <ul class="about-feature-list grow">
-                  ${pk.poin.map((t) => `
-                    <li>
-                      <span class="about-check-dot">${ICONS.check}</span>
-                      <span>${escapeHtml(t)}</span>
-                    </li>
-                  `).join('')}
-                </ul>
-                <a href="${hrefTarget}" ${targetAttr} class="btn ${pk.featured ? 'btn-primary' : 'btn-secondary'} btn-block" style="text-decoration: none; margin-top: var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${pk.directApp ? ICONS.sparkles : ICONS.messageCircle}
-                  <span>${escapeHtml(pk.cta)}</span>
-                </a>
-              </article>
-            `;
-          }).join('')}
-        </div>
+        <div class="promo-pricing-grid" id="promo-pricing-grid"></div>
       </section>
 
-      <!-- 6. PROFIL & JAMINAN PENGEMBANG -->
-      <section class="card card-body about-founder-card">
-        <div class="about-founder-head">
-          <div class="about-founder-avatar has-img">
-            <img src="/assets/icon-192.png" alt="${escapeHtml(DEV_INFO.toko)}">
-          </div>
-          <div class="grow" style="min-width: 0;">
-            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
-            <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(DEV_INFO.nama)}</h2>
-            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">Owner ${escapeHtml(DEV_INFO.toko)} &amp; Pengembang Sistem</div>
-            <div class="text-xs text-muted" style="margin-top: 2px;">${escapeHtml(DEV_INFO.alamat)}</div>
-          </div>
-        </div>
-        <div class="about-founder-message">
-          <p style="margin: 0;">
-            "Aplikasi ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola <strong>${escapeHtml(DEV_INFO.toko)}</strong> setiap hari — menghadapi pembeli kiloan, harga kulakan yang naik-turun, stok gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bangunan bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit."
-          </p>
-        </div>
-      </section>
+      <!-- 6. PROFIL & JAMINAN PENGEMBANG (DINAMIS DARI CMS) -->
+      <section data-sec="founder" class="card card-body about-founder-card" id="promo-founder-card"></section>
 
-      <!-- 7. FAQ INTERAKTIF -->
-      <section id="faq">
+      <!-- 7. FAQ INTERAKTIF (DINAMIS DARI CMS) -->
+      <section id="faq" data-sec="faq">
         <div class="promo-section-head">
           <h2>Pertanyaan yang Sering Ditanyakan (FAQ)</h2>
           <p>Jawaban singkat atas hal-hal yang paling sering ditanyakan pemilik toko bangunan sebelum bergabung.</p>
         </div>
-        <div class="promo-faq-list" id="promo-faq-list">
-          ${DAFTAR_FAQ.map((f, idx) => `
-            <div class="promo-faq-item ${idx === 0 ? 'is-open' : ''}">
-              <button type="button" class="promo-faq-btn" aria-expanded="${idx === 0 ? 'true' : 'false'}">
-                <span>${escapeHtml(f.tanya)}</span>
-                <span class="promo-faq-chevron">${ICONS.chevronDown}</span>
-              </button>
-              <div class="promo-faq-ans">${escapeHtml(f.jawab)}</div>
-            </div>
-          `).join('')}
-        </div>
+        <div class="promo-faq-list" id="promo-faq-list"></div>
       </section>
 
-      <!-- 8. CTA PENUTUP -->
-      <section class="promo-cta-final">
-        <span class="badge badge-primary text-xs">Daftar Mandiri 30 Detik • Gratis Selamanya</span>
-        <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.4vw, var(--fs-3xl));">Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi &amp; Terkendali?</h2>
-        <p class="text-sm text-muted" style="max-width: 620px; margin: 0;">
-          Mulai gratis dengan <strong>Paket Basic (Rp 0)</strong>, nikmati <strong>Trial Bisnis Pro 3 Bulan</strong> saat kunjungan sales, atau konsultasikan paket aplikasi + perangkat kasir langsung via WhatsApp.
-        </p>
+      <!-- 8. CTA PENUTUP (DINAMIS DARI CMS) -->
+      <section class="promo-cta-final" id="promo-cta-final"></section>
+    </main>
+
+    <footer class="promo-footer" id="promo-footer"></footer>
+  `;
+
+  // ========================================================================
+  // RENDERER DINAMIS KONFIGURASI CMS (HERO, DEMO, HARGA, FOUNDER, FAQ, CTA)
+  // ========================================================================
+  function applySectionVisibility() {
+    const sec = cmsState.config.sections || {};
+    root.querySelectorAll('[data-sec]').forEach((el) => {
+      const key = el.getAttribute('data-sec');
+      let show = sec[key] !== false;
+      if (key === 'panduan' && !cmsState.guides.length) show = false;
+      if (key === 'pelanggan' && !cmsState.customers.length) show = false;
+      el.style.display = show ? '' : 'none';
+    });
+    root.querySelectorAll('[data-nav-sec]').forEach((link) => {
+      const key = link.getAttribute('data-nav-sec');
+      let show = sec[key] !== false;
+      if (key === 'panduan' && !cmsState.guides.length) show = false;
+      if (key === 'pelanggan' && !cmsState.customers.length) show = false;
+      link.style.display = show ? '' : 'none';
+    });
+  }
+
+  function renderDynamicConfig() {
+    const cfg = cmsState.config;
+    const urlDemoPos = getUrlDemoPos();
+    const urlDemoKatalog = getUrlDemoKatalog();
+    const waUmum = getWaTanyaUmum();
+
+    // 1. Hero
+    const elHeroBadge = document.getElementById('cms-hero-badge');
+    const elHeroTitle = document.getElementById('cms-hero-title');
+    const elHeroLead = document.getElementById('cms-hero-lead');
+    if (elHeroBadge) elHeroBadge.textContent = cfg.hero_badge || DEFAULT_CONFIG.hero_badge;
+    if (elHeroTitle) elHeroTitle.textContent = cfg.hero_title || DEFAULT_CONFIG.hero_title;
+    if (elHeroLead) elHeroLead.textContent = cfg.hero_lead || DEFAULT_CONFIG.hero_lead;
+
+    // 2. Demo Section
+    const elDemo = document.getElementById('demo');
+    if (elDemo) {
+      elDemo.innerHTML = `
+        <div class="stack" style="gap: var(--sp-3); min-width: 0;">
+          <div>
+            <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
+              ${ICONS.zap}
+              <span>Coba Langsung Tanpa Daftar</span>
+            </span>
+          </div>
+          <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.2vw, var(--fs-2xl)); line-height: 1.25;">
+            Tes Sendiri POS Kasir &amp; Katalog Online di Akun Demo
+          </h2>
+          <p class="text-sm text-muted" style="margin: 0; line-height: 1.65;">
+            Ingin lihat kecepatan kasir 0 ms, pilih varian barang, cetak struk, Mode Rapat ERP, dan Etalase Katalog WA sebelum berlangganan? Langsung masuk ke toko simulasi terisolasi <strong>${escapeHtml(cfg.demo_nama_toko)}</strong> — sudah terisi <strong>produk material, transaksi, piutang, shift &amp; laporan grafik siap uji</strong>.
+          </p>
+          <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1);">
+            <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.cashier}
+              <span>Buka Demo POS Kasir</span>
+            </a>
+            <a href="${urlDemoKatalog}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+              ${ICONS.store}
+              <span>Lihat Katalog Online Demo</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="promo-demo-creds">
+          <div class="row-between items-center" style="gap: 8px;">
+            <span class="text-xs fw-bold uppercase" style="letter-spacing: 0.05em; color: var(--primary);">Akses Login Akun Demo</span>
+            <span class="badge badge-success text-2xs">Aktif 24 Jam</span>
+          </div>
+
+          <div class="promo-cred-list">
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">Kode Toko (Web otomatis / untuk APK)</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(cfg.demo_kode)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(cfg.demo_kode)}" data-label="Kode Toko">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">Username Login</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(cfg.demo_username)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(cfg.demo_username)}" data-label="Username">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+
+            <div class="promo-cred-row">
+              <div>
+                <div class="text-2xs text-muted">PIN Login (6 Digit)</div>
+                <div class="fw-bold mono text-sm">${escapeHtml(cfg.demo_pin)}</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs btn-copy-demo" data-copy="${escapeHtml(cfg.demo_pin)}" data-label="PIN Demo">
+                ${ICONS.copy}
+                <span>Salin</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-2xs text-muted" style="line-height: 1.5;">
+            Di Web Browser cukup klik <strong>Buka Demo POS Kasir</strong> lalu masukkan Username &amp; PIN di atas. Di APK Android, klik <em>Aktivasi Kode Toko</em> lalu ketik <strong class="mono">${escapeHtml(cfg.demo_kode)}</strong>.
+          </div>
+        </div>
+      `;
+
+      elDemo.querySelectorAll('.btn-copy-demo').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const val = btn.getAttribute('data-copy') || '';
+          const label = btn.getAttribute('data-label') || 'Teks';
+          if (!val) return;
+          try {
+            await navigator.clipboard.writeText(val);
+            showToast(`${label} "${val}" berhasil disalin!`, 'success');
+          } catch (_) {
+            showToast(`${label}: ${val}`, 'info', 3500);
+          }
+        });
+      });
+    }
+
+    // 3. Paket Harga (WA link mengikuti wa_admin & founder_nama)
+    const elPriceGrid = document.getElementById('promo-pricing-grid');
+    if (elPriceGrid) {
+      elPriceGrid.innerHTML = PAKET_HARGA.map((pk) => {
+        const linkWaPaket = buatLinkWa(
+          `Halo Mas ${cfg.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
+        );
+        const hrefTarget = pk.directApp ? urlDaftarApp : linkWaPaket;
+        const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
+        return `
+          <article class="promo-price-card ${pk.featured ? 'is-featured' : ''}">
+            <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
+              <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
+              <span class="badge ${pk.featured ? 'badge-primary' : 'badge-neutral'} text-2xs">${escapeHtml(pk.badge)}</span>
+            </div>
+            <div>
+              <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
+              <div class="text-xs text-muted">${escapeHtml(pk.periode)}</div>
+            </div>
+            <ul class="about-feature-list grow">
+              ${pk.poin.map((t) => `
+                <li>
+                  <span class="about-check-dot">${ICONS.check}</span>
+                  <span>${escapeHtml(t)}</span>
+                </li>
+              `).join('')}
+            </ul>
+            <a href="${hrefTarget}" ${targetAttr} class="btn ${pk.featured ? 'btn-primary' : 'btn-secondary'} btn-block" style="text-decoration: none; margin-top: var(--sp-2); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+              ${pk.directApp ? ICONS.sparkles : ICONS.messageCircle}
+              <span>${escapeHtml(pk.cta)}</span>
+            </a>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 4. Profil Pengembang / Owner
+    const elFounder = document.getElementById('promo-founder-card');
+    if (elFounder) {
+      elFounder.innerHTML = `
+        <div class="about-founder-head">
+          <div class="about-founder-avatar has-img">
+            <img src="/assets/icon-192.png" alt="${escapeHtml(cfg.founder_toko)}">
+          </div>
+          <div class="grow" style="min-width: 0;">
+            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
+            <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(cfg.founder_nama)}</h2>
+            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">Owner ${escapeHtml(cfg.founder_toko)} &amp; Pengembang Sistem</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">${escapeHtml(cfg.founder_alamat)}</div>
+          </div>
+        </div>
+        <div class="about-founder-message">
+          <p style="margin: 0;">"${escapeHtml(cfg.founder_pesan)}"</p>
+        </div>
+      `;
+    }
+
+    // 5. FAQ Accordion
+    const elFaqList = document.getElementById('promo-faq-list');
+    if (elFaqList) {
+      const faqs = Array.isArray(cfg.faqs) ? cfg.faqs : [];
+      elFaqList.innerHTML = faqs.map((f, idx) => `
+        <div class="promo-faq-item ${idx === 0 ? 'is-open' : ''}">
+          <button type="button" class="promo-faq-btn" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+            <span>${escapeHtml(f.tanya)}</span>
+            <span class="promo-faq-chevron">${ICONS.chevronDown}</span>
+          </button>
+          <div class="promo-faq-ans">${escapeHtml(f.jawab)}</div>
+        </div>
+      `).join('');
+
+      elFaqList.querySelectorAll('.promo-faq-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = btn.closest('.promo-faq-item');
+          if (!item) return;
+          const willOpen = !item.classList.contains('is-open');
+          item.classList.toggle('is-open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      });
+    }
+
+    // 6. CTA Penutup & Footer
+    const elCta = document.getElementById('promo-cta-final');
+    if (elCta) {
+      elCta.innerHTML = `
+        <span class="badge badge-primary text-xs">${escapeHtml(cfg.cta_badge || DEFAULT_CONFIG.cta_badge)}</span>
+        <h2 style="margin: 0; font-size: clamp(var(--fs-xl), 2.4vw, var(--fs-3xl));">${escapeHtml(cfg.cta_title || DEFAULT_CONFIG.cta_title)}</h2>
+        <p class="text-sm text-muted" style="max-width: 620px; margin: 0;">${escapeHtml(cfg.cta_desc || DEFAULT_CONFIG.cta_desc)}</p>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; justify-content: center; margin-top: var(--sp-1);">
           <a href="${urlDaftarApp}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.sparkles}
@@ -752,48 +877,363 @@ function initPromoPage() {
             ${ICONS.cashier}
             <span>Masuk Panel Kasir</span>
           </a>
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+          <a href="${waUmum}" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             ${ICONS.messageCircle}
             <span>Chat WhatsApp Pengembang</span>
           </a>
         </div>
-      </section>
-    </main>
-
-    <footer class="promo-footer">
-      <strong>GAFFI DIGITAL</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(DEV_INFO.nama)} (${escapeHtml(DEV_INFO.toko)})</strong>
-    </footer>
-  `;
-
-  // Sync tombol tema awal
-  const curTheme = document.documentElement.getAttribute('data-theme') || 'warm';
-  terapkanTemaPromo(curTheme);
-
-  document.getElementById('btn-promo-theme')?.addEventListener('click', () => {
-    const order = ['warm', 'light', 'dark'];
-    const now = document.documentElement.getAttribute('data-theme') || 'warm';
-    const next = order[(order.indexOf(now) + 1) % order.length];
-    terapkanTemaPromo(next);
-  });
-
-  document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(urlPromo);
-      showToast('Link beranda GAFFI POS Digital berhasil disalin!', 'success');
-    } catch (_) {
-      showToast(`Link: ${urlPromo}`, 'info', 4000);
+      `;
     }
-  });
+
+    const elFooter = document.getElementById('promo-footer');
+    if (elFooter) {
+      elFooter.innerHTML = `
+        <strong>GAFFI DIGITAL</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(cfg.founder_nama)} (${escapeHtml(cfg.founder_toko)})</strong>
+      `;
+    }
+  }
+
+  // ========================================================================
+  // LIGHTBOX ZOOM SCREENSHOT PANDUAN MOCKUP HP
+  // ========================================================================
+  function bukaLightboxPanduan(startGuideIdx) {
+    const withPhoto = cmsState.guides
+      .map((g, i) => ({ guide: g, idx: i }))
+      .filter((x) => Boolean(x.guide && x.guide.foto_url));
+    if (!withPhoto.length) return;
+
+    let pos = withPhoto.findIndex((x) => x.idx === startGuideIdx);
+    if (pos < 0) pos = 0;
+
+    const lb = document.createElement('div');
+    lb.className = 'promo-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.innerHTML = `
+      <div class="promo-lightbox-dialog">
+        <div class="promo-lightbox-head">
+          <div class="promo-lightbox-meta">
+            <span class="badge badge-primary text-2xs" id="lb-badge"></span>
+            <span class="fw-bold text-sm" id="lb-title"></span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="lb-close" aria-label="Tutup Pratinjau">
+            ${ICONS.x}
+          </button>
+        </div>
+        <div class="promo-lightbox-stage">
+          <img id="lb-img" src="" alt="">
+        </div>
+        <div class="promo-lightbox-foot">
+          <p class="text-xs text-muted" id="lb-desc" style="margin: 0;"></p>
+          <div class="row" style="gap: 6px; align-items: center; flex-shrink: 0;">
+            <button type="button" class="btn btn-secondary btn-xs" id="lb-prev" title="Panduan Sebelumnya">
+              ${ICONS.chevronLeft}
+              <span>Prev</span>
+            </button>
+            <span class="text-xs mono fw-semibold" id="lb-counter"></span>
+            <button type="button" class="btn btn-secondary btn-xs" id="lb-next" title="Panduan Berikutnya">
+              <span>Next</span>
+              ${ICONS.chevronRight}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(lb);
+
+    const renderSlide = () => {
+      const item = withPhoto[pos].guide;
+      const lbImg = lb.querySelector('#lb-img');
+      const lbStage = lb.querySelector('.promo-lightbox-stage');
+      if (lbImg) {
+        lbImg.src = item.foto_url;
+        lbImg.alt = item.judul || 'Panduan GAFFI POS Digital';
+      }
+      if (lbStage) lbStage.scrollTop = 0;
+      const bEl = lb.querySelector('#lb-badge');
+      const tEl = lb.querySelector('#lb-title');
+      const dEl = lb.querySelector('#lb-desc');
+      const cEl = lb.querySelector('#lb-counter');
+      const prevBtn = lb.querySelector('#lb-prev');
+      const nextBtn = lb.querySelector('#lb-next');
+      if (bEl) bEl.textContent = item.kategori || 'Panduan';
+      if (tEl) tEl.textContent = item.judul || '';
+      if (dEl) dEl.textContent = item.ringkasan || '';
+      if (cEl) cEl.textContent = `${pos + 1} / ${withPhoto.length}`;
+      if (prevBtn) prevBtn.disabled = withPhoto.length <= 1;
+      if (nextBtn) nextBtn.disabled = withPhoto.length <= 1;
+    };
+
+    const closeLb = () => {
+      window.removeEventListener('keydown', onKey);
+      lb.remove();
+    };
+
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') closeLb();
+      else if (ev.key === 'ArrowLeft' && withPhoto.length > 1) {
+        pos = (pos - 1 + withPhoto.length) % withPhoto.length;
+        renderSlide();
+      } else if (ev.key === 'ArrowRight' && withPhoto.length > 1) {
+        pos = (pos + 1) % withPhoto.length;
+        renderSlide();
+      }
+    };
+
+    lb.addEventListener('click', (ev) => {
+      if (ev.target === lb) closeLb();
+    });
+    lb.querySelector('#lb-close')?.addEventListener('click', closeLb);
+    lb.querySelector('#lb-prev')?.addEventListener('click', () => {
+      pos = (pos - 1 + withPhoto.length) % withPhoto.length;
+      renderSlide();
+    });
+    lb.querySelector('#lb-next')?.addEventListener('click', () => {
+      pos = (pos + 1) % withPhoto.length;
+      renderSlide();
+    });
+    window.addEventListener('keydown', onKey);
+    renderSlide();
+  }
+
+  // ========================================================================
+  // PANDUAN PENGGUNAAN INTERAKTIF DENGAN FRAME MOCKUP HP OTOMATIS
+  // ========================================================================
+  function renderPanduanSection() {
+    const wrap = document.getElementById('promo-panduan-wrap');
+    if (!wrap) return;
+    const list = cmsState.guides;
+    if (!list.length) {
+      wrap.innerHTML = '';
+      applySectionVisibility();
+      return;
+    }
+
+    if (cmsState.activeGuideIdx >= list.length || cmsState.activeGuideIdx < 0) {
+      cmsState.activeGuideIdx = 0;
+    }
+    const idx = cmsState.activeGuideIdx;
+    const cur = list[idx];
+    const langkah = Array.isArray(cur.langkah) ? cur.langkah : [];
+    const noLabel = String(idx + 1).padStart(2, '0');
+    const urlDemoPos = getUrlDemoPos();
+
+    wrap.innerHTML = `
+      <div class="promo-guide-tabs" role="tablist" aria-label="Pilih Topik Panduan">
+        ${list.map((g, i) => `
+          <button type="button" role="tab" aria-selected="${i === idx ? 'true' : 'false'}" class="promo-guide-tab ${i === idx ? 'is-active' : ''}" data-guide-idx="${i}">
+            <span class="promo-guide-tab-num mono">${String(i + 1).padStart(2, '0')}</span>
+            <span>${escapeHtml(g.kategori || g.judul)}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="promo-guide-stage">
+        <!-- KIRI: PURE-CSS SMARTPHONE MOCKUP FRAME -->
+        <div class="promo-phone-wrap">
+          <div class="promo-phone-frame">
+            <div class="promo-phone-notch" aria-hidden="true">
+              <span class="promo-phone-speaker"></span>
+            </div>
+            <div class="promo-phone-screen">
+              ${cur.foto_url ? `
+                <img
+                  class="promo-phone-img"
+                  id="btn-guide-zoom-img"
+                  src="${escapeHtml(cur.foto_url)}"
+                  alt="${escapeHtml(cur.judul)} — Tampilan Layar HP GAFFI POS"
+                  loading="eager"
+                  decoding="async"
+                >
+                <button type="button" class="promo-phone-zoom" id="btn-guide-zoom" title="Perbesar Tampilan Layar">
+                  ${ICONS.eye}
+                  <span>Perbesar</span>
+                </button>
+              ` : `
+                <div class="promo-phone-placeholder">
+                  <div class="promo-phone-ph-head">
+                    <span class="promo-phone-ph-icon">${ICONS.smartphone}</span>
+                    <div style="min-width: 0;">
+                      <div class="text-2xs fw-bold" style="color: var(--primary);">${escapeHtml(cur.kategori || 'Panduan')}</div>
+                      <div class="text-xs fw-bold truncate">${escapeHtml(cur.judul)}</div>
+                    </div>
+                  </div>
+                  <div class="promo-phone-ph-cards" aria-hidden="true">
+                    <div class="promo-phone-ph-card">
+                      <span class="promo-phone-ph-bar is-accent"></span>
+                      <span class="promo-phone-ph-bar w-95"></span>
+                      <span class="promo-phone-ph-bar w-65"></span>
+                    </div>
+                    <div class="promo-phone-ph-card">
+                      <span class="promo-phone-ph-bar is-accent"></span>
+                      <span class="promo-phone-ph-bar w-85"></span>
+                      <span class="promo-phone-ph-bar w-65"></span>
+                    </div>
+                    <div class="promo-phone-ph-card">
+                      <span class="promo-phone-ph-bar w-85"></span>
+                      <span class="promo-phone-ph-bar w-95"></span>
+                    </div>
+                  </div>
+                  <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary btn-xs btn-block" style="text-decoration: none;">
+                    ${ICONS.eye}
+                    <span>Coba Layar di Akun Demo</span>
+                  </a>
+                </div>
+              `}
+              <div class="promo-phone-homebar" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="promo-phone-caption">
+            ${cur.foto_url ? 'Klik layar HP untuk memperbesar tampilan asli' : 'Pratinjau tampilan layar HP GAFFI POS Digital'}
+          </div>
+        </div>
+
+        <!-- KANAN: PENJELASAN & LANGKAH BERNOMOR -->
+        <div class="promo-guide-detail">
+          <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-primary text-2xs">${escapeHtml(cur.kategori || 'Panduan')}</span>
+            <span class="text-xs mono fw-semibold text-muted">Panduan #${noLabel} dari ${String(list.length).padStart(2, '0')}</span>
+          </div>
+
+          <h3 class="promo-guide-title">${escapeHtml(cur.judul)}</h3>
+          ${cur.ringkasan ? `<p class="promo-guide-lead">${escapeHtml(cur.ringkasan)}</p>` : ''}
+
+          ${langkah.length ? `
+            <ol class="promo-guide-steps">
+              ${langkah.map((st, sIdx) => `
+                <li>
+                  <span class="promo-guide-step-num mono">${sIdx + 1}</span>
+                  <span>${escapeHtml(st)}</span>
+                </li>
+              `).join('')}
+            </ol>
+          ` : ''}
+
+          ${cur.tips ? `
+            <div class="promo-guide-tips">
+              <span class="promo-guide-tips-icon">${ICONS.sparkles}</span>
+              <div><strong>Tips Praktis:</strong> ${escapeHtml(cur.tips)}</div>
+            </div>
+          ` : ''}
+
+          <div class="promo-guide-nav">
+            <div class="row" style="gap: 6px;">
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-guide-prev" ${list.length <= 1 ? 'disabled' : ''}>
+                ${ICONS.chevronLeft}
+                <span>Sebelumnya</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-guide-next" ${list.length <= 1 ? 'disabled' : ''}>
+                <span>Berikutnya</span>
+                ${ICONS.chevronRight}
+              </button>
+            </div>
+            <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary btn-xs" style="text-decoration: none;">
+              ${ICONS.cashier}
+              <span>Praktekkan di Demo</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    wrap.querySelectorAll('[data-guide-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cmsState.activeGuideIdx = Number(btn.getAttribute('data-guide-idx') || 0);
+        renderPanduanSection();
+      });
+    });
+
+    wrap.querySelector('#btn-guide-prev')?.addEventListener('click', () => {
+      cmsState.activeGuideIdx = (cmsState.activeGuideIdx - 1 + list.length) % list.length;
+      renderPanduanSection();
+    });
+
+    wrap.querySelector('#btn-guide-next')?.addEventListener('click', () => {
+      cmsState.activeGuideIdx = (cmsState.activeGuideIdx + 1) % list.length;
+      renderPanduanSection();
+    });
+
+    wrap.querySelector('#btn-guide-zoom')?.addEventListener('click', () => bukaLightboxPanduan(idx));
+    wrap.querySelector('#btn-guide-zoom-img')?.addEventListener('click', () => bukaLightboxPanduan(idx));
+  }
+
+  // ========================================================================
+  // APA KATA MEREKA (SHOWCASE PELANGGAN / TOKO PENGGUNA)
+  // ========================================================================
+  function renderCustomersSection() {
+    const wrap = document.getElementById('promo-pelanggan-wrap');
+    const badgeCount = document.getElementById('cms-toko-count-badge');
+    if (badgeCount) {
+      const cnt = Number(cmsState.stats?.toko_aktif_count) || 0;
+      if (cnt > 0) {
+        badgeCount.textContent = `${cnt} Toko Terdaftar Aktif`;
+        badgeCount.style.display = '';
+      } else {
+        badgeCount.style.display = 'none';
+      }
+    }
+    if (!wrap) return;
+    const list = cmsState.customers;
+    if (!list.length) {
+      wrap.innerHTML = '';
+      applySectionVisibility();
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="promo-cust-grid">
+        ${list.map((c) => {
+          const ratingNum = Math.max(1, Math.min(5, Math.round(Number(c.rating) || 5)));
+          const metaParts = [c.bidang, c.kota].filter(Boolean);
+          const katalogHref = c.kode_toko ? `/katalog?kode=${encodeURIComponent(c.kode_toko)}` : '';
+          return `
+            <article class="promo-cust-card">
+              <div class="promo-cust-head">
+                <div class="promo-cust-avatar">
+                  ${c.foto_url
+                    ? `<img src="${escapeHtml(c.foto_url)}" alt="${escapeHtml(c.nama_toko)}" loading="lazy" decoding="async">`
+                    : ICONS.store
+                  }
+                </div>
+                <div class="grow" style="min-width: 0;">
+                  <div class="row-between items-center" style="gap: 6px; flex-wrap: wrap;">
+                    <h3 class="promo-cust-name">${escapeHtml(c.nama_toko)}</h3>
+                  </div>
+                  ${metaParts.length ? `<div class="promo-cust-meta">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
+                <div class="promo-cust-stars" aria-label="Rating ${ratingNum} dari 5">
+                  ${renderStarsHtml(ratingNum)}
+                  <span class="text-2xs mono text-muted" style="margin-left: 4px;">${ratingNum}.0/5</span>
+                </div>
+                ${c.badge ? `<span class="badge badge-neutral text-2xs">${escapeHtml(c.badge)}</span>` : ''}
+              </div>
+
+              ${c.testimoni ? `<blockquote class="promo-cust-quote">"${escapeHtml(c.testimoni)}"</blockquote>` : ''}
+
+              <div class="promo-cust-foot">
+                <div class="text-xs text-muted">
+                  ${c.nama_pemilik ? `<strong>${escapeHtml(c.nama_pemilik)}</strong>` : 'Pengguna Terverifikasi'}
+                </div>
+                ${katalogHref ? `
+                  <a href="${katalogHref}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" style="text-decoration: none;">
+                    ${ICONS.store}
+                    <span>Lihat Katalog</span>
+                  </a>
+                ` : ''}
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
 
   // ========================================================================
   // ETALASE ADD-ON & PERLENGKAPAN KASIR LIVE DARI SUPABASE
   // ========================================================================
-  const addonState = {
-    items: [],
-    kategori: 'Semua',
-    cart: new Map()
-  };
-
   function getAddonCartSummary() {
     let totalQty = 0;
     let totalRp = 0;
@@ -990,7 +1430,7 @@ function initPromoPage() {
           .map((it, i) => `${i + 1}. ${it.nama} (${it.qty} ${it.satuan || 'Unit'}) = ${formatRupiah(it.subtotal_rp)}`)
           .join('\n');
         const pesanWa = [
-          `Halo Mas ${DEV_INFO.nama}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI POS Digital:`,
+          `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI POS Digital:`,
           ``,
           `No. Pesanan: *${order.no_pesanan || '-'}*`,
           `Nama: ${payload.nama_pemesan}`,
@@ -1020,10 +1460,13 @@ function initPromoPage() {
     const wrap = document.getElementById('promo-addon-wrap');
     if (!wrap) return;
     if (!addonState.items.length) {
+      if (!cmsState.addonLoaded) {
+        return;
+      }
       wrap.innerHTML = `
         <div class="row-between items-center" style="gap: var(--sp-3); flex-wrap: wrap;">
           <div class="text-sm text-muted">Butuh printer thermal Bluetooth 58mm, kertas struk, barcode scanner, atau paket kasir siap pakai? Hubungi tim kami langsung via WhatsApp.</div>
-          <a href="${waTanyaUmum}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
+          <a href="${getWaTanyaUmum()}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
             ${ICONS.messageCircle}
             <span>Tanya Katalog Alat Kasir via WA</span>
           </a>
@@ -1034,6 +1477,7 @@ function initPromoPage() {
     }
 
     const kategoriSet = ['Semua', ...new Set(addonState.items.map((p) => p.kategori).filter(Boolean))];
+    if (!kategoriSet.includes(addonState.kategori)) addonState.kategori = 'Semua';
     const list = addonState.kategori === 'Semua'
       ? addonState.items
       : addonState.items.filter((p) => p.kategori === addonState.kategori);
@@ -1138,32 +1582,34 @@ function initPromoPage() {
     updatePromoFloatingCart();
   }
 
-  saasCall('addon.publikList', {}, { timeoutMs: 15000 })
-    .then((res) => {
-      addonState.items = Array.isArray(res?.items) ? res.items : [];
-      renderPromoAddons();
-    })
-    .catch(() => {
-      addonState.items = [];
-      renderPromoAddons();
-    });
+  // Render awal langsung (0ms) dari cache lokal / fallback
+  renderDynamicConfig();
+  renderPanduanSection();
+  renderCustomersSection();
+  if (addonState.items.length) renderPromoAddons();
+  applySectionVisibility();
 
-  // Tombol salin cepat kredensial Akun Demo (Kode Toko, Username, PIN)
-  root.querySelectorAll('.btn-copy-demo').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const val = btn.getAttribute('data-copy') || '';
-      const label = btn.getAttribute('data-label') || 'Teks';
-      if (!val) return;
-      try {
-        await navigator.clipboard.writeText(val);
-        showToast(`${label} "${val}" berhasil disalin!`, 'success');
-      } catch (_) {
-        showToast(`${label}: ${val}`, 'info', 3500);
-      }
-    });
+  // Sync tombol tema & event global
+  const curTheme = document.documentElement.getAttribute('data-theme') || 'warm';
+  terapkanTemaPromo(curTheme);
+
+  document.getElementById('btn-promo-theme')?.addEventListener('click', () => {
+    const order = ['warm', 'light', 'dark'];
+    const now = document.documentElement.getAttribute('data-theme') || 'warm';
+    const next = order[(order.indexOf(now) + 1) % order.length];
+    terapkanTemaPromo(next);
   });
 
-  // Smooth scroll tautan seksi internal agar URL tetap bersih di /promo
+  document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(urlPromo);
+      showToast('Link beranda GAFFI POS Digital berhasil disalin!', 'success');
+    } catch (_) {
+      showToast(`Link: ${urlPromo}`, 'info', 4000);
+    }
+  });
+
+  // Smooth scroll tautan seksi internal
   root.querySelectorAll('a[href^="#"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       const targetId = (link.getAttribute('href') || '').slice(1);
@@ -1174,164 +1620,28 @@ function initPromoPage() {
     });
   });
 
-  // Accordion FAQ
-  root.querySelectorAll('.promo-faq-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = btn.closest('.promo-faq-item');
-      if (!item) return;
-      const willOpen = !item.classList.contains('is-open');
-      item.classList.toggle('is-open', willOpen);
-      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  // Fetch 1-shot live CMS bundle dari Supabase (config + guides + customers + addons + stats)
+  saasCall('landing.publikData', {}, { timeoutMs: 15000 })
+    .then((res) => {
+      if (!res || typeof res !== 'object') return;
+      cmsState.config = gabungConfig(res.config);
+      cmsState.guides = Array.isArray(res.guides) ? res.guides : [];
+      cmsState.customers = Array.isArray(res.customers) ? res.customers : [];
+      cmsState.stats = res.stats || {};
+      cmsState.addonLoaded = true;
+      addonState.items = Array.isArray(res.addons) ? res.addons : [];
+      simpanCacheLanding(res);
+
+      renderDynamicConfig();
+      renderPanduanSection();
+      renderCustomersSection();
+      renderPromoAddons();
+      applySectionVisibility();
+    })
+    .catch(() => {
+      cmsState.addonLoaded = true;
+      renderPromoAddons();
     });
-  });
-
-  // Galeri Gambar Asli: otomatis deteksi .jpg -> .png -> .webp, fallback rapi bila gambar belum diisi, + Lightbox Zoom
-  const loadedGallerySrc = new Map();
-  const extFallbacks = ['.png', '.webp'];
-
-  root.querySelectorAll('.promo-gallery-img').forEach((img) => {
-    const mediaBox = img.closest('.promo-gallery-media');
-    const idx = Number(mediaBox?.getAttribute('data-gallery-media') || -1);
-
-    const markLoaded = () => {
-      if (img.naturalWidth > 0) {
-        mediaBox?.classList.remove('is-fallback');
-        mediaBox?.classList.add('has-image');
-        if (idx >= 0) loadedGallerySrc.set(idx, img.currentSrc || img.src);
-      }
-    };
-
-    img.addEventListener('load', markLoaded);
-    img.addEventListener('error', () => {
-      const step = Number(img.getAttribute('data-ext-step') || 0);
-      const base = img.getAttribute('data-base') || '';
-      if (base && step < extFallbacks.length) {
-        img.setAttribute('data-ext-step', String(step + 1));
-        img.src = `/assets/promo/${base}${extFallbacks[step]}`;
-      } else {
-        mediaBox?.classList.add('is-fallback');
-        mediaBox?.classList.remove('has-image');
-      }
-    });
-
-    if (img.complete) {
-      if (img.naturalWidth > 0) markLoaded();
-    }
-  });
-
-  const bukaLightboxGaleri = (startIdx) => {
-    const validIndices = Array.from(loadedGallerySrc.keys()).sort((a, b) => a - b);
-    if (!validIndices.includes(startIdx)) return;
-    let pos = validIndices.indexOf(startIdx);
-
-    const lb = document.createElement('div');
-    lb.className = 'promo-lightbox';
-    lb.setAttribute('role', 'dialog');
-    lb.setAttribute('aria-modal', 'true');
-    lb.innerHTML = `
-      <div class="promo-lightbox-dialog">
-        <div class="promo-lightbox-head">
-          <div class="promo-lightbox-meta">
-            <span class="badge badge-primary text-2xs" id="lb-badge"></span>
-            <span class="fw-bold text-sm" id="lb-title"></span>
-          </div>
-          <button type="button" class="btn btn-ghost btn-icon btn-sm" id="lb-close" aria-label="Tutup Pratinjau">
-            ${ICONS.x}
-          </button>
-        </div>
-        <div class="promo-lightbox-stage">
-          <img id="lb-img" src="" alt="">
-        </div>
-        <div class="promo-lightbox-foot">
-          <p class="text-xs text-muted" id="lb-desc" style="margin: 0;"></p>
-          <div class="row" style="gap: 6px; align-items: center; flex-shrink: 0;">
-            <button type="button" class="btn btn-secondary btn-xs" id="lb-prev" title="Gambar Sebelumnya">
-              ${ICONS.chevronLeft}
-              <span>Prev</span>
-            </button>
-            <span class="text-xs mono fw-semibold" id="lb-counter"></span>
-            <button type="button" class="btn btn-secondary btn-xs" id="lb-next" title="Gambar Berikutnya">
-              <span>Next</span>
-              ${ICONS.chevronRight}
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(lb);
-
-    const renderSlide = () => {
-      const gIdx = validIndices[pos];
-      const item = GALERI_APLIKASI[gIdx];
-      const src = loadedGallerySrc.get(gIdx) || '';
-      const lbImg = lb.querySelector('#lb-img');
-      const lbStage = lb.querySelector('.promo-lightbox-stage');
-      if (lbImg) {
-        lbImg.src = src;
-        lbImg.alt = item.judul;
-      }
-      if (lbStage) lbStage.scrollTop = 0;
-      const bEl = lb.querySelector('#lb-badge');
-      const tEl = lb.querySelector('#lb-title');
-      const dEl = lb.querySelector('#lb-desc');
-      const cEl = lb.querySelector('#lb-counter');
-      const prevBtn = lb.querySelector('#lb-prev');
-      const nextBtn = lb.querySelector('#lb-next');
-      if (bEl) bEl.textContent = item.badge;
-      if (tEl) tEl.textContent = item.judul;
-      if (dEl) dEl.textContent = item.deskripsi;
-      if (cEl) cEl.textContent = `${pos + 1} / ${validIndices.length}`;
-      if (prevBtn) prevBtn.disabled = validIndices.length <= 1;
-      if (nextBtn) nextBtn.disabled = validIndices.length <= 1;
-    };
-
-    const closeLb = () => {
-      window.removeEventListener('keydown', onKey);
-      lb.remove();
-    };
-
-    const onKey = (ev) => {
-      if (ev.key === 'Escape') closeLb();
-      else if (ev.key === 'ArrowLeft' && validIndices.length > 1) {
-        pos = (pos - 1 + validIndices.length) % validIndices.length;
-        renderSlide();
-      } else if (ev.key === 'ArrowRight' && validIndices.length > 1) {
-        pos = (pos + 1) % validIndices.length;
-        renderSlide();
-      }
-    };
-
-    lb.addEventListener('click', (ev) => {
-      if (ev.target === lb) closeLb();
-    });
-    lb.querySelector('#lb-close')?.addEventListener('click', closeLb);
-    lb.querySelector('#lb-prev')?.addEventListener('click', () => {
-      pos = (pos - 1 + validIndices.length) % validIndices.length;
-      renderSlide();
-    });
-    lb.querySelector('#lb-next')?.addEventListener('click', () => {
-      pos = (pos + 1) % validIndices.length;
-      renderSlide();
-    });
-    window.addEventListener('keydown', onKey);
-    renderSlide();
-  };
-
-  root.querySelectorAll('.promo-gallery-zoom-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-zoom-idx') || -1);
-      if (idx >= 0) bukaLightboxGaleri(idx);
-    });
-  });
-
-  root.querySelectorAll('.promo-gallery-img').forEach((img) => {
-    img.addEventListener('click', () => {
-      const mediaBox = img.closest('.promo-gallery-media');
-      if (!mediaBox?.classList.contains('has-image')) return;
-      const idx = Number(mediaBox.getAttribute('data-gallery-media') || -1);
-      if (idx >= 0) bukaLightboxGaleri(idx);
-    });
-  });
 }
 
 initPromoPage();

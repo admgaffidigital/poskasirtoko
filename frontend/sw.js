@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.1.2';
+const CACHE_NAME = 'pos-kasir-static-v2.2.0';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -46,6 +46,7 @@ const ASSETS = [
   './js/modules/biaya.js',
   './js/modules/pegawai.js',
   './js/modules/addon.js',
+  './js/modules/landing-cms-admin.js',
   './js/modules/lisensi-admin.js',
   './js/utils/format.js',
   './js/utils/ui.js',

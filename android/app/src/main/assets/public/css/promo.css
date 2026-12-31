@@ -460,42 +460,124 @@
 }
 
 /* ========================================================================== */
-/* GALERI TAMPILAN APLIKASI, LIGHTBOX ZOOM, & 3 LANGKAH AKTIVASI              */
+/* PANDUAN MOCKUP HP INTERAKTIF, APA KATA MEREKA, LIGHTBOX & 3 LANGKAH        */
 /* ========================================================================== */
-.promo-gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
+.promo-guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--sp-3);
 }
 
-.promo-gallery-card {
+.promo-guide-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.promo-guide-tab:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.promo-guide-tab.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.promo-guide-tab-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+.promo-guide-tab.is-active .promo-guide-tab-num {
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.promo-guide-stage {
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-xl);
-  overflow: hidden;
+  padding: var(--sp-5);
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: center;
+}
+
+/* Pure-CSS Smartphone Mockup Frame (100% Solid Flat) */
+.promo-phone-wrap {
   display: flex;
   flex-direction: column;
-  transition: border-color var(--dur-fast) var(--ease);
+  align-items: center;
+  gap: 10px;
 }
 
-.promo-gallery-card:hover {
-  border-color: var(--primary);
-}
-
-.promo-gallery-media {
+.promo-phone-frame {
   position: relative;
-  aspect-ratio: 16 / 10;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
-  overflow: hidden;
+  width: 100%;
+  max-width: 276px;
+  padding: 11px;
+  border-radius: 36px;
+  background: var(--sidebar-bg);
+  border: 3px solid var(--border-strong);
+  box-sizing: border-box;
+}
+
+.promo-phone-notch {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 74px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--sidebar-bg);
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.promo-gallery-img {
-  position: absolute;
-  inset: 0;
+.promo-phone-speaker {
+  width: 34px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.promo-phone-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 19;
+  border-radius: 26px;
+  background: var(--bg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.promo-phone-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -504,107 +586,18 @@
   cursor: zoom-in;
 }
 
-/* PENTING: jangan pakai display:none pada <img loading="lazy"> — gambar yang tidak dirender tidak pernah dimuat
-   browser sehingga event load tak pernah terpicu dan galeri terjebak di tampilan fallback selamanya.
-   Gunakan opacity:0 agar gambar tetap dirender (bisa dimuat) namun tidak terlihat sebelum siap. */
-.promo-gallery-media.is-fallback .promo-gallery-img {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.promo-gallery-media.is-fallback .promo-gallery-zoom-btn {
-  display: none;
-}
-
-.promo-gallery-media.has-image .promo-gallery-fallback {
-  display: none;
-}
-
-.promo-gallery-fallback {
-  width: 100%;
-  height: 100%;
-  padding: var(--sp-4);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  background: var(--surface-2);
-  box-sizing: border-box;
-}
-
-.promo-gallery-fb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.promo-gallery-fb-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.promo-gallery-fb-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.promo-gallery-fb-title {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  color: var(--text);
-  line-height: 1.3;
-}
-
-.promo-gallery-fb-wire {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.promo-gallery-fb-wire .wire-bar {
-  display: block;
-  height: 7px;
-  border-radius: var(--radius-xs);
-  background: var(--border);
-}
-
-.promo-gallery-fb-wire .wire-bar.w-70 {
-  width: 70%;
-}
-
-.promo-gallery-fb-wire .wire-bar.w-90 {
-  width: 90%;
-}
-
-.promo-gallery-fb-wire .wire-bar.w-55 {
-  width: 55%;
-}
-
-.promo-gallery-fb-btn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.promo-gallery-zoom-btn {
+.promo-phone-zoom {
   position: absolute;
   right: 10px;
-  bottom: 10px;
+  bottom: 18px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-2xs);
@@ -612,57 +605,310 @@
   cursor: pointer;
 }
 
-.promo-gallery-zoom-btn svg {
+.promo-phone-zoom svg {
   width: 13px;
   height: 13px;
 }
 
-.promo-gallery-zoom-btn:hover {
+.promo-phone-zoom:hover {
   border-color: var(--primary);
   color: var(--primary);
 }
 
-.promo-gallery-body {
-  padding: var(--sp-4);
+.promo-phone-homebar {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  width: 84px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.promo-phone-placeholder {
+  width: 100%;
+  height: 100%;
+  padding: 36px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface-2);
+  box-sizing: border-box;
+}
+
+.promo-phone-ph-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.promo-phone-ph-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.promo-phone-ph-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.promo-phone-ph-cards {
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex: 1 1 auto;
 }
 
-.promo-gallery-title {
+.promo-phone-ph-card {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promo-phone-ph-bar {
+  display: block;
+  height: 7px;
+  border-radius: var(--radius-xs);
+  background: var(--border);
+}
+
+.promo-phone-ph-bar.is-accent {
+  background: var(--primary-soft);
+  width: 48%;
+}
+
+.promo-phone-ph-bar.w-85 { width: 85%; }
+.promo-phone-ph-bar.w-65 { width: 65%; }
+.promo-phone-ph-bar.w-95 { width: 95%; }
+
+.promo-phone-caption {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Sisi Kanan Panduan: Daftar Langkah & Tips */
+.promo-guide-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.promo-guide-title {
   margin: 0;
-  font-size: var(--fs-md);
+  font-size: clamp(var(--fs-lg), 2.1vw, var(--fs-2xl));
   font-weight: var(--fw-bold);
-  line-height: 1.3;
+  line-height: 1.25;
   color: var(--text);
 }
 
-.promo-gallery-desc {
+.promo-guide-lead {
   margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.promo-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.promo-guide-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.promo-guide-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.promo-guide-tips {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--primary);
+  color: var(--text);
   font-size: var(--fs-xs);
   line-height: 1.6;
+}
+
+.promo-guide-tips-icon {
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.promo-guide-tips-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.promo-guide-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+
+/* ========================================================================== */
+/* APA KATA MEREKA (SHOWCASE PELANGGAN / TOKO PENGGUNA)                       */
+/* ========================================================================== */
+.promo-cust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.promo-cust-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.promo-cust-card:hover {
+  border-color: var(--primary);
+}
+
+.promo-cust-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.promo-cust-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.promo-cust-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.promo-cust-avatar svg {
+  width: 24px;
+  height: 24px;
+}
+
+.promo-cust-name {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.promo-cust-meta {
+  font-size: var(--fs-xs);
   color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.promo-cust-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-sm);
+  line-height: 1;
+}
+
+.promo-cust-star.is-on {
+  color: var(--warning);
+}
+
+.promo-cust-star.is-off {
+  color: var(--border-strong);
+}
+
+.promo-cust-quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border-left: 3px solid var(--primary);
+  font-size: var(--fs-xs);
+  line-height: 1.65;
+  color: var(--text);
   flex: 1 1 auto;
 }
 
-.promo-gallery-tags {
+.promo-cust-foot {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
 }
 
-.promo-gallery-tag {
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-semibold);
-  color: var(--primary-soft-text);
-  background: var(--primary-soft);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-}
-
-/* Lightbox Zoom Galeri */
+/* Lightbox Zoom Screenshot */
 .promo-lightbox {
   position: fixed;
   inset: 0;
@@ -676,7 +922,7 @@
 
 .promo-lightbox-dialog {
   width: 100%;
-  max-width: 1040px;
+  max-width: 960px;
   max-height: 92dvh;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -719,6 +965,7 @@
 
 .promo-lightbox-stage img {
   max-width: 100%;
+  max-height: 76dvh;
   width: auto;
   height: auto;
   border-radius: var(--radius-md);
@@ -778,7 +1025,7 @@
 }
 
 @media (max-width: 960px) {
-  .promo-gallery-grid {
+  .promo-cust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .promo-steps-grid {
@@ -786,8 +1033,19 @@
   }
 }
 
+@media (max-width: 820px) {
+  .promo-guide-stage {
+    grid-template-columns: 1fr;
+    padding: var(--sp-4);
+    gap: var(--sp-4);
+  }
+  .promo-phone-frame {
+    max-width: 248px;
+  }
+}
+
 @media (max-width: 640px) {
-  .promo-gallery-grid {
+  .promo-cust-grid {
     grid-template-columns: 1fr;
   }
   .promo-lightbox {
