@@ -45,7 +45,7 @@ function getAdminInfo() {
 function ambilOriginPublik() {
   const raw = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPub = /^https?:\/\//i.test(raw) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(raw);
-  return isPub ? raw : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
+  return isPub ? raw : (CONFIG.LIVE_APP_URL || 'https://www.gaffidigitalpos.com');
 }
 
 function normalisasiWa(hp) {

@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-31
+### Diubah — Migrasi Domain Resmi Produksi ke `https://www.gaffidigitalpos.com` (`gaffidigitalpos.com`) & APK Native Build 3
+- **[DEPLOY] [APK] [PWA] Pembaruan Domain Resmi GAFFI POS Digital**:
+  - Memperbarui seluruh referensi domain produksi di `frontend/js/config.js`, `frontend/js/app.js`, `frontend/js/promo.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/modules/produk.js`, `frontend/promo.html` (OpenGraph & Twitter Card), `frontend/version.json`, dan `scripts/release.js` ke domain resmi **`https://www.gaffidigitalpos.com`**.
+  - Memperbarui `capacitor.config.json` (`server.url: https://www.gaffidigitalpos.com/app` dengan `allowNavigation` mencakup `www.gaffidigitalpos.com`, `gaffidigitalpos.com`, & `admgaffidigital-poskasirtoko.vercel.app`), menaikkan `nativeBuild: 3`, serta mengompilasi ulang **APK Android Universal `v2.1.1` (`versionCode: 241`)**.
+  - **File terdampak**: `frontend/js/config.js`, `frontend/js/app.js`, `frontend/js/promo.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/modules/produk.js`, `frontend/promo.html`, `frontend/version.json`, `scripts/release.js`, `capacitor.config.json`, `package.json`, `frontend/index.html`, `frontend/sw.js`, `android/app/build.gradle`, `frontend/download/poskasirtoko.apk`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit_hash>`.
+
 ## [2.1.0] - 2026-12-31
 ### Ditambahkan — Ekosistem Add-On Perlengkapan Kasir (Super Admin, Member & Publik) + Landing Page sebagai Beranda Domain
 - **[DB] [BACKEND] Tabel & API Add-On Marketplace (`addon_products`, `addon_orders` + Edge Function `api` v8)**:

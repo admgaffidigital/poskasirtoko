@@ -3,8 +3,10 @@
   "appName": "GAFFI DIGITAL",
   "webDir": "frontend",
   "server": {
-    "url": "https://admgaffidigital-poskasirtoko.vercel.app/app",
+    "url": "https://www.gaffidigitalpos.com/app",
     "allowNavigation": [
+      "www.gaffidigitalpos.com",
+      "gaffidigitalpos.com",
       "admgaffidigital-poskasirtoko.vercel.app"
     ],
     "androidScheme": "https",

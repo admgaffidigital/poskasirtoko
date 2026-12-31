@@ -302,7 +302,7 @@ function initPromoPage() {
   const versi = escapeHtml(CONFIG.VERSION || '1.0.201');
   const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
   const isPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
-  const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://admgaffidigital-poskasirtoko.vercel.app');
+  const origin = isPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://www.gaffidigitalpos.com');
   const urlPromo = `${origin}/`;
   const urlLoginApp = '/app';
   const urlDaftarApp = '/app?tab=daftar';

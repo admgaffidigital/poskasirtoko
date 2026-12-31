@@ -140,8 +140,8 @@ function main() {
   let versionManifest = {
     version: targetVersion,
     versionCode: syncedVersionCode || 1,
-    nativeBuild: 2,
-    apkUrl: 'https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk',
+    nativeBuild: 3,
+    apkUrl: 'https://www.gaffidigitalpos.com/download/poskasirtoko.apk',
     updatedAt: new Date().toISOString().slice(0, 10)
   };
   if (fs.existsSync(versionJsonPath)) {

@@ -1,7 +1,7 @@
 {
-  "version": "2.1.0",
-  "versionCode": 240,
-  "nativeBuild": 2,
-  "apkUrl": "https://admgaffidigital-poskasirtoko.vercel.app/download/poskasirtoko.apk",
+  "version": "2.1.1",
+  "versionCode": 241,
+  "nativeBuild": 3,
+  "apkUrl": "https://www.gaffidigitalpos.com/download/poskasirtoko.apk",
   "updatedAt": "2026-12-31"
 }

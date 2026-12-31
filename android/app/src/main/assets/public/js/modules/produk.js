@@ -3,6 +3,7 @@
  * Sesuai aturan README bagian 6.4, 7 (Aturan Bisnis 1, 10, 11, 17) & Hak Akses
  */
 
+import { CONFIG } from '../config.js';
 import { apiCall, queryLocalCatalog } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
@@ -434,7 +435,7 @@ export async function renderProdukModule(container) {
   $('#btn-link-katalog-online', container)?.addEventListener('click', () => {
     const rawOrigin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
     const isOriginPublik = /^https?:\/\//i.test(rawOrigin) && !/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(rawOrigin);
-    const origin = isOriginPublik ? rawOrigin : 'https://admgaffidigital-poskasirtoko.vercel.app';
+    const origin = isOriginPublik ? rawOrigin : (CONFIG.LIVE_APP_URL || 'https://www.gaffidigitalpos.com');
     const kodeTokoAktif = ambilKodeTokoAktif ? ambilKodeTokoAktif() : '';
     const katalogUrl = kodeTokoAktif
       ? `${origin}/katalog?kode=${encodeURIComponent(kodeTokoAktif)}`
