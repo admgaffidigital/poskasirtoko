@@ -210,7 +210,7 @@ export async function bukaModalAsistenRestock() {
     const q = queryCari.trim().toLowerCase();
     return semuaItem.filter((it) => {
       if (filterMode === 'habis' && it.status !== 'habis') return false;
-      if (q && !it.nama.toLowerCase().includes(q) && !it.sku.toLowerCase().includes(q)) return false;
+      if (q && !String(it.nama || '').toLowerCase().includes(q) && !String(it.sku || '').toLowerCase().includes(q)) return false;
       return true;
     });
   };

@@ -298,7 +298,8 @@ export function formatBadgeMarginMeta(info, opsi = {}) {
     };
   }
 
-  const pctStr = `${info.marginPct >= 0 ? '+' : ''}${info.marginPct.toFixed(1)}%`;
+  const marginNum = Number(info.marginPct || 0);
+  const pctStr = `${marginNum >= 0 ? '+' : ''}${marginNum.toFixed(1)}%`;
   const awalan = ikutRitel ? 'Ikut Ritel | ' : '';
 
   if (info.status === 'loss') {
@@ -542,7 +543,7 @@ export function ikatKalkulatorHpp({ root, prefix, inputHppEl, getSatuan, onApply
     const langkah = [`Harga ${formatRupiah(hasil.hargaAwal)}`];
     if (hasil.totalDiskonRp > 0) {
       const labelDisk = hasil.daftarDiskon.join('+');
-      langkah.push(`Diskon (${labelDisk}% / efek ${hasil.diskonEfektifPersen.toFixed(1)}%): -${formatRupiahEksak(hasil.totalDiskonRp)}`);
+      langkah.push(`Diskon (${labelDisk}% / efek ${Number(hasil.diskonEfektifPersen || 0).toFixed(1)}%): -${formatRupiahEksak(hasil.totalDiskonRp)}`);
     }
     if (hasil.ppnRp > 0) {
       langkah.push(`PPN ${hasil.ppnPersen}%: +${formatRupiahEksak(hasil.ppnRp)}`);

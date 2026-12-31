@@ -1795,4 +1795,37 @@ function initPromoPage() {
     });
 }
 
+/** Pastikan halaman publik (/) tidak tertahan cache Service Worker lama di browser HP */
+function sinkronkanSwPublik() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.location.protocol.startsWith('http')) return;
+  try {
+    let reloaded = false;
+    const hadCtrl = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadCtrl && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.getRegistration('/').then((reg) => {
+      if (!reg) return;
+      if (reg.waiting) {
+        reg.waiting.postMessage({ action: 'skipWaiting' });
+        return;
+      }
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            sw.postMessage({ action: 'skipWaiting' });
+          }
+        });
+      });
+      reg.update().catch(() => { });
+    }).catch(() => { });
+  } catch (_) { }
+}
+
+sinkronkanSwPublik();
 initPromoPage();

@@ -1464,7 +1464,7 @@ export async function bukaModalKatalogPdf(params = {}) {
     }
     bacaOpsiForm();
     const lines = [
-      `*${stateKat.opsi.judul.toUpperCase()}*`,
+      `*${String(stateKat.opsi.judul || 'KATALOG PRODUK').toUpperCase()}*`,
       `*${(toko.nama || 'TOKO').toUpperCase()}*${stateKat.opsi.subjudul ? ` (${stateKat.opsi.subjudul})` : ''}`,
       '--------------------------------',
       ...terpilih.map((p, i) => {

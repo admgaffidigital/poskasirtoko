@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-31
+### Diperbaiki — Audit Debugging Total (Auto-Update SW Halaman Publik HP, Crash Null-Safe, & Sinkronisasi Versi)
+- **[PWA] Auto-Update Service Worker Halaman Publik (`frontend/js/promo.js`, `frontend/js/katalog-publik.js`)**:
+  - Menambahkan `sinkronkanSwPublik()` pada Landing Page (`/`) dan `sinkronkanSwKatalog()` pada Katalog Online (`/katalog`) agar browser HP yang sebelumnya membuka `/app` tidak pernah terjebak pada cache CSS/JS Service Worker versi lama saat ada rilis perbaikan baru.
+- **[POS-BELI] [PRICETAG] [CETAK] [PRODUK] Pencegahan Crash `TypeError` pada Field Kosong/Numerik (`frontend/js/utils/restock-assistant.js`, `frontend/js/modules/pricetag.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/hpp-calculator.js`)**:
+  - Menambahkan proteksi `String(... || '')` pada pencarian Asisten Restock PO (`it.nama` & `it.sku`), pencarian Price Tag A4 (`p.nama`, `p.sku`, `p.barcode`), serta bagikan WhatsApp Katalog PDF (`opsi.judul`), serta proteksi `Number(... || 0).toFixed(1)` di Kalkulator HPP.
+- **[UI] [DEPLOY] Sinkronisasi Versi Splash & Pesan Diagnostik (`frontend/index.html`, `frontend/js/app.js`)**:
+  - Menyelaraskan teks versi splash `index.html` dengan `package.json`/`version.json`/`config.js`/`sw.js` (`v2.4.10`) sehingga seluruh rangkaian `npm test` (termasuk `audit_finalisasi.js`) lulus 100%, serta memperbarui contoh URL API di diagnostik dari legacy GAS ke Supabase Edge Functions.
+  - **File terdampak**: `frontend/index.html`, `frontend/js/app.js`, `frontend/js/promo.js`, `frontend/js/katalog-publik.js`, `frontend/js/utils/restock-assistant.js`, `frontend/js/modules/pricetag.js`, `frontend/js/utils/katalog-pdf.js`, `frontend/js/utils/hpp-calculator.js`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.9] - 2026-12-31
 ### Diperbaiki — Bug Web Tidak Bisa Di-Scroll pada Browser HP (Android Chrome & iOS Safari)
 - **[UI] [CSS] [PWA] Penghapusan Nested Scroll Container & Scroll Trap Mobile (`frontend/css/base.css`, `frontend/css/promo.css`, `frontend/css/layout.css`, `frontend/css/katalog-publik.css`, `frontend/js/app.js`)**:

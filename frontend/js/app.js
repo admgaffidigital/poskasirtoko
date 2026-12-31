@@ -1126,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.6'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.10'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2808,7 +2808,7 @@ class App {
     btnSimpan?.addEventListener('click', () => {
       const urlBaru = inputUrl.value.trim();
       if (!urlBaru || !/^https:\/\/.+/i.test(urlBaru)) {
-        showToast('URL Backend harus diawali https:// (mis. https://script.google.com/macros/s/.../exec).', 'warning', 4500);
+        showToast('URL Backend harus diawali https:// (mis. https://dibvlnoutezzusdjspxx.supabase.co/functions/v1/api).', 'warning', 4500);
         inputUrl.focus();
         return;
       }

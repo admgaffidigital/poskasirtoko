@@ -445,9 +445,9 @@ export async function renderPriceTagModule(container) {
       searchTimerPtag = setTimeout(() => {
         const q = inputSearch.value.trim().toLowerCase();
         const filtered = semuaProduk.filter((p) => {
-          return p.nama.toLowerCase().includes(q) ||
-            (p.sku && p.sku.toLowerCase().includes(q)) ||
-            (p.barcode && p.barcode.toLowerCase().includes(q));
+          return String(p.nama || '').toLowerCase().includes(q) ||
+            (p.sku && String(p.sku).toLowerCase().includes(q)) ||
+            (p.barcode && String(p.barcode).toLowerCase().includes(q));
         });
         renderDaftarChecklist(filtered);
       }, 120);
@@ -457,9 +457,9 @@ export async function renderPriceTagModule(container) {
       const q = (inputSearch?.value || '').trim().toLowerCase();
       if (!q) return semuaProduk;
       return semuaProduk.filter((p) =>
-        p.nama.toLowerCase().includes(q) ||
-        (p.sku && p.sku.toLowerCase().includes(q)) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q))
+        String(p.nama || '').toLowerCase().includes(q) ||
+        (p.sku && String(p.sku).toLowerCase().includes(q)) ||
+        (p.barcode && String(p.barcode).toLowerCase().includes(q))
       );
     };
 
