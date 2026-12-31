@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.15] - 2026-12-31
+### Ditingkatkan — Peningkatan Kenyamanan & Konsistensi Antarmuka Bergaya Accurate POS
+- **[UI] [PWA] Paket Kenyamanan Harian & Konsistensi Global (`frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/app.js`)**:
+  - **Breadcrumb Topbar & Perampingan Page Header**: Menampilkan konteks kategori halus (`Grup / Judul`) di desktop/tablet ala Accurate POS agar navigasi makin jelas & tidak terasa mengulang judul.
+  - **Quick Appearance Popover 1-Klik di Topbar**: Mengganti Suasana Layar (Terang / Hangat / Gelap), Kerapatan (Nyaman / Rapat ERP), dan Ukuran Huruf (Kecil / Standar / Besar) seketika tanpa meninggalkan halaman, tersedia di desktop maupun HP.
+  - **Tombol Hapus Cepat (`×`) Otomatis Universal**: Seluruh kotak pencarian di 22 modul & modal kini otomatis menampilkan tombol clear `×` 1-tap saat berisi teks.
+  - **Tabel Data Anti-Lelah Mata**: Zebra striping halus pada desktop + highlight hover berbasis aksen + batas header sticky lebih tajam untuk pembacaan angka nominal panjang.
+  - **Auto-Center Tab & Indikator Tepi Geser (Solid Edge Cue)** pada tab horizontal HP/Tablet (`#tabs-laporan`, `.segmented`, `.pos-category-chips`), serta aksi cepat toggle Terang/Gelap pada Command Palette (`Ctrl+K`).
+  - **File terdampak**: `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/app.js`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.14] - 2026-12-31
 ### Dirapikan — Penyederhanaan Panel Status Sistem (Hapus Tombol Redundan Ganti Kode Toko)
 - **[SETTING] [UI] Pembersihan Kartu Status Paket SaaS (`frontend/js/app.js`)**:

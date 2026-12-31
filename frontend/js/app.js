@@ -25,6 +25,7 @@ import {
   setAccentColor,
   setFontSizePreset,
   getDensityMode,
+  setDensityMode,
   toggleDensityMode
 } from './utils/ui.js';
 import { $, $$, renderSkeleton, renderEmpty, renderError } from './utils/dom.js';
@@ -1125,7 +1126,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.14'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.15'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1232,7 +1233,11 @@ class App {
             <div class="topbar-logo">
               <div class="brand-logo">${ICONS.store}</div>
             </div>
-            <h1 class="topbar-title" id="topbar-title">POS Kasir</h1>
+            <div class="topbar-title-wrap">
+              <span class="topbar-crumb" id="topbar-crumb"></span>
+              <span class="topbar-crumb-sep" aria-hidden="true">/</span>
+              <h1 class="topbar-title" id="topbar-title">POS Kasir</h1>
+            </div>
 
             <div class="topbar-actions">
               <span class="badge badge-warning net-pill ${typeof navigator !== 'undefined' && navigator.onLine ? '' : 'is-offline'}" id="net-pill">Offline</span>
@@ -1256,11 +1261,13 @@ class App {
                 <kbd class="btn-cmd-kbd">Ctrl+K</kbd>
               </button>
 
-              <!-- Toggle Kerapatan Tampilan Desktop (Mode Nyaman / Rapat ERP) -->
-              <button type="button" class="btn-density-toggle d-none-mobile ${getDensityMode() === 'compact' ? 'is-compact' : ''}" id="btn-density-top" title="Ubah Kerapatan Tampilan Desktop (Nyaman / Rapat ERP)" aria-pressed="${getDensityMode() === 'compact' ? 'true' : 'false'}">
-                ${ICONS.density}
-                <span id="lbl-density-top">${getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman'}</span>
-              </button>
+              <!-- Quick Appearance Popover (1-Klik: Tema, Kerapatan, & Ukuran Huruf) -->
+              <div class="appearance-popover-wrap">
+                <button type="button" class="btn-appearance-trigger" id="btn-appearance-top" title="Tampilan Cepat: Tema, Kerapatan & Ukuran Huruf" aria-haspopup="true" aria-expanded="false" aria-controls="appearance-popover">
+                  ${ICONS.density}
+                  <span class="btn-appearance-label" id="lbl-density-top">${getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman'}</span>
+                </button>
+              </div>
 
               <!-- Tombol Sinkronisasi Data Cepat di Topbar -->
               <button type="button" class="btn btn-ghost btn-icon btn-sm btn-sync" id="btn-sync-top" title="Sinkronisasi Data Global (F5)" aria-label="Sinkronisasi Data">
@@ -1294,6 +1301,43 @@ class App {
         <button type="button" class="scroll-top-fab" id="btn-scroll-top" title="Kembali ke Atas" aria-label="Kembali ke Atas">
           ${ICONS.arrowUp}
         </button>
+
+        <!-- Quick Appearance Popover (1-Klik dari Topbar) -->
+        <div class="appearance-popover" id="appearance-popover" role="dialog" aria-label="Pengaturan Tampilan Cepat">
+          <div class="appearance-popover-head">
+            <span class="appearance-popover-title">Tampilan Cepat</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-close-appearance" aria-label="Tutup">${ICONS.x}</button>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Suasana Layar</span>
+            <div class="appearance-seg" id="quick-theme-seg">
+              <button type="button" data-q-theme="light">Terang</button>
+              <button type="button" data-q-theme="warm">Hangat</button>
+              <button type="button" data-q-theme="dark">Gelap</button>
+            </div>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Kerapatan Tata Letak</span>
+            <div class="appearance-seg" id="quick-density-seg">
+              <button type="button" data-q-density="comfortable">Nyaman</button>
+              <button type="button" data-q-density="compact">Rapat ERP</button>
+            </div>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Ukuran Huruf</span>
+            <div class="appearance-seg" id="quick-font-seg">
+              <button type="button" data-q-font="kecil">Kecil</button>
+              <button type="button" data-q-font="normal">Standar</button>
+              <button type="button" data-q-font="besar">Besar</button>
+            </div>
+          </div>
+          <div class="appearance-popover-foot">
+            <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-open-full-theme">
+              ${ICONS.palette}
+              <span>Warna Aksen &amp; Font Lengkap</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Bottom Navigation Mobile -->
         <nav class="bottomnav" id="bottomnav" aria-label="Navigasi Bawah">
@@ -1405,36 +1449,99 @@ class App {
 
     $('#btn-sync-top')?.addEventListener('click', triggerSyncHandler);
 
-    const syncDensityBtnUi = (mode) => {
-      const btnD = $('#btn-density-top');
-      const lblD = $('#lbl-density-top');
-      const isCompact = mode === 'compact';
-      if (btnD) {
-        btnD.classList.toggle('is-compact', isCompact);
-        btnD.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
-        btnD.title = isCompact
-          ? 'Mode Rapat (Compact ERP) aktif — klik untuk kembali ke Nyaman'
-          : 'Mode Nyaman (Standar) aktif — klik untuk beralih ke Rapat (Compact ERP)';
-      }
-      if (lblD) lblD.textContent = isCompact ? 'Rapat' : 'Nyaman';
-    };
-    syncDensityBtnUi(getDensityMode());
+    const btnAppearance = $('#btn-appearance-top');
+    const popAppearance = $('#appearance-popover');
 
-    $('#btn-density-top')?.addEventListener('click', () => {
+    const syncQuickAppearanceUi = () => {
+      const cfg = getThemeConfig();
+      const density = getDensityMode();
+      const lblD = $('#lbl-density-top');
+      if (lblD) lblD.textContent = density === 'compact' ? 'Rapat' : 'Nyaman';
+
+      popAppearance?.querySelectorAll('[data-q-theme]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-q-theme') === cfg.theme ? 'true' : 'false');
+      });
+      popAppearance?.querySelectorAll('[data-q-density]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-q-density') === density ? 'true' : 'false');
+      });
+      popAppearance?.querySelectorAll('[data-q-font]').forEach((b) => {
+        const fid = b.getAttribute('data-q-font');
+        const aktif = cfg.fontSize === fid
+          || (fid === 'kecil' && cfg.fontSize === 'ringkas')
+          || (fid === 'besar' && cfg.fontSize === 'ekstra');
+        b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+      });
+    };
+
+    const tutupAppearancePopover = () => {
+      popAppearance?.classList.remove('is-open');
+      btnAppearance?.setAttribute('aria-expanded', 'false');
+    };
+    this._tutupAppearancePopover = tutupAppearancePopover;
+
+    syncQuickAppearanceUi();
+
+    btnAppearance?.addEventListener('click', (e) => {
+      e.stopPropagation();
       haptic.light();
-      const next = toggleDensityMode();
-      syncDensityBtnUi(next);
-      showToast(
-        next === 'compact'
-          ? 'Mode Rapat (Compact ERP) diaktifkan — baris tabel & form lebih padat.'
-          : 'Mode Nyaman (Standar) diaktifkan.',
-        'info',
-        2000
-      );
+      const willOpen = !popAppearance?.classList.contains('is-open');
+      if (willOpen) {
+        syncQuickAppearanceUi();
+        popAppearance?.classList.add('is-open');
+        btnAppearance.setAttribute('aria-expanded', 'true');
+      } else {
+        tutupAppearancePopover();
+      }
     });
 
-    window.addEventListener('pos-density-change', (ev) => {
-      syncDensityBtnUi(ev?.detail?.density || getDensityMode());
+    $('#btn-close-appearance')?.addEventListener('click', () => tutupAppearancePopover());
+
+    popAppearance?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btnT = e.target.closest('[data-q-theme]');
+      if (btnT) {
+        haptic.light();
+        const mode = btnT.getAttribute('data-q-theme');
+        setThemeMode(mode);
+        syncStatusBarWithTheme(mode);
+        syncQuickAppearanceUi();
+        return;
+      }
+      const btnD = e.target.closest('[data-q-density]');
+      if (btnD) {
+        haptic.light();
+        const next = setDensityMode(btnD.getAttribute('data-q-density'));
+        syncQuickAppearanceUi();
+        showToast(next === 'compact' ? 'Mode Rapat (Compact ERP) aktif.' : 'Mode Nyaman (Standar) aktif.', 'info', 1800);
+        return;
+      }
+      const btnF = e.target.closest('[data-q-font]');
+      if (btnF) {
+        haptic.light();
+        setFontSizePreset(btnF.getAttribute('data-q-font'));
+        syncQuickAppearanceUi();
+      }
+    });
+
+    $('#btn-open-full-theme')?.addEventListener('click', () => {
+      tutupAppearancePopover();
+      bukaDialogTemaHandler();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popAppearance?.classList.contains('is-open')) return;
+      if (popAppearance.contains(e.target) || btnAppearance?.contains(e.target)) return;
+      tutupAppearancePopover();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popAppearance?.classList.contains('is-open')) {
+        tutupAppearancePopover();
+      }
+    });
+
+    window.addEventListener('pos-density-change', () => {
+      syncQuickAppearanceUi();
     });
 
     $('#btn-offline-queue-top')?.addEventListener('click', () => {
@@ -1852,6 +1959,95 @@ class App {
     this.updateNetStatusBar(typeof navigator === 'undefined' ? true : navigator.onLine, true);
     this.setupScrollEnhancements();
     this.setupPullToRefresh();
+    this.setupGlobalUxEnhancements();
+  }
+
+  /**
+   * Enhancement Kenyamanan Global (v2.4.15):
+   * 1. Tombol hapus cepat (x) otomatis di seluruh kotak pencarian (.input-group)
+   * 2. Auto-center tab & solid scroll-edge cue untuk tab horizontal HP/Tablet
+   */
+  setupGlobalUxEnhancements() {
+    const isSearchInput = (el) => {
+      if (!el || el.tagName !== 'INPUT') return false;
+      if (el.readOnly || el.disabled) return false;
+      if (el.type === 'search') return true;
+      if (el.type !== 'text') return false;
+      const group = el.closest('.input-group');
+      if (!group) return false;
+      const ph = String(el.getAttribute('placeholder') || '').toLowerCase();
+      const id = String(el.id || '').toLowerCase();
+      return ph.includes('cari') || ph.includes('search') || ph.includes('filter') || id.includes('cari') || id.includes('search');
+    };
+
+    const ensureClearBtn = (inp) => {
+      if (!isSearchInput(inp)) return;
+      const group = inp.closest('.input-group');
+      if (!group) return;
+      let btn = group.querySelector(':scope > .input-clear-btn');
+      if (!btn) {
+        group.classList.add('has-clear-btn');
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'input-clear-btn';
+        btn.setAttribute('aria-label', 'Kosongkan pencarian');
+        btn.title = 'Kosongkan pencarian';
+        btn.innerHTML = ICONS.x;
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          haptic.light();
+          inp.value = '';
+          btn.classList.remove('is-visible');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          inp.focus();
+        });
+        group.appendChild(btn);
+      }
+      btn.classList.toggle('is-visible', Boolean(inp.value && inp.value.length > 0));
+    };
+
+    document.addEventListener('input', (e) => ensureClearBtn(e.target), true);
+    document.addEventListener('focusin', (e) => ensureClearBtn(e.target), true);
+
+    const updateEdgeCue = (strip) => {
+      if (!strip) return;
+      const maxScroll = strip.scrollWidth - strip.clientWidth;
+      if (maxScroll <= 4) {
+        strip.removeAttribute('data-can-scroll-left');
+        strip.removeAttribute('data-can-scroll-right');
+        return;
+      }
+      strip.setAttribute('data-can-scroll-left', strip.scrollLeft > 4 ? 'true' : 'false');
+      strip.setAttribute('data-can-scroll-right', strip.scrollLeft < maxScroll - 4 ? 'true' : 'false');
+    };
+
+    this.refreshScrollEdgeCues = () => {
+      $$('#tabs-laporan, .segmented').forEach((strip) => {
+        updateEdgeCue(strip);
+        if (!strip.dataset.edgeCueBound) {
+          strip.dataset.edgeCueBound = '1';
+          strip.addEventListener('scroll', () => updateEdgeCue(strip), { passive: true });
+        }
+      });
+    };
+
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('#tabs-laporan > button, .segmented > button, .pos-category-chips > button');
+      if (!tabBtn) return;
+      const strip = tabBtn.parentElement;
+      if (strip && strip.scrollWidth > strip.clientWidth + 4) {
+        try {
+          tabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (_) { }
+        window.setTimeout(() => updateEdgeCue(strip), 240);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      this.refreshScrollEdgeCues();
+    }, { passive: true });
   }
 
   perbaruiBadgeAntreanOffline() {
@@ -2084,6 +2280,21 @@ class App {
       },
       {
         grup: 'Aksi Cepat',
+        id: 'act-toggle-dark',
+        judul: getThemeConfig().theme === 'dark' ? 'Beralih ke Tema Terang Sejuk' : 'Beralih ke Tema Gelap Malam',
+        sub: 'Ganti suasana layar terang/gelap seketika tanpa menutup pekerjaan',
+        kataKunci: 'gelap terang dark light malam siang tema suasana',
+        ikon: getThemeConfig().theme === 'dark' ? ICONS.sun : ICONS.moon,
+        hint: 'Tema',
+        aksi: () => {
+          const next = getThemeConfig().theme === 'dark' ? 'light' : 'dark';
+          setThemeMode(next);
+          syncStatusBarWithTheme(next);
+          showToast(next === 'dark' ? 'Tema Gelap Malam aktif.' : 'Tema Terang Sejuk aktif.', 'info', 1800);
+        }
+      },
+      {
+        grup: 'Aksi Cepat',
         id: 'act-density',
         judul: getDensityMode() === 'compact' ? 'Ubah Tampilan ke Mode Nyaman (Standar)' : 'Aktifkan Mode Rapat (Compact ERP)',
         sub: 'Atur kerapatan tabel, kartu & form desktop ala ERP (tersimpan per perangkat)',
@@ -2292,11 +2503,21 @@ class App {
     }
 
     this.currentRoute = rute;
+    if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
     $('#btn-scroll-top')?.classList.remove('is-visible');
     $('.topbar')?.classList.remove('is-scrolled');
 
+    const crumbEl = $('#topbar-crumb');
+    if (crumbEl) {
+      crumbEl.textContent = (rute.group && rute.group !== 'Navigasi') ? rute.group : '';
+    }
+
     const titleEl = $('#topbar-title');
     if (titleEl) titleEl.textContent = rute.title;
+
+    window.setTimeout(() => {
+      if (typeof this.refreshScrollEdgeCues === 'function') this.refreshScrollEdgeCues();
+    }, 180);
 
     // Perbarui judul tab/browser secara dinamis sesuai identitas toko
     const namaToko = store.getNamaToko ? store.getNamaToko() : 'POS Toko';

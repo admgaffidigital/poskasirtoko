@@ -1411,7 +1411,7 @@ input[type="file"].input {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
@@ -1421,8 +1421,15 @@ input[type="file"].input {
   contain-intrinsic-size: 0 44px;
 }
 
+@media (min-width: 768px) {
+  .table tbody tr:nth-child(even) {
+    background: var(--surface-2);
+  }
+}
+
 .table tbody tr:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
 }
 
 .table .num,
@@ -9097,5 +9104,261 @@ tr.lap-page-hidden,
     min-width: 0;
   }
 }
+
+/* ========================================================================== */
+/* ENHANCEMENT KENYAMANAN ANTARMUKA ALA ACCURATE POS (v2.4.15)                */
+/* 100% Solid Flat, Token-Driven, Adaptif Light / Warm / Dark                 */
+/* ========================================================================== */
+
+/* 1. Auto-Clear (x) Universal untuk seluruh kotak pencarian */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input-group.has-clear-btn > .input,
+.input-group.has-clear-btn > input {
+  padding-right: 36px;
+}
+
+.input-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.input-clear-btn.is-visible {
+  display: inline-flex;
+}
+
+.input-clear-btn:hover {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+.input-clear-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+/* 2. Quick Appearance Popover 1-Klik di Topbar */
+.appearance-popover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-appearance-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+
+.btn-appearance-trigger:hover,
+.btn-appearance-trigger[aria-expanded="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.btn-appearance-trigger svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .btn-appearance-trigger {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .btn-appearance-trigger .btn-appearance-label {
+    display: none;
+  }
+}
+
+.appearance-popover {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--safe-top) + 6px);
+  right: 12px;
+  width: 284px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--sp-3);
+  z-index: var(--z-modal);
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.appearance-popover.is-open {
+  display: flex;
+  animation: fadeSlideDown 140ms var(--ease);
+}
+
+@keyframes fadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.appearance-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.appearance-popover-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.appearance-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.appearance-group-label {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.appearance-seg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+}
+
+.appearance-seg button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+  white-space: nowrap;
+}
+
+.appearance-seg button:hover {
+  color: var(--text);
+}
+
+.appearance-seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-xs);
+}
+
+.appearance-popover-foot {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  display: flex;
+}
+
+/* 3. Indikator Scroll Horizontal (Solid Edge Cue) pada Tab/Chip HP & Tablet */
+.segmented,
+#tabs-laporan,
+.pos-category-chips {
+  scroll-snap-type: x proximity;
+}
+
+.segmented > button,
+#tabs-laporan > button,
+.pos-category-chips > button {
+  scroll-snap-align: center;
+}
+
+.segmented[data-can-scroll-right="true"],
+#tabs-laporan[data-can-scroll-right="true"] {
+  box-shadow: inset -14px 0 10px -10px var(--border-strong);
+}
+
+.segmented[data-can-scroll-left="true"],
+#tabs-laporan[data-can-scroll-left="true"] {
+  box-shadow: inset 14px 0 10px -10px var(--border-strong);
+}
+
+.segmented[data-can-scroll-left="true"][data-can-scroll-right="true"],
+#tabs-laporan[data-can-scroll-left="true"][data-can-scroll-right="true"] {
+  box-shadow: inset 14px 0 10px -10px var(--border-strong), inset -14px 0 10px -10px var(--border-strong);
+}
+
+/* 4. Hover halus pada kartu statistik (Accurate POS flat precision) */
+.stat-card-pro {
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.stat-card-pro:hover {
+  border-color: var(--border-strong);
+}
+
+/* 5. Konsistensi pembungkus tabel di dalam card */
+.card > .table-wrap:last-child {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.card > .table-wrap:last-child .table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 
 
