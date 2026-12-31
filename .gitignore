@@ -8,16 +8,20 @@ android/.gradle/
 android/build/
 android/app/build/
 
-# OS & Editor
+# OS, Editor & Agent lokal
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+.gemini/
 *.swp
 *.swo
 
-# Log & environment lokal
+# Supabase CLI temporary files
+supabase/.temp/
+
+# Log, scratch & environment lokal
 android/local.properties
 android/app/src/main/assets/public/download/
 *.log
@@ -27,4 +31,3 @@ android/app/src/main/assets/public/download/
 .clasp.json
 tools/lisensi-server/klien-deployments.local.json
 scratch/
-
