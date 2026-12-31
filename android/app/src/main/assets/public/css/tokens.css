@@ -120,16 +120,16 @@
   }
 }
 
-/* ---- Tema TERANG (default) ---- */
+/* ---- Tema TERANG (default — Ultra-Clean Modern ala Accurate POS) ---- */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: var(--slate-100);
+  --bg: #f5f7fa;
   --surface: var(--slate-0);
-  --surface-2: var(--slate-50);
-  --surface-3: var(--slate-200);
-  --border: #cbd5e1;
-  --border-strong: #94a3b8;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f6;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
   --text: var(--slate-900);
   --text-heading: var(--text);
   --text-body: var(--text);
@@ -168,19 +168,26 @@
   --purple-soft: #f3e8ff;
   --purple-text: #7e22ce;
 
-  --nav-bg: var(--slate-900);
-  --nav-text: var(--slate-300);
-  --nav-text-active: #ffffff;
-  --nav-item-active: rgba(232, 89, 12, 0.18);
+  --nav-bg: #ffffff;
+  --nav-border: #e2e8f0;
+  --nav-brand-text: var(--slate-900);
+  --nav-group-text: var(--slate-400);
+  --nav-text: var(--slate-600);
+  --nav-text-hover: var(--slate-900);
+  --nav-item-hover: #f1f5f9;
+  --nav-text-active: var(--primary);
+  --nav-item-active: var(--primary-soft);
+  --nav-btn-bg: #f8fafc;
+  --nav-btn-border: #e2e8f0;
 
-  --overlay: rgba(15, 23, 42, 0.58);
-  --focus-ring: 0 0 0 2px rgba(232, 89, 12, 0.25);
-  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.09), 0 1px 1px 0 rgba(15, 23, 42, 0.05);
-  --shadow-sm: 0 2px 5px -1px rgba(15, 23, 42, 0.12), 0 1px 3px -1px rgba(15, 23, 42, 0.07);
-  --shadow-md: 0 6px 12px -2px rgba(15, 23, 42, 0.12), 0 3px 6px -2px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.15), 0 4px 10px -2px rgba(15, 23, 42, 0.08);
-  --shadow-xl: 0 20px 32px -6px rgba(15, 23, 42, 0.22), 0 8px 14px -4px rgba(15, 23, 42, 0.1);
-  --shadow-card: 0 2px 4px -1px rgba(15, 23, 42, 0.09), 0 1px 2px 0 rgba(15, 23, 42, 0.06);
+  --overlay: rgba(15, 23, 42, 0.52);
+  --focus-ring: 0 0 0 3px rgba(var(--primary-rgb), 0.18);
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.07), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 6px 16px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+  --shadow-xl: 0 20px 36px -6px rgba(15, 23, 42, 0.18), 0 8px 14px -4px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
   --skeleton-a: var(--slate-200);
   --skeleton-b: var(--slate-100);
 }
@@ -192,8 +199,8 @@
   --surface: #fffdf8;
   --surface-2: #faf6ec;
   --surface-3: #eae3d2;
-  --border: #cbbca0;
-  --border-strong: #a6916d;
+  --border: #ddd3bf;
+  --border-strong: #c4b598;
   --text: #1c1917;
   --text-heading: var(--text);
   --text-body: var(--text);
@@ -213,15 +220,23 @@
   --danger-text: #991b1b;
   --info-soft: #dbeafe;
   --info-text: #1e40af;
-  --nav-bg: #1c1917;
-  --nav-text: #d6d3d1;
-  --nav-text-active: #ffffff;
-  --shadow-xs: 0 1px 2px 0 rgba(28, 25, 23, 0.09), 0 1px 1px 0 rgba(28, 25, 23, 0.05);
-  --shadow-sm: 0 2px 5px -1px rgba(28, 25, 23, 0.12), 0 1px 3px -1px rgba(28, 25, 23, 0.07);
-  --shadow-md: 0 6px 12px -2px rgba(28, 25, 23, 0.12), 0 3px 6px -2px rgba(28, 25, 23, 0.07);
-  --shadow-lg: 0 12px 24px -4px rgba(28, 25, 23, 0.15), 0 4px 10px -2px rgba(28, 25, 23, 0.08);
-  --shadow-xl: 0 20px 32px -6px rgba(28, 25, 23, 0.22), 0 8px 14px -4px rgba(28, 25, 23, 0.1);
-  --shadow-card: 0 2px 4px -1px rgba(28, 25, 23, 0.09), 0 1px 2px 0 rgba(28, 25, 23, 0.06);
+  --nav-bg: #fffdf8;
+  --nav-border: #ddd3bf;
+  --nav-brand-text: #1c1917;
+  --nav-group-text: #78716c;
+  --nav-text: #57534e;
+  --nav-text-hover: #1c1917;
+  --nav-item-hover: #f3ede0;
+  --nav-text-active: var(--primary);
+  --nav-item-active: var(--primary-soft);
+  --nav-btn-bg: #faf6ec;
+  --nav-btn-border: #ddd3bf;
+  --shadow-xs: 0 1px 2px 0 rgba(28, 25, 23, 0.06);
+  --shadow-sm: 0 2px 6px -1px rgba(28, 25, 23, 0.08), 0 1px 2px -1px rgba(28, 25, 23, 0.04);
+  --shadow-md: 0 6px 14px -2px rgba(28, 25, 23, 0.09), 0 2px 6px -2px rgba(28, 25, 23, 0.05);
+  --shadow-lg: 0 12px 24px -4px rgba(28, 25, 23, 0.13), 0 4px 10px -2px rgba(28, 25, 23, 0.06);
+  --shadow-xl: 0 20px 34px -6px rgba(28, 25, 23, 0.19), 0 8px 14px -4px rgba(28, 25, 23, 0.08);
+  --shadow-card: 0 1px 3px 0 rgba(28, 25, 23, 0.06), 0 1px 2px 0 rgba(28, 25, 23, 0.03);
   --skeleton-a: #e5dec9;
   --skeleton-b: #f2ece0;
 }
@@ -274,9 +289,16 @@
   --purple-text: #c084fc;
 
   --nav-bg: #0b1324;
+  --nav-border: #1e2d4d;
+  --nav-brand-text: #ffffff;
+  --nav-group-text: var(--slate-500);
   --nav-text: var(--slate-400);
+  --nav-text-hover: #ffffff;
+  --nav-item-hover: rgba(255, 255, 255, 0.06);
   --nav-text-active: #ffffff;
   --nav-item-active: rgba(247, 107, 28, 0.2);
+  --nav-btn-bg: rgba(255, 255, 255, 0.06);
+  --nav-btn-border: rgba(255, 255, 255, 0.12);
 
   --overlay: rgba(0, 0, 0, 0.68);
   --focus-ring: 0 0 0 2px rgba(247, 107, 28, 0.35);
@@ -302,8 +324,8 @@
   --primary-soft: #eff6ff;
   --primary-soft-text: #1e40af;
   --primary-rgb: 37, 99, 235;
-  --nav-item-active: rgba(37, 99, 235, 0.2);
-  --focus-ring: 0 0 0 2px rgba(37, 99, 235, 0.28);
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.2);
 }
 
 [data-theme="dark"][data-accent="blue"] {
@@ -314,7 +336,7 @@
   --primary-soft-text: #93c5fd;
   --primary-rgb: 59, 130, 246;
   --nav-item-active: rgba(59, 130, 246, 0.22);
-  --focus-ring: 0 0 0 2px rgba(59, 130, 246, 0.38);
+  --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.32);
 }
 
 /* 2. Hijau Zamrud (Emerald Fresh) */
@@ -325,8 +347,8 @@
   --primary-soft: #ecfdf5;
   --primary-soft-text: #065f46;
   --primary-rgb: 5, 150, 105;
-  --nav-item-active: rgba(5, 150, 105, 0.2);
-  --focus-ring: 0 0 0 2px rgba(5, 150, 105, 0.28);
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(5, 150, 105, 0.2);
 }
 
 [data-theme="dark"][data-accent="emerald"] {
@@ -337,7 +359,7 @@
   --primary-soft-text: #6ee7b7;
   --primary-rgb: 16, 185, 129;
   --nav-item-active: rgba(16, 185, 129, 0.22);
-  --focus-ring: 0 0 0 2px rgba(16, 185, 129, 0.38);
+  --focus-ring: 0 0 0 3px rgba(16, 185, 129, 0.32);
 }
 
 /* 3. Toska Sejuk (Industrial Teal) */
@@ -348,8 +370,8 @@
   --primary-soft: #f0fdfa;
   --primary-soft-text: #115e59;
   --primary-rgb: 13, 148, 136;
-  --nav-item-active: rgba(13, 148, 136, 0.2);
-  --focus-ring: 0 0 0 2px rgba(13, 148, 136, 0.28);
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(13, 148, 136, 0.2);
 }
 
 [data-theme="dark"][data-accent="teal"] {
@@ -360,7 +382,7 @@
   --primary-soft-text: #5eead4;
   --primary-rgb: 20, 184, 166;
   --nav-item-active: rgba(20, 184, 166, 0.22);
-  --focus-ring: 0 0 0 2px rgba(20, 184, 166, 0.38);
+  --focus-ring: 0 0 0 3px rgba(20, 184, 166, 0.32);
 }
 
 /* 4. Ungu Royal (Indigo Pro) */
@@ -371,8 +393,8 @@
   --primary-soft: #eef2ff;
   --primary-soft-text: #3730a3;
   --primary-rgb: 79, 70, 229;
-  --nav-item-active: rgba(79, 70, 229, 0.2);
-  --focus-ring: 0 0 0 2px rgba(79, 70, 229, 0.28);
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.2);
 }
 
 [data-theme="dark"][data-accent="indigo"] {
@@ -383,7 +405,7 @@
   --primary-soft-text: #a5b4fc;
   --primary-rgb: 99, 102, 241;
   --nav-item-active: rgba(99, 102, 241, 0.22);
-  --focus-ring: 0 0 0 2px rgba(99, 102, 241, 0.38);
+  --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.32);
 }
 
 /* 5. Merah Ruby (Retail Crimson) */
@@ -394,8 +416,8 @@
   --primary-soft: #fff1f2;
   --primary-soft-text: #9f1239;
   --primary-rgb: 225, 29, 72;
-  --nav-item-active: rgba(225, 29, 72, 0.2);
-  --focus-ring: 0 0 0 2px rgba(225, 29, 72, 0.28);
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(225, 29, 72, 0.2);
 }
 
 [data-theme="dark"][data-accent="rose"] {
@@ -406,7 +428,7 @@
   --primary-soft-text: #fda4af;
   --primary-rgb: 244, 63, 94;
   --nav-item-active: rgba(244, 63, 94, 0.22);
-  --focus-ring: 0 0 0 2px rgba(244, 63, 94, 0.38);
+  --focus-ring: 0 0 0 3px rgba(244, 63, 94, 0.32);
 }
 
 /* ---- Varian Ukuran Font (5 Preset + Skala Kustom via --font-scale) ---- */

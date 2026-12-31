@@ -2681,31 +2681,29 @@ export function renderPosModule(container) {
         <div class="pos-checkout-grid">
           <!-- Kolom Kiri: Rincian Tagihan & Opsi Pengiriman -->
           <div class="stack" style="gap: var(--sp-3);">
-            <div class="card" style="background: var(--surface-2);">
-              <div class="card-body" style="padding: var(--sp-3);">
-                <div class="text-xs text-muted">TOTAL TAGIHAN</div>
-                <div class="fw-bold mono" id="checkout-grand-total" style="font-size: var(--fs-xl); color: var(--primary);">${formatRupiah(grandTotal)}</div>
-                <div id="checkout-ongkir-rincian" class="text-xs text-muted" style="margin-top: 2px; display: ${getOngkirAktif() > 0 ? 'block' : 'none'};">
-                  Belanja Barang: <b>${formatRupiah(totalBarangNet)}</b> + Ongkir: <b class="text-primary">${formatRupiah(getOngkirAktif())}</b>
-                </div>
-                <div class="text-xs text-muted" style="margin-top: 4px;">
-                  Pelanggan: <b>${escapeHtml(state.pelanggan ? state.pelanggan.nama : 'Pelanggan Umum')}</b>
-                  ${isMember ? `(Poin: <b>${Number(state.pelanggan.poin || 0).toLocaleString('id-ID')}</b> • Sisa Limit: <span class="text-success">${formatRupiah(state.pelanggan.sisa_limit || 0)}</span>)` : ''}
-                  ${saldoDeposit > 0 ? `<div style="margin-top: 3px;">Saldo Titipan Tersedia: <b class="text-success mono">${formatRupiah(saldoDeposit)}</b></div>` : ''}
-                </div>
-                ${isMember ? `<div id="checkout-poin-preview" class="text-xs" style="margin-top: 6px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text);"></div>` : ''}
+            <div class="pos-checkout-total-card">
+              <div class="pos-checkout-total-label">Total Tagihan</div>
+              <div class="pos-checkout-total-amount" id="checkout-grand-total">${formatRupiah(grandTotal)}</div>
+              <div id="checkout-ongkir-rincian" class="text-xs text-muted" style="margin-top: 4px; display: ${getOngkirAktif() > 0 ? 'block' : 'none'};">
+                Belanja Barang: <b>${formatRupiah(totalBarangNet)}</b> + Ongkir: <b class="text-primary">${formatRupiah(getOngkirAktif())}</b>
               </div>
+              <div class="text-xs text-muted" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(var(--primary-rgb), 0.22);">
+                Pelanggan: <b>${escapeHtml(state.pelanggan ? state.pelanggan.nama : 'Pelanggan Umum')}</b>
+                ${isMember ? `(Poin: <b>${Number(state.pelanggan.poin || 0).toLocaleString('id-ID')}</b> • Sisa Limit: <span class="text-success">${formatRupiah(state.pelanggan.sisa_limit || 0)}</span>)` : ''}
+                ${saldoDeposit > 0 ? `<div style="margin-top: 3px;">Saldo Titipan Tersedia: <b class="text-success mono">${formatRupiah(saldoDeposit)}</b></div>` : ''}
+              </div>
+              ${isMember ? `<div id="checkout-poin-preview" class="text-xs" style="margin-top: 8px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); color: var(--text);"></div>` : ''}
             </div>
 
             <!-- Pilihan Pengiriman -->
             <div>
-              <label class="form-label fw-bold">Opsi Pengiriman:</label>
+              <label class="field-label" style="margin-bottom: 6px;">Opsi Pengiriman</label>
               <div class="row" style="gap: var(--sp-2);">
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'ambil' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="ambil" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                <button type="button" class="btn btn-sm ${state.pengiriman === 'ambil' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="ambil" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
                   ${ICONS.store}
                   <span>Ambil di Toko</span>
                 </button>
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'dikirim' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="dikirim" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                <button type="button" class="btn btn-sm ${state.pengiriman === 'dikirim' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="dikirim" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
                   ${ICONS.truck}
                   <span>Dikirim Toko</span>
                 </button>
@@ -2714,8 +2712,8 @@ export function renderPosModule(container) {
 
             <!-- Sumber Pengambilan Stok (Toko Default / Langsung Gudang untuk Kirim Proyek) -->
             <div>
-              <label class="form-label fw-bold" for="checkout-lokasi-stok">Sumber Pengambilan Stok:</label>
-              <select id="checkout-lokasi-stok" class="input input-sm">
+              <label class="field-label" for="checkout-lokasi-stok" style="margin-bottom: 6px;">Sumber Pengambilan Stok</label>
+              <select id="checkout-lokasi-stok" class="select input-sm">
                 <option value="toko" ${state.lokasiStokDefault !== 'gudang' ? 'selected' : ''}>Potong Stok Toko / Etalase (Default)</option>
                 <option value="gudang" ${state.lokasiStokDefault === 'gudang' ? 'selected' : ''}>Ambil Langsung dari Stok Gudang (Proyek / Armada)</option>
               </select>
@@ -2777,21 +2775,21 @@ export function renderPosModule(container) {
             </div>
           </div>
 
-          <!-- Kolom Kanan: Pilihan Metode Bayar & Uang Pas -->
+          <!-- Kolom Kanan: Pilihan Metode Bayar & Uang Pas (Accurate POS Style) -->
           <div class="stack" style="gap: var(--sp-3);">
             <div>
-              <label class="form-label fw-bold">Metode Pembayaran:</label>
-              <div class="row" style="gap: 4px; flex-wrap: wrap;" id="metode-tabs">
-                <button type="button" class="btn btn-sm btn-primary btn-tab-bayar" data-metode="tunai">Tunai</button>
-                <button type="button" class="btn btn-sm btn-secondary btn-tab-bayar" data-metode="qris">QRIS</button>
-                <button type="button" class="btn btn-sm btn-secondary btn-tab-bayar" data-metode="transfer">Transfer</button>
-                <button type="button" class="btn btn-sm btn-secondary btn-tab-bayar ${saldoDeposit <= 0 ? 'disabled' : ''}" data-metode="deposit" ${saldoDeposit <= 0 ? 'disabled title="Pelanggan belum memiliki saldo titipan"' : ''}>
-                  Saldo Titipan
+              <label class="field-label" style="margin-bottom: 6px;">Metode Pembayaran</label>
+              <div class="pos-metode-grid" id="metode-tabs">
+                <button type="button" class="btn btn-primary btn-tab-bayar" data-metode="tunai">${ICONS.banknote}<span>Tunai</span></button>
+                <button type="button" class="btn btn-secondary btn-tab-bayar" data-metode="qris">${ICONS.scan}<span>QRIS</span></button>
+                <button type="button" class="btn btn-secondary btn-tab-bayar" data-metode="transfer">${ICONS.arrowUpRight}<span>Transfer</span></button>
+                <button type="button" class="btn btn-secondary btn-tab-bayar ${saldoDeposit <= 0 ? 'disabled' : ''}" data-metode="deposit" ${saldoDeposit <= 0 ? 'disabled title="Pelanggan belum memiliki saldo titipan"' : ''}>
+                  ${ICONS.wallet}<span>Titipan</span>
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary btn-tab-bayar ${!isMember ? 'disabled' : ''}" data-metode="tempo" ${!isMember ? 'disabled title="Tempo hanya untuk Member"' : ''}>
-                  Tempo / Kredit
+                <button type="button" class="btn btn-secondary btn-tab-bayar ${!isMember ? 'disabled' : ''}" data-metode="tempo" ${!isMember ? 'disabled title="Tempo hanya untuk Member"' : ''}>
+                  ${ICONS.clock}<span>Tempo</span>
                 </button>
-                <button type="button" class="btn btn-sm btn-secondary btn-tab-bayar" data-metode="kombinasi">Kombinasi</button>
+                <button type="button" class="btn btn-secondary btn-tab-bayar" data-metode="kombinasi">${ICONS.grid}<span>Kombinasi</span></button>
               </div>
             </div>
 
@@ -2799,23 +2797,21 @@ export function renderPosModule(container) {
             <div id="bayar-input-container">
               <!-- Default Tunai Input -->
               <div id="sec-tunai">
-                <label class="form-label">Nominal Uang Diterima (Rp):</label>
-                <input type="number" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-lg);" value="${grandTotal}" min="${grandTotal}" />
+                <label class="field-label" for="input-tunai-terima" style="margin-bottom: 6px;">Nominal Uang Diterima (Rp)</label>
+                <input type="number" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-xl); min-height: 48px;" value="${grandTotal}" min="${grandTotal}" />
 
-                <!-- Tombol Cepat Uang Pas -->
-                <div class="row" style="gap: 4px; margin-top: var(--sp-2); flex-wrap: wrap;" id="quick-cash-btns">
-                  <button type="button" class="btn btn-ghost btn-sm btn-quick-cash" id="btn-quick-cash-pas" data-val="${grandTotal}">Uang Pas</button>
-                  <button type="button" class="btn btn-ghost btn-sm btn-quick-cash" data-val="50000">50.000</button>
-                  <button type="button" class="btn btn-ghost btn-sm btn-quick-cash" data-val="100000">100.000</button>
-                  <button type="button" class="btn btn-ghost btn-sm btn-quick-cash" data-val="200000">200.000</button>
-                  <button type="button" class="btn btn-ghost btn-sm btn-quick-cash" data-val="500000">500.000</button>
+                <!-- Tombol Cepat Pecahan Uang -->
+                <div class="pos-quick-cash-grid" id="quick-cash-btns">
+                  <button type="button" class="btn btn-quick-cash" id="btn-quick-cash-pas" data-val="${grandTotal}">Uang Pas</button>
+                  <button type="button" class="btn btn-quick-cash" data-val="50000">50rb</button>
+                  <button type="button" class="btn btn-quick-cash" data-val="100000">100rb</button>
+                  <button type="button" class="btn btn-quick-cash" data-val="200000">200rb</button>
+                  <button type="button" class="btn btn-quick-cash" data-val="500000">500rb</button>
                 </div>
 
-                <div class="card" style="background: var(--surface-3); margin-top: var(--sp-3); padding: var(--sp-3);">
-                  <div class="row" style="justify-content: space-between; align-items: baseline;">
-                    <span class="text-sm">Kembalian:</span>
-                    <span class="fw-bold mono text-success" id="label-kembalian" style="font-size: var(--fs-lg);">Rp 0</span>
-                  </div>
+                <div class="pos-kembalian-box">
+                  <span class="pos-kembalian-label">Kembalian</span>
+                  <span class="pos-kembalian-val" id="label-kembalian">Rp 0</span>
                 </div>
               </div>
 

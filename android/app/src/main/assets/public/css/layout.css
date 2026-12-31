@@ -15,7 +15,7 @@
   overflow-x: hidden;
 }
 
-/* ---------- Sidebar ---------- */
+/* ---------- Sidebar (Clean Light Modern ala Accurate POS — Adaptif Light/Warm/Dark) ---------- */
 .sidebar {
   display: none;
   position: fixed;
@@ -25,6 +25,7 @@
   flex-direction: column;
   background: var(--nav-bg);
   color: var(--nav-text);
+  border-right: 1px solid var(--nav-border);
   padding-top: var(--safe-top);
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -34,9 +35,9 @@
   align-items: center;
   gap: var(--sp-2);
   height: var(--topbar-h);
-  padding: 0 8px 0 12px;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0 10px 0 14px;
+  color: var(--nav-brand-text);
+  border-bottom: 1px solid var(--nav-border);
   flex-shrink: 0;
   overflow: hidden;
   box-sizing: border-box;
@@ -55,15 +56,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--nav-btn-bg);
+  border: 1px solid var(--nav-btn-border);
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
 .sidebar-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #fff;
+  background: var(--nav-item-hover);
+  border-color: var(--border-strong);
+  color: var(--nav-text-hover);
 }
 
 .sidebar-toggle-icon {
@@ -103,7 +104,7 @@
   display: block;
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
-  color: #ffffff;
+  color: var(--nav-brand-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,7 +121,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.2;
-  opacity: 0.75;
+  opacity: 0.85;
   letter-spacing: 0.01em;
 }
 
@@ -137,15 +138,16 @@
   font-weight: var(--fw-semibold);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--slate-500);
+  color: var(--nav-group-text);
 }
 
 .nav-link {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-height: var(--touch);
+  min-height: 40px;
   padding: 0 var(--sp-3);
+  margin-bottom: 2px;
   border-radius: var(--radius-md);
   color: var(--nav-text);
   font-size: var(--fs-sm);
@@ -155,8 +157,8 @@
 }
 
 .nav-link svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   display: block;
   flex-shrink: 0;
 }
@@ -170,22 +172,23 @@
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: var(--nav-item-hover);
+  color: var(--nav-text-hover);
   text-decoration: none;
 }
 
 .nav-link[aria-current="page"] {
   background: var(--nav-item-active);
   color: var(--nav-text-active);
+  font-weight: var(--fw-semibold);
 }
 
 .nav-link[aria-current="page"]::before {
   content: "";
   position: absolute;
   left: -12px;
-  top: 10px;
-  bottom: 10px;
+  top: 8px;
+  bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--primary);
@@ -193,16 +196,16 @@
 
 .sidebar-footer {
   padding: var(--sp-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--nav-border);
   display: flex;
   gap: var(--sp-2);
 }
 
 .sidebar-footer .btn {
-  --btn-bg: transparent;
-  --btn-border: rgba(255, 255, 255, 0.12);
+  --btn-bg: var(--nav-btn-bg);
+  --btn-border: var(--nav-btn-border);
   --btn-text: var(--nav-text);
-  --btn-bg-hover: rgba(255, 255, 255, 0.06);
+  --btn-bg-hover: var(--nav-item-hover);
 }
 
 /* Backdrop Sidebar Overlay (Mobile Drawer & Tablet Expanded Drawer) */
@@ -441,7 +444,7 @@
   }
 }
 
-/* ---------- Top bar (Solid Surface + Scroll Elevation) ---------- */
+/* ---------- Top bar (Clean White Hairline ala Accurate POS) ---------- */
 .topbar {
   position: sticky;
   top: 0;
@@ -453,28 +456,28 @@
   max-width: 100%;
   box-sizing: border-box;
   height: calc(var(--topbar-h) + var(--safe-top));
-  padding: var(--safe-top) calc(var(--sp-2) + var(--safe-right)) 0 calc(var(--sp-3) + var(--safe-left));
+  padding: var(--safe-top) calc(var(--sp-3) + var(--safe-right)) 0 calc(var(--sp-3) + var(--safe-left));
   background: var(--surface);
-  border-bottom: 1.5px solid var(--border);
-  box-shadow: var(--shadow-xs);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
   transition: box-shadow var(--dur-normal) var(--ease), border-color var(--dur-normal) var(--ease), background var(--dur-normal) var(--ease);
 }
 
 .topbar.is-scrolled {
   background: var(--surface);
-  border-bottom-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+  border-bottom-color: var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="warm"] .topbar {
   background: var(--surface);
-  border-bottom: 1.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 [data-theme="warm"] .topbar.is-scrolled {
   background: var(--surface);
-  border-bottom-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+  border-bottom-color: var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="dark"] .topbar {

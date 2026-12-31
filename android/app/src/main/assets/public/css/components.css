@@ -942,11 +942,11 @@ input[type="file"].input {
   }
 }
 
-/* ---------- Kartu ---------- */
+/* ---------- Kartu (Ultra-Clean Hairline ala Accurate POS) ---------- */
 .card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
   transition: box-shadow var(--dur-fast), border-color var(--dur-fast);
   overflow: hidden;
@@ -1112,7 +1112,7 @@ input[type="file"].input {
   }
 }
 
-/* ---------- PRO KPI Cards ---------- */
+/* ---------- PRO KPI Cards (Clean Modern ala Accurate POS) ---------- */
 .stat-card-pro {
   position: relative;
   display: flex;
@@ -1120,8 +1120,8 @@ input[type="file"].input {
   justify-content: space-between;
   padding: var(--sp-4);
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   overflow: hidden;
@@ -1134,7 +1134,7 @@ input[type="file"].input {
 }
 
 .stat-card-pro:hover {
-  border-color: var(--primary);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1164,7 +1164,7 @@ input[type="file"].input {
 
 .stat-card-title {
   font-size: var(--fs-2xs);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -1173,46 +1173,46 @@ input[type="file"].input {
 .stat-card-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
   transition: transform var(--dur-fast);
 }
 
 .stat-card-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .stat-card-icon.icon-blue {
-  background: var(--surface-2);
+  background: var(--info-soft);
   color: var(--info-text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .stat-card-icon.icon-amber {
-  background: var(--surface-2);
+  background: var(--warning-soft);
   color: var(--warning-text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .stat-card-icon.icon-rose {
-  background: var(--surface-2);
+  background: var(--danger-soft);
   color: var(--danger-text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .stat-card-icon.icon-emerald {
-  background: var(--surface-2);
+  background: var(--success-soft);
   color: var(--success-text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .stat-card-icon.icon-purple {
-  background: var(--surface-2);
+  background: var(--purple-soft);
   color: var(--purple-text);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .stat-card-value {
@@ -1409,12 +1409,9 @@ input[type="file"].input {
   font-weight: var(--fw-semibold);
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   background: var(--surface-2);
-  border-bottom: 2px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
@@ -3952,7 +3949,7 @@ a.list-item:hover {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
@@ -4020,7 +4017,7 @@ a.list-item:hover {
     overflow: hidden !important;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-sm);
   }
 
@@ -4142,6 +4139,11 @@ a.list-item:hover {
   flex-direction: column;
   gap: var(--sp-2);
   margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xs);
   flex-shrink: 0;
 }
 
@@ -4162,17 +4164,18 @@ a.list-item:hover {
 
 .pos-view-toggle {
   display: flex;
-  background: var(--surface-3);
-  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
   padding: 2px;
   align-items: center;
   flex-shrink: 0;
 }
 
 .pos-view-toggle .btn {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   padding: 4px 8px;
-  min-height: calc(var(--control-h) - 8px);
+  min-height: calc(var(--control-h) - 10px);
 }
 
 .pos-view-toggle .btn.active {
@@ -4185,9 +4188,9 @@ a.list-item:hover {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: var(--sp-2);
+  gap: 6px;
   overflow-x: auto;
-  padding: 2px 0 4px;
+  padding: 2px 0;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -4200,31 +4203,33 @@ a.list-item:hover {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  padding: 5px 10px;
+  padding: 6px 13px;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
   color: var(--text-muted);
   border: 1px solid var(--border);
   cursor: pointer;
   touch-action: manipulation;
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
 .pos-chip:hover {
   border-color: var(--primary);
-  color: var(--text);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .pos-chip:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .pos-chip.active {
   background: var(--primary) !important;
   color: #ffffff !important;
   border-color: var(--primary) !important;
+  font-weight: var(--fw-semibold);
   box-shadow: var(--shadow-xs);
 }
 
@@ -4270,13 +4275,13 @@ a.list-item:hover {
   }
 }
 
-/* ---------- Product Card (Grid View ala Native App) ---------- */
+/* ---------- Product Card (Grid View Clean Modern ala Accurate POS) ---------- */
 .pos-product-card {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   cursor: pointer;
@@ -4495,9 +4500,9 @@ a.list-item:hover {
 }
 
 .pos-card-add-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
   background: var(--primary);
   color: #fff;
   border: 0;
@@ -4655,14 +4660,13 @@ a.list-item:hover {
   box-shadow: var(--shadow-xs);
 }
 
-/* ---------- POS Cart Header & Quick Toolbar ---------- */
+/* ---------- POS Cart Header & Quick Toolbar (Accurate POS Order Column) ---------- */
 .pos-cart-header {
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   position: relative;
   z-index: 2;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -4865,6 +4869,7 @@ a.list-item:hover {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: 10px 12px;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4912,15 +4917,15 @@ a.list-item:hover {
 .pos-cart-item {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 10px 12px;
-  transition: all var(--dur-fast) var(--ease);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  box-shadow: var(--shadow-xs);
 }
 
 .pos-cart-item:hover {
-  border-color: var(--primary-soft);
-  box-shadow: var(--shadow-xs);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .pos-item-header {
@@ -5080,18 +5085,18 @@ a.list-item:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 12px 14px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(var(--primary-rgb), 0.24);
   border-radius: var(--radius-lg);
   margin-top: 4px;
 }
 
 .pos-total-label {
   font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--primary-soft-text);
   text-transform: uppercase;
 }
 
@@ -5112,8 +5117,8 @@ a.list-item:hover {
 
 .pos-btn-hold,
 .pos-btn-rab {
-  height: 46px;
-  border-radius: var(--radius-md);
+  height: 48px;
+  border-radius: var(--radius-lg);
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
   padding: 0 10px;
@@ -5121,12 +5126,12 @@ a.list-item:hover {
 }
 
 .pos-btn-pay {
-  height: 46px;
-  border-radius: var(--radius-md);
+  height: 48px;
+  border-radius: var(--radius-lg);
   font-weight: var(--fw-bold);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.24);
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
   white-space: nowrap;
 }
 
@@ -5147,10 +5152,131 @@ a.list-item:hover {
   gap: var(--sp-4);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 720px) {
   .pos-checkout-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1.08fr;
+    gap: var(--sp-5);
   }
+}
+
+/* Accurate POS Checkout Modal Components */
+.pos-checkout-total-card {
+  background: var(--primary-soft);
+  border: 1.5px solid rgba(var(--primary-rgb), 0.26);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-4);
+}
+
+.pos-checkout-total-label {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary-soft-text);
+}
+
+.pos-checkout-total-amount {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.pos-metode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .pos-metode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pos-metode-grid .btn-tab-bayar {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-metode-grid .btn-tab-bayar svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.pos-quick-cash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: var(--sp-2);
+}
+
+@media (min-width: 480px) {
+  .pos-quick-cash-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.pos-quick-cash-grid .btn-quick-cash {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-quick-cash-grid .btn-quick-cash:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.pos-kembalian-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  margin-top: var(--sp-3);
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  border: 1px solid rgba(22, 163, 74, 0.28);
+}
+
+.pos-kembalian-label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--success-text);
+}
+
+.pos-kembalian-val {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--success-text);
 }
 
 /* Tata Letak Responsif POS Pembelian */

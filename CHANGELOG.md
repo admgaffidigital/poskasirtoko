@@ -16,6 +16,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-31
+### Diubah — Upgrade Desain Clean Modern ala Accurate POS (Seluruh Aplikasi: HP, Tablet & Desktop)
+- **[UI] Permukaan Ultra-Clean, Hairline Border & Sidebar Terang Adaptif (`frontend/css/tokens.css`, `frontend/css/layout.css`)**:
+  - Memperbarui palet permukaan tema Terang (`--bg: #f5f7fa`, `--border: #e2e8f0`, `--border-strong: #cbd5e1`) dengan bayangan halus dan border tipis presisi agar setiap kartu, tabel, dan panel tampil bersih & lega seperti POS enterprise modern.
+  - Mengupgrade Sidebar menjadi **Clean Light Sidebar** di mode Terang & Hangat (dengan garis batas kanan `1px solid var(--nav-border)`, tautan aktif pill tinted + indikator vertikal primer) sekaligus otomatis adaptif ke **Deep Midnight Sidebar** di mode Gelap dan mendukung seluruh 6 warna aksen brand.
+  - Menyempurnakan Topbar menjadi permukaan putih bersih dengan garis bawah tipis (`1px solid var(--border)`) dan elevasi halus saat digulir.
+- **[POS-JUAL] [UI] Perombakan Layar Kasir Split-View & Modal Pembayaran (`frontend/css/components.css`, `frontend/js/modules/pos.js`)**:
+  - Merapikan toolbar pencarian & kategori POS ke dalam kontainer putih bersih dengan tab kategori *pill* ramping dan kartu produk berbingkai tipis `var(--radius-xl)` + tombol `+` presisi.
+  - Mempertegas anatomi kolom keranjang kanan ala Accurate POS: latar daftar item `var(--bg)` di balik kartu item putih bersih, kotak **TOTAL BELANJA** beraksen lembut `var(--primary-soft)`, dan tombol **BAYAR (F4)** setinggi `48px`.
+  - Merombak **Modal Pembayaran & Pengiriman (`bukaModalBayar`)** dengan kartu hero **Total Tagihan** beraksen primer, grid tile **Metode Pembayaran** 3 kolom berikon (`Tunai`, `QRIS`, `Transfer`, `Titipan`, `Tempo`, `Kombinasi`), grid tombol cepat pecahan uang (`Uang Pas`, `50rb`, `100rb`, `200rb`, `500rb`), serta kotak **Kembalian** hijau tegas berangka tabular besar.
+- **[UI] Kartu KPI Dashboard & Tabel Bersih (`frontend/css/components.css`)**:
+  - Menyeragamkan seluruh `.card` & `.stat-card-pro` dengan bingkai tipis `1px solid var(--border)`, `var(--radius-xl)`, lencana ikon semantik berlatar lembut (`36px`), dan header tabel bersih `1px` untuk kenyamanan baca pemilik toko di HP, Tablet, dan Desktop.
+  - **File terdampak**: `frontend/css/tokens.css`, `frontend/css/layout.css`, `frontend/css/components.css`, `frontend/js/modules/pos.js`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.3.1] - 2026-12-31
 ### Diperbaiki & Diseragamkan — Pratinjau Cetak Center Presisi & Konsistensi Menyeluruh Seluruh Modal UI/UX
 - **[CETAK] [UI] Perbaikan Pratinjau Cetak Thermal, A5, Katalog A4 & Price Tag (`frontend/css/components.css`, `frontend/js/utils/printer.js`, `frontend/js/utils/katalog-pdf.js`)**:
