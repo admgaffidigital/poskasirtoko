@@ -45,7 +45,6 @@ import {
   renderBannerLisensi,
   hapusBannerLisensi,
   tampilkanLayarKunciLisensi,
-  bukaModalAktivasiKodeToko,
   cekUlangLisensiLatarBelakang
 } from './utils/lisensi.js';
 
@@ -1126,7 +1125,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.13'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.14'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2531,18 +2530,14 @@ class App {
                   ${escapeHtml(stLis?.label_paket || 'Paket Basic (Gratis)')}
                 </span>
               </div>
-              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-                ${!isPro || isTrial ? `
+              ${!isPro || isTrial ? `
+                <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary btn-sm" id="btn-sistem-upgrade-pro">
                     ${ICONS.sparkles}
                     <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
                   </button>
-                ` : ''}
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-sistem-aktivasi-kode">
-                  ${ICONS.store}
-                  <span>Ganti Kode Toko</span>
-                </button>
-              </div>
+                </div>
+              ` : ''}
             </div>
           `;
       })()}
@@ -2596,12 +2591,6 @@ class App {
 
     $('#btn-sistem-upgrade-pro', container)?.addEventListener('click', () => {
       bukaModalUpgradePro();
-    });
-
-    $('#btn-sistem-aktivasi-kode', container)?.addEventListener('click', () => {
-      bukaModalAktivasiKodeToko(() => {
-        window.location.reload();
-      });
     });
 
     const statsPerawatanEl = $('#stats-perawatan-lokal', container);

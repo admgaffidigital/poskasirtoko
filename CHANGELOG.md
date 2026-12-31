@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.14] - 2026-12-31
+### Dirapikan — Penyederhanaan Panel Status Sistem (Hapus Tombol Redundan Ganti Kode Toko)
+- **[SETTING] [UI] Pembersihan Kartu Status Paket SaaS (`frontend/js/app.js`)**:
+  - Menghapus tombol redundan **Ganti Kode Toko** dari menu **Status & Diagnostik Sistem** karena pergantian toko sudah tersedia langsung melalui alur standar **Keluar (Logout) → Masuk dengan Kode Toko**.
+  - Fungsi modal darurat `bukaModalAktivasiKodeToko` pada `frontend/js/utils/lisensi.js` tetap dipertahankan khusus untuk layar kunci bila sebuah toko sedang dibekukan (*suspended*).
+  - **File terdampak**: `frontend/js/app.js`, `frontend/index.html`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `package.json`, `CHANGELOG.md`.
+  - **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.13] - 2026-12-31
 ### Dipercepat — Optimasi Kecepatan 9 Tab Dashboard Laporan (Proyeksi Kolom, Query Selektif, & Prefetch Latar Belakang)
 - **[DASHBOARD] [BACKEND] Optimasi `api-reports` v6 & `laporan.js` (`supabase/functions/api/handlers/laporan_tutupbuku.ts`, `frontend/js/modules/laporan.js`)**:
