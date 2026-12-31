@@ -143,9 +143,12 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
   padding: 0;
+  flex-shrink: 0;
 }
 
 .promo-nav-drawer {
@@ -283,6 +286,12 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+.promo-hero-cta .btn {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: var(--fs-sm);
 }
 
 .promo-hero-sub-cta {

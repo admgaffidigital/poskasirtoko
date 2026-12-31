@@ -22,6 +22,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 
 
+
+## [2.4.33] - 2027-01-01
+### Changed — Pembaruan Landing Page Promosi Selaras Fitur Terbaru v2.4.32
+- **[UI] Copywriting & SEO Landing Page diperbarui** (`frontend/js/promo.js`, `frontend/promo.html`): menambahkan sorotan fitur Foto Produk Per Varian (Kasir, Katalog Online & Katalog PDF A4), Workspace Multi-Tab & Menu Rail bergaya ERP modern, Modal Layar Penuh bebas lag, Pusat Notifikasi Pintar, Cetak Form Stok Opname Manual A4, serta White-Label Logo Toko Bisnis Pro.
+- **[UI] Penyelarasan proporsi tombol Hero & Menu Mobile Landing** (`frontend/css/promo.css`): tombol CTA utama Hero tetap gagah (`44px`) sementara tombol menu drawer sinkron dengan `--control-h-sm`.
+- **Cara undo**: `git revert <commit-hash>`.
+
 ## [2.4.32] - 2027-01-01
 ### Disempurnakan — Proporsi Global Kolom Input, Tombol, Kolom Aksi Tabel, & Tipografi Konsisten
 - **[UI] Skala kontrol terpusat anti-gepeng & anti-membesar** (`frontend/css/tokens.css`, `frontend/css/components.css`, `frontend/css/layout.css`): tinggi `.input`, `.select`, `.btn`, `.btn-icon`, `.segmented`, dan tombol header disetarakan 100% melalui `--control-h` (`38px` Nyaman / `34px` Rapat ERP di desktop, `44px` sentuhan nyaman di HP); penambahan `.btn-icon.btn-xs` (`28×28` persegi presisi) dan `flex-shrink: 0` agar tombol tidak pernah gepeng atau membesar.
