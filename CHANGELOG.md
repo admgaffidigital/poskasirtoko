@@ -16,6 +16,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.39] - 2027-01-01
+
+### Fixed
+- **[UI] Pembersihan Elemen & Teks Duplikat pada Landing Page (`www.gaffidigitalpos.com`):**
+  - Menghapus pengulangan daftar 6 jenis usaha di paragraf `hero_lead` (kini ringkas dan fokus, daftar 6 jenis usaha tampil rapi 1 kali pada strip `Cocok untuk:`).
+  - Menghapus badge versi duplikat di sudut Hero (versi tetap tampil 1 kali di Navbar & Footer).
+  - Mengganti KPI ke-4 yang sebelumnya mengulang info paket gratis Rp 0 menjadi keunggulan unik **Operasional Offline (Anti Mati)**.
+  - Menghapus tombol demo duplikat (`Coba Layar di Demo`) di mockup HP sehingga cukup 1 tombol (`Praktekkan di Demo`).
+  - Menghapus teks kategori ganda pada placeholder kartu Add-On tanpa foto.
+  - Memperbaiki label ganda `CEO / Founder Aplikasi GAFFI DIGITAL POS` di kartu Founder (badge atas diubah menjadi `Profil Pengembang Resmi`) serta menyeragamkan seluruh penyebutan brand ke **GAFFI DIGITAL POS**.
+  - **File terdampak:** `frontend/js/promo.js`, `package.json`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/index.html`, `frontend/js/app.js`, serta live CMS `public.landing_config`.
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.38] - 2027-01-01
 
 ### Changed

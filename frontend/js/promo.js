@@ -17,7 +17,7 @@ const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 const DEFAULT_CONFIG = {
   hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bahan Bangunan (PUTRI UTAMA TEKNIK)',
   hero_title: 'Kelola Toko Bahan Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
-  hero_lead: 'GAFFI DIGITAL POS — ekosistem kasir cloud PostgreSQL khusus Toko Bahan Bangunan (sekaligus cocok untuk toko alat listrik, perkakas & permesinan, gerabah, grosir & eceran) lengkap dengan Add-On Perlengkapan Kasir siap pakai.',
+  hero_lead: 'Satu ekosistem kasir cloud PostgreSQL lengkap — mulai dari jual desimal kiloan/meteran, multi-satuan, foto per varian, stok Toko & Gudang, HPP, piutang proyek, hingga Add-On perlengkapan kasir siap pakai.',
   wa_admin: String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, ''),
   demo_kode: 'TB-AKUNDEMO',
   demo_nama_toko: 'TB. DEMO POS KASIR',
@@ -75,9 +75,9 @@ const DEFAULT_GUIDES = [
     id: 'gd_default_1',
     kategori: 'Mulai Cepat',
     judul: 'Cara Daftar Usaha & Login ke Panel Kasir',
-    ringkasan: 'Mulai pakai GAFFI POS Digital dalam 30 detik langsung dari HP Android maupun browser PC tanpa perlu instal server sendiri.',
+    ringkasan: 'Mulai pakai GAFFI DIGITAL POS dalam 30 detik langsung dari HP Android maupun browser PC tanpa perlu instal server sendiri.',
     langkah: [
-      'Buka aplikasi GAFFI POS Digital atau klik tombol Masuk Kasir di pojok kanan atas.',
+      'Buka aplikasi GAFFI DIGITAL POS atau klik tombol Masuk Kasir di pojok kanan atas.',
       'Jika baru pertama kali, pilih tab Daftar Usaha Gratis lalu isi Nama Toko, Username, & PIN 6 digit.',
       'Setelah Kode Toko aktif, masukkan Kode Toko, Username, dan PIN untuk langsung masuk ke layar kasir.'
     ],
@@ -118,7 +118,7 @@ const KPI_PROMO = [
   { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
   { judul: 'Database Cloud SQL', nilai: 'PostgreSQL', ikon: 'database', ket: 'Supabase PostgreSQL cepat, terisolasi aman per Kode Toko' },
   { judul: 'Jalur Cetak & WA', nilai: '5 Mode', ikon: 'printer', ket: 'Direct USB PC (tanpa dialog), RawBT, BLE, PDF A4/A5 & WA' },
-  { judul: 'Mulai Gratis', nilai: 'Rp 0', ikon: 'zap', ket: 'Daftar mandiri Paket Basic Gratis, atau Trial Pro 3 Bulan via Sales' }
+  { judul: 'Operasional Offline', nilai: 'Anti Mati', ikon: 'zap', ket: 'Tetap jualan & cetak struk saat WiFi padam — otomatis sync saat online' }
 ];
 
 const LANGKAH_AKTIVASI = [
@@ -395,7 +395,7 @@ function initPromoPage() {
 
   function getWaTanyaUmum() {
     return buatLinkWa(
-      `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *GAFFI POS Digital* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro Rp 100.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
+      `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *GAFFI DIGITAL POS* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
     );
   }
 
@@ -477,12 +477,11 @@ function initPromoPage() {
       <!-- 1. HERO 2-KOLOM SEIMBANG -->
       <section class="promo-hero" id="promo-hero-section">
         <div class="promo-hero-left">
-          <div class="row-between items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
+          <div class="row items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
             <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
               ${ICONS.sparkles}
               <span id="cms-hero-badge"></span>
             </span>
-            <span class="badge badge-neutral mono text-xs">v${versi}</span>
           </div>
 
           <h1 class="promo-hero-title" id="cms-hero-title"></h1>
@@ -604,7 +603,7 @@ function initPromoPage() {
       </section>
 
       <!-- 2D. APA KATA MEREKA — SHOWCASE PELANGGAN (DINAMIS DARI CMS) -->
-      <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI POS Digital">
+      <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI DIGITAL POS">
         <div class="promo-section-head">
           <div class="row items-center" style="gap: 8px; flex-wrap: wrap;">
             <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
@@ -613,8 +612,8 @@ function initPromoPage() {
             </span>
             <span class="badge badge-success text-2xs" id="cms-toko-count-badge" style="display: none;"></span>
           </div>
-          <h2>Dipercaya Pemilik Toko Bangunan &amp; Usaha Ritel</h2>
-          <p>Cerita nyata dan pengalaman para pemilik toko yang sudah merapikan stok, kasir, dan laporan keuangannya bersama GAFFI POS Digital.</p>
+          <h2>Dipercaya Pemilik Toko Bahan Bangunan &amp; Usaha Ritel</h2>
+          <p>Cerita nyata dan pengalaman para pemilik toko yang sudah merapikan stok, kasir, dan laporan keuangannya bersama GAFFI DIGITAL POS.</p>
         </div>
         <div id="promo-pelanggan-wrap"></div>
       </section>
@@ -626,7 +625,7 @@ function initPromoPage() {
             ${ICONS.checkCircle}
             <span>Kenapa Berbeda</span>
           </span>
-          <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bangunan?</h2>
+          <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bahan Bangunan?</h2>
           <p>Lihat perbedaan nyata antara pembukuan manual / POS kafe biasa dengan sistem yang lahir langsung dari meja kasir toko material.</p>
         </div>
         <div class="promo-compare-grid">
@@ -647,7 +646,7 @@ function initPromoPage() {
 
           <article class="promo-compare-card is-good">
             <div class="row-between items-center">
-              <h3 class="text-md fw-bold" style="margin: 0;">GAFFI DIGITAL</h3>
+              <h3 class="text-md fw-bold" style="margin: 0;">GAFFI DIGITAL POS</h3>
               <span class="badge badge-success text-2xs">Terkendali &amp; Rapi</span>
             </div>
             <ul class="promo-list">
@@ -994,7 +993,7 @@ function initPromoPage() {
             <img src="/assets/icon-192.png" alt="${escapeHtml(cfg.founder_toko)}">
           </div>
           <div class="grow" style="min-width: 0;">
-            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">CEO / Founder Aplikasi GAFFI DIGITAL POS</span>
+            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Profil Pengembang Resmi</span>
             <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(cfg.founder_nama)}</h2>
             <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">${escapeHtml(LEGAL_INFO.founderRole)} • ${escapeHtml(cfg.founder_toko)}</div>
             <div class="text-xs text-muted" style="margin-top: 2px;">Kantor Resmi: ${escapeHtml(cfg.founder_alamat)}</div>
@@ -1261,17 +1260,13 @@ function initPromoPage() {
                       <span class="promo-phone-ph-bar w-95"></span>
                     </div>
                   </div>
-                  <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary btn-xs btn-block" style="text-decoration: none;">
-                    ${ICONS.eye}
-                    <span>Coba Layar di Demo</span>
-                  </a>
                 </div>
               `}
               <div class="promo-phone-homebar" aria-hidden="true"></div>
             </div>
           </div>
           <div class="promo-phone-caption">
-            ${cur.foto_url ? 'Klik layar HP untuk memperbesar tampilan asli' : 'Pratinjau tampilan layar HP GAFFI POS Digital'}
+            ${cur.foto_url ? 'Klik layar HP untuk memperbesar tampilan asli' : 'Pratinjau tampilan layar HP GAFFI DIGITAL POS'}
           </div>
         </div>
 
@@ -1691,7 +1686,7 @@ function initPromoPage() {
               <div class="addon-card-media">
                 ${p.foto_url
                   ? `<img src="${escapeHtml(p.foto_url)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async">`
-                  : `<div class="addon-card-placeholder">${ICONS.shoppingBag}<span>${escapeHtml(p.kategori || 'Perlengkapan')}</span></div>`
+                  : `<div class="addon-card-placeholder" aria-hidden="true">${ICONS.shoppingBag}</div>`
                 }
                 <div class="addon-card-badges">
                   ${p.badge ? `<span class="badge badge-primary badge-xs">${escapeHtml(p.badge)}</span>` : '<span></span>'}
@@ -1788,7 +1783,7 @@ function initPromoPage() {
   document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(urlPromo);
-      showToast('Link beranda GAFFI POS Digital berhasil disalin!', 'success');
+      showToast('Link beranda GAFFI DIGITAL POS berhasil disalin!', 'success');
     } catch (_) {
       showToast(`Link: ${urlPromo}`, 'info', 4000);
     }
