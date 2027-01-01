@@ -141,7 +141,7 @@ function sinkronkanNamaTokoAwalDariTenant(tenantObj) {
   try {
     const curToko = store.get('toko') || {};
     const curNama = String(curToko.nama || '').trim();
-    if (!curNama || curNama === 'POS Toko' || curNama === 'GAFFI POS Digital') {
+    if (!curNama || curNama === 'POS Toko' || curNama === 'GAFFI POS Digital' || curNama === 'GAFFI DIGITAL POS') {
       store.setToko({
         ...curToko,
         nama: String(tenantObj.nama_toko).trim(),
@@ -559,13 +559,13 @@ function formatTautanWaUpgrade(st, mode = 'upgrade', bankTerpilih = null) {
     : '• Tujuan Transfer: Rekening a.n. NOVAN RESTU UTOMO';
   const teks = mode === 'reaktivasi'
     ? [
-      'Halo Admin GAFFI POS Digital, saya ingin mengaktifkan kembali akun toko saya:',
+      'Halo Admin GAFFI DIGITAL POS, saya ingin mengaktifkan kembali akun toko saya:',
       `• Kode Toko: ${st?.kode_toko || '-'}`,
       `• Nama Toko: ${st?.nama_toko || '-'}`,
       'Mohon dibantu aktivasi kembali. Terima kasih!'
     ].join('\n')
     : [
-      `Halo Admin GAFFI POS Digital, saya sudah / akan melakukan pembayaran *Paket Bisnis Pro / Toko Prioritas (Promo ${harga}/bulan)*:`,
+      `Halo Admin GAFFI DIGITAL POS, saya sudah / akan melakukan pembayaran *Paket Bisnis Pro / Toko Prioritas (Promo ${harga}/bulan)*:`,
       `• Kode Toko: ${st?.kode_toko || '-'}`,
       `• Nama Toko: ${st?.nama_toko || '-'}`,
       `• Paket Saat Ini: ${st?.label_paket || 'Basic'}`,
@@ -864,7 +864,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
       <div class="badge badge-danger" style="margin: 0 auto;">${escapeHtml(st.kode_toko || 'NONAKTIF')}</div>
       <h2 class="license-lock-title">${escapeHtml(judul)}</h2>
       ${st.nama_toko ? `<div class="fw-semibold text-sm" style="color: var(--text);">${escapeHtml(st.nama_toko)}</div>` : ''}
-      <p class="text-sm text-muted" style="line-height: 1.6; margin: 0;">${escapeHtml(st.pesan || 'Hubungi Admin GAFFI POS Digital untuk mengaktifkan kembali toko Anda.')}</p>
+      <p class="text-sm text-muted" style="line-height: 1.6; margin: 0;">${escapeHtml(st.pesan || 'Hubungi Admin GAFFI DIGITAL POS untuk mengaktifkan kembali toko Anda.')}</p>
 
       <div class="license-lock-safe-box">
         <span style="color: var(--success); display: inline-flex;">${ICONS.checkCircle}</span>
@@ -980,7 +980,7 @@ export function bukaModalAktivasiKodeToko(onChanged) {
             <span class="input-icon">${ICONS.store}</span>
             <input type="text" class="input mono uppercase" id="inp-kode-toko-aktivasi" placeholder="Contoh: TB-A1B2C3" value="${escapeHtml(kodeSekarang)}" required autocomplete="off">
           </div>
-          <div class="field-hint">Masukkan Kode Toko yang didapat saat pendaftaran usaha di GAFFI POS Digital.</div>
+          <div class="field-hint">Masukkan Kode Toko yang didapat saat pendaftaran usaha di GAFFI DIGITAL POS.</div>
         </div>
 
         ${riwayatKode.length > 0 ? `

@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.41] - 2027-01-01
+
+### Changed
+- **[UI] Finalisasi Konsistensi Nama Brand `GAFFI DIGITAL POS` 100% di Seluruh Halaman:**
+  - Menyeragamkan seluruh sisa 20 teks `GAFFI POS Digital` pada pesan error jaringan, fallback nama toko, template WhatsApp, footer cetak paket Basic, panel CMS & Super Admin, serta evaluasi PDF ke nama resmi **`GAFFI DIGITAL POS`**.
+  - **File terdampak:** `frontend/js/api.js`, `frontend/js/app.js`, `frontend/js/state.js`, `frontend/js/promo.js`, `frontend/js/modules/addon.js`, `frontend/js/modules/landing-cms-admin.js`, `frontend/js/modules/lisensi-admin.js`, `frontend/js/utils/lisensi.js`, `frontend/js/utils/printer.js`, `frontend/js/utils/evaluasi-pdf.js`, `package.json`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/index.html`.
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.40] - 2027-01-01
 
 ### Fixed

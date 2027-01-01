@@ -947,7 +947,7 @@ function initPromoPage() {
     if (elPriceGrid) {
       elPriceGrid.innerHTML = PAKET_HARGA.map((pk) => {
         const linkWaPaket = buatLinkWa(
-          `Halo Mas ${cfg.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
+          `Halo Mas ${cfg.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI DIGITAL POS. Mohon infonya!`
         );
         const hrefTarget = pk.directApp ? urlDaftarApp : linkWaPaket;
         const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
@@ -1132,7 +1132,7 @@ function initPromoPage() {
       const lbStage = lb.querySelector('.promo-lightbox-stage');
       if (lbImg) {
         lbImg.src = item.foto_url;
-        lbImg.alt = item.judul || 'Panduan GAFFI POS Digital';
+        lbImg.alt = item.judul || 'Panduan GAFFI DIGITAL POS';
       }
       if (lbStage) lbStage.scrollTop = 0;
       const bEl = lb.querySelector('#lb-badge');
@@ -1612,7 +1612,7 @@ function initPromoPage() {
           .map((it, i) => `${i + 1}. ${it.nama} (${it.qty} ${it.satuan || 'Unit'}) = ${formatRupiah(it.subtotal_rp)}`)
           .join('\n');
         const pesanWa = [
-          `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI POS Digital:`,
+          `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI DIGITAL POS:`,
           ``,
           `No. Pesanan: *${order.no_pesanan || '-'}*`,
           `Nama: ${payload.nama_pemesan}`,

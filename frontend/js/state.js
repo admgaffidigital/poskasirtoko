@@ -26,7 +26,7 @@ class Store {
       isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
       pengaturan: this.load(STORAGE_KEYS.PENGATURAN, null),
       toko: this.load(STORAGE_KEYS.TOKO, {
-        nama: 'GAFFI POS Digital',
+        nama: 'GAFFI DIGITAL POS',
         alamat: '',
         hp: '',
         logo: '',
@@ -109,7 +109,7 @@ class Store {
   }
 
   getNamaToko() {
-    return this.state.toko?.nama || this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI POS Digital';
+    return this.state.toko?.nama || this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI DIGITAL POS';
   }
 
   getLogoToko() {
@@ -145,7 +145,7 @@ class Store {
       ? String(toko.logo || '').trim()
       : String(this.state.pengaturan?.toko_logo_url || this.state.toko?.logo || '').trim();
     const tokoBersih = {
-      nama: (toko && toko.nama) ? String(toko.nama).trim() : (this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI POS Digital'),
+      nama: (toko && toko.nama) ? String(toko.nama).trim() : (this.state.pengaturan?.toko_nama || this.state.tenant?.nama_toko || 'GAFFI DIGITAL POS'),
       alamat: (toko && toko.alamat) ? String(toko.alamat).trim() : (this.state.pengaturan?.toko_alamat || ''),
       hp: (toko && toko.hp) ? String(toko.hp).trim() : (this.state.pengaturan?.toko_hp || ''),
       logo: logoVal,

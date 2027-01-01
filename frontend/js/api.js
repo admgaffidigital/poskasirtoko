@@ -1321,7 +1321,7 @@ export async function saasCall(action, payload = {}, options = {}) {
     if (timer) clearTimeout(timer);
     if (err instanceof ApiError) throw err;
     if (err && err.name === 'AbortError') throw new ApiError('Waktu tunggu server habis (timeout).', 'TIMEOUT');
-    throw new ApiError('Gagal menghubungi server GAFFI POS Digital. Periksa koneksi internet Anda.', 'NETWORK_ERROR');
+    throw new ApiError('Gagal menghubungi server GAFFI DIGITAL POS. Periksa koneksi internet Anda.', 'NETWORK_ERROR');
   }
 }
 

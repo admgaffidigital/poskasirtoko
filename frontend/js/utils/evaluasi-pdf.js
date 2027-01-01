@@ -233,7 +233,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
     </div>
   </div>
 
-  <div class="foot">Dicetak pada ${escapeHtml(formatTanggal(new Date(), true))} • ${escapeHtml((store.isPro && !store.isPro()) ? 'GAFFI POS Digital (www.gaffidigitalpos.com)' : (toko.nama || 'Arsip Evaluasi Bulanan'))}</div>
+  <div class="foot">Dicetak pada ${escapeHtml(formatTanggal(new Date(), true))} • ${escapeHtml((store.isPro && !store.isPro()) ? 'GAFFI DIGITAL POS (www.gaffidigitalpos.com)' : (toko.nama || 'Arsip Evaluasi Bulanan'))}</div>
 </body>
 </html>`;
 }

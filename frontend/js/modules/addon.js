@@ -109,7 +109,7 @@ export function renderAddonModule(container) {
     ).join('\n');
 
     const baris = [
-      `Halo Admin GAFFI POS Digital, saya ingin konfirmasi pesanan *Add-On Perlengkapan Kasir*:`,
+      `Halo Admin GAFFI DIGITAL POS, saya ingin konfirmasi pesanan *Add-On Perlengkapan Kasir*:`,
       ``,
       `No. Pesanan: *${order.no_pesanan}*`,
       order.kode_toko ? `Kode Toko: *${order.kode_toko}* (${order.nama_toko || '-'})` : `Nama Toko: *${order.nama_toko || '-'}*`,

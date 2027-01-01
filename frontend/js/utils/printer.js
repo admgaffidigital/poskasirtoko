@@ -241,7 +241,7 @@ function ambilWatermarkBasicThermal() {
 }
 
 function ambilWatermarkBasicDokumen() {
-  return adalahPaketProWhiteLabel() ? '' : 'Dicetak dengan GAFFI POS Digital • www.gaffidigitalpos.com';
+  return adalahPaketProWhiteLabel() ? '' : 'Dicetak dengan GAFFI DIGITAL POS • www.gaffidigitalpos.com';
 }
 
 /**

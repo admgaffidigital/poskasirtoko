@@ -855,7 +855,7 @@ export function renderLisensiAdminModule(container) {
     const waOwner = normalisasiWa(t.pemilik_hp);
 
     const teksWa = [
-      `Halo ${t.pemilik_nama || 'Bapak/Ibu'}, informasi akun *GAFFI POS Digital* untuk *${t.nama_toko}*:`,
+      `Halo ${t.pemilik_nama || 'Bapak/Ibu'}, informasi akun *GAFFI DIGITAL POS* untuk *${t.nama_toko}*:`,
       '',
       `• *Kode Toko:* ${t.kode_toko}`,
       `• *Paket:* ${t.label_paket}${t.plan_expires_at ? ` (s/d ${String(t.plan_expires_at).slice(0, 10)})` : ''}`,

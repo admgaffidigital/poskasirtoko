@@ -226,7 +226,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
           <div class="empty-state" style="padding: var(--sp-8) var(--sp-4);">
             <div class="empty-state-icon">${ICONS.users}</div>
             <div class="empty-state-title">Belum Ada Testimoni Pelanggan</div>
-            <div class="empty-state-desc">Tambahkan contoh toko bangunan yang sudah menggunakan GAFFI POS Digital.</div>
+            <div class="empty-state-desc">Tambahkan contoh toko bangunan yang sudah menggunakan GAFFI DIGITAL POS.</div>
           </div>
         ` : `
           <div class="stack" style="gap: var(--sp-2);">
@@ -717,7 +717,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
 
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label">Testimoni / Apa Kata Mereka <span class="wajib">*</span></label>
-            <textarea class="input" name="testimoni" rows="3" placeholder="Cerita nyata manfaat yang dirasakan setelah memakai GAFFI POS Digital..." required>${escapeHtml(existing?.testimoni || '')}</textarea>
+            <textarea class="input" name="testimoni" rows="3" placeholder="Cerita nyata manfaat yang dirasakan setelah memakai GAFFI DIGITAL POS..." required>${escapeHtml(existing?.testimoni || '')}</textarea>
           </div>
 
           <div class="grid-3" style="gap: var(--sp-2);">
