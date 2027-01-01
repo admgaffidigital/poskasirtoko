@@ -4,7 +4,8 @@
  */
 
 import { formatRupiah, formatQty, formatTanggal, escapeHtml } from './format.js';
-import { cetakHtmlPintar, unduhFilePintar } from './native.js';
+import { cetakHtmlPintar } from './native.js';
+import { eksporWorkbookXlsx } from './excel.js';
 import { store } from '../state.js';
 
 const NAMA_BULAN_ID = [
@@ -285,68 +286,130 @@ export function cetakLaporanEvaluasiBulananPdf(data) {
   }, 150);
 }
 
-function escapeXmlCell(val) {
-  const s = val === null || val === undefined ? '' : String(val);
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function buatSheetXml(nama, headers, rows) {
-  const hdrXml = headers.map((h) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${escapeXmlCell(h)}</Data></Cell>`).join('');
-  const bodyXml = (rows || []).map((r) => {
-    const cells = r.map((v) => {
-      if (typeof v === 'number' && Number.isFinite(v)) {
-        return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
-      }
-      return `<Cell><Data ss:Type="String">${escapeXmlCell(v)}</Data></Cell>`;
-    }).join('');
-    return `<Row>${cells}</Row>`;
-  }).join('');
-  return `<Worksheet ss:Name="${escapeXmlCell(nama.slice(0, 31))}"><Table><Row>${hdrXml}</Row>${bodyXml}</Table></Worksheet>`;
-}
-
-/** Ekspor Laporan Evaluasi Bulanan ke Workbook Microsoft Excel Multi-Sheet (.xls) */
+/** Ekspor Laporan Evaluasi Bulanan ke Workbook Microsoft Excel Asli Multi-Sheet (.xlsx) */
 export function eksporEvaluasiBulananExcel(data) {
   const r = data?.ringkasan || {};
   const mom = data?.perbandingan_mom || {};
   const lalu = mom.ringkasan_lalu || {};
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
+  const labelBln = formatLabelBulan(data?.periode || '');
+  const labelLalu = mom.periode_lalu ? formatLabelBulan(mom.periode_lalu) : 'Bulan Lalu';
 
-  const s1 = buatSheetXml('Ringkasan_MoM', ['Indikator', data?.periode || 'Bulan Ini', mom.periode_lalu || 'Bulan Lalu', 'MoM (%)'], [
-    ['Total Transaksi', r.total_transaksi || 0, lalu.total_transaksi || 0, mom.transaksi_persen || 0],
-    ['Omset Kotor', r.omset_kotor || 0, 0, 0],
-    ['Total Diskon', r.total_diskon || 0, 0, 0],
-    ['Omset Bersih', r.omset_bersih || 0, lalu.omset_bersih || 0, mom.omset_persen || 0],
-    ['Total HPP', r.total_hpp || 0, 0, 0],
-    ['Laba Kotor', r.laba_kotor || 0, lalu.laba_kotor || 0, mom.laba_kotor_persen || 0],
-    ['Margin Kotor (%)', r.margin_persen || 0, 0, 0],
-    ['Biaya Operasional', r.total_biaya || 0, lalu.total_biaya || 0, mom.biaya_persen || 0],
-    ['Kerugian Barang Rusak', r.total_kerugian_rusak || 0, lalu.total_kerugian_rusak || 0, 0],
-    ['Laba Bersih Riil', r.laba_bersih || 0, lalu.laba_bersih || 0, mom.laba_bersih_persen || 0],
-    ['Arus Kas Bersih', r.arus_kas_bersih || 0, lalu.arus_kas_bersih || 0, 0],
-    ['Total Pembelian', r.total_pembelian || 0, 0, 0],
-    ['Saldo Piutang Akhir', r.saldo_piutang || 0, 0, 0],
-    ['Saldo Hutang Akhir', r.saldo_hutang || 0, 0, 0],
-    ['Valuasi Stok Akhir', r.valuasi_stok || 0, 0, 0],
-    ['Selisih Laci Shift', r.selisih_shift || 0, 0, 0]
+  const topRows = (data?.top_produk_terlaris || []).map((p) => [
+    p.nama || '',
+    Number(p.qty || 0),
+    Number(p.omset || 0),
+    Number(p.hpp || 0),
+    Number(p.laba || 0)
   ]);
 
-  const s2 = buatSheetXml('Top_Produk', ['Nama Produk', 'Qty Terjual', 'Omset', 'HPP', 'Laba'],
-    (data?.top_produk_terlaris || []).map((p) => [p.nama, Number(p.qty || 0), Number(p.omset || 0), Number(p.hpp || 0), Number(p.laba || 0)]));
+  const slowRows = (data?.slow_moving || []).map((d) => [
+    d.sku || '',
+    d.nama || '',
+    d.satuan || '',
+    Number(d.stok || 0),
+    Number(d.hpp || 0),
+    Number(d.nilai_modal || 0)
+  ]);
 
-  const s3 = buatSheetXml('Slow_Moving', ['SKU', 'Nama Produk', 'Satuan', 'Stok', 'HPP', 'Nilai Modal Tertahan'],
-    (data?.slow_moving || []).map((d) => [d.sku, d.nama, d.satuan, Number(d.stok || 0), Number(d.hpp || 0), Number(d.nilai_modal || 0)]));
+  const biayaRows = (data?.analisis_biaya || []).map((b) => [
+    b.kategori || '',
+    Number(b.nominal || 0),
+    Number(b.persen || 0)
+  ]);
 
-  const s4 = buatSheetXml('Biaya_Operasional', ['Kategori', 'Nominal', 'Porsi (%)'],
-    (data?.analisis_biaya || []).map((b) => [b.kategori, Number(b.nominal || 0), Number(b.persen || 0)]));
+  const harianRows = (data?.riwayat_harian || []).map((h) => [
+    h.periode || '',
+    Number(h.total_transaksi || 0),
+    Number(h.omset_bersih || 0),
+    Number(h.laba_bersih || 0),
+    Number(h.selisih_shift || 0),
+    Number(h.setoran_owner || 0),
+    Number(h.sisa_modal_besok || 0)
+  ]);
 
-  const s5 = buatSheetXml('Tutup_Harian', ['Tanggal', 'Transaksi', 'Omset Bersih', 'Laba Bersih', 'Selisih Shift', 'Setoran Owner', 'Sisa Modal Besok'],
-    (data?.riwayat_harian || []).map((h) => [h.periode, Number(h.total_transaksi || 0), Number(h.omset_bersih || 0), Number(h.laba_bersih || 0), Number(h.selisih_shift || 0), Number(h.setoran_owner || 0), Number(h.sisa_modal_besok || 0)]));
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles><Style ss:ID="hdr"><Font ss:Bold="1"/></Style></Styles>
- ${s1}${s2}${s3}${s4}${s5}
-</Workbook>`;
-
-  unduhFilePintar(`evaluasi-bulanan-${data?.periode || 'pos'}.xls`, '\uFEFF' + xml, 'application/vnd.ms-excel;charset=utf-8');
+  eksporWorkbookXlsx(`evaluasi-bulanan-${data?.periode || 'pos'}.xlsx`, [
+    {
+      name: 'Ringkasan_MoM',
+      title: `EVALUASI & TUTUP BUKU BULANAN — ${namaToko}`,
+      subtitle: `Periode: ${labelBln} dibandingkan dengan ${labelLalu}`,
+      columns: [
+        { label: 'Indikator Kinerja', type: 'text', width: 32 },
+        { label: `${labelBln} (Rp/Qty)`, type: 'rupiah', width: 22 },
+        { label: `${labelLalu} (Rp/Qty)`, type: 'rupiah', width: 22 },
+        { label: 'Perubahan MoM (%)', type: 'percent', width: 18 }
+      ],
+      rows: [
+        ['Total Transaksi (Nota)', Number(r.total_transaksi || 0), Number(lalu.total_transaksi || 0), Number(mom.transaksi_persen || 0)],
+        ['Omset Kotor', Number(r.omset_kotor || 0), 0, 0],
+        ['Total Diskon', Number(r.total_diskon || 0), 0, 0],
+        ['Omset Bersih', Number(r.omset_bersih || 0), Number(lalu.omset_bersih || 0), Number(mom.omset_persen || 0)],
+        ['Total HPP', Number(r.total_hpp || 0), 0, 0],
+        { tone: 'total', cells: ['Laba Kotor', Number(r.laba_kotor || 0), Number(lalu.laba_kotor || 0), Number(mom.laba_kotor_persen || 0)] },
+        ['Margin Kotor (%)', Number(r.margin_persen || 0), 0, 0],
+        ['Biaya Operasional', Number(r.total_biaya || 0), Number(lalu.total_biaya || 0), Number(mom.biaya_persen || 0)],
+        ['Kerugian Barang Rusak', Number(r.total_kerugian_rusak || 0), Number(lalu.total_kerugian_rusak || 0), 0],
+        { tone: 'highlight', cells: ['Laba Bersih Riil', Number(r.laba_bersih || 0), Number(lalu.laba_bersih || 0), Number(mom.laba_bersih_persen || 0)] },
+        ['Arus Kas Bersih', Number(r.arus_kas_bersih || 0), Number(lalu.arus_kas_bersih || 0), 0],
+        ['Total Pembelian Stok', Number(r.total_pembelian || 0), 0, 0],
+        ['Saldo Piutang Akhir', Number(r.saldo_piutang || 0), 0, 0],
+        ['Saldo Hutang Akhir', Number(r.saldo_hutang || 0), 0, 0],
+        ['Valuasi Stok Akhir', Number(r.valuasi_stok || 0), 0, 0],
+        ['Selisih Laci Shift', Number(r.selisih_shift || 0), 0, 0]
+      ]
+    },
+    {
+      name: 'Top_Produk',
+      title: `TOP PRODUK TERLARIS — ${labelBln}`,
+      subtitle: `${namaToko} • Daftar barang kontributor omset dan laba terbesar`,
+      columns: [
+        { label: 'Nama Produk', type: 'text', width: 34 },
+        { label: 'Qty Terjual', type: 'qty', width: 14 },
+        { label: 'Omset (Rp)', type: 'rupiah', width: 20 },
+        { label: 'HPP (Rp)', type: 'rupiah', width: 20 },
+        { label: 'Laba (Rp)', type: 'rupiah', width: 20 }
+      ],
+      rows: topRows
+    },
+    {
+      name: 'Slow_Moving',
+      title: `ANALISIS STOK LAMBAT (SLOW MOVING) — ${labelBln}`,
+      subtitle: `${namaToko} • Barang dengan perputaran lambat & modal tertahan`,
+      columns: [
+        { label: 'SKU', type: 'text', width: 18 },
+        { label: 'Nama Produk', type: 'text', width: 34 },
+        { label: 'Satuan', type: 'center', width: 11 },
+        { label: 'Stok', type: 'qty', width: 12 },
+        { label: 'HPP (Rp)', type: 'rupiah', width: 18 },
+        { label: 'Nilai Modal Tertahan (Rp)', type: 'rupiah', width: 24 }
+      ],
+      rows: slowRows
+    },
+    {
+      name: 'Biaya_Operasional',
+      title: `RINCIAN BIAYA OPERASIONAL — ${labelBln}`,
+      subtitle: `${namaToko} • Distribusi biaya per kategori`,
+      columns: [
+        { label: 'Kategori Biaya', type: 'text', width: 30 },
+        { label: 'Nominal (Rp)', type: 'rupiah', width: 22 },
+        { label: 'Porsi (%)', type: 'percent', width: 15 }
+      ],
+      rows: biayaRows
+    },
+    {
+      name: 'Tutup_Harian',
+      title: `RIWAYAT TUTUP KASIR HARIAN — ${labelBln}`,
+      subtitle: `${namaToko} • Rekap harian omset, laba, selisih, dan setoran`,
+      columns: [
+        { label: 'Tanggal', type: 'center', width: 16 },
+        { label: 'Transaksi', type: 'qty', width: 13 },
+        { label: 'Omset Bersih (Rp)', type: 'rupiah', width: 20 },
+        { label: 'Laba Bersih (Rp)', type: 'rupiah', width: 20 },
+        { label: 'Selisih Shift (Rp)', type: 'rupiah', width: 18 },
+        { label: 'Setoran Owner (Rp)', type: 'rupiah', width: 20 },
+        { label: 'Sisa Modal Besok (Rp)', type: 'rupiah', width: 20 }
+      ],
+      rows: harianRows
+    }
+  ]);
 }

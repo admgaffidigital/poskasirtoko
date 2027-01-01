@@ -8,7 +8,8 @@ import { apiCall, ambilSemuaProdukLokalAktif } from '../api.js';
 import { store } from '../state.js';
 import { escapeHtml, formatQty, formatTanggal } from './format.js';
 import { showModal, showToast, ICONS } from './ui.js';
-import { cetakHtmlPintar, unduhFilePintar } from './native.js';
+import { cetakHtmlPintar } from './native.js';
+import { eksporWorkbookXlsx } from './excel.js';
 
 function ambilDaftarVarianAktif(prd) {
   if (!prd || !prd.punya_varian || !Array.isArray(prd.varian)) return [];
@@ -494,41 +495,85 @@ export function buatHtmlFormOpnameA4(rows, opsi = {}) {
 </html>`;
 }
 
-/** Ekspor lembar kerja opname manual ke file CSV (siap buka di Excel) */
+/** Ekspor lembar kerja opname manual ke Workbook Excel asli (.xlsx) rapi dengan kolom isi berwarna lembut */
 function eksporCsvFormOpname(rows, opsi) {
   const lokasi = opsi.lokasi || 'toko';
   const isGabungan = lokasi === 'semua';
   const tampilSistem = Boolean(opsi.tampilSistem);
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
 
-  const headers = isGabungan
+  const columns = isGabungan
     ? (tampilSistem
-      ? ['No', 'Kategori', 'SKU', 'Barcode', 'Nama Produk & Varian', 'Satuan', 'Stok Sistem Toko', 'Stok Sistem Gudang', 'Stok Fisik Toko', 'Stok Fisik Gudang', 'Catatan / Kondisi']
-      : ['No', 'Kategori', 'SKU', 'Barcode', 'Nama Produk & Varian', 'Satuan', 'Stok Fisik Toko', 'Stok Fisik Gudang', 'Catatan / Kondisi'])
+      ? [
+        { label: 'No', type: 'center', width: 7 },
+        { label: 'Kategori', type: 'text', width: 18 },
+        { label: 'SKU', type: 'text', width: 16 },
+        { label: 'Barcode', type: 'text', width: 18 },
+        { label: 'Nama Produk & Varian', type: 'text', width: 34 },
+        { label: 'Satuan', type: 'center', width: 10 },
+        { label: 'Sistem Toko', type: 'qty', width: 13, headerStyle: 'slate' },
+        { label: 'Sistem Gudang', type: 'qty', width: 14, headerStyle: 'slate' },
+        { label: 'Fisik Toko (Isi)', type: 'center', width: 15, editable: true },
+        { label: 'Fisik Gudang (Isi)', type: 'center', width: 16, editable: true },
+        { label: 'Catatan / Kondisi', type: 'text', width: 24, editable: true }
+      ]
+      : [
+        { label: 'No', type: 'center', width: 7 },
+        { label: 'Kategori', type: 'text', width: 18 },
+        { label: 'SKU', type: 'text', width: 16 },
+        { label: 'Barcode', type: 'text', width: 18 },
+        { label: 'Nama Produk & Varian', type: 'text', width: 34 },
+        { label: 'Satuan', type: 'center', width: 10 },
+        { label: 'Fisik Toko (Isi)', type: 'center', width: 15, editable: true },
+        { label: 'Fisik Gudang (Isi)', type: 'center', width: 16, editable: true },
+        { label: 'Catatan / Kondisi', type: 'text', width: 26, editable: true }
+      ])
     : (tampilSistem
-      ? ['No', 'Kategori', 'SKU', 'Barcode', 'Nama Produk & Varian', 'Satuan', 'Lokasi', 'Stok Sistem', 'Stok Fisik', 'Selisih', 'Catatan / Alasan']
-      : ['No', 'Kategori', 'SKU', 'Barcode', 'Nama Produk & Varian', 'Satuan', 'Lokasi', 'Stok Fisik', 'Catatan / Kondisi']);
+      ? [
+        { label: 'No', type: 'center', width: 7 },
+        { label: 'Kategori', type: 'text', width: 18 },
+        { label: 'SKU', type: 'text', width: 16 },
+        { label: 'Barcode', type: 'text', width: 18 },
+        { label: 'Nama Produk & Varian', type: 'text', width: 34 },
+        { label: 'Satuan', type: 'center', width: 10 },
+        { label: 'Lokasi', type: 'center', width: 14 },
+        { label: 'Stok Sistem', type: 'qty', width: 13, headerStyle: 'slate' },
+        { label: 'Stok Fisik (Isi)', type: 'center', width: 15, editable: true },
+        { label: 'Selisih', type: 'center', width: 12, editable: true },
+        { label: 'Catatan / Alasan', type: 'text', width: 24, editable: true }
+      ]
+      : [
+        { label: 'No', type: 'center', width: 7 },
+        { label: 'Kategori', type: 'text', width: 18 },
+        { label: 'SKU', type: 'text', width: 16 },
+        { label: 'Barcode', type: 'text', width: 18 },
+        { label: 'Nama Produk & Varian', type: 'text', width: 34 },
+        { label: 'Satuan', type: 'center', width: 10 },
+        { label: 'Lokasi', type: 'center', width: 14 },
+        { label: 'Stok Fisik (Isi)', type: 'center', width: 15, editable: true },
+        { label: 'Catatan / Kondisi', type: 'text', width: 26, editable: true }
+      ]);
 
-  const csvEsc = (v) => {
-    const s = String(v ?? '');
-    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-
-  const lines = [headers.map(csvEsc).join(',')];
-  rows.forEach((r, idx) => {
-    const row = isGabungan
-      ? (tampilSistem
-        ? [idx + 1, r.kategori, r.sku, r.barcode, r.nama, r.satuan, r.stok_toko, r.stok_gudang, '', '', '']
-        : [idx + 1, r.kategori, r.sku, r.barcode, r.nama, r.satuan, '', '', ''])
-      : (tampilSistem
-        ? [idx + 1, r.kategori, r.sku, r.barcode, r.nama, r.satuan, labelLokasiOpname(lokasi), r.stok_lokasi, '', '', '']
-        : [idx + 1, r.kategori, r.sku, r.barcode, r.nama, r.satuan, labelLokasiOpname(lokasi), '', '']);
-    lines.push(row.map(csvEsc).join(','));
-  });
+  const dataRows = rows.map((r, idx) => (isGabungan
+    ? (tampilSistem
+      ? [idx + 1, r.kategori || '', r.sku || '', r.barcode || '', r.nama || '', r.satuan || '', Number(r.stok_toko || 0), Number(r.stok_gudang || 0), '', '', '']
+      : [idx + 1, r.kategori || '', r.sku || '', r.barcode || '', r.nama || '', r.satuan || '', '', '', ''])
+    : (tampilSistem
+      ? [idx + 1, r.kategori || '', r.sku || '', r.barcode || '', r.nama || '', r.satuan || '', labelLokasiOpname(lokasi), Number(r.stok_lokasi || 0), '', '', '']
+      : [idx + 1, r.kategori || '', r.sku || '', r.barcode || '', r.nama || '', r.satuan || '', labelLokasiOpname(lokasi), '', ''])));
 
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  const namaFile = `form_stok_opname_${lokasi}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.csv`;
-  unduhFilePintar(namaFile, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  const namaFile = `form_stok_opname_${lokasi}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.xlsx`;
+  const tglCetak = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
+  eksporWorkbookXlsx(namaFile, [{
+    name: 'Form_Stok_Opname',
+    title: `FORMULIR STOK OPNAME MANUAL — ${namaToko}`,
+    subtitle: `Lokasi: ${labelLokasiOpname(lokasi)} • Tanggal: ${tglCetak} • Total ${dataRows.length} item • Isi hasil hitung fisik pada kolom berwarna krem.`,
+    columns,
+    rows: dataRows
+  }]);
 }
 
 /** Cetak HTML dokumen A4 (Native Android PrintManager atau iframe Web) */
@@ -673,7 +718,7 @@ export async function bukaModalCetakFormOpname() {
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-fop-csv" disabled>
             ${ICONS.fileSpreadsheet}
-            <span>Unduh Excel (CSV)</span>
+            <span>Unduh Excel (.xlsx)</span>
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-fop-cetak" disabled>
             ${ICONS.printer}

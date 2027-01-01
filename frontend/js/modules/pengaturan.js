@@ -8,20 +8,11 @@ import { CONFIG, getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PALETTES, FONT_FAMILIES } from '../utils/ui.js';
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
+import { eksporWorkbookXlsx } from '../utils/excel.js';
 import { $, renderSkeleton } from '../utils/dom.js';
 import { escapeHtml } from '../utils/format.js';
 import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk, simpanKalibrasiThermal } from '../utils/printer.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, kosongkanAntreanOffline } from '../utils/offline-queue.js';
-
-function escapeXmlExcel(val) {
-  const s = val === null || val === undefined ? '' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 function unduhBlobFile(namaFile, konten, mime) {
   unduhFilePintar(namaFile, konten, mime);
@@ -94,49 +85,35 @@ function kompresLogoToko(file) {
   });
 }
 
-/** Bangun Workbook Microsoft Excel Multi-Sheet (SpreadsheetML XML .xls) dari payload sistem.backup */
-function buatWorkbookExcelMultiSheet(backupData) {
+/** Bangun & unduh Workbook Microsoft Excel Asli Multi-Sheet (.xlsx) rapi dari payload sistem.backup */
+function eksporBackupWorkbookXlsx(backupData, namaFile) {
   const sheets = backupData?.sheets || {};
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
   const daftarTab = [
     'Produk', 'Varian', 'Kategori', 'Pelanggan', 'Supplier',
     'Penjualan', 'Penjualan_Item', 'Pembelian', 'Piutang', 'Hutang',
     'Biaya', 'Shift_Kasir', 'Pengaturan'
   ];
 
-  const xmlSheets = daftarTab.map((namaTab) => {
-    const rows = Array.isArray(sheets[namaTab]) ? sheets[namaTab] : [];
-    const cols = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
-    const headerCells = cols.map((c) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${escapeXmlExcel(c)}</Data></Cell>`).join('');
-    const bodyRows = rows.length > 0
-      ? rows.map((r) => {
-        const cells = cols.map((c) => {
-          const v = r[c];
-          if (typeof v === 'number' && Number.isFinite(v)) {
-            return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
-          }
-          if (typeof v === 'boolean') {
-            return `<Cell><Data ss:Type="String">${v ? 'YA' : 'TIDAK'}</Data></Cell>`;
-          }
-          return `<Cell><Data ss:Type="String">${escapeXmlExcel(v)}</Data></Cell>`;
-        }).join('');
-        return `<Row>${cells}</Row>`;
-      }).join('')
-      : '<Row><Cell><Data ss:Type="String">(Belum ada data)</Data></Cell></Row>';
+  const sheetSpecs = daftarTab.map((namaTab) => {
+    const rawRows = Array.isArray(sheets[namaTab]) ? sheets[namaTab] : [];
+    const cols = rawRows.length > 0 ? Object.keys(rawRows[0]) : ['Info'];
+    const rows = rawRows.map((r) => cols.map((c) => {
+      const v = r[c];
+      if (typeof v === 'boolean') return v ? 'YA' : 'TIDAK';
+      if (v && typeof v === 'object') return JSON.stringify(v);
+      return v ?? '';
+    }));
+    return {
+      name: namaTab,
+      title: `BACKUP DATA ${namaTab.toUpperCase()} — ${namaToko}`,
+      subtitle: `Total ${rows.length} baris • Arsip Backup Cloud GAFFI DIGITAL POS`,
+      columns: cols.map((c) => ({ label: c })),
+      rows
+    };
+  });
 
-    return `<Worksheet ss:Name="${escapeXmlExcel(namaTab.slice(0, 31))}"><Table><Row>${headerCells}</Row>${bodyRows}</Table></Worksheet>`;
-  }).join('');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="hdr"><Font ss:Bold="1"/></Style>
- </Styles>
- ${xmlSheets}
-</Workbook>`;
+  eksporWorkbookXlsx(namaFile, sheetSpecs);
 }
 
 export async function renderPengaturanModule(container) {
@@ -712,9 +689,8 @@ async function muatPengaturan(container) {
         const pad2 = (n) => String(n).padStart(2, '0');
         const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}${pad2(now.getHours())}${pad2(now.getMinutes())}`;
         if (mode === 'excel') {
-          const xml = buatWorkbookExcelMultiSheet(res);
-          unduhBlobFile(`backup-excel-pos-kasir-${stamp}.xls`, '\uFEFF' + xml, 'application/vnd.ms-excel;charset=utf-8');
-          showToast(`Workbook Excel Multi-Sheet (${res.total_baris || 0} baris data) berhasil diunduh!`, 'success', 4000);
+          eksporBackupWorkbookXlsx(res, `backup-excel-pos-kasir-${stamp}.xlsx`);
+          showToast(`Workbook Excel Multi-Sheet (.xlsx, ${res.total_baris || 0} baris data) berhasil diunduh!`, 'success', 4000);
         } else {
           const jsonStr = JSON.stringify(res, null, 2);
           unduhBlobFile(`backup-lengkap-pos-kasir-${stamp}.json`, jsonStr, 'application/json;charset=utf-8');

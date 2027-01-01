@@ -14,7 +14,7 @@ import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
 import { bukaModalCetakSlipGaji, bukaModalCetakBuktiKasbon } from '../utils/printer.js';
-import { unduhFilePintar } from '../utils/native.js';
+import { eksporWorkbookXlsx } from '../utils/excel.js';
 
 const DAFTAR_JABATAN = [
   'Kasir',
@@ -619,7 +619,7 @@ export function renderPegawaiModule(container) {
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rekap-csv" ${items.length === 0 ? 'disabled' : ''}>
               ${ICONS.download}
-              <span>Ekspor CSV</span>
+              <span>Ekspor Excel</span>
             </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rekap-refresh">
               ${ICONS.refresh}
@@ -790,25 +790,54 @@ export function renderPegawaiModule(container) {
   function eksporCsvRekapBulanan(res) {
     const items = Array.isArray(res?.items) ? res.items : [];
     if (!items.length) return;
-    const header = ['Kode', 'Nama Pegawai', 'Jabatan', 'Hadir', 'Setengah Hari', 'Terlambat (Kali)', 'Total Telat (Menit)', 'Izin', 'Sakit', 'Alpha', 'Total Lembur (Jam)'];
-    const rows = items.map((it) => [
-      it.pegawai.kode || '',
-      it.pegawai.nama || '',
-      it.pegawai.jabatan || '',
-      it.hadir,
-      it.setengah_hari,
-      it.terlambat_kali,
-      it.total_telat_menit,
-      it.izin,
-      it.sakit,
-      it.alpha,
-      it.total_lembur_jam
-    ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    unduhFilePintar(`Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
-    showToast('Rekap kehadiran bulanan berhasil diunduh (CSV/Excel)!', 'success');
+    const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
+    const bulan = res.bulan || state.bulanRekap;
+    const columns = [
+      { label: 'Kode', type: 'center', width: 14 },
+      { label: 'Nama Pegawai', type: 'text', width: 26 },
+      { label: 'Jabatan', type: 'text', width: 20 },
+      { label: 'Hadir', type: 'qty', width: 10 },
+      { label: 'Setengah Hari', type: 'qty', width: 14 },
+      { label: 'Terlambat (Kali)', type: 'qty', width: 16 },
+      { label: 'Total Telat (Menit)', type: 'qty', width: 18 },
+      { label: 'Izin', type: 'qty', width: 10 },
+      { label: 'Sakit', type: 'qty', width: 10 },
+      { label: 'Alpha', type: 'qty', width: 10 },
+      { label: 'Total Lembur (Jam)', type: 'qty', width: 18 }
+    ];
+    let tHadir = 0; let tSet = 0; let tTelatK = 0; let tTelatM = 0; let tIzin = 0; let tSakit = 0; let tAlpha = 0; let tLembur = 0;
+    const rows = items.map((it) => {
+      tHadir += Number(it.hadir || 0);
+      tSet += Number(it.setengah_hari || 0);
+      tTelatK += Number(it.terlambat_kali || 0);
+      tTelatM += Number(it.total_telat_menit || 0);
+      tIzin += Number(it.izin || 0);
+      tSakit += Number(it.sakit || 0);
+      tAlpha += Number(it.alpha || 0);
+      tLembur += Number(it.total_lembur_jam || 0);
+      return [
+        it.pegawai.kode || '',
+        it.pegawai.nama || '',
+        it.pegawai.jabatan || '',
+        Number(it.hadir || 0),
+        Number(it.setengah_hari || 0),
+        Number(it.terlambat_kali || 0),
+        Number(it.total_telat_menit || 0),
+        Number(it.izin || 0),
+        Number(it.sakit || 0),
+        Number(it.alpha || 0),
+        Number(it.total_lembur_jam || 0)
+      ];
+    });
+    eksporWorkbookXlsx(`Rekap-Absensi-${bulan}.xlsx`, [{
+      name: 'Rekap_Absensi',
+      title: `REKAP KEHADIRAN PEGAWAI — ${namaToko}`,
+      subtitle: `Periode Bulan: ${bulan} • Total ${rows.length} pegawai`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: ['TOTAL', `${rows.length} Pegawai`, '', tHadir, tSet, tTelatK, tTelatM, tIzin, tSakit, tAlpha, tLembur] }]
+    }]);
+    showToast('Rekap kehadiran bulanan berhasil diunduh dalam format Excel (.xlsx)!', 'success');
   }
 
   /* ======================================================================== */
@@ -939,7 +968,7 @@ export function renderPegawaiModule(container) {
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-csv" ${items.length === 0 ? 'disabled' : ''}>
                 ${ICONS.download}
-                <span>Ekspor CSV</span>
+                <span>Ekspor Excel</span>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-refresh">
                 ${ICONS.refresh}
@@ -1544,27 +1573,52 @@ export function renderPegawaiModule(container) {
   function eksporCsvKasbon(resKb) {
     const items = Array.isArray(resKb?.items) ? resKb.items : [];
     if (!items.length) return;
-    const header = ['No Kasbon', 'Tanggal', 'Pegawai', 'Jabatan', 'Sumber Dana', 'Pinjaman (Rp)', 'Terbayar (Rp)', 'Sisa (Rp)', 'Status', 'Target Lunas', 'Keterangan', 'Dicatat Oleh'];
-    const rows = items.map((kb) => [
-      kb.no_kasbon || '',
-      kb.tanggal || '',
-      kb.pegawai_nama || '',
-      kb.jabatan || '',
-      labelSumberKas_(kb.sumber_dana),
-      kb.jumlah || 0,
-      kb.terbayar || 0,
-      kb.sisa || 0,
-      kb.status || '',
-      kb.jatuh_tempo || '',
-      kb.keterangan || '',
-      kb.dicatat_oleh || ''
-    ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
     const suffix = state.filterBulanKasbon || hariIniIso_();
-    unduhFilePintar(`Laporan-Kasbon-Pegawai-${suffix}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
-    showToast('Laporan kasbon pegawai berhasil diunduh (CSV/Excel)!', 'success');
+    const columns = [
+      { label: 'No Kasbon', type: 'text', width: 20 },
+      { label: 'Tanggal', type: 'center', width: 15 },
+      { label: 'Pegawai', type: 'text', width: 24 },
+      { label: 'Jabatan', type: 'text', width: 18 },
+      { label: 'Sumber Dana', type: 'center', width: 16 },
+      { label: 'Pinjaman (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Terbayar (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Sisa (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Status', type: 'center', width: 13 },
+      { label: 'Target Lunas', type: 'center', width: 15 },
+      { label: 'Keterangan', type: 'text', width: 26 },
+      { label: 'Dicatat Oleh', type: 'text', width: 16 }
+    ];
+    let tPinjam = 0; let tBayar = 0; let tSisa = 0;
+    const rows = items.map((kb) => {
+      const p = Number(kb.jumlah || 0);
+      const b = Number(kb.terbayar || 0);
+      const s = Number(kb.sisa || 0);
+      tPinjam += p; tBayar += b; tSisa += s;
+      return [
+        kb.no_kasbon || '',
+        kb.tanggal || '',
+        kb.pegawai_nama || '',
+        kb.jabatan || '',
+        labelSumberKas_(kb.sumber_dana),
+        p,
+        b,
+        s,
+        String(kb.status || '').toUpperCase(),
+        kb.jatuh_tempo || '-',
+        kb.keterangan || '',
+        kb.dicatat_oleh || ''
+      ];
+    });
+    eksporWorkbookXlsx(`Laporan-Kasbon-Pegawai-${suffix}.xlsx`, [{
+      name: 'Kasbon_Pegawai',
+      title: `LAPORAN KASBON & SALDO BON PEGAWAI — ${namaToko}`,
+      subtitle: `Periode: ${suffix} • Total ${rows.length} catatan kasbon`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Bon)`, '', '', '', '', tPinjam, tBayar, tSisa, '', '', '', ''] }]
+    }]);
+    showToast('Laporan kasbon pegawai berhasil diunduh dalam format Excel (.xlsx)!', 'success');
   }
 
   /* ======================================================================== */

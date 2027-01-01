@@ -10,7 +10,8 @@ import { $, $$, escapeHtml, renderSkeleton } from '../utils/dom.js';
 import { formatRupiah, formatQty, formatTanggal, formatAngka } from '../utils/format.js';
 import { ICONS, showToast, showModal, showDrawer, showConfirm } from '../utils/ui.js';
 import { bukaModalUpgradePro } from '../utils/lisensi.js';
-import { haptic, unduhFilePintar } from '../utils/native.js';
+import { haptic } from '../utils/native.js';
+import { eksporWorkbookXlsx } from '../utils/excel.js';
 import { bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakPembelian, bukaModalPilihanCetakShift, cetakFakturA5, bukaModalCetakSuratJalan } from '../utils/printer.js';
 import { bukaModalAsistenRestock } from '../utils/restock-assistant.js';
 import { cetakLaporanEvaluasiBulananPdf, eksporEvaluasiBulananExcel, formatLabelBulan } from '../utils/evaluasi-pdf.js';
@@ -179,12 +180,16 @@ export async function renderLaporanModule(container) {
 
   container.innerHTML = `
     <div class="stack" id="modul-laporan-root">
-      <!-- Header Modul: Standar .page-header (Judul & Tombol Segarkan Berdampingan) -->
+      <!-- Header Modul: Standar .page-header (Judul & Tombol Aksi Berdampingan) -->
       <div class="page-header page-header-inline no-print">
         <div>
           <h2>Dashboard & Laporan Usaha</h2>
           <p>Ringkasan performa penjualan, pembelian, arus kas, persediaan stok, dan laba toko</p>
         </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-lap-ekspor-excel" style="display: ${(stateLaporan.tabAktif === 'tutupbuku' || stateLaporan.tabAktif === 'pengiriman') ? 'none' : 'inline-flex'}; align-items: center; gap: 6px; flex-shrink: 0;">
+          ${ICONS.download}
+          <span>Ekspor Excel</span>
+        </button>
       </div>
 
       <!-- Baris Filter Periode Cepat & Rentang Tanggal -->
@@ -313,6 +318,11 @@ function pasangEventHeader(container) {
         muatDataTabAktif(container);
       });
     }
+  });
+
+  // Tombol Ekspor Excel Global Laporan (.xlsx)
+  $('#btn-lap-ekspor-excel', container)?.addEventListener('click', () => {
+    jalankanEksporCsv();
   });
 
   // Tombol Shortcut Periode
@@ -497,6 +507,11 @@ async function muatDataTabAktif(container) {
   const cardPeriodeGlobal = $('#card-periode-laporan-global', container);
   if (cardPeriodeGlobal) {
     cardPeriodeGlobal.style.display = stateLaporan.tabAktif === 'tutupbuku' ? 'none' : '';
+  }
+  const btnLapExcel = $('#btn-lap-ekspor-excel', container);
+  if (btnLapExcel) {
+    const sembunyiExcel = stateLaporan.tabAktif === 'tutupbuku' || stateLaporan.tabAktif === 'pengiriman';
+    btnLapExcel.style.display = sembunyiExcel ? 'none' : 'inline-flex';
   }
 
   // Untuk Paket Basic Gratis: langsung tampilkan kartu ajakan Bisnis Pro yang rapi pada tab PRO (tanpa pesan error merah)
@@ -2900,11 +2915,13 @@ function renderTabStokValuasi(container, data) {
 }
 
 /* ========================================================================== */
-/* EKSPOR CSV ENGINE                                                          */
+/* EKSPOR EXCEL (.XLSX) ENGINE — RAPI, BERGARIS, FORMAT RUPIAH & TOTAL       */
 /* ========================================================================== */
 function jalankanEksporCsv() {
   const tab = stateLaporan.tabAktif;
   const tglStr = `${stateLaporan.dari}_sd_${stateLaporan.sampai}`;
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
+  const periodeLabel = `Periode: ${formatTanggal(stateLaporan.dari)} s/d ${formatTanggal(stateLaporan.sampai)}`;
 
   if (tab === 'dashboard' || tab === 'penjualan') {
     const data = stateLaporan.dataPenjualan;
@@ -2912,126 +2929,232 @@ function jalankanEksporCsv() {
       showToast('Belum ada data penjualan untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['No Nota', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Status Bayar', 'Subtotal', 'Diskon', 'Total'];
-    const rows = data.items.map((j) => [
-      j.no_nota,
-      j.tanggal,
-      j.kasir_nama,
-      j.pelanggan_nama,
-      j.metode_bayar,
-      j.status_bayar,
-      j.subtotal,
-      j.diskon,
-      j.total
-    ]);
-    unduhCsv(`laporan_penjualan_${tglStr}.csv`, headers, rows);
+    const columns = [
+      { label: 'No Nota', type: 'text', width: 22 },
+      { label: 'Tanggal', type: 'center', width: 18 },
+      { label: 'Kasir', type: 'text', width: 18 },
+      { label: 'Pelanggan', type: 'text', width: 24 },
+      { label: 'Metode Bayar', type: 'center', width: 15 },
+      { label: 'Status Bayar', type: 'center', width: 14 },
+      { label: 'Subtotal (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Diskon (Rp)', type: 'rupiah', width: 16 },
+      { label: 'Total (Rp)', type: 'rupiah', width: 18 }
+    ];
+    let totSub = 0; let totDisk = 0; let totNet = 0;
+    const rows = data.items.map((j) => {
+      const sub = Number(j.subtotal || 0);
+      const disk = Number(j.diskon || 0);
+      const tot = Number(j.total || 0);
+      totSub += sub; totDisk += disk; totNet += tot;
+      return [j.no_nota || '', j.tanggal || '', j.kasir_nama || '', j.pelanggan_nama || 'Umum', j.metode_bayar || '', String(j.status_bayar || '').toUpperCase(), sub, disk, tot];
+    });
+    unduhLaporanExcel(`laporan_penjualan_${tglStr}.xlsx`, [{
+      name: 'Penjualan',
+      title: `LAPORAN PENJUALAN — ${namaToko}`,
+      subtitle: `${periodeLabel} • Total ${rows.length} transaksi`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Transaksi)`, '', '', '', '', '', totSub, totDisk, totNet] }]
+    }]);
   } else if (tab === 'pembelian') {
     const data = stateLaporan.dataPembelian;
     if (!data || !data.items || data.items.length === 0) {
       showToast('Belum ada data pembelian untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['No Faktur', 'Ref Supplier', 'Tanggal', 'Supplier', 'Status Bayar', 'Subtotal', 'Diskon', 'Total', 'Dibayar', 'Sisa Hutang'];
-    const rows = data.items.map((pb) => [
-      pb.no_faktur,
-      pb.no_faktur_supplier,
-      pb.tanggal,
-      pb.supplier_nama,
-      pb.status_bayar,
-      pb.subtotal,
-      pb.diskon,
-      pb.total,
-      pb.bayar,
-      pb.sisa_hutang
-    ]);
-    unduhCsv(`laporan_pembelian_${tglStr}.csv`, headers, rows);
+    const columns = [
+      { label: 'No Faktur', type: 'text', width: 22 },
+      { label: 'Ref Supplier', type: 'text', width: 20 },
+      { label: 'Tanggal', type: 'center', width: 16 },
+      { label: 'Supplier', type: 'text', width: 24 },
+      { label: 'Status Bayar', type: 'center', width: 14 },
+      { label: 'Subtotal (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Diskon (Rp)', type: 'rupiah', width: 16 },
+      { label: 'Total (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Dibayar (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Sisa Hutang (Rp)', type: 'rupiah', width: 18 }
+    ];
+    let totSub = 0; let totDisk = 0; let totNet = 0; let totByr = 0; let totSisa = 0;
+    const rows = data.items.map((pb) => {
+      const sub = Number(pb.subtotal || 0);
+      const disk = Number(pb.diskon || 0);
+      const tot = Number(pb.total || 0);
+      const byr = Number(pb.bayar || 0);
+      const sisa = Number(pb.sisa_hutang || 0);
+      totSub += sub; totDisk += disk; totNet += tot; totByr += byr; totSisa += sisa;
+      return [pb.no_faktur || '', pb.no_faktur_supplier || '-', pb.tanggal || '', pb.supplier_nama || '', String(pb.status_bayar || '').toUpperCase(), sub, disk, tot, byr, sisa];
+    });
+    unduhLaporanExcel(`laporan_pembelian_${tglStr}.xlsx`, [{
+      name: 'Pembelian',
+      title: `LAPORAN PEMBELIAN STOK — ${namaToko}`,
+      subtitle: `${periodeLabel} • Total ${rows.length} faktur pembelian`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Faktur)`, '', '', '', '', totSub, totDisk, totNet, totByr, totSisa] }]
+    }]);
   } else if (tab === 'aruskas') {
     const data = stateLaporan.dataArusKas;
     if (!data) {
       showToast('Belum ada data arus kas untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['Pos Arus Kas', 'Jenis Aliran', 'Nominal (Rp)'];
-    const rows = [
-      ['Penjualan Tunai Kasir', 'Kas Masuk', data.rincian_masuk.penjualan_tunai || 0],
-      ['Penjualan Transfer Bank', 'Kas Masuk', data.rincian_masuk.penjualan_transfer || 0],
-      ['Penjualan QRIS', 'Kas Masuk', data.rincian_masuk.penjualan_qris || 0],
-      ['Pelunasan Piutang Pelanggan', 'Kas Masuk', (data.rincian_masuk.piutang_tunai || 0) + (data.rincian_masuk.piutang_transfer || 0) + (data.rincian_masuk.piutang_qris || 0)],
-      ['Pembayaran Kasbon Pegawai', 'Kas Masuk', (data.rincian_masuk.kasbon_bayar_tunai || 0) + (data.rincian_masuk.kasbon_bayar_bank || 0)],
-      ['TOTAL KAS MASUK', 'Subtotal', data.ringkasan.total_kas_masuk || 0],
-      ['Pembelian Stok Tunai', 'Kas Keluar', data.rincian_keluar.pembelian_tunai || 0],
-      ['Pembayaran Hutang Supplier', 'Kas Keluar', (data.rincian_keluar.hutang_tunai || 0) + (data.rincian_keluar.hutang_transfer || 0)],
-      ['Biaya Operasional Toko', 'Kas Keluar', (data.rincian_keluar.biaya_operasional_tunai || 0) + (data.rincian_keluar.biaya_operasional_bank || 0)],
-      ['Kasbon Pegawai Cair', 'Kas Keluar', (data.rincian_keluar.kasbon_keluar_tunai || 0) + (data.rincian_keluar.kasbon_keluar_bank || 0)],
-      ['Refund Retur Tunai', 'Kas Keluar', data.rincian_keluar.refund_retur_tunai || 0],
-      ['TOTAL KAS KELUAR', 'Subtotal', data.ringkasan.total_kas_keluar || 0],
-      ['ARUS KAS BERSIH', 'Net Cash Flow', data.ringkasan.arus_kas_bersih || 0]
+    const columns = [
+      { label: 'Pos Arus Kas', type: 'text', width: 34 },
+      { label: 'Jenis Aliran', type: 'center', width: 18 },
+      { label: 'Nominal (Rp)', type: 'rupiah', width: 22 }
     ];
-    unduhCsv(`laporan_arus_kas_${tglStr}.csv`, headers, rows);
+    const rows = [
+      ['Penjualan Tunai Kasir', 'Kas Masuk', Number(data.rincian_masuk.penjualan_tunai || 0)],
+      ['Penjualan Transfer Bank', 'Kas Masuk', Number(data.rincian_masuk.penjualan_transfer || 0)],
+      ['Penjualan QRIS', 'Kas Masuk', Number(data.rincian_masuk.penjualan_qris || 0)],
+      ['Pelunasan Piutang Pelanggan', 'Kas Masuk', Number((data.rincian_masuk.piutang_tunai || 0) + (data.rincian_masuk.piutang_transfer || 0) + (data.rincian_masuk.piutang_qris || 0))],
+      ['Pembayaran Kasbon Pegawai', 'Kas Masuk', Number((data.rincian_masuk.kasbon_bayar_tunai || 0) + (data.rincian_masuk.kasbon_bayar_bank || 0))],
+      { tone: 'total', cells: ['TOTAL KAS MASUK', 'Subtotal Masuk', Number(data.ringkasan.total_kas_masuk || 0)] },
+      ['Pembelian Stok Tunai', 'Kas Keluar', Number(data.rincian_keluar.pembelian_tunai || 0)],
+      ['Pembayaran Hutang Supplier', 'Kas Keluar', Number((data.rincian_keluar.hutang_tunai || 0) + (data.rincian_keluar.hutang_transfer || 0))],
+      ['Biaya Operasional Toko', 'Kas Keluar', Number((data.rincian_keluar.biaya_operasional_tunai || 0) + (data.rincian_keluar.biaya_operasional_bank || 0))],
+      ['Kasbon Pegawai Cair', 'Kas Keluar', Number((data.rincian_keluar.kasbon_keluar_tunai || 0) + (data.rincian_keluar.kasbon_keluar_bank || 0))],
+      ['Refund Retur Tunai', 'Kas Keluar', Number(data.rincian_keluar.refund_retur_tunai || 0)],
+      { tone: 'total', cells: ['TOTAL KAS KELUAR', 'Subtotal Keluar', Number(data.ringkasan.total_kas_keluar || 0)] }
+    ];
+    unduhLaporanExcel(`laporan_arus_kas_${tglStr}.xlsx`, [{
+      name: 'Arus_Kas',
+      title: `LAPORAN ARUS KAS — ${namaToko}`,
+      subtitle: periodeLabel,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'highlight', cells: ['ARUS KAS BERSIH (NET CASH FLOW)', 'Saldo Bersih', Number(data.ringkasan.arus_kas_bersih || 0)] }]
+    }]);
   } else if (tab === 'labarugi') {
     const data = stateLaporan.dataLabaRugi;
     if (!data) {
       showToast('Belum ada data laba rugi untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['Komponen Laba Rugi', 'Nilai (Rp)', 'Keterangan'];
-    const rows = [
-      ['Penjualan Kotor', data.ringkasan.omset_kotor || 0, 'Gross Sales'],
-      ['Potongan Diskon', data.ringkasan.total_diskon || 0, 'Diskon Faktur & Item'],
-      ['Penjualan Bersih', data.ringkasan.omset_bersih || 0, 'Net Sales'],
-      ['Harga Pokok Penjualan (HPP)', data.ringkasan.total_hpp || 0, 'Cost of Goods Sold (Snapshot)'],
-      ['Laba Kotor Sebelum Retur', data.ringkasan.laba_kotor_sebelum_retur || 0, 'Gross Profit Awal'],
-      ['Retur Penjualan', data.ringkasan.total_retur_penjualan || 0, 'Barang Kembali'],
-      ['Laba Kotor Bersih Akhir', data.ringkasan.laba_kotor_bersih || 0, `Margin: ${data.ringkasan.margin_persen || 0}%`],
-      ['Biaya Operasional', data.ringkasan.total_biaya_operasional || 0, 'Pengeluaran Operasional'],
-      ['Kerugian Barang Rusak', data.ringkasan.total_kerugian_rusak || 0, 'Barang Rusak Disetujui'],
-      ['LABA BERSIH RIIL', data.ringkasan.laba_bersih_riil || 0, `Margin Bersih: ${data.ringkasan.margin_bersih_persen || 0}%`]
+    const columns = [
+      { label: 'Komponen Laba Rugi', type: 'text', width: 32 },
+      { label: 'Nilai (Rp)', type: 'rupiah', width: 22 },
+      { label: 'Keterangan', type: 'text', width: 34 }
     ];
-    unduhCsv(`laporan_laba_rugi_${tglStr}.csv`, headers, rows);
+    const rows = [
+      ['Penjualan Kotor', Number(data.ringkasan.omset_kotor || 0), 'Gross Sales'],
+      ['Potongan Diskon', Number(data.ringkasan.total_diskon || 0), 'Diskon Faktur & Item'],
+      ['Penjualan Bersih', Number(data.ringkasan.omset_bersih || 0), 'Net Sales'],
+      ['Harga Pokok Penjualan (HPP)', Number(data.ringkasan.total_hpp || 0), 'Cost of Goods Sold (Snapshot)'],
+      ['Laba Kotor Sebelum Retur', Number(data.ringkasan.laba_kotor_sebelum_retur || 0), 'Gross Profit Awal'],
+      ['Retur Penjualan', Number(data.ringkasan.total_retur_penjualan || 0), 'Barang Kembali'],
+      { tone: 'total', cells: ['Laba Kotor Bersih Akhir', Number(data.ringkasan.laba_kotor_bersih || 0), `Margin Kotor: ${data.ringkasan.margin_persen || 0}%`] },
+      ['Biaya Operasional', Number(data.ringkasan.total_biaya_operasional || 0), 'Pengeluaran Operasional'],
+      ['Kerugian Barang Rusak', Number(data.ringkasan.total_kerugian_rusak || 0), 'Barang Rusak Disetujui']
+    ];
+    unduhLaporanExcel(`laporan_laba_rugi_${tglStr}.xlsx`, [{
+      name: 'Laba_Rugi',
+      title: `LAPORAN LABA RUGI — ${namaToko}`,
+      subtitle: periodeLabel,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'highlight', cells: ['LABA BERSIH RIIL', Number(data.ringkasan.laba_bersih_riil || 0), `Margin Bersih: ${data.ringkasan.margin_bersih_persen || 0}%`] }]
+    }]);
   } else if (tab === 'stok') {
     const data = stateLaporan.dataStokValuasi;
     if (!data || !data.items || data.items.length === 0) {
       showToast('Belum ada data stok untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['SKU', 'Barcode', 'Nama Barang', 'Kategori', 'Satuan', 'Stok Toko', 'Stok Gudang', 'Stok Total', 'Stok Minimum', 'Status', 'HPP', 'Nilai Aset'];
-    const rows = data.items.map((it) => [
-      it.sku || '',
-      it.barcode || '',
-      it.nama || '',
-      it.kategori || '',
-      it.satuan || '',
-      it.stok_toko !== undefined ? it.stok_toko : it.stok,
-      it.stok_gudang || 0,
-      it.stok,
-      it.stok_min,
-      String(it.status || it.status_stok || (Number(it.stok || 0) <= 0 ? 'habis' : 'aman')).toUpperCase(),
-      it.hpp ?? '',
-      it.nilai_aset || 0
-    ]);
-    unduhCsv(`valuasi_persediaan_stok_${tglStr}.csv`, headers, rows);
+    const columns = [
+      { label: 'SKU', type: 'text', width: 18 },
+      { label: 'Barcode', type: 'text', width: 18 },
+      { label: 'Nama Barang', type: 'text', width: 34 },
+      { label: 'Kategori', type: 'text', width: 20 },
+      { label: 'Satuan', type: 'center', width: 10 },
+      { label: 'Stok Toko', type: 'qty', width: 12 },
+      { label: 'Stok Gudang', type: 'qty', width: 13 },
+      { label: 'Stok Total', type: 'qty', width: 12 },
+      { label: 'Stok Min', type: 'qty', width: 11 },
+      { label: 'Status', type: 'center', width: 12 },
+      { label: 'HPP (Rp)', type: 'rupiah', width: 16 },
+      { label: 'Nilai Aset (Rp)', type: 'rupiah', width: 20 }
+    ];
+    let totStok = 0; let totAset = 0;
+    const rows = data.items.map((it) => {
+      const sToko = Number(it.stok_toko !== undefined ? it.stok_toko : (it.stok || 0));
+      const sGdg = Number(it.stok_gudang || 0);
+      const sTot = Number(it.stok || 0);
+      const aset = Number(it.nilai_aset || 0);
+      totStok += sTot; totAset += aset;
+      return [
+        it.sku || '',
+        it.barcode || '',
+        it.nama || '',
+        it.kategori || '',
+        it.satuan || '',
+        sToko,
+        sGdg,
+        sTot,
+        Number(it.stok_min || 0),
+        String(it.status || it.status_stok || (sTot <= 0 ? 'habis' : 'aman')).toUpperCase(),
+        it.hpp !== undefined && it.hpp !== null && it.hpp !== '' ? Number(it.hpp) : '',
+        aset
+      ];
+    });
+    unduhLaporanExcel(`valuasi_persediaan_stok_${tglStr}.xlsx`, [{
+      name: 'Valuasi_Stok',
+      title: `VALUASI PERSEDIAAN STOK — ${namaToko}`,
+      subtitle: `${periodeLabel} • Total ${rows.length} item persediaan`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'highlight', cells: [`TOTAL (${rows.length} Item)`, '', '', '', '', '', '', totStok, '', '', '', totAset] }]
+    }]);
   } else if (tab === 'shift') {
     const data = stateLaporan.dataShift;
     if (!data || !data.items || data.items.length === 0) {
       showToast('Belum ada data shift kasir untuk diekspor.', 'warning');
       return;
     }
-    const headers = ['No Shift', 'Kasir', 'Waktu Buka', 'Waktu Tutup', 'Status', 'Modal Awal', 'Jumlah Nota', 'Omset Shift', 'Kas Sistem', 'Kas Fisik', 'Selisih', 'Catatan Tutup'];
-    const rows = data.items.map((sh) => [
-      sh.no_shift,
-      sh.kasir_nama,
-      sh.waktu_buka,
-      sh.waktu_tutup || '-',
-      sh.status,
-      sh.modal_awal || 0,
-      sh.total_transaksi || 0,
-      sh.total_penjualan || 0,
-      sh.kas_sistem || 0,
-      sh.status === 'ditutup' ? (sh.kas_fisik || 0) : '',
-      sh.status === 'ditutup' ? (sh.selisih || 0) : '',
-      sh.catatan_tutup || ''
-    ]);
-    unduhCsv(`laporan_shift_kasir_${tglStr}.csv`, headers, rows);
+    const columns = [
+      { label: 'No Shift', type: 'text', width: 20 },
+      { label: 'Kasir', type: 'text', width: 18 },
+      { label: 'Waktu Buka', type: 'center', width: 19 },
+      { label: 'Waktu Tutup', type: 'center', width: 19 },
+      { label: 'Status', type: 'center', width: 12 },
+      { label: 'Modal Awal (Rp)', type: 'rupiah', width: 17 },
+      { label: 'Jumlah Nota', type: 'qty', width: 13 },
+      { label: 'Omset Shift (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Kas Sistem (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Kas Fisik (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Selisih (Rp)', type: 'rupiah', width: 16 },
+      { label: 'Catatan Tutup', type: 'text', width: 26 }
+    ];
+    let totNota = 0; let totOmset = 0; let totSelisih = 0;
+    const rows = data.items.map((sh) => {
+      const nNota = Number(sh.total_transaksi || 0);
+      const omset = Number(sh.total_penjualan || 0);
+      const selisih = sh.status === 'ditutup' ? Number(sh.selisih || 0) : '';
+      totNota += nNota; totOmset += omset;
+      if (typeof selisih === 'number') totSelisih += selisih;
+      return [
+        sh.no_shift || '',
+        sh.kasir_nama || '',
+        sh.waktu_buka || '',
+        sh.waktu_tutup || '-',
+        String(sh.status || '').toUpperCase(),
+        Number(sh.modal_awal || 0),
+        nNota,
+        omset,
+        Number(sh.kas_sistem || 0),
+        sh.status === 'ditutup' ? Number(sh.kas_fisik || 0) : '',
+        selisih,
+        sh.catatan_tutup || ''
+      ];
+    });
+    unduhLaporanExcel(`laporan_shift_kasir_${tglStr}.xlsx`, [{
+      name: 'Shift_Kasir',
+      title: `LAPORAN AUDIT SHIFT KASIR — ${namaToko}`,
+      subtitle: `${periodeLabel} • Total ${rows.length} shift`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Shift)`, '', '', '', '', '', totNota, totOmset, '', '', totSelisih, ''] }]
+    }]);
   }
 }
 
@@ -3157,7 +3280,7 @@ function renderTabShiftKasir(container, data, rootContainer) {
             </select>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-csv-shift" style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
               ${ICONS.download}
-              <span>CSV</span>
+              <span>Excel</span>
             </button>
           </div>
         </div>
@@ -4171,18 +4294,10 @@ function renderTabTutupBuku(target, data, rootContainer) {
   });
 }
 
-/** Helper Unduh File CSV dengan UTF-8 BOM untuk kompatibilitas Excel */
-function unduhCsv(namaFile, headers, rows) {
-  const barisCsv = [];
-  barisCsv.push(headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','));
-
-  rows.forEach((row) => {
-    barisCsv.push(row.map((val) => `"${String(val !== undefined && val !== null ? val : '').replace(/"/g, '""')}"`).join(','));
-  });
-
-  const isiCsv = '\uFEFF' + barisCsv.join('\r\n');
-  unduhFilePintar(namaFile, isiCsv, 'text/csv;charset=utf-8;');
+/** Helper Unduh Workbook Excel Asli (.xlsx) rapi & bergaris */
+function unduhLaporanExcel(namaFile, sheets) {
+  const { namaFile: finalName } = eksporWorkbookXlsx(namaFile, sheets);
   if (!(typeof window !== 'undefined' && window.AndroidApp && typeof window.AndroidApp.saveAndShareFile === 'function')) {
-    showToast(`Berhasil mengunduh ${namaFile}`, 'success');
+    showToast(`Berhasil mengunduh ${finalName}`, 'success');
   }
 }

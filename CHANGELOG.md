@@ -16,6 +16,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.44] - 2027-01-01
+
+### Added & Changed
+- **[PRODUK][LAPORAN][UI] Mesin Ekspor & Impor Excel Asli (.xlsx) Rapi, Bergaris, & Mudah Dipahami di Seluruh Aplikasi:**
+  - Membangun mesin generator & parser Workbook Excel standar ISO/IEC 29500 (`.xlsx`) tanpa dependensi eksternal di [excel.js](frontend/js/utils/excel.js) (serta dukungan biner Base64 di [native.js](frontend/js/utils/native.js) dan cache offline di [sw.js](frontend/sw.js)) — 100% bebas peringatan format di Microsoft Excel, WPS Office, LibreOffice Calc, maupun Google Sheets.
+  - Setiap hasil ekspor & template kini tampil rapi di dalam sel tabel profesional: banner judul toko (Navy Slate), subjudul metadata/petunjuk, header berwarna (Oranye untuk kolom wajib/utama, Slate untuk opsional, Teal untuk panduan), garis tepi (*border*) di setiap sel, belang zebra lembut, lebar kolom otomatis bebas `###`, *Freeze Header*, *AutoFilter*, format Rupiah/Angka/Persen presisi, baris TOTAL bergaris ganda, serta penguncian format teks `@` agar Barcode (`8990001000011`) dan SKU tidak pernah berubah menjadi notasi ilmiah `8.99E+12`.
+  - **Template & Ekspor/Impor Produk ([produk-import.js](frontend/js/utils/produk-import.js)):** Template (`template-import-produk-pos.xlsx`) dan Ekspor Katalog (`katalog-produk-pos-YYYYMMDD.xlsx`) kini berisi 2 tab (`Data_Produk` + `Panduan_Pengisian`), lengkap dengan 5 contoh produk & varian toko bangunan. Fitur unggah kini menerima file **`.xlsx`** langsung (termasuk `.xlsx` hasil simpan ulang/DEFLATE dari Excel) serta mendeteksi baris judul tabel secara otomatis melewati banner judul.
+  - **Seluruh Ekspor Modul Lain Diseragamkan ke `.xlsx` Cantik:** 6 tab Laporan ([laporan.js](frontend/js/modules/laporan.js) + tombol `Ekspor Excel` di header), Evaluasi Bulanan 5-Sheet ([evaluasi-pdf.js](frontend/js/utils/evaluasi-pdf.js)), Backup Database 13-Sheet ([pengaturan.js](frontend/js/modules/pengaturan.js)), Rekap Absensi & Laporan Kasbon Pegawai ([pegawai.js](frontend/js/modules/pegawai.js)), serta Formulir Stok Opname Manual berkolom input warna krem ([opname-pdf.js](frontend/js/utils/opname-pdf.js)).
+
 ## [2.4.43] - 2027-01-01
 
 ### Fixed

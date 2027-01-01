@@ -451,10 +451,20 @@ export function setupHardwareBackButton(navController = null) {
 }
 
 /**
- * Konversi string / Blob teks UTF-8 ke Base64 aman (termasuk karakter Unicode/Rupiah/BOM)
+ * Konversi string UTF-8 atau binary Uint8Array/ArrayBuffer ke Base64 aman
+ * (termasuk karakter Unicode/Rupiah/BOM dan file Excel .xlsx biner)
  */
 function teksKeBase64(isi) {
-  const bytes = new TextEncoder().encode(String(isi ?? ''));
+  let bytes;
+  if (isi instanceof Uint8Array) {
+    bytes = isi;
+  } else if (isi instanceof ArrayBuffer) {
+    bytes = new Uint8Array(isi);
+  } else if (ArrayBuffer.isView(isi)) {
+    bytes = new Uint8Array(isi.buffer, isi.byteOffset, isi.byteLength);
+  } else {
+    bytes = new TextEncoder().encode(String(isi ?? ''));
+  }
   let bin = '';
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
