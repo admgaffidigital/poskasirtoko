@@ -713,7 +713,7 @@ function bukaModalBayarPiutang(container, piutang) {
         <label class="field-label" for="pt-nominal">Nominal Pembayaran *</label>
         <div class="input-group">
           <span class="input-icon" style="font-size: var(--fs-sm); font-weight: var(--fw-semibold);">Rp</span>
-          <input type="text" class="input fw-bold" id="pt-nominal" value="${formatRupiah(piutang.sisa, false)}" required autocomplete="off">
+          <input type="text" inputmode="numeric" data-rupiah="true" class="input fw-bold" id="pt-nominal" value="${formatRupiah(piutang.sisa, false)}" required autocomplete="off">
         </div>
         <div class="row" style="gap: var(--sp-2); margin-top: var(--sp-1);">
           <button type="button" class="btn btn-xs btn-secondary" id="btn-pt-lunas">Bayar Lunas (100%)</button>
@@ -861,7 +861,7 @@ function bukaModalBayarHutang(container, hutang) {
         <label class="field-label" for="ht-nominal">Nominal Pembayaran Hutang *</label>
         <div class="input-group">
           <span class="input-icon" style="font-size: var(--fs-sm); font-weight: var(--fw-semibold);">Rp</span>
-          <input type="text" class="input fw-bold" id="ht-nominal" value="${formatRupiah(hutang.sisa, false)}" required autocomplete="off">
+          <input type="text" inputmode="numeric" data-rupiah="true" class="input fw-bold" id="ht-nominal" value="${formatRupiah(hutang.sisa, false)}" required autocomplete="off">
         </div>
         <div class="row" style="gap: var(--sp-2); margin-top: var(--sp-1);">
           <button type="button" class="btn btn-xs btn-secondary" id="btn-ht-lunas">Bayar Lunas (100%)</button>

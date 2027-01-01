@@ -10,7 +10,7 @@ import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PA
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
 import { eksporWorkbookXlsx } from '../utils/excel.js';
 import { $, renderSkeleton } from '../utils/dom.js';
-import { escapeHtml } from '../utils/format.js';
+import { escapeHtml, formatInputRupiah, parseRupiah } from '../utils/format.js';
 import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk, simpanKalibrasiThermal } from '../utils/printer.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, kosongkanAntreanOffline } from '../utils/offline-queue.js';
 
@@ -418,7 +418,7 @@ async function muatPengaturan(container) {
               <label class="field-label" for="cfg-poin-rupiah">Belanja untuk Mendapat 1 Poin (Rp)</label>
               <div class="input-prefix">
                 <span>Rp</span>
-                <input type="number" class="input input-num" id="cfg-poin-rupiah" value="${cfg.poin_per_rupiah || 10000}" min="100" step="100">
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input input-num" id="cfg-poin-rupiah" value="${formatInputRupiah(cfg.poin_per_rupiah || 10000)}" autocomplete="off">
               </div>
               <span class="field-hint">Standar: 1 poin tiap kelipatan Rp 10.000 belanja barang lunas (ongkir tidak dihitung poin). Transaksi Piutang/Tempo mendapat poin otomatis saat berstatus <strong>Lunas</strong>.</span>
             </div>
@@ -446,7 +446,10 @@ async function muatPengaturan(container) {
                     <tr class="cfg-lvl-row" data-nama="${escapeHtml(lv.nama || `Level ${idx + 1}`)}">
                       <td class="fw-bold"><span class="badge ${idx === 0 ? 'badge-neutral' : (idx === 1 ? 'badge-info' : (idx === 2 ? 'badge-warning' : 'badge-primary'))} text-xs">${escapeHtml(lv.nama || `Level ${idx + 1}`)}</span></td>
                       <td>
-                        <input type="number" class="input input-sm mono cfg-lvl-min" value="${Number(lv.min_belanja) || 0}" min="0" step="100000" ${idx === 0 ? 'readonly' : ''}>
+                        <div class="input-prefix">
+                          <span>Rp</span>
+                          <input type="text" inputmode="numeric" data-rupiah="true" class="input input-sm mono cfg-lvl-min" value="${formatInputRupiah(Number(lv.min_belanja) || 0)}" ${idx === 0 ? 'readonly' : ''} autocomplete="off">
+                        </div>
                       </td>
                       <td>
                         <input type="number" class="input input-sm mono cfg-lvl-pengali" value="${Number(lv.pengali) || 1}" min="0.1" max="10" step="0.1">
@@ -590,7 +593,7 @@ async function muatPengaturan(container) {
       const parsedPajakPersen = parseFloat($('#cfg-pajak-persen', form).value);
       const levelMemberList = Array.from(form.querySelectorAll('.cfg-lvl-row')).map((tr) => ({
         nama: tr.getAttribute('data-nama') || 'Reguler',
-        min_belanja: Math.max(0, Math.round(Number(tr.querySelector('.cfg-lvl-min')?.value) || 0)),
+        min_belanja: Math.max(0, parseRupiah(tr.querySelector('.cfg-lvl-min')?.value || 0)),
         pengali: Math.max(0.1, Math.min(10, Math.round((Number(tr.querySelector('.cfg-lvl-pengali')?.value) || 1) * 100) / 100))
       }));
 
@@ -613,7 +616,7 @@ async function muatPengaturan(container) {
         pembulatan_aktif: $('#cfg-pembulatan-aktif', form).checked,
         stok_minus: $('#cfg-stok-minus', form).checked,
         wajib_buka_shift: $('#cfg-wajib-buka-shift', form).checked,
-        poin_per_rupiah: parseInt($('#cfg-poin-rupiah', form).value, 10) || 10000,
+        poin_per_rupiah: Math.max(100, parseRupiah($('#cfg-poin-rupiah', form).value) || 10000),
         level_member: levelMemberList.length ? levelMemberList : undefined
       };
 

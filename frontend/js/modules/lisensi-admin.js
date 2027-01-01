@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { saasCall } from '../api.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { renderSkeleton } from '../utils/dom.js';
-import { escapeHtml, formatRupiah, formatTanggal } from '../utils/format.js';
+import { escapeHtml, formatRupiah, parseRupiah, formatInputRupiah, formatTanggal } from '../utils/format.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 import { renderLandingCmsPanel } from './landing-cms-admin.js';
 
@@ -763,7 +763,10 @@ export function renderLisensiAdminModule(container) {
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Nominal Pembayaran (Rp)</label>
-              <input type="number" min="0" class="input mono" name="nominal_rp" id="sa-inp-nom" value="${hargaBulan}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="nominal_rp" id="sa-inp-nom" value="${formatInputRupiah(hargaBulan)}" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Metode Bayar</label>
@@ -817,7 +820,7 @@ export function renderLisensiAdminModule(container) {
         b.classList.add('btn-primary');
         if (selPlan) selPlan.value = b.dataset.plan;
         if (inpHari) inpHari.value = b.dataset.hari;
-        if (inpNom) inpNom.value = b.dataset.nom;
+        if (inpNom) inpNom.value = formatInputRupiah(b.dataset.nom);
         syncPlanInputs();
       });
     });
@@ -834,7 +837,7 @@ export function renderLisensiAdminModule(container) {
           tenant_id: t.id,
           plan,
           durasi_hari,
-          nominal_rp: Math.max(0, Number(fd.get('nominal_rp') || 0)),
+          nominal_rp: Math.max(0, parseRupiah(fd.get('nominal_rp') || 0)),
           metode_bayar: String(fd.get('metode_bayar') || 'transfer'),
           catatan: String(fd.get('catatan') || '').trim()
         });
@@ -1327,15 +1330,24 @@ export function renderLisensiAdminModule(container) {
           <div class="grid-3" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Jual Reguler (Rp) <span class="wajib">*</span></label>
-              <input type="number" min="1000" class="input mono" name="harga_rp" value="${existing?.harga_rp || ''}" placeholder="45000" required>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_rp" value="${existing?.harga_rp ? formatInputRupiah(existing.harga_rp) : ''}" placeholder="45.000" autocomplete="off" required>
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Khusus Bisnis Pro (Rp)</label>
-              <input type="number" min="0" class="input mono" name="harga_pro_rp" value="${existing?.harga_pro_rp || 0}" placeholder="40000 (0 = sama)">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_pro_rp" value="${formatInputRupiah(existing?.harga_pro_rp || 0)}" placeholder="40.000 (0 = sama)" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Coret / Promo (Rp)</label>
-              <input type="number" min="0" class="input mono" name="harga_coret_rp" value="${existing?.harga_coret_rp || 0}" placeholder="55000 (opsional)">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_coret_rp" value="${formatInputRupiah(existing?.harga_coret_rp || 0)}" placeholder="55.000 (opsional)" autocomplete="off">
+              </div>
             </div>
           </div>
 
@@ -1454,9 +1466,9 @@ export function renderLisensiAdminModule(container) {
           deskripsi: String(fd.get('deskripsi') || '').trim(),
           spesifikasi: String(fd.get('spesifikasi') || '').trim(),
           satuan: String(fd.get('satuan') || 'Unit').trim(),
-          harga_rp: Number(fd.get('harga_rp') || 0),
-          harga_pro_rp: Number(fd.get('harga_pro_rp') || 0),
-          harga_coret_rp: Number(fd.get('harga_coret_rp') || 0),
+          harga_rp: parseRupiah(fd.get('harga_rp') || 0),
+          harga_pro_rp: parseRupiah(fd.get('harga_pro_rp') || 0),
+          harga_coret_rp: parseRupiah(fd.get('harga_coret_rp') || 0),
           status_stok: String(fd.get('status_stok') || 'tersedia'),
           stok_qty: Number(fd.get('stok_qty') || 0),
           badge: String(fd.get('badge') || '').trim(),

@@ -3509,7 +3509,10 @@ function bukaModalTutupShiftAdmin(sh, rootContainer) {
         </div>
         <div>
           <label class="form-label required text-xs fw-bold" for="inp-admin-kas-fisik">Uang Fisik di Laci (Rp)</label>
-          <input type="text" inputmode="numeric" id="inp-admin-kas-fisik" class="input fw-bold mono" value="${formatRupiah(kasSistem).replace('Rp ', '')}" autocomplete="off" />
+          <div class="input-prefix">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" id="inp-admin-kas-fisik" class="input fw-bold mono" value="${formatRupiah(kasSistem).replace('Rp ', '')}" autocomplete="off" />
+          </div>
         </div>
         <div>
           <label class="form-label text-xs fw-semibold" for="inp-admin-catatan-shift">Catatan Tutup Shift</label>

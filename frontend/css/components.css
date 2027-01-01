@@ -502,6 +502,9 @@ input[type="password"] {
 
 .input-prefix {
   position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 
 .input-prefix>span {
@@ -514,10 +517,22 @@ input[type="password"] {
   font-weight: var(--fw-semibold);
   line-height: 1;
   pointer-events: none;
+  user-select: none;
 }
 
 .input-prefix>.input {
-  padding-left: 36px;
+  width: 100%;
+  padding-left: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-prefix.input-prefix-lg>span {
+  left: 13px;
+  font-size: var(--fs-sm);
+}
+
+.input-prefix.input-prefix-lg>.input {
+  padding-left: 42px;
 }
 
 input[type="file"].input {

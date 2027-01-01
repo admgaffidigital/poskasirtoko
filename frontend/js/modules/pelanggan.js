@@ -7,7 +7,7 @@ import { apiCall } from '../api.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
-import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
+import { escapeHtml, formatRupiah, parseRupiah, formatInputRupiah, formatTanggal } from '../utils/format.js';
 import { bukaModalPilihanCetakPenjualan } from '../utils/printer.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 
@@ -664,7 +664,10 @@ function bukaModalFormPelanggan(container, pelanggan = null, onSaved) {
 
           <div class="field">
             <label class="field-label" for="pel-limit">Limit Kredit Tempo (Rp)</label>
-            <input type="text" class="input font-mono fw-bold" id="pel-limit" value="${formatRupiah(pelanggan ? pelanggan.limit_kredit : 0, false)}" ${!isOwnerOrAdmin ? 'disabled' : ''}>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" class="input font-mono fw-bold" id="pel-limit" value="${formatRupiah(pelanggan ? pelanggan.limit_kredit : 0, false)}" ${!isOwnerOrAdmin ? 'disabled' : ''} autocomplete="off">
+            </div>
             <span class="text-2xs text-muted">Batas maksimal belanja</span>
           </div>
 
@@ -1242,7 +1245,10 @@ function bukaModalTerimaTitipan(pel, onSuccess) {
 
       <div class="field">
         <label class="field-label" for="inp-dep-jumlah">Nominal Titipan (Rp) *</label>
-        <input type="number" class="input fw-bold font-mono" id="inp-dep-jumlah" min="1000" step="1000" placeholder="Contoh: 500000" required>
+        <div class="input-prefix">
+          <span>Rp</span>
+          <input type="text" inputmode="numeric" data-rupiah="true" class="input fw-bold font-mono" id="inp-dep-jumlah" placeholder="Contoh: 500.000" autocomplete="off" required>
+        </div>
         <div class="row" style="gap: 4px; margin-top: 6px; flex-wrap: wrap;">
           <button type="button" class="btn btn-xs btn-secondary btn-preset-dep" data-val="100000">100rb</button>
           <button type="button" class="btn btn-xs btn-secondary btn-preset-dep" data-val="250000">250rb</button>
@@ -1287,7 +1293,7 @@ function bukaModalTerimaTitipan(pel, onSuccess) {
   const inpJumlah = $('#inp-dep-jumlah', modalBody);
   modalBody.querySelectorAll('.btn-preset-dep').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (inpJumlah) inpJumlah.value = btn.getAttribute('data-val');
+      if (inpJumlah) inpJumlah.value = formatInputRupiah(btn.getAttribute('data-val'));
     });
   });
 
@@ -1360,7 +1366,10 @@ function bukaModalTarikTitipan(pel, onSuccess) {
 
       <div class="field">
         <label class="field-label" for="inp-tarik-jumlah">Nominal Dikembalikan (Rp) *</label>
-        <input type="number" class="input fw-bold font-mono" id="inp-tarik-jumlah" value="${saldoSaatIni}" min="1" max="${saldoSaatIni}" required>
+        <div class="input-prefix">
+          <span>Rp</span>
+          <input type="text" inputmode="numeric" data-rupiah="true" class="input fw-bold font-mono" id="inp-tarik-jumlah" value="${formatInputRupiah(saldoSaatIni)}" autocomplete="off" required>
+        </div>
         <div class="row" style="justify-content: flex-end; margin-top: 4px;">
           <button type="button" class="btn btn-xs btn-ghost text-primary" id="btn-tarik-semua">Kembalikan Semua (${formatRupiah(saldoSaatIni)})</button>
         </div>
@@ -1394,7 +1403,7 @@ function bukaModalTarikTitipan(pel, onSuccess) {
 
   const inpJumlah = $('#inp-tarik-jumlah', modalBody);
   $('#btn-tarik-semua', modalBody)?.addEventListener('click', () => {
-    if (inpJumlah) inpJumlah.value = String(saldoSaatIni);
+    if (inpJumlah) inpJumlah.value = formatInputRupiah(saldoSaatIni);
   });
   $('#btn-batal-tarik', modalBody)?.addEventListener('click', () => modal.close());
 

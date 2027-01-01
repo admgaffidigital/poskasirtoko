@@ -1223,7 +1223,10 @@ export function renderPegawaiModule(container) {
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="kbn-f-jumlah">Nominal Kasbon (Rp) *</label>
-              <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbn-f-jumlah" placeholder="Mis. 200.000" required>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono fw-bold" id="kbn-f-jumlah" placeholder="Mis. 200.000" autocomplete="off" required>
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="kbn-f-sumber">Sumber Dana</label>
@@ -1359,7 +1362,10 @@ export function renderPegawaiModule(container) {
               <label class="field-label" for="kbb-jumlah" style="margin-bottom: 0;">Nominal Pembayaran (Rp) *</label>
               <button type="button" class="btn btn-ghost btn-xs" id="btn-kbb-lunas">Lunasi Penuh</button>
             </div>
-            <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbb-jumlah" value="${sisa.toLocaleString('id-ID')}" required>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" class="input mono fw-bold" id="kbb-jumlah" value="${sisa.toLocaleString('id-ID')}" autocomplete="off" required>
+            </div>
           </div>
 
           <div class="grid-2" style="gap: var(--sp-2);">
@@ -1942,15 +1948,24 @@ export function renderPegawaiModule(container) {
           <div class="grid-3" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-gaji-pokok">Gaji Pokok / Harian (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-gaji-pokok" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-gaji-pokok" value="0" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-uang-makan">Uang Makan (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-uang-makan" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-uang-makan" value="0" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-lembur">Upah Lembur (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-lembur" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-lembur" value="0" autocomplete="off">
+              </div>
             </div>
           </div>
 
@@ -2545,18 +2560,27 @@ export function renderPegawaiModule(container) {
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-gaji" id="lbl-pgw-f-gaji">${skemaAwal === 'bulanan' ? 'Gaji Pokok Bulanan (Rp)' : 'Tarif Gaji per Hari (Rp)'}</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-gaji" value="${pgw?.gaji_pokok ? Number(pgw.gaji_pokok).toLocaleString('id-ID') : ''}" placeholder="Mis. 100.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-gaji" value="${pgw?.gaji_pokok ? Number(pgw.gaji_pokok).toLocaleString('id-ID') : ''}" placeholder="Mis. 100.000" autocomplete="off">
+              </div>
             </div>
           </div>
 
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-makan">Uang Makan per Hari (Rp, opsional)</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-makan" value="${pgw?.uang_makan ? Number(pgw.uang_makan).toLocaleString('id-ID') : ''}" placeholder="Mis. 20.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-makan" value="${pgw?.uang_makan ? Number(pgw.uang_makan).toLocaleString('id-ID') : ''}" placeholder="Mis. 20.000" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-lembur">Tarif Lembur per Jam (Rp, opsional)</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-lembur" value="${pgw?.tarif_lembur ? Number(pgw.tarif_lembur).toLocaleString('id-ID') : ''}" placeholder="Mis. 15.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-lembur" value="${pgw?.tarif_lembur ? Number(pgw.tarif_lembur).toLocaleString('id-ID') : ''}" placeholder="Mis. 15.000" autocomplete="off">
+              </div>
             </div>
           </div>
 

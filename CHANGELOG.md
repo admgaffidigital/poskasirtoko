@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.47] - 2027-01-01
+
+### Added & Changed
+- **[UI][POS-JUAL][KEUANGAN] Format Input Mata Uang Rupiah (`Rp` + Titik Ribuan Otomatis) di Seluruh Kolom Input Nominal:**
+  - Membangun mesin pemformatan input Rupiah global (`formatInputRupiah` & `aktifkanAutoFormatRupiahGlobal`) di [format.js](frontend/js/utils/format.js), diaktifkan otomatis sejak startup di [app.js](frontend/js/app.js), serta pemolesan gaya `.input-prefix` / `.input-prefix-lg` di [components.css](frontend/css/components.css). Setiap kolom nominal otomatis menampilkan awalan `Rp` dan memformat ribuan secara langsung saat mengetik (`1500000` → `1.500.000`) dengan posisi kursor tetap presisi saat mengedit di tengah angka.
+  - Menerapkan format input Rupiah + `parseRupiah` aman di seluruh modul: **POS Kasir** ([pos.js](frontend/js/modules/pos.js): uang diterima, bayar kombinasi, ongkir, ubah harga, diskon nominal item & transaksi, limit kredit, modal awal shift, kas fisik tutup shift, setoran brankas, kas kecil), **Pembelian** ([pembelian.js](frontend/js/modules/pembelian.js): harga beli, diskon faktur, ongkir, bongkar, nominal dibayar), **Pelanggan & Titipan** ([pelanggan.js](frontend/js/modules/pelanggan.js): setor/tarik deposit & limit kredit), **Biaya Operasional** ([biaya.js](frontend/js/modules/biaya.js)), **Pegawai & Gaji** ([pegawai.js](frontend/js/modules/pegawai.js): kasbon, bayar bon, gaji pokok, makan, lembur), **Hutang & Piutang** ([hutang-piutang.js](frontend/js/modules/hutang-piutang.js)), **Laporan** ([laporan.js](frontend/js/modules/laporan.js)), **Pengaturan** ([pengaturan.js](frontend/js/modules/pengaturan.js): aturan poin & min. belanja level member), **Kalkulator HPP** ([hpp-calculator.js](frontend/js/utils/hpp-calculator.js)), dan **Admin Lisensi** ([lisensi-admin.js](frontend/js/modules/lisensi-admin.js)).
+
 ## [2.4.46] - 2027-01-01
 
 ### Changed

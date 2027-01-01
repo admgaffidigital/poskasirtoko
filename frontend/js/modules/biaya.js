@@ -486,8 +486,11 @@ export function bukaModalTambahBiaya(onSuccess) {
         </div>
 
         <div>
-          <label class="form-label required">Nominal Pengeluaran (Rp)</label>
-          <input type="text" inputmode="numeric" name="nominal" id="modal-biaya-nominal" class="input w-full fw-bold mono" style="font-size: var(--fs-lg); color: var(--danger);" placeholder="Contoh: 150.000" required autocomplete="off" />
+          <label class="form-label required" for="modal-biaya-nominal">Nominal Pengeluaran (Rp)</label>
+          <div class="input-prefix input-prefix-lg">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" name="nominal" id="modal-biaya-nominal" class="input w-full fw-bold mono" style="font-size: var(--fs-lg); color: var(--danger);" placeholder="Contoh: 150.000" required autocomplete="off" />
+          </div>
         </div>
 
         <div>

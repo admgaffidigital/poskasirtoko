@@ -1193,10 +1193,10 @@ async function bukaModalDetailRetur(container, returId, onRefresh) {
           <div class="pel-modal-stat-item">
             <span class="text-2xs text-muted uppercase fw-semibold">Metode Refund</span>
             <div style="margin-top: 2px;"><span class="badge badge-info">${escapeHtml(
-              rt.metode_refund === 'potong_piutang' ? 'Potong Piutang'
-                : (rt.metode_refund === 'potong_hutang' ? 'Potong Hutang'
-                  : (rt.metode_refund === 'deposit' ? 'Saldo Titipan' : 'Kas Toko'))
-            )}</span></div>
+      rt.metode_refund === 'potong_piutang' ? 'Potong Piutang'
+        : (rt.metode_refund === 'potong_hutang' ? 'Potong Hutang'
+          : (rt.metode_refund === 'deposit' ? 'Saldo Titipan' : 'Kas Toko'))
+    )}</span></div>
           </div>
           <div class="pel-modal-stat-divider"></div>
           <div class="pel-modal-stat-item" style="text-align: right;">

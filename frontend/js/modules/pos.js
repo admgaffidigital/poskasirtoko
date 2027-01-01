@@ -30,7 +30,7 @@ import {
 } from '../api.js';
 import { store } from '../state.js';
 import { getTenantStorage } from '../config.js';
-import { formatRupiah, parseRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
+import { formatRupiah, parseRupiah, formatInputRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
 import { showToast, showModal, showConfirm, ICONS } from '../utils/ui.js';
 import { tampilkanModalKoneksiPrinter, bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakShift, cetakPenawaranA5, buatTautanWhatsAppPenawaran, bukaModalHasilPenawaran } from '../utils/printer.js';
 import { bunyikanBeep, bukaKameraScanner, pasangScannerFisik } from '../utils/barcode.js';
@@ -1889,8 +1889,11 @@ export function renderPosModule(container) {
             ${isOwnerAtauAdmin ? `<br>HPP Satuan: <b class="text-danger">${formatRupiah(hpp)}</b>` : ''}
           </div>
           <div>
-            <label class="form-label fw-bold">Harga Satuan Baru (Rp):</label>
-            <input type="number" id="input-edit-harga" class="input fw-bold mono" value="${it.harga}" min="${hpp}" step="100" />
+            <label class="form-label fw-bold" for="input-edit-harga">Harga Satuan Baru (Rp):</label>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" id="input-edit-harga" class="input fw-bold mono" value="${formatInputRupiah(it.harga)}" autocomplete="off" />
+            </div>
             <div class="form-hint text-xs">Harga jual tidak boleh di bawah HPP barang.</div>
           </div>
         </div>
@@ -1953,7 +1956,10 @@ export function renderPosModule(container) {
 
           <div>
             <label class="form-label" id="label-disc-val">Nilai Diskon:</label>
-            <input type="number" id="input-disc-val" class="input fw-bold mono" value="${it.diskon_nilai || 0}" min="0" />
+            <div class="input-prefix">
+              <span id="prefix-disc-val">${it.diskon_tipe === 'nominal' ? 'Rp' : '%'}</span>
+              <input type="text" inputmode="${it.diskon_tipe === 'nominal' ? 'numeric' : 'decimal'}" ${it.diskon_tipe === 'nominal' ? 'data-rupiah="true"' : ''} id="input-disc-val" class="input fw-bold mono" value="${it.diskon_tipe === 'nominal' ? formatInputRupiah(it.diskon_nilai || 0) : (it.diskon_nilai || 0)}" autocomplete="off" />
+            </div>
             ${isKasir ? `<div class="form-hint text-xs text-warning">Batas maksimal diskon kasir: ${maksDiskonKasir}%.</div>` : ''}
           </div>
         </div>
@@ -1971,13 +1977,25 @@ export function renderPosModule(container) {
 
     let currentType = it.diskon_tipe === 'nominal' ? 'nominal' : 'persen';
     const inputVal = modal.el.querySelector('#input-disc-val');
+    const prefixDisc = modal.el.querySelector('#prefix-disc-val');
 
     modal.el.querySelectorAll('.btn-disc-type').forEach((b) => {
       b.addEventListener('click', () => {
         modal.el.querySelectorAll('.btn-disc-type').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-disc-type');
         b.className = 'btn btn-sm btn-primary btn-disc-type';
         currentType = b.getAttribute('data-type');
-        inputVal.placeholder = currentType === 'persen' ? 'Contoh: 5' : 'Contoh: 10000';
+        if (prefixDisc) prefixDisc.textContent = currentType === 'nominal' ? 'Rp' : '%';
+        if (currentType === 'nominal') {
+          inputVal.setAttribute('data-rupiah', 'true');
+          inputVal.setAttribute('inputmode', 'numeric');
+          inputVal.value = formatInputRupiah(parseRupiah(inputVal.value));
+          inputVal.placeholder = 'Contoh: 10.000';
+        } else {
+          inputVal.removeAttribute('data-rupiah');
+          inputVal.setAttribute('inputmode', 'decimal');
+          inputVal.value = String(parseFloat(String(inputVal.value).replace(/\./g, '').replace(',', '.')) || 0);
+          inputVal.placeholder = 'Contoh: 5';
+        }
       });
     });
 
@@ -1992,7 +2010,9 @@ export function renderPosModule(container) {
     modal.el.querySelector('#btn-batal-disc')?.addEventListener('click', () => modal.close());
 
     modal.el.querySelector('#btn-simpan-disc')?.addEventListener('click', () => {
-      const val = Number(inputVal.value) || 0;
+      const val = currentType === 'nominal'
+        ? parseRupiah(inputVal.value)
+        : (parseFloat(String(inputVal.value || '').replace(',', '.')) || 0);
       if (val < 0) {
         showToast('Nilai diskon tidak valid.', 'warning');
         return;
@@ -2259,8 +2279,11 @@ export function renderPosModule(container) {
           </div>
 
           <div>
-            <label class="form-label">Nilai Diskon Transaksi:</label>
-            <input type="number" id="input-gdisc-val" class="input fw-bold mono" value="${state.diskonTransaksi.nilai || 0}" min="0" />
+            <label class="form-label" for="input-gdisc-val">Nilai Diskon Transaksi:</label>
+            <div class="input-prefix">
+              <span id="prefix-gdisc-val">${state.diskonTransaksi.tipe === 'nominal' ? 'Rp' : '%'}</span>
+              <input type="text" inputmode="${state.diskonTransaksi.tipe === 'nominal' ? 'numeric' : 'decimal'}" ${state.diskonTransaksi.tipe === 'nominal' ? 'data-rupiah="true"' : ''} id="input-gdisc-val" class="input fw-bold mono" value="${state.diskonTransaksi.tipe === 'nominal' ? formatInputRupiah(state.diskonTransaksi.nilai || 0) : (state.diskonTransaksi.nilai || 0)}" autocomplete="off" />
+            </div>
             ${isKasir ? `<div class="form-hint text-xs text-warning">Batas diskon kasir: ${maksDiskonKasir}%.</div>` : ''}
           </div>
         </div>
@@ -2278,12 +2301,25 @@ export function renderPosModule(container) {
 
     let gType = state.diskonTransaksi.tipe === 'nominal' ? 'nominal' : 'persen';
     const inputGVal = modal.el.querySelector('#input-gdisc-val');
+    const prefixGDisc = modal.el.querySelector('#prefix-gdisc-val');
 
     modal.el.querySelectorAll('.btn-gdisc-type').forEach((b) => {
       b.addEventListener('click', () => {
         modal.el.querySelectorAll('.btn-gdisc-type').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-gdisc-type');
         b.className = 'btn btn-sm btn-primary btn-gdisc-type';
         gType = b.getAttribute('data-type');
+        if (prefixGDisc) prefixGDisc.textContent = gType === 'nominal' ? 'Rp' : '%';
+        if (gType === 'nominal') {
+          inputGVal.setAttribute('data-rupiah', 'true');
+          inputGVal.setAttribute('inputmode', 'numeric');
+          inputGVal.value = formatInputRupiah(parseRupiah(inputGVal.value));
+          inputGVal.placeholder = 'Contoh: 25.000';
+        } else {
+          inputGVal.removeAttribute('data-rupiah');
+          inputGVal.setAttribute('inputmode', 'decimal');
+          inputGVal.value = String(parseFloat(String(inputGVal.value).replace(/\./g, '').replace(',', '.')) || 0);
+          inputGVal.placeholder = 'Contoh: 5';
+        }
       });
     });
 
@@ -2296,7 +2332,9 @@ export function renderPosModule(container) {
     modal.el.querySelector('#btn-batal-gdisc')?.addEventListener('click', () => modal.close());
 
     modal.el.querySelector('#btn-simpan-gdisc')?.addEventListener('click', () => {
-      const val = Number(inputGVal.value) || 0;
+      const val = gType === 'nominal'
+        ? parseRupiah(inputGVal.value)
+        : (parseFloat(String(inputGVal.value || '').replace(',', '.')) || 0);
       if (val < 0) return;
 
       const cur = hitungDanTampilkanTotal();
@@ -2408,7 +2446,10 @@ export function renderPosModule(container) {
             <div class="form-grid cols-2" id="pos-pel-member-extra" style="display: none;">
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="pos-pel-limit">Limit Kredit Tempo (Rp)</label>
-                <input type="text" class="input mono" id="pos-pel-limit" value="0" inputmode="numeric" placeholder="0">
+                <div class="input-prefix">
+                  <span>Rp</span>
+                  <input type="text" class="input mono" id="pos-pel-limit" value="0" inputmode="numeric" data-rupiah="true" placeholder="0" autocomplete="off">
+                </div>
               </div>
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="pos-pel-tempo">Jatuh Tempo (Hari)</label>
@@ -2792,7 +2833,10 @@ export function renderPosModule(container) {
             <div id="box-detail-kirim" class="stack" style="display: ${state.pengiriman === 'dikirim' ? 'flex' : 'none'}; gap: var(--sp-2); background: var(--surface-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
               <div>
                 <label class="form-label fw-bold" for="checkout-ongkir">Biaya Ongkos Kirim (Rp):</label>
-                <input type="number" id="checkout-ongkir" class="input fw-bold mono" value="${getOngkirAktif()}" min="0" step="5000" placeholder="0 (Gratis Ongkir)" />
+                <div class="input-prefix">
+                  <span>Rp</span>
+                  <input type="text" inputmode="numeric" data-rupiah="true" id="checkout-ongkir" class="input fw-bold mono" value="${formatInputRupiah(getOngkirAktif())}" placeholder="0 (Gratis Ongkir)" autocomplete="off" />
+                </div>
                 <div class="row" style="gap: 4px; margin-top: 6px; flex-wrap: wrap;">
                   <button type="button" class="btn btn-xs btn-outline-secondary btn-preset-ongkir" data-val="0">Gratis</button>
                   <button type="button" class="btn btn-xs btn-secondary btn-preset-ongkir" data-val="20000">20rb</button>
@@ -2850,7 +2894,10 @@ export function renderPosModule(container) {
               <!-- Default Tunai Input -->
               <div id="sec-tunai">
                 <label class="field-label" for="input-tunai-terima" style="margin-bottom: 6px;">Nominal Uang Diterima (Rp)</label>
-                <input type="number" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-xl); min-height: 48px;" value="${grandTotal}" min="${grandTotal}" />
+                <div class="input-prefix input-prefix-lg">
+                  <span>Rp</span>
+                  <input type="text" inputmode="numeric" data-rupiah="true" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-xl); min-height: 48px;" value="${formatInputRupiah(grandTotal)}" autocomplete="off" />
+                </div>
 
                 <!-- Tombol Cepat Pecahan Uang -->
                 <div class="pos-quick-cash-grid" id="quick-cash-btns">
@@ -2913,21 +2960,33 @@ export function renderPosModule(container) {
                 <div class="stack" style="gap: var(--sp-2);">
                   ${saldoDeposit > 0 ? `
                     <div class="row" style="gap: var(--sp-2); align-items: center;">
-                      <span class="text-xs text-success fw-semibold" style="width: 70px;">Titipan:</span>
-                      <input type="number" id="komb-deposit" class="input mono" value="0" min="0" max="${saldoDeposit}" style="flex: 1;" placeholder="Maks ${formatRupiah(saldoDeposit)}" />
+                      <span class="text-xs text-success fw-semibold" style="width: 70px; flex-shrink: 0;">Titipan:</span>
+                      <div class="input-prefix" style="flex: 1;">
+                        <span>Rp</span>
+                        <input type="text" inputmode="numeric" data-rupiah="true" id="komb-deposit" class="input mono" value="0" placeholder="Maks ${formatInputRupiah(saldoDeposit)}" autocomplete="off" />
+                      </div>
                     </div>
                   ` : ''}
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Tunai:</span>
-                    <input type="number" id="komb-tunai" class="input mono" value="0" min="0" style="flex: 1;" />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Tunai:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-tunai" class="input mono" value="0" autocomplete="off" />
+                    </div>
                   </div>
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Transfer:</span>
-                    <input type="number" id="komb-transfer" class="input mono" value="0" min="0" style="flex: 1;" />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Transfer:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-transfer" class="input mono" value="0" autocomplete="off" />
+                    </div>
                   </div>
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Tempo:</span>
-                    <input type="number" id="komb-tempo" class="input mono" value="0" min="0" style="flex: 1;" ${!isMember ? 'disabled' : ''} />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Tempo:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-tempo" class="input mono" value="0" ${!isMember ? 'disabled' : ''} autocomplete="off" />
+                    </div>
                   </div>
                   <div class="text-xs text-muted text-right" id="komb-sisa-label">Sisa Kurang: Rp 0</div>
                 </div>
@@ -3053,9 +3112,8 @@ export function renderPosModule(container) {
       }
       if (btnQuickPas) btnQuickPas.setAttribute('data-val', String(grandTotal));
       if (inputTunai) {
-        inputTunai.min = String(grandTotal);
         if (syncInputTunai && parseRupiah(inputTunai.value) === oldGrand) {
-          inputTunai.value = String(grandTotal);
+          inputTunai.value = formatInputRupiah(grandTotal);
         }
       }
       updateKembalian();
@@ -3224,7 +3282,7 @@ export function renderPosModule(container) {
       btn.addEventListener('click', () => {
         const val = Math.max(0, Number(btn.getAttribute('data-val') || 0));
         state.ongkir = val;
-        if (inputOngkir) inputOngkir.value = String(val);
+        if (inputOngkir) inputOngkir.value = formatInputRupiah(val);
         perbaruiTotalCheckout(true);
       });
     });
@@ -3234,7 +3292,7 @@ export function renderPosModule(container) {
     // Tombol Cepat Uang Pas
     modal.el.querySelectorAll('.btn-quick-cash').forEach((b) => {
       b.addEventListener('click', () => {
-        inputTunai.value = b.getAttribute('data-val');
+        inputTunai.value = formatInputRupiah(Number(b.getAttribute('data-val') || 0));
         updateKembalian();
       });
     });
@@ -3264,8 +3322,8 @@ export function renderPosModule(container) {
           const inpKombDep = modal.el.querySelector('#komb-deposit');
           const inpKombTunai = modal.el.querySelector('#komb-tunai');
           const sisaKurang = Math.max(0, grandTotal - saldoDeposit);
-          if (inpKombDep) inpKombDep.value = String(saldoDeposit);
-          if (inpKombTunai) inpKombTunai.value = String(sisaKurang);
+          if (inpKombDep) inpKombDep.value = formatInputRupiah(saldoDeposit);
+          if (inpKombTunai) inpKombTunai.value = formatInputRupiah(sisaKurang);
           aktifkanTabMetode('kombinasi');
           updateKombSisa();
           showToast(`Saldo titipan ${formatRupiah(saldoDeposit)} dipasang otomatis. Silakan lunasi sisa ${formatRupiah(sisaKurang)}.`, 'info', 3500);
@@ -4103,11 +4161,17 @@ export function renderPosModule(container) {
           <div class="form-grid cols-2">
             <div class="field">
               <label class="field-label text-xs" for="inp-eod-setoran">Setoran Kas ke Owner / Brankas (Rp)</label>
-              <input type="text" inputmode="numeric" id="inp-eod-setoran" class="input fw-bold mono" value="${setoranDefault > 0 ? formatRupiah(setoranDefault, false) : '0'}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" id="inp-eod-setoran" class="input fw-bold mono" value="${setoranDefault > 0 ? formatRupiah(setoranDefault, false) : '0'}" autocomplete="off">
+              </div>
             </div>
             <div class="field">
               <label class="field-label text-xs" for="inp-eod-modal-besok">Sisa Modal Laci untuk Besok Pagi (Rp)</label>
-              <input type="text" inputmode="numeric" id="inp-eod-modal-besok" class="input fw-bold mono" value="${modalBesokDefault > 0 ? formatRupiah(modalBesokDefault, false) : '0'}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" id="inp-eod-modal-besok" class="input fw-bold mono" value="${modalBesokDefault > 0 ? formatRupiah(modalBesokDefault, false) : '0'}" autocomplete="off">
+              </div>
             </div>
           </div>
           <div class="field">
@@ -4249,7 +4313,10 @@ export function renderPosModule(container) {
 
           <div class="stack" style="gap: var(--sp-2);">
             <label class="form-label fw-bold text-xs" for="inp-buka-modal-awal" style="margin: 0;">Modal Awal Laci / Float Kasir (Rp)</label>
-            <input type="text" inputmode="numeric" id="inp-buka-modal-awal" class="input fw-bold mono" value="${modalInputVal > 0 ? formatRupiah(modalInputVal, false) : '0'}" placeholder="Rp 0" autocomplete="off" />
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" id="inp-buka-modal-awal" class="input fw-bold mono" value="${modalInputVal > 0 ? formatRupiah(modalInputVal, false) : '0'}" placeholder="0" autocomplete="off" />
+            </div>
             <div class="row" style="gap: 6px; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-xs btn-preset-buka" data-val="100000">+100rb</button>
               <button type="button" class="btn btn-secondary btn-xs btn-preset-buka" data-val="200000">+200rb</button>
@@ -4403,7 +4470,10 @@ export function renderPosModule(container) {
               <span>Hitung Pecahan</span>
             </button>
           </div>
-          <input type="text" inputmode="numeric" id="inp-tutup-kas-fisik" class="input fw-bold mono" placeholder="Masukkan total uang fisik yang dihitung..." autocomplete="off" style="font-size: var(--fs-md);" />
+          <div class="input-prefix">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" id="inp-tutup-kas-fisik" class="input fw-bold mono" placeholder="Masukkan total uang fisik yang dihitung..." autocomplete="off" style="font-size: var(--fs-md);" />
+          </div>
           <div class="row" style="gap: 6px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-xs" id="btn-isi-sama-sistem">Sama Dengan Sistem (${formatRupiah(kasSistem)})</button>
           </div>
@@ -4621,7 +4691,10 @@ export function renderPosModule(container) {
           </div>
           <div>
             <label class="form-label required text-xs">Nominal (Rp)</label>
-            <input type="text" inputmode="numeric" name="nominal" id="input-kk-nominal" class="input w-full fw-bold mono" placeholder="Contoh: 25.000" required autocomplete="off" />
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" name="nominal" id="input-kk-nominal" class="input w-full fw-bold mono" placeholder="Contoh: 25.000" required autocomplete="off" />
+            </div>
           </div>
           <div>
             <label class="form-label required text-xs">Keterangan / Keperluan</label>

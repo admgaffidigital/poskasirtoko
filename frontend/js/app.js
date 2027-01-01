@@ -29,7 +29,7 @@ import {
   toggleDensityMode
 } from './utils/ui.js';
 import { $, $$, renderSkeleton, renderEmpty, renderError } from './utils/dom.js';
-import { escapeHtml } from './utils/format.js';
+import { escapeHtml, aktifkanAutoFormatRupiahGlobal } from './utils/format.js';
 
 // Core Auth & Native Utilities (dibutuhkan segera saat boot)
 import { pastikanLogin, konfirmasiLogout, tampilkanModalLogin, tampilkanDialogWajibGantiPin, tutupModalAuth } from './modules/auth.js';
@@ -149,6 +149,7 @@ class App {
       }
     } catch (_) { }
     initTheme();
+    aktifkanAutoFormatRupiahGlobal();
     syncStatusBarWithTheme();
     setCloudThemeSyncHandler(async (temaPayload) => {
       if (!store.get('token')) return { synced: false };
@@ -1127,7 +1128,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL POS (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.46'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.47'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">

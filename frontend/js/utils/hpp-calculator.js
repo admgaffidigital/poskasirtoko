@@ -360,7 +360,7 @@ export function renderKalkulatorHppPanel(prefix, satuanLabel = 'PCS') {
           <label class="field-label text-xs" for="${prefix}-calc-harga">Total Harga Beli (Nota / Kemasan)</label>
           <div class="input-prefix">
             <span>Rp</span>
-            <input type="text" class="input input-sm input-num fw-semibold" id="${prefix}-calc-harga" inputmode="numeric" placeholder="Cth: 100.000">
+            <input type="text" class="input input-sm input-num fw-semibold" id="${prefix}-calc-harga" inputmode="numeric" data-rupiah="true" placeholder="Cth: 100.000" autocomplete="off">
           </div>
         </div>
         <div class="field">
@@ -412,7 +412,7 @@ export function renderKalkulatorHppPanel(prefix, satuanLabel = 'PCS') {
             <label class="field-label text-xs" for="${prefix}-calc-ongkir">Ongkir / Biaya Bongkar</label>
             <div class="input-prefix">
               <span>Rp</span>
-              <input type="text" class="input input-sm input-num" id="${prefix}-calc-ongkir" inputmode="numeric" placeholder="0">
+              <input type="text" class="input input-sm input-num" id="${prefix}-calc-ongkir" inputmode="numeric" data-rupiah="true" placeholder="0" autocomplete="off">
             </div>
           </div>
           <div class="field">

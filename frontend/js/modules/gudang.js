@@ -270,9 +270,9 @@ export async function renderGudangModule(container) {
               </thead>
               <tbody>
                 ${tampil.map((it) => {
-                  const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
-                  const adaDiGudang = Number(it.stok_gudang || 0) > 0;
-                  return `
+          const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
+          const adaDiGudang = Number(it.stok_gudang || 0) > 0;
+          return `
                     <tr>
                       <td data-label="Produk">
                         <div class="cell-stack" style="gap: 2px;">
@@ -311,7 +311,7 @@ export async function renderGudangModule(container) {
                       </td>
                     </tr>
                   `;
-                }).join('')}
+        }).join('')}
               </tbody>
             </table>
           </div>
@@ -658,10 +658,10 @@ export async function renderGudangModule(container) {
           </thead>
           <tbody>
             ${state.keranjangTransfer.map((it, idx) => {
-              const stokAsal = asal === 'gudang' ? it.stok_gudang : it.stok_toko;
-              const qtyDasar = Math.round((Number(it.qty) || 0) * (Number(it.faktor) || 1) * 1000) / 1000;
-              const kurang = qtyDasar > stokAsal;
-              return `
+      const stokAsal = asal === 'gudang' ? it.stok_gudang : it.stok_toko;
+      const qtyDasar = Math.round((Number(it.qty) || 0) * (Number(it.faktor) || 1) * 1000) / 1000;
+      const kurang = qtyDasar > stokAsal;
+      return `
                 <tr>
                   <td data-label="Barang">
                     <div class="cell-stack" style="gap: 2px;">
@@ -690,7 +690,7 @@ export async function renderGudangModule(container) {
                   </td>
                 </tr>
               `;
-            }).join('')}
+    }).join('')}
           </tbody>
         </table>
       </div>
@@ -851,11 +851,11 @@ export async function renderGudangModule(container) {
             </thead>
             <tbody>
               ${items.map((m, idx) => {
-                const isVoid = m.status === 'void';
-                const labelArah = m.arah === 'toko_ke_gudang' ? 'Toko → Gudang' : 'Gudang → Toko';
-                const barangPreview = (m.items || []).slice(0, 2).map((x) => `${x.nama} (${formatQty(x.qty)} ${x.satuan})`).join(', ');
-                const sisaBarang = (m.items || []).length > 2 ? ` +${m.items.length - 2} lainnya` : '';
-                return `
+        const isVoid = m.status === 'void';
+        const labelArah = m.arah === 'toko_ke_gudang' ? 'Toko → Gudang' : 'Gudang → Toko';
+        const barangPreview = (m.items || []).slice(0, 2).map((x) => `${x.nama} (${formatQty(x.qty)} ${x.satuan})`).join(', ');
+        const sisaBarang = (m.items || []).length > 2 ? ` +${m.items.length - 2} lainnya` : '';
+        return `
                   <tr style="${isVoid ? 'opacity: 0.65;' : ''}">
                     <td data-label="No. Mutasi">
                       <span class="font-mono fw-bold text-sm" style="${isVoid ? 'text-decoration: line-through;' : ''}">${escapeHtml(m.no_mutasi)}</span>
@@ -899,7 +899,7 @@ export async function renderGudangModule(container) {
                     </td>
                   </tr>
                 `;
-              }).join('')}
+      }).join('')}
             </tbody>
           </table>
         </div>
@@ -1205,19 +1205,19 @@ export async function renderGudangModule(container) {
             </thead>
             <tbody>
               ${items.map((it, idx) => {
-                const stCls = it.status === 'disetujui' ? 'badge-success' : (it.status === 'ditolak' ? 'badge-danger' : 'badge-warning');
-                const stLbl = it.status === 'disetujui' ? 'Disetujui' : (it.status === 'ditolak' ? 'Ditolak' : 'Diajukan');
-                let tindakHtml = '<span class="badge badge-secondary">Hapus Buku</span>';
-                if (it.tindak_lanjut === 'klaim_supplier') {
-                  if (it.klaim_status === 'diganti_barang') {
-                    tindakHtml = '<span class="badge badge-success">Diganti Supplier</span>';
-                  } else if (it.klaim_status === 'ditolak_supplier') {
-                    tindakHtml = '<span class="badge badge-danger">Klaim Ditolak</span>';
-                  } else {
-                    tindakHtml = '<span class="badge badge-info">Klaim Supplier</span>';
-                  }
-                }
-                return `
+        const stCls = it.status === 'disetujui' ? 'badge-success' : (it.status === 'ditolak' ? 'badge-danger' : 'badge-warning');
+        const stLbl = it.status === 'disetujui' ? 'Disetujui' : (it.status === 'ditolak' ? 'Ditolak' : 'Diajukan');
+        let tindakHtml = '<span class="badge badge-secondary">Hapus Buku</span>';
+        if (it.tindak_lanjut === 'klaim_supplier') {
+          if (it.klaim_status === 'diganti_barang') {
+            tindakHtml = '<span class="badge badge-success">Diganti Supplier</span>';
+          } else if (it.klaim_status === 'ditolak_supplier') {
+            tindakHtml = '<span class="badge badge-danger">Klaim Ditolak</span>';
+          } else {
+            tindakHtml = '<span class="badge badge-info">Klaim Supplier</span>';
+          }
+        }
+        return `
                   <tr>
                     <td data-label="No. Laporan">
                       <div class="cell-stack" style="gap: 2px;">
@@ -1266,7 +1266,7 @@ export async function renderGudangModule(container) {
                     </td>
                   </tr>
                 `;
-              }).join('')}
+      }).join('')}
             </tbody>
           </table>
         </div>
