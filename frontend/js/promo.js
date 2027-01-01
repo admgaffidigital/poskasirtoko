@@ -9,25 +9,26 @@ import { saasCall } from './api.js';
 import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah } from './utils/format.js';
 import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
+import { LEGAL_INFO, bukaModalLegal } from './utils/legal.js';
 
 const THEME_STORAGE_KEY = 'promo_theme_v2';
 const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 
 const DEFAULT_CONFIG = {
-  hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bangunan (TB. PUTRI UTAMA TEKNIK)',
-  hero_title: 'Kelola Toko Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
-  hero_lead: 'Satu ekosistem kasir modern lengkap — dari Aplikasi POS Cloud PostgreSQL (kiloan/meteran desimal, multi-satuan, stok Toko & Gudang, HPP, piutang proyek, kasbon & slip gaji, Katalog WA) hingga Add-On Perlengkapan Kasir (kertas struk thermal, printer Bluetooth, barcode scanner, laci uang & tablet siap pakai).',
+  hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bahan Bangunan (PUTRI UTAMA TEKNIK)',
+  hero_title: 'Kelola Toko Bahan Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
+  hero_lead: 'GAFFI DIGITAL POS — ekosistem kasir cloud PostgreSQL khusus Toko Bahan Bangunan (sekaligus cocok untuk toko alat listrik, perkakas & permesinan, gerabah, grosir & eceran) lengkap dengan Add-On Perlengkapan Kasir siap pakai.',
   wa_admin: String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, ''),
   demo_kode: 'TB-AKUNDEMO',
   demo_nama_toko: 'TB. DEMO POS KASIR',
   demo_username: 'demo',
   demo_pin: '123456',
   founder_nama: 'Novan Restu Utomo',
-  founder_toko: 'TB. PUTRI UTAMA TEKNIK',
-  founder_alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri',
-  founder_pesan: 'Aplikasi ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola TB. PUTRI UTAMA TEKNIK setiap hari — menghadapi pembeli kiloan, harga kulakan yang naik-turun, stok gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bangunan bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit.',
+  founder_toko: 'PUTRI UTAMA TEKNIK',
+  founder_alamat: 'Jl. Pakem RT 005 RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri, Jawa Timur, Indonesia',
+  founder_pesan: 'Aplikasi GAFFI DIGITAL POS ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola PUTRI UTAMA TEKNIK setiap hari — menghadapi pembeli kiloan/meteran, harga kulakan yang naik-turun, stok toko & gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bahan bangunan maupun usaha teknik, listrik, gerabah, grosir, dan eceran bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit.',
   cta_badge: 'Daftar Mandiri 30 Detik • Gratis Selamanya',
-  cta_title: 'Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi & Terkendali?',
+  cta_title: 'Siap Bikin Toko Bahan Bangunan Anda Jauh Lebih Rapi & Terkendali?',
   cta_desc: 'Mulai gratis dengan Paket Basic (Rp 0), nikmati Trial Bisnis Pro 3 Bulan saat kunjungan sales, atau konsultasikan paket aplikasi + perangkat kasir langsung via WhatsApp.',
   sections: {
     demo: true,
@@ -405,16 +406,16 @@ function initPromoPage() {
       <div class="promo-nav-inner">
         <a href="#top" class="promo-brand">
           <span class="promo-brand-logo">
-            <img src="/assets/icon-192.png" alt="GAFFI POS Digital">
+            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS">
           </span>
           <div class="promo-brand-text">
             <div class="promo-brand-title">
-              <span class="promo-brand-desktop">GAFFI POS Digital</span>
-              <span class="promo-brand-mobile">GAFFI POS</span>
+              <span class="promo-brand-desktop">GAFFI DIGITAL POS</span>
+              <span class="promo-brand-mobile">GAFFI DIGITAL POS</span>
             </div>
             <div class="promo-brand-sub">
-              <span class="promo-brand-desktop">Kasir Cloud Toko Bangunan • v${versi}</span>
-              <span class="promo-brand-mobile">Toko Bangunan</span>
+              <span class="promo-brand-desktop">Kasir Cloud Toko Bahan Bangunan • v${versi}</span>
+              <span class="promo-brand-mobile">Toko Bangunan &amp; Ritel</span>
             </div>
           </div>
         </a>
@@ -517,6 +518,16 @@ function initPromoPage() {
             <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>Basic Gratis Selamanya</span>
             <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>0% Potongan Transaksi</span>
             <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>Web PC, Tablet &amp; APK</span>
+          </div>
+
+          <div class="promo-segmen-strip" aria-label="Jenis usaha yang didukung">
+            <span class="fw-semibold" style="color: var(--text);">Cocok untuk:</span>
+            <span class="promo-segmen-chip is-focus">Toko Bahan Bangunan (Fokus Utama)</span>
+            <span class="promo-segmen-chip">Toko Alat Listrik</span>
+            <span class="promo-segmen-chip">Perkakas &amp; Permesinan</span>
+            <span class="promo-segmen-chip">Toko Gerabah</span>
+            <span class="promo-segmen-chip">Toko Grosir</span>
+            <span class="promo-segmen-chip">Toko Eceran</span>
           </div>
         </div>
 
@@ -983,10 +994,11 @@ function initPromoPage() {
             <img src="/assets/icon-192.png" alt="${escapeHtml(cfg.founder_toko)}">
           </div>
           <div class="grow" style="min-width: 0;">
-            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
+            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">CEO / Founder Aplikasi GAFFI DIGITAL POS</span>
             <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(cfg.founder_nama)}</h2>
-            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">Owner ${escapeHtml(cfg.founder_toko)} &amp; Pengembang Sistem</div>
-            <div class="text-xs text-muted" style="margin-top: 2px;">${escapeHtml(cfg.founder_alamat)}</div>
+            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">${escapeHtml(LEGAL_INFO.founderRole)} • ${escapeHtml(cfg.founder_toko)}</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">Kantor Resmi: ${escapeHtml(cfg.founder_alamat)}</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">Website Resmi: <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" target="_blank" rel="noopener" class="mono fw-semibold" style="color: var(--primary); text-decoration: none;">${escapeHtml(LEGAL_INFO.websiteDomain)}</a></div>
           </div>
         </div>
         <div class="about-founder-message">
@@ -1047,8 +1059,23 @@ function initPromoPage() {
     const elFooter = document.getElementById('promo-footer');
     if (elFooter) {
       elFooter.innerHTML = `
-        <strong>GAFFI POS Digital</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(cfg.founder_nama)} (${escapeHtml(cfg.founder_toko)})</strong>
+        <div><strong>GAFFI DIGITAL POS</strong> • Versi <span class="mono">v${versi}</span> • <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" class="fw-semibold" style="color: var(--primary); text-decoration: none;">${escapeHtml(LEGAL_INFO.websiteDomain)}</a></div>
+        <div class="text-xs text-muted" style="margin-top: 4px;">
+          CEO / Founder: <strong>${escapeHtml(cfg.founder_nama)}</strong> • Kantor Resmi: <strong>${escapeHtml(cfg.founder_toko)}</strong>, ${escapeHtml(cfg.founder_alamat)}
+        </div>
+        <div class="promo-footer-legal">
+          <button type="button" data-promo-legal="tentang">Tentang Aplikasi</button>
+          <span aria-hidden="true">•</span>
+          <button type="button" data-promo-legal="syarat">Syarat &amp; Ketentuan</button>
+          <span aria-hidden="true">•</span>
+          <button type="button" data-promo-legal="privasi">Kebijakan Privasi</button>
+        </div>
       `;
+      elFooter.querySelectorAll('[data-promo-legal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bukaModalLegal(btn.getAttribute('data-promo-legal') || 'tentang');
+        });
+      });
     }
   }
 
@@ -1801,6 +1828,19 @@ function initPromoPage() {
       cmsState.addonLoaded = true;
       renderPromoAddons();
     });
+
+  // Dukung tautan langsung ?legal=privasi | ?legal=syarat | ?legal=tentang (siap untuk Google Play Store & share WA)
+  try {
+    const spLegal = new URLSearchParams(window.location.search || '');
+    const legalParam = String(spLegal.get('legal') || '').trim().toLowerCase();
+    if (legalParam === 'privasi' || legalParam === 'privacy') {
+      setTimeout(() => bukaModalLegal('privasi'), 120);
+    } else if (legalParam === 'syarat' || legalParam === 'terms') {
+      setTimeout(() => bukaModalLegal('syarat'), 120);
+    } else if (legalParam === 'tentang' || legalParam === 'about') {
+      setTimeout(() => bukaModalLegal('tentang'), 120);
+    }
+  } catch (_) { }
 }
 
 /** Pastikan halaman publik (/) tidak tertahan cache Service Worker lama di browser HP */

@@ -247,6 +247,17 @@ export const ROUTES = [
     group: 'Sistem'
   },
   {
+    path: '#/tentang',
+    id: 'tentang',
+    title: 'Tentang Aplikasi & Legal',
+    shortTitle: 'Tentang',
+    icon: ICONS.info,
+    roles: ['owner', 'admin', 'kasir'],
+    fase: 'Fase 8',
+    inBottomNav: false,
+    group: 'Sistem'
+  },
+  {
     path: '#/lisensi-admin',
     id: 'lisensi-admin',
     title: 'Panel Super Admin Lisensi',

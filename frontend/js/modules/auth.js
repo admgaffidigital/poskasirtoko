@@ -18,6 +18,7 @@ import {
   tampilkanLayarKunciLisensi,
   bukaModalUpgradePro
 } from '../utils/lisensi.js';
+import { bukaModalLegal } from '../utils/legal.js';
 
 function navigasiAman(path) {
   if (typeof window !== 'undefined' && typeof window.__posNavigate === 'function') {
@@ -147,10 +148,10 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
     <div class="stack" style="gap: var(--sp-3);">
       <div class="text-center">
         <div id="auth-brand-logo" style="margin: 0 auto var(--sp-2); width: 52px; height: 52px; border-radius: var(--radius-lg); background: var(--surface-2); border: 1.5px solid var(--border); padding: 6px; display: grid; place-items: center; user-select: none; overflow: hidden;">
-          <img src="/assets/icon-192.png" alt="GAFFI POS Digital" style="width: 100%; height: 100%; object-fit: contain; display: block;">
+          <img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; display: block;">
         </div>
-        <h3 style="margin: 0;">GAFFI POS Digital</h3>
-        <p class="text-xs text-muted" style="margin-top: 2px;">Sistem Kasir &amp; Inventori Cloud untuk Toko Bangunan</p>
+        <h3 style="margin: 0;">GAFFI DIGITAL POS</h3>
+        <p class="text-xs text-muted" style="margin-top: 2px;">Sistem Kasir &amp; Inventori Cloud Toko Bahan Bangunan &amp; Ritel</p>
       </div>
 
       <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);">
@@ -261,7 +262,23 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
           ${ICONS.check}
           <span>Buat Toko &amp; Mulai Gratis</span>
         </button>
+
+        <div class="text-center text-2xs text-muted" style="line-height: 1.5;">
+          Dengan mendaftar, Anda menyetujui
+          <button type="button" class="legal-inline-link" data-open-legal="syarat">Syarat &amp; Ketentuan</button>
+          serta
+          <button type="button" class="legal-inline-link" data-open-legal="privasi">Kebijakan Privasi</button>
+          GAFFI DIGITAL POS.
+        </div>
       </form>
+
+      <div class="auth-legal-bar">
+        <button type="button" class="legal-inline-link" data-open-legal="tentang">Tentang Aplikasi</button>
+        <span aria-hidden="true">•</span>
+        <button type="button" class="legal-inline-link" data-open-legal="syarat">Syarat &amp; Ketentuan</button>
+        <span aria-hidden="true">•</span>
+        <button type="button" class="legal-inline-link" data-open-legal="privasi">Kebijakan Privasi</button>
+      </div>
 
       ${!(typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ? `
         <div class="text-center" style="padding-top: var(--sp-2); border-top: 1px solid var(--border);">
@@ -312,6 +329,12 @@ export function tampilkanModalLogin(onSuccess, opsi = {}) {
   tabMasukBtn?.addEventListener('click', () => switchAuthTab('masuk'));
   tabDaftarBtn?.addEventListener('click', () => switchAuthTab('daftar'));
   modalLoginRef.el.querySelector('#btn-ke-tab-daftar')?.addEventListener('click', () => switchAuthTab('daftar'));
+  modalLoginRef.el.querySelectorAll('[data-open-legal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.getAttribute('data-open-legal') || 'tentang';
+      bukaModalLegal(targetTab);
+    });
+  });
 
   // Otomatis buka tab Daftar Usaha Gratis jika datang dari tombol "Daftar Gratis" Landing Page (/app?tab=daftar)
   try {

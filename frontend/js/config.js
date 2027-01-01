@@ -92,10 +92,15 @@ const LOCAL_OVERRIDE_URL = safeStorageGet(tenantStoreAwal, 'pos_override_api_url
 const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? safeStorageGet(localStorage, 'pos_license_server_url') : null;
 
 export const CONFIG = {
-  APP_NAME: 'GAFFI POS Digital',
-  APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '2.4.36',
+  APP_NAME: 'GAFFI DIGITAL POS',
+  APP_SHORT_NAME: 'GAFFI DIGITAL POS',
+  VERSION: '2.4.37',
   SAAS_MODE: true,
+  COMPANY_NAME: 'PUTRI UTAMA TEKNIK',
+  FOUNDER_NAME: 'Novan Restu Utomo',
+  FOUNDER_ROLE: 'CEO / Founder Aplikasi GAFFI DIGITAL POS',
+  OFFICE_ADDRESS: 'Jl. Pakem RT 005 RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri, Jawa Timur, Indonesia',
+  WEBSITE_DOMAIN: 'www.gaffidigitalpos.com',
   HARGA_PRO_NORMAL: 150000,
   HARGA_PRO_BULANAN: 99000,
   TRIAL_OFFLINE_HARI: 90,

@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.37] - 2027-01-01
+
+### Added
+- **[UI] Fitur Tentang Aplikasi, Syarat & Ketentuan, & Kebijakan Privasi (`#/tentang` & Modal Legal):**
+  - Membuat modul sumber kebenaran tunggal [legal.js](frontend/js/utils/legal.js) dan halaman modul [tentang.js](frontend/js/modules/tentang.js) dengan 3 tab Accurate POS (`Tentang Aplikasi`, `Syarat & Ketentuan`, `Kebijakan Privasi`) yang dapat diakses seluruh peran (Owner, Admin, Kasir) lewat **Sidebar → Sistem → Tentang Aplikasi**, **Menu Lainnya**, **Menu Akun Topbar**, **Halaman Login/Daftar Usaha**, serta **Footer Landing Page** (termasuk dukungan tautan langsung `?legal=privasi`, `?legal=syarat`, `?legal=tentang`).
+  - Memuat identitas resmi **GAFFI DIGITAL POS**, website `www.gaffidigitalpos.com`, **CEO / Founder: Novan Restu Utomo**, kantor resmi **PUTRI UTAMA TEKNIK — Jl. Pakem RT 005 RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri, Jawa Timur, Indonesia**, serta daftar bidang usaha yang didukung (fokus utama **Toko Bahan Bangunan** dan cocok juga untuk Toko Alat Listrik, Pertokoan Perkakas & Permesinan, Toko Gerabah, Toko Grosir, & Toko Eceran).
+  - **File terdampak:** `frontend/js/utils/legal.js`, `frontend/js/modules/tentang.js`, `frontend/js/routes.js`, `frontend/js/app.js`, `frontend/js/modules/auth.js`, `frontend/js/promo.js`, `frontend/promo.html`, `frontend/css/components.css`, `frontend/css/promo.css`, `frontend/js/config.js`, `frontend/index.html`, `frontend/manifest.json`, `frontend/sw.js`, `package.json`, `frontend/version.json`.
+  - **Dampak:** Aplikasi siap kepatuhan legal & Google Play Store (tautan publik Kebijakan Privasi & Syarat Ketentuan aktif di `www.gaffidigitalpos.com/?legal=privasi` dan di dalam aplikasi).
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.36] - 2027-01-01
 
 ### Fixed

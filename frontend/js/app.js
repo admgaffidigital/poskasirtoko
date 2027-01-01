@@ -70,6 +70,7 @@ const ROUTE_MODULE_LOADERS = {
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
   pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
   addon: () => import('./modules/addon.js').then((m) => m.renderAddonModule),
+  tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule),
   'lisensi-admin': () => import('./modules/lisensi-admin.js').then((m) => m.renderLisensiAdminModule)
 };
 
@@ -1123,10 +1124,10 @@ class App {
             </div>
             <div>
               <div class="row" style="gap: 6px; align-items: center;">
-                <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
+                <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL POS (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.36'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.37'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -2017,6 +2018,13 @@ class App {
                   <div class="list-item-sub">Ubah 6 angka PIN masuk akun Anda</div>
                 </div>
               </button>
+              <button type="button" class="list-item" id="btn-menu-tentang">
+                <div class="list-item-icon">${ICONS.info}</div>
+                <div class="grow">
+                  <div class="list-item-title">Tentang Aplikasi &amp; Legal</div>
+                  <div class="list-item-sub">Profil pengembang, Syarat &amp; Ketentuan, &amp; Kebijakan Privasi</div>
+                </div>
+              </button>
               <button type="button" class="list-item text-danger" id="btn-menu-logout">
                 <div class="list-item-icon" style="background: var(--danger-soft); color: var(--danger-text);">${ICONS.rotateCcw}</div>
                 <div class="grow">
@@ -2107,6 +2115,11 @@ class App {
       document.getElementById('btn-menu-ganti-pin')?.addEventListener('click', () => {
         modalUser.close();
         tampilkanDialogWajibGantiPin(store.get('token'));
+      });
+
+      document.getElementById('btn-menu-tentang')?.addEventListener('click', () => {
+        modalUser.close();
+        this.goTo('#/tentang');
       });
 
       document.getElementById('btn-menu-logout')?.addEventListener('click', () => {
@@ -4058,7 +4071,8 @@ class App {
       addon: 'Pesan kertas struk thermal, printer Bluetooth, scanner & perangkat kasir',
       pengaturan: 'Profil toko, struk nota, printer & preferensi sistem',
       users: 'Manajemen pengguna, peran kasir/admin & ganti PIN',
-      sistem: 'Status server backend Apps Script, memori & diagnosis',
+      sistem: 'Status server cloud PostgreSQL, cache perangkat & diagnosis',
+      tentang: 'Identitas GAFFI DIGITAL POS, CEO/Founder, Syarat & Ketentuan, & Kebijakan Privasi',
       desainsistem: 'Pratinjau galeri komponen UI & dokumentasi visual'
     };
 

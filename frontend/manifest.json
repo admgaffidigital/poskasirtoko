@@ -1,7 +1,7 @@
 {
-  "name": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan",
-  "short_name": "Gaffi POS",
-  "description": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan: aplikasi kasir (POS), stok, hutang-piutang & laporan khusus toko bangunan dan material.",
+  "name": "GAFFI DIGITAL POS — Kasir Toko Bahan Bangunan",
+  "short_name": "GAFFI DIGITAL POS",
+  "description": "GAFFI DIGITAL POS — Aplikasi kasir (POS), stok toko & gudang, HPP, hutang-piutang & laporan khusus toko bahan bangunan, alat listrik, perkakas & permesinan, gerabah, grosir & eceran.",
   "id": "/app",
   "start_url": "/app",
   "scope": "/",
