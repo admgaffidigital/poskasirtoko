@@ -313,7 +313,7 @@ export function renderWaterfallPnl({
  * @param {Array<string>} opts.bullets - array teks HTML aman (sudah di-escape di pemanggil)
  */
 export function renderInsightBox({
-  title = 'Ringkasan Analisa Cerdas',
+  title = 'Ringkasan Analisis Otomatis',
   badge = '',
   badgeTone = 'primary',
   bullets = []

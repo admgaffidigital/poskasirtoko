@@ -1397,7 +1397,7 @@ function buatHtmlThermalShift(data) {
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
     </div>
     <hr class="rcpt-hr-solid">
-    <div class="rcpt-title">${isZReport ? 'LAPORAN TUTUP SHIFT (Z-REPORT)' : 'REKAP SHIFT KASIR (X-REPORT)'}</div>
+    <div class="rcpt-title">${isZReport ? 'LAPORAN TUTUP SHIFT KASIR' : 'REKAP SHIFT SEMENTARA'}</div>
     <hr class="rcpt-hr-dash">
     <div class="rcpt-meta">
       ${data.no_shift ? `<div class="rcpt-row"><span class="rcpt-row-label">No. Shift</span><span class="rcpt-row-val">${escapeHtml(data.no_shift)}</span></div>` : ''}
@@ -2083,7 +2083,7 @@ export function tampilkanModalKoneksiPrinter() {
 
       <label class="text-xs" style="display: flex; flex-wrap: nowrap; gap: 8px; cursor: pointer; align-items: center; margin-top: 2px;">
         <input type="checkbox" id="chk-usb-buka-laci" ${cal.bukaLaciOtomatis ? 'checked' : ''} style="width: 15px; height: 15px; flex-shrink: 0; accent-color: var(--primary);">
-        <span>Buka Laci Kasir (Cash Drawer) otomatis saat cetak struk tunai</span>
+        <span>Buka Laci Uang Kasir otomatis saat cetak struk tunai</span>
       </label>
 
       <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: 4px;">
@@ -3053,7 +3053,7 @@ export function susunTeksXReport(data, ukuran = '58') {
     baris.push(formatTengah('Telp/WA: ' + toko.hp, lebar));
   }
   baris.push(buatGaris(lebar, '='));
-  baris.push(formatTengah(isZReport ? 'LAPORAN TUTUP SHIFT (Z-REPORT)' : 'REKAP SHIFT KASIR (X-REPORT)', lebar));
+  baris.push(formatTengah(isZReport ? 'LAPORAN TUTUP SHIFT KASIR' : 'REKAP SHIFT SEMENTARA', lebar));
   baris.push(buatGaris(lebar, '-'));
 
   // Info Petugas & Waktu
@@ -3182,8 +3182,8 @@ export function cetakBrowserShift(dataReport, ukuran = '58') {
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
   const htmlBody = buatHtmlThermalShift(dataReport);
   bukaModalPratinjauThermalWeb({
-    judulModal: isZReport ? 'Pratinjau Z-Report (Thermal Presisi)' : 'Pratinjau X-Report (Thermal Presisi)',
-    judulDokumen: isZReport ? 'Laporan Tutup Shift (Z-Report)' : 'Rekap Shift (X-Report)',
+    judulModal: isZReport ? 'Pratinjau Laporan Tutup Shift' : 'Pratinjau Rekap Shift Sementara',
+    judulDokumen: isZReport ? 'Laporan Tutup Shift Kasir' : 'Rekap Shift Sementara',
     bodyHtml: htmlBody,
     ukuranAwal: ukuran,
     ambilTeksEscPos: (uk) => susunTeksXReport(dataReport, uk)
@@ -3201,7 +3201,7 @@ export function buatTautanWhatsAppShift(dataReport, nomorTujuan = '') {
   const namaToko = cfg.toko_nama || toko.nama || 'Toko Bangunan';
   const teks = susunTeksXReport(dataReport, '58');
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
-  const judul = isZReport ? `*LAPORAN TUTUP SHIFT (Z-REPORT) — ${namaToko}*` : `*REKAP SHIFT KASIR (X-REPORT) — ${namaToko}*`;
+  const judul = isZReport ? `*LAPORAN TUTUP SHIFT KASIR — ${namaToko}*` : `*REKAP SHIFT SEMENTARA — ${namaToko}*`;
   const kasirObj = (dataReport?.kasir && typeof dataReport.kasir === 'object') ? dataReport.kasir : null;
   const kasirNama = dataReport?.kasir_nama || kasirObj?.nama || kasirObj?.username || (typeof dataReport?.kasir === 'string' ? dataReport.kasir : '-');
   const omset = formatRupiah(dataReport?.total_penjualan || dataReport?.omset_bersih || 0);
@@ -3249,20 +3249,20 @@ export function bukaModalPilihanCetakShift(dataReport) {
   const teksStruk = susunTeksXReport(dataReport, ukuran);
 
   const modal = showModal({
-    title: isZReport ? 'Cetak Laporan Tutup Shift (Z-Report)' : 'Cetak Rekap Shift (X-Report)',
+    title: isZReport ? 'Cetak Laporan Tutup Shift Kasir' : 'Cetak Rekap Shift Sementara',
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <div class="alert ${isZReport ? 'alert-success' : 'alert-info'}">
           ${ICONS.printer}
           <div>
-            <strong>${isZReport ? 'Laporan Tutup Shift (Z-Report) Siap Dicetak' : 'Rekap Shift Kasir Siap Dicetak'}</strong><br>
+            <strong>${isZReport ? 'Laporan Tutup Shift Kasir Siap Dicetak' : 'Rekap Shift Sementara Siap Dicetak'}</strong><br>
             Pilih jalur pencetakan thermal (${ukuran}mm) atau kirim rekap ke WhatsApp.
           </div>
         </div>
 
         <div>
           <div class="row-between" style="margin-bottom: var(--sp-1);">
-            <label class="form-label text-xs fw-semibold" style="margin: 0;">Pratinjau Struk ${isZReport ? 'Z-Report' : 'X-Report'} (${ukuran}mm)</label>
+            <label class="form-label text-xs fw-semibold" style="margin: 0;">Pratinjau Struk ${isZReport ? 'Tutup Shift' : 'Rekap Shift'} (${ukuran}mm)</label>
             <span class="badge badge-neutral">${LEBAR_KERTAS[ukuran] || 32} kolom</span>
           </div>
           <div class="thermal-preview-stage">

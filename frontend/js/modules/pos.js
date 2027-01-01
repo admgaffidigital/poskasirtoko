@@ -3917,7 +3917,7 @@ export function renderPosModule(container) {
           <div class="segmented segmented-equal">
             <button type="button" class="btn btn-sm ${tabAktif === 'utama' ? 'btn-primary' : 'btn-ghost'}" data-shift-tab="utama">
               ${ICONS.chart}
-              <span>X-Report</span>
+              <span>Rekap Shift</span>
             </button>
             <button type="button" class="btn btn-sm ${tabAktif === 'tutup' ? 'btn-primary' : 'btn-ghost'}" data-shift-tab="tutup">
               ${ICONS.checkCircle}
@@ -4013,7 +4013,7 @@ export function renderPosModule(container) {
                       <span>Modal: <strong class="mono">${formatRupiah(sh.modal_awal || 0)}</strong> | Omset: <strong class="mono">${formatRupiah(sh.total_penjualan || 0)}</strong></span>
                       <button type="button" class="btn btn-secondary btn-xs btn-cetak-riwayat-shift" data-id="${escapeHtml(sh.id)}" style="display: inline-flex; align-items: center; gap: 4px;">
                         ${ICONS.printer}
-                        <span>${isAktif ? 'X-Report' : 'Z-Report'}</span>
+                        <span>${isAktif ? 'Rekap Sementara' : 'Laporan Tutup Shift'}</span>
                       </button>
                     </div>
                   </div>
@@ -4218,7 +4218,7 @@ export function renderPosModule(container) {
         elFooterActions.innerHTML = `
           <button type="button" class="btn btn-secondary btn-sm" id="btn-cetak-xreport-harian" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.printer}
-            <span>Cetak X-Report</span>
+            <span>Cetak Rekap Shift</span>
           </button>
         `;
         elFooterActions.querySelector('#btn-cetak-xreport-harian')?.addEventListener('click', () => {
@@ -4350,7 +4350,7 @@ export function renderPosModule(container) {
         elFooterActions.innerHTML = `
           <button type="button" class="btn btn-secondary btn-sm" id="btn-cetak-xreport" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.printer}
-            <span>Cetak X-Report</span>
+            <span>Cetak Rekap Shift</span>
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-ke-tutup-shift" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.checkCircle}
@@ -4452,7 +4452,7 @@ export function renderPosModule(container) {
       elFooterActions.innerHTML = `
         <button type="button" class="btn btn-primary btn-sm" id="btn-konfirmasi-tutup-shift" style="flex: 1; justify-content: center; gap: 6px;">
           ${ICONS.checkCircle}
-          <span>Konfirmasi Tutup Shift (Z-Report)</span>
+          <span>Konfirmasi Tutup Shift Kasir</span>
         </button>
       `;
 
@@ -4582,7 +4582,7 @@ export function renderPosModule(container) {
         } catch (err) {
           showToast(err.message || 'Gagal menutup shift kasir', 'error');
           btnKonfirmasiTutup.disabled = false;
-          btnKonfirmasiTutup.innerHTML = `${ICONS.checkCircle}<span>Konfirmasi Tutup Shift (Z-Report)</span>`;
+          btnKonfirmasiTutup.innerHTML = `${ICONS.checkCircle}<span>Konfirmasi Tutup Shift Kasir</span>`;
         }
       });
     };

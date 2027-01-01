@@ -146,7 +146,7 @@ export function renderAddonModule(container) {
     let bankAktif = REKENING_UPGRADE_PRO[0];
 
     const modal = showModal({
-      title: `Checkout Perlengkapan Kasir (${ring.totalQty} Item)`,
+      title: `Konfirmasi Pesanan Perlengkapan Kasir (${ring.totalQty} Item)`,
       size: 'md',
       body: `
         <form id="form-checkout-addon" class="stack" style="gap: var(--sp-3);">
@@ -500,7 +500,7 @@ export function renderAddonModule(container) {
             <div class="row" style="gap: 6px;">
               <button type="button" class="btn btn-secondary btn-xs" id="btn-addon-clear-cart">Kosongkan</button>
               <button type="button" class="btn btn-secondary btn-sm fw-bold" id="btn-addon-checkout" style="color: var(--primary); background: var(--surface);">
-                <span>Checkout Pesanan</span>
+                <span>Lanjut Pemesanan</span>
                 ${ICONS.arrowRight}
               </button>
             </div>

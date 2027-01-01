@@ -29,7 +29,7 @@ export async function renderPembelianModule(container) {
       <div class="page-header">
         <div>
           <h2>POS Pembelian & Pengadaan Barang</h2>
-          <p>Pencatatan barang masuk dari distributor, update stok, dan penyesuaian HPP moving average</p>
+          <p>Pencatatan barang masuk dari supplier, pembaruan stok, dan perhitungan HPP rata-rata otomatis</p>
         </div>
         <div class="segmented" id="tabs-pembelian" role="tablist">
           <button type="button" class="btn btn-sm tab-beli-btn ${!isRiwayat ? 'active' : ''}" id="tab-btn-input" aria-pressed="${!isRiwayat}">

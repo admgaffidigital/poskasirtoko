@@ -557,7 +557,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
   let tabAktif = 'import';
 
   const modal = showModal({
-    title: 'Import / Update Massal Produk & Harga (Excel / CSV)',
+    title: 'Impor / Ekspor & Pembaruan Massal Produk (Excel .xlsx)',
     size: 'xl',
     body: `
       <div class="stack">
@@ -671,7 +671,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-eksekusi-import" disabled style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.upload}
-            <span id="lbl-btn-eksekusi-import">Jalankan Import (0 Baris)</span>
+            <span id="lbl-btn-eksekusi-import">Jalankan Impor (0 Baris)</span>
           </button>
         </div>
       </div>
@@ -698,7 +698,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
     if (!parsedRows.length) {
       areaPreview.innerHTML = `<div class="text-xs text-muted" style="padding: var(--sp-3); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-md);">Unggah file CSV atau tempel data dari Excel di atas untuk melihat pratinjau perubahan sebelum disimpan.</div>`;
       btnEksekusi.disabled = true;
-      lblEksekusi.textContent = 'Jalankan Import (0 Baris)';
+      lblEksekusi.textContent = 'Jalankan Impor (0 Baris)';
       return;
     }
 

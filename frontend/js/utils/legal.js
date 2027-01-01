@@ -132,7 +132,7 @@ export function renderKontenTentangHtml() {
           <li><strong>Multi-Tenant Cloud PostgreSQL:</strong> Setiap Kode Toko terisolasi rapi di server cloud berkecepatan tinggi dengan enkripsi HTTPS/TLS.</li>
           <li><strong>Mode Offline &amp; Turbo Cache IndexedDB:</strong> Katalog terbuka instan dan transaksi tetap dapat diproses serta dicetak meski koneksi internet sedang terganggu.</li>
           <li><strong>Multi-Perangkat &amp; Multi-Peran:</strong> Berjalan di komputer kasir (Web/PWA), tablet, hingga APK Android dengan peran Owner, Admin, dan Kasir.</li>
-          <li><strong>Cetak Presisi &amp; White-Label:</strong> Mendukung printer thermal 58mm/80mm (Bluetooth RawBT, USB Direct, WebBluetooth) serta faktur A5/A4 dengan logo usaha Anda.</li>
+          <li><strong>Cetak Presisi &amp; Tanpa Watermark:</strong> Mendukung printer thermal 58mm/80mm (Bluetooth RawBT, USB Direct, WebBluetooth) serta faktur A5/A4 bersih atas nama &amp; logo usaha Anda.</li>
         </ul>
       </div>
     </div>
@@ -172,7 +172,7 @@ export function renderKontenSyaratHtml() {
           <ul class="legal-list">
             <li><strong>Paket Basic (Gratis Selamanya — Rp 0):</strong> Mencakup hingga 150 produk aktif, 1 akun Owner, transaksi kasir harian, riwayat 30 hari terakhir, dan cetak struk thermal.</li>
             <li><strong>Trial Bisnis Pro 3 Bulan (90 Hari):</strong> Tersedia gratis melalui kode promo kunjungan tim sales resmi untuk mencoba seluruh fitur Bisnis Pro tanpa batas.</li>
-            <li><strong>Paket Bisnis Pro / Toko Prioritas:</strong> Membuka seluruh fitur lengkap (produk &amp; kasir tanpa batas, multi-varian + foto cloud, multi-satuan, stok toko &amp; gudang, piutang/hutang, SDM/gaji, Katalog Online, dan faktur White-Label) dengan tarif promo <strong>Rp 99.000/bulan</strong> (harga normal Rp 150.000/bulan) atau sesuai tarif promo resmi yang berlaku saat aktivasi/perpanjangan.</li>
+            <li><strong>Paket Bisnis Pro / Toko Prioritas:</strong> Membuka seluruh fitur lengkap (produk &amp; kasir tanpa batas, multi-varian + foto cloud, multi-satuan, stok toko &amp; gudang, piutang/hutang, SDM/gaji, Katalog Online, dan faktur tanpa watermark identitas toko sendiri) dengan tarif promo <strong>Rp 99.000/bulan</strong> (harga normal Rp 150.000/bulan) atau sesuai tarif promo resmi yang berlaku saat aktivasi/perpanjangan.</li>
             <li><strong>Downgrade Aman Tanpa Hapus Data:</strong> Apabila masa aktif Bisnis Pro atau Trial 3 Bulan berakhir dan belum diperpanjang, akun otomatis kembali ke Paket Basic tanpa menghapus data produk, pelanggan, maupun transaksi yang sudah tersimpan.</li>
           </ul>
         </section>

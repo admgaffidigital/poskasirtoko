@@ -94,7 +94,7 @@ const DEFAULT_GUIDES = [
       'Pilih varian bergambar (warna/ukuran/motif) atau satuan (pcs, kg, meter, sak, dus) dan ubah jumlah termasuk angka desimal bila perlu.',
       'Klik Bayar, pilih Tunai/QRIS/Transfer/Tempo, lalu cetak struk thermal 58mm berlogo toko atau kirim ke WhatsApp.'
     ],
-    tips: 'Gunakan fitur Hold Cart / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
+    tips: 'Gunakan fitur Tahan Transaksi / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
     foto_url: ''
   }
 ];
@@ -154,9 +154,9 @@ const MASALAH_UMUM = [
 const SOLUSI_KAMI = [
   'Qty desimal 3 angka di belakang koma, multi-satuan konversi (sak/dus/roll), multi-varian berfoto, & harga grosir otomatis.',
   'Stok terpisah rapi antara Toko & Gudang lengkap dengan Transfer Stok, Opname + Cetak Form Manual A4, & Kartu Stok.',
-  'HPP Moving Average otomatis membagi proporsional Landed Cost (ongkir & bongkar) + pelindung jual di bawah modal.',
+  'HPP rata-rata otomatis membagi proporsional biaya ongkir & bongkar ke harga modal + pelindung jual di bawah modal.',
   'Kontrol limit kredit, jatuh tempo, Deposit Kontraktor, & tombol Tagih Piutang WhatsApp 1-klik siap kirim.',
-  'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas double-count di Arus Kas & Laba Rugi).',
+  'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas pencatatan ganda di Arus Kas & Laba Rugi).',
   'Database Cloud PostgreSQL (Supabase) terisolasi aman per Kode Toko — cepat, stabil, & data tetap aman meski kembali ke Paket Basic.'
 ];
 
@@ -166,7 +166,7 @@ const PILAR_RINGKAS = [
     poin: [
       'Scan barcode kamera HP & scanner USB/Bluetooth, pencarian lokal 0 ms, & shortcut F2–F9.',
       'Pembayaran Tunai, QRIS, Transfer, Tempo Member, Saldo Deposit, hingga Bayar Kombinasi.',
-      'Hold Cart, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
+      'Tahan Transaksi, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
     ]
   },
   {
@@ -174,7 +174,7 @@ const PILAR_RINGKAS = [
     poin: [
       'Foto produk utama & foto khusus per varian (WebP ~30 KB di Cloud Storage) + multi-satuan konversi.',
       'Stok terpisah Toko & Gudang, Transfer Stok double-entry, Opname + Cetak Form Hitung Fisik A4, & Barang Rusak.',
-      'Cetak Price Tag rak A4 ber-barcode SVG, Katalog PDF A4 (dengan foto varian), & Import/Export Excel massal.'
+      'Cetak Label Harga rak A4 ber-barcode SVG, Katalog PDF A4 (dengan foto varian), & Impor/Ekspor Excel (.xlsx) massal.'
     ]
   },
   {
@@ -198,14 +198,14 @@ const PILAR_RINGKAS = [
     poin: [
       'Absensi masuk/pulang real-time, deteksi terlambat & lembur otomatis, serta rekap bulanan.',
       'Catat pencairan & cicilan Kasbon Pegawai terhubung ke laci Shift Kasir + bukti thermal/WA.',
-      'Slip Gaji otomatis memotong kasbon aktif & masuk Biaya/Laba Rugi tanpa double-count.'
+      'Slip Gaji otomatis memotong kasbon aktif & masuk Biaya/Laba Rugi tanpa pencatatan ganda.'
     ]
   },
   {
     no: '06', ikon: 'chart', judul: 'Shift Kasir, Notifikasi & 9 Tab Laporan',
     poin: [
-      'Notifikasi Pintar di topbar (stok habis/menipis & tagihan jatuh tempo), Shift X/Z-Report, & kirim WA Owner.',
-      'Pencatatan Biaya Operasional & Tutup Buku Bulanan dengan Kunci Periode (Period Lock).',
+      'Notifikasi Pintar di bagian atas (stok habis/menipis & tagihan jatuh tempo), Laporan Shift Kasir, & kirim WA Pemilik Toko.',
+      'Pencatatan Biaya Operasional & Tutup Buku Bulanan dengan Kunci Periode agar transaksi lama tetap aman.',
       '9 Tab Laporan Grafik Pure SVG: Ringkasan, Jual, Beli, Arus Kas, Laba Rugi, Aset Stok, Shift, Kirim, Tutup Buku.'
     ]
   },
@@ -214,7 +214,7 @@ const PILAR_RINGKAS = [
     poin: [
       'Link Katalog Online tanpa login untuk Bio WA & Google Maps — foto otomatis berganti sesuai varian + order WA.',
       'Privasi aman: HPP & jumlah stok rahasia tidak pernah tampil di halaman katalog publik.',
-      'Direct POS USB PC (1 klik tanpa dialog Chrome), RawBT Android, BLE, PDF A5/A4 + Logo Toko White-Label.'
+      'Cetak USB Langsung di PC (1 klik tanpa dialog Chrome), RawBT Android, Bluetooth, PDF A5/A4 + Logo Toko Tanpa Watermark.'
     ]
   },
   {
@@ -275,9 +275,9 @@ const PAKET_HARGA = [
       'Produk, transaksi & riwayat laporan tanpa batas',
       'Multi-User (Owner, Admin, Kasir) & Multi-Perangkat serentak',
       'Multi-Varian berfoto (gambar khusus per warna/ukuran), Multi-Satuan, Cloud Storage, & Price Tag A4',
-      'Pembelian Kulakan, HPP Landed Cost, Multi-Gudang, Opname + Cetak Form Manual A4, & Retur',
+      'Pembelian Kulakan, HPP Otomatis (+ Ongkir & Bongkar), Multi-Gudang, Opname + Cetak Form Manual A4, & Retur',
       'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online',
-      'Faktur A5, Katalog PDF & Struk Thermal 100% White-Label + Logo Toko (tanpa watermark)'
+      'Faktur A5, Katalog PDF & Struk Thermal 100% Tanpa Watermark + Logo Toko Sendiri'
     ]
   }
 ];
@@ -726,7 +726,7 @@ function initPromoPage() {
             <span>One-Stop Ekosistem Kasir</span>
           </span>
           <h2>Add-On Perlengkapan, Perangkat Kasir &amp; ATK Operasional</h2>
-          <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
+          <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, pemindai barcode, laci uang kasir, hingga paket tablet kasir dengan harga spesial bagi pelanggan Bisnis Pro.</p>
         </div>
 
         <div class="stack" style="gap: var(--sp-3);" id="promo-addon-wrap">

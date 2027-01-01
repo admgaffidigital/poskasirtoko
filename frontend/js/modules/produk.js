@@ -141,13 +141,13 @@ export async function renderProdukModule(container) {
             <span>Katalog PDF</span>
           </button>
           ${canEdit ? `
-            <button type="button" class="btn btn-secondary" id="btn-asisten-restock-prd" title="Buat Daftar Belanja Restock (PO WhatsApp Supplier) dari Barang Stok Habis & Menipis">
+            <button type="button" class="btn btn-secondary" id="btn-asisten-restock-prd" title="Buat Daftar Belanja Isi Ulang Stok (PO WhatsApp Supplier) dari Barang Habis & Menipis">
               ${ICONS.truck}
-              <span>Daftar Restock</span>
+              <span>Belanja Stok</span>
             </button>
-            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Import / Update Massal Produk & Harga via Excel / CSV">
+            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Impor / Ekspor & Pembaruan Massal Produk via Excel (.xlsx)">
               ${ICONS.fileSpreadsheet}
-              <span>Import / Export</span>
+              <span>Impor / Ekspor</span>
             </button>
             <button type="button" class="btn btn-secondary" id="btn-panduan-varian-header" title="Tata Cara & Panduan Penggunaan Varian dan Satuan">
               ${ICONS.helpCircle}

@@ -137,7 +137,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
       <tr><td>Total HPP (Modal Barang)</td><td class="num">${formatRupiah(r.total_hpp || 0)}</td><td class="num">-</td><td class="num">-</td></tr>
       <tr><td>Laba Kotor Bersih</td><td class="num">${formatRupiah(r.laba_kotor || 0)}</td><td class="num">${formatRupiah(lalu.laba_kotor || 0)}</td><td class="num">${formatDeltaPersen(mom.laba_kotor_persen)}</td></tr>
       <tr><td>Total Biaya Operasional</td><td class="num">${formatRupiah(r.total_biaya || 0)}</td><td class="num">${formatRupiah(lalu.total_biaya || 0)}</td><td class="num">${formatDeltaPersen(mom.biaya_persen)}</td></tr>
-      <tr><td>Kerugian Barang Rusak (Write-Off)</td><td class="num">${formatRupiah(r.total_kerugian_rusak || 0)}</td><td class="num">${formatRupiah(lalu.total_kerugian_rusak || 0)}</td><td class="num">-</td></tr>
+      <tr><td>Kerugian Barang Rusak / Susut</td><td class="num">${formatRupiah(r.total_kerugian_rusak || 0)}</td><td class="num">${formatRupiah(lalu.total_kerugian_rusak || 0)}</td><td class="num">-</td></tr>
       <tr><td><strong>Laba Bersih Riil</strong></td><td class="num"><strong>${formatRupiah(r.laba_bersih || 0)}</strong></td><td class="num"><strong>${formatRupiah(lalu.laba_bersih || 0)}</strong></td><td class="num"><strong>${formatDeltaPersen(mom.laba_bersih_persen)}</strong></td></tr>
       <tr><td>Arus Kas Bersih (Masuk - Keluar)</td><td class="num">${formatRupiah(r.arus_kas_bersih || 0)}</td><td class="num">${formatRupiah(lalu.arus_kas_bersih || 0)}</td><td class="num">-</td></tr>
       <tr><td>Total Pembelian Stok Masuk</td><td class="num">${formatRupiah(r.total_pembelian || 0)}</td><td class="num">-</td><td class="num">-</td></tr>

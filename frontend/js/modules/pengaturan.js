@@ -351,7 +351,7 @@ async function muatPengaturan(container) {
           <div class="field" style="margin-top: var(--sp-3);">
             <label class="field-label" for="cfg-nota-footer">Pesan Kaki Nota (Footer)</label>
             <textarea class="textarea" id="cfg-nota-footer" rows="2">${escapeHtml(cfg.nota_footer || '')}</textarea>
-            <span class="field-hint">${store.isPro && store.isPro() ? '<strong>White-Label 100% Aktif (Bisnis Pro):</strong> Seluruh hasil cetak faktur, dokumen A4/A5, &amp; struk thermal bersih hanya atas nama &amp; logo toko Anda (tanpa watermark aplikasi).' : 'Paket Basic menampilkan watermark halus di kaki struk. Upgrade ke <strong>Bisnis Pro</strong> agar seluruh faktur &amp; struk <strong>100% White-Label</strong>.'}</span>
+            <span class="field-hint">${store.isPro && store.isPro() ? '<strong>Tanpa Watermark 100% Aktif (Bisnis Pro):</strong> Seluruh hasil cetak faktur, dokumen A4/A5, &amp; struk thermal bersih hanya atas nama &amp; logo toko Anda (identitas toko sendiri).' : 'Paket Basic menampilkan keterangan aplikasi di kaki struk. Upgrade ke <strong>Bisnis Pro</strong> agar seluruh faktur &amp; struk <strong>100% Tanpa Watermark</strong> atas nama toko Anda.'}</span>
           </div>
         </div>
 
@@ -463,7 +463,7 @@ async function muatPengaturan(container) {
 
         <!-- 5. Backup Data 1-Klik, Ekspor Excel Lengkap, & Antrean Offline -->
         <div>
-          <div class="section-title">Backup Data 1-Klik, Ekspor Excel, &amp; Sinkronisasi Cloud</div>
+          <div class="section-title">Cadangan Data (Backup), Ekspor Excel, &amp; Sinkronisasi Cloud</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2); align-items: stretch;">
             <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1.5px solid var(--border); justify-content: space-between; gap: var(--sp-3);">
               <div class="stack-sm">
@@ -482,7 +482,7 @@ async function muatPengaturan(container) {
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-cfg-backup-excel" style="display: inline-flex; align-items: center; gap: 6px;">
                   ${ICONS.fileSpreadsheet}
-                  <span>Export Excel Multi-Sheet</span>
+                  <span>Ekspor Excel Multi-Sheet</span>
                 </button>
               </div>
             </div>

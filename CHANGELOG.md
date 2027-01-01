@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.46] - 2027-01-01
+
+### Changed
+- **[UI][DOCS] Standardisasi Total Bahasa Indonesia Baku, Istilah Akuntansi Umum, & Konsistensi Mata Uang Rupiah (`Rp`) di Seluruh Ekosistem:**
+  - Menyeragamkan seluruh label, tombol, pesan konfirmasi, dokumen cetak, dan halaman beranda menggunakan Bahasa Indonesia baku sehari-hari & istilah akuntansi umum yang mudah dipahami pelajar akuntansi maupun non-akuntansi: `Void` → `Batalkan / Pembatalan Transaksi`, `Write-Off` → `Penghapusan Stok (Masuk Kerugian)`, `X-Report / Z-Report` → `Rekap Shift Sementara / Laporan Tutup Shift Kasir`, `Moving Average / Landed Cost` → `HPP Rata-Rata Otomatis (+ Ongkir & Bongkar)`, `White-Label` → `Tanpa Watermark (Identitas Toko Sendiri)`, `Hold Cart` → `Tahan Transaksi`, `Checkout` → `Lanjut Pemesanan / Konfirmasi Pesanan`, `MRR` → `Estimasi Bulanan`, `Import / Export` → `Impor / Ekspor`, `Daftar Restock` → `Belanja Stok`, `Price Tag Harga` → `Label Harga Rak`, `Draft` → `Draf`, `Analisa` → `Analisis`, `Cash Drawer` → `Laci Uang Kasir`, serta `double-count` → `pencatatan ganda`.
+  - Memverifikasi 100% konsistensi mata uang Rupiah (`Rp`, format `id-ID` tanpa simbol mata uang asing) di seluruh modul, laporan, Excel `.xlsx`, PDF A4/A5, dan struk thermal.
+
 ## [2.4.45] - 2027-01-01
 
 ### Changed & Added

@@ -892,7 +892,7 @@ export async function renderGudangModule(container) {
                         ${isOwner && !isVoid ? `
                           <button type="button" class="btn btn-outline-danger btn-xs btn-void-trf" data-idx="${idx}" title="Batalkan Transfer (Khusus Owner)">
                             ${ICONS.rotateCcw}
-                            <span>Void</span>
+                            <span>Batalkan</span>
                           </button>
                         ` : ''}
                       </div>
@@ -1389,7 +1389,7 @@ export async function renderGudangModule(container) {
             <div class="field">
               <label class="field-label" for="rsk-tindak">Tindak Lanjut</label>
               <select class="input" id="rsk-tindak">
-                <option value="write_off">Hapus Buku (Write-Off / Rugi)</option>
+                <option value="write_off">Penghapusan Stok (Masuk Kerugian)</option>
                 <option value="klaim_supplier">Klaim Tukar Supplier</option>
               </select>
             </div>
@@ -1584,7 +1584,7 @@ export async function renderGudangModule(container) {
             <label class="field-label" for="klaim-hasil">Hasil Klaim Supplier <span class="wajib">*</span></label>
             <select class="input" id="klaim-hasil">
               <option value="diganti_barang">Diganti Barang Baru oleh Supplier (Stok Kembali &amp; Rugi = Rp 0)</option>
-              <option value="ditolak_supplier">Ditolak Supplier (Masuk Kerugian / Write-Off)</option>
+              <option value="ditolak_supplier">Ditolak Supplier (Masuk Kerugian)</option>
             </select>
           </div>
 

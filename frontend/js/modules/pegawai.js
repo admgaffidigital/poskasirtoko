@@ -1657,7 +1657,7 @@ export function renderPegawaiModule(container) {
             <select class="select select-sm" id="gaji-filter-status" style="width: auto;">
               <option value="">Semua Status</option>
               <option value="lunas" ${state.filterStatusGaji === 'lunas' ? 'selected' : ''}>Lunas</option>
-              <option value="draft" ${state.filterStatusGaji === 'draft' ? 'selected' : ''}>Draft</option>
+              <option value="draft" ${state.filterStatusGaji === 'draft' ? 'selected' : ''}>Draf</option>
             </select>
           </div>
           <div class="row" style="gap: var(--sp-2);">
@@ -1682,7 +1682,7 @@ export function renderPegawaiModule(container) {
             <div class="text-lg fw-bold mono" style="color: var(--info-text); margin-top: 2px;">${r.count_lunas || 0} <span class="text-xs text-muted fw-normal">slip</span></div>
           </div>
           <div class="card card-body" style="padding: var(--sp-3);">
-            <div class="text-xs text-muted">Draft Belum Dibayar</div>
+            <div class="text-xs text-muted">Draf Belum Dibayar</div>
             <div class="text-lg fw-bold mono" style="color: var(--warning-text); margin-top: 2px;">${r.count_draft || 0} <span class="text-xs text-muted fw-normal">(${formatRupiah(r.total_draft || 0)})</span></div>
           </div>
         </div>
@@ -1742,7 +1742,7 @@ export function renderPegawaiModule(container) {
                         <div class="cell-stack" style="gap: 2px;">
                           ${g.status_bayar === 'lunas'
                             ? `<div><span class="badge badge-success text-2xs">Lunas</span></div><div class="text-2xs text-muted">${labelSumberKas_(g.sumber_dana)}</div>`
-                            : `<div><span class="badge badge-warning text-2xs">Draft</span></div>`}
+                            : `<div><span class="badge badge-warning text-2xs">Draf</span></div>`}
                         </div>
                       </td>
                       <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
@@ -2434,7 +2434,7 @@ export function renderPegawaiModule(container) {
                       </td>
                       <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
                         <div class="table-actions">
-                          <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
+                          <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Ubah</span></button>
                           <button type="button" class="btn btn-outline-danger btn-xs btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}<span class="d-none-desktop">Hapus</span></button>
                         </div>
                       </td>

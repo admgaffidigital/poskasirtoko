@@ -111,8 +111,8 @@ export const ROUTES = [
   {
     path: '#/pricetag',
     id: 'pricetag',
-    title: 'Price Tag Harga',
-    shortTitle: 'Price Tag',
+    title: 'Label Harga Rak',
+    shortTitle: 'Label Harga',
     icon: ICONS.printer,
     roles: ['owner', 'admin'],
     fase: 'Fase 5',

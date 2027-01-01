@@ -416,7 +416,7 @@ export function renderLisensiAdminModule(container) {
 
           <div class="stat-card-pro">
             <div class="stat-card-header">
-              <span class="stat-card-title">Bisnis Pro &amp; Estimasi MRR</span>
+              <span class="stat-card-title">Bisnis Pro &amp; Estimasi Bulanan</span>
               <span class="stat-card-icon">${ICONS.banknote}</span>
             </div>
             <div class="stat-card-value" style="font-size: var(--fs-lg); color: var(--success);">${formatRupiah(r.estimasi_mrr_rp || 0)}</div>

@@ -435,7 +435,7 @@ function pasangEventHeader(container) {
 }
 
 const LAPORAN_PRO_TABS = {
-  pembelian: { nama: 'Laporan Pembelian & Kulakan', desc: 'Analisis riwayat faktur kulakan distributor, HPP landed cost, dan performa supplier.' },
+  pembelian: { nama: 'Laporan Pembelian & Kulakan', desc: 'Analisis riwayat faktur kulakan supplier, HPP total (+ ongkir & bongkar), dan performa supplier.' },
   aruskas: { nama: 'Laporan Arus Kas', desc: 'Pantau arus uang masuk dan keluar (tunai, transfer, QRIS, biaya operasional, hingga kasbon).' },
   labarugi: { nama: 'Laporan Laba Rugi & Margin', desc: 'Hitung laba kotor, beban operasional, laba bersih, dan margin per produk secara otomatis.' },
   stok: { nama: 'Nilai Aset & Persediaan Stok', desc: 'Total nilai modal barang (HPP), deteksi stok menipis/habis, dan barang lambat laku.' },
@@ -782,7 +782,7 @@ function renderTabDashboard(container, data) {
   ` : '';
 
   const insightDashboardHtml = renderInsightBox({
-    title: 'Analisa Cepat Performa Toko',
+    title: 'Analisis Cepat Performa Toko',
     badge: dashBadge,
     badgeTone: dashTone,
     bullets: dashBullets
@@ -1418,9 +1418,9 @@ function renderTabPenjualan(container, data) {
                           <span>Rincian</span>
                         </button>
                         ${canVoid && !isVoided && !adaRetur ? `
-                          <button type="button" class="btn btn-sm btn-outline-danger btn-void-nota" data-id="${j.id}" data-nonota="${escapeHtml(j.no_nota)}" data-total="${formatRupiah(j.total)}" title="Batalkan / Void Transaksi">
+                          <button type="button" class="btn btn-sm btn-outline-danger btn-void-nota" data-id="${j.id}" data-nonota="${escapeHtml(j.no_nota)}" data-total="${formatRupiah(j.total)}" title="Batalkan Transaksi">
                             ${ICONS.trash}
-                            <span>Void</span>
+                            <span>Batalkan</span>
                           </button>
                         ` : ''}
                       </div>
@@ -2459,7 +2459,7 @@ function renderTabLabaRugi(container, data) {
       pnlBullets.push(`Pos biaya terbesar: <strong>${escapeHtml(topBiaya.kategori)}</strong> sebesar <strong>${formatRupiah(topBiaya.nominal)}</strong> (${topBiaya.persen}% dari total biaya).`);
     }
   } else {
-    pnlBullets.push('Belum ada transaksi penjualan pada periode ini untuk dianalisa profitabilitasnya.');
+    pnlBullets.push('Belum ada transaksi penjualan pada periode ini untuk dianalisis keuntungannya.');
   }
 
   const insightPnlHtml = renderInsightBox({
@@ -3997,7 +3997,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
   const donutStokTbHtml = renderDonutChart({
     items: [
       { label: 'Stok Produktif (Terjual)', value: tbStokProduktif, color: 'var(--success)', sub: 'Stok berputar aktif' },
-      { label: 'Modal Slow-Moving', value: tbSlowVal, color: 'var(--warning)', sub: `${formatAngka(data?.total_slow_moving || 0)} item (0 terjual)` }
+      { label: 'Modal Barang Lambat Laku', value: tbSlowVal, color: 'var(--warning)', sub: `${formatAngka(data?.total_slow_moving || 0)} item (0 terjual)` }
     ],
     centerLabel: 'Aset Stok',
     centerValue: singkatNominalChart(tbValuasiStok),
@@ -4312,7 +4312,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
           </div>
           <div class="field">
             <label class="field-label text-xs" for="inp-cat-tutup-bulanan">Catatan Evaluasi Owner (Opsional)</label>
-            <textarea id="inp-cat-tutup-bulanan" class="textarea" rows="2" placeholder="Cth: Target omset tercapai, fokus cuci gudang cat slow-moving bulan depan"></textarea>
+            <textarea id="inp-cat-tutup-bulanan" class="textarea" rows="2" placeholder="Cth: Target omset tercapai, fokus promo barang lambat laku bulan depan"></textarea>
           </div>
         </div>
       `,
