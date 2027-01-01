@@ -2723,8 +2723,10 @@ a.list-item:hover {
 .toast-area {
   position: fixed;
   z-index: calc(var(--z-toast) + 20);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: none;
   top: calc(var(--topbar-h) + var(--safe-top) + 8px);
   bottom: auto;
   display: flex;
@@ -2738,6 +2740,7 @@ a.list-item:hover {
   .toast-area {
     left: auto;
     right: var(--sp-5);
+    margin-inline: 0;
     top: calc(var(--topbar-h) + var(--tabbar-h) + 12px);
     bottom: auto;
     transform: none;
@@ -2759,7 +2762,7 @@ a.list-item:hover {
   line-height: 1.4;
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
-  animation: toast-masuk 160ms var(--ease) both;
+  animation: toast-masuk 160ms var(--ease) backwards;
 }
 
 [data-theme="dark"] .toast {
@@ -2899,10 +2902,9 @@ a.list-item:hover {
   align-items: flex-end;
   justify-content: center;
   background: var(--overlay);
-  will-change: opacity;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  animation: pudar-masuk 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pudar-masuk 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @media (min-width: 768px) {
@@ -2954,7 +2956,7 @@ a.list-item:hover {
     backface-visibility: visible;
     transform: none;
     will-change: auto;
-    animation: muncul 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: muncul 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .is-modal .dialog.dialog-sm,
@@ -4027,7 +4029,7 @@ a.list-item:hover {
   }
 
   to {
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -4061,7 +4063,7 @@ a.list-item:hover {
 
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
@@ -4085,7 +4087,7 @@ a.list-item:hover {
 
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -4336,8 +4338,6 @@ a.list-item:hover {
     padding: 8px 14px;
     justify-content: space-between;
     align-items: center;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     touch-action: manipulation;
     cursor: pointer;
     transition: box-shadow var(--dur-fast);
@@ -7159,7 +7159,6 @@ a.list-item:hover {
   color: var(--text-muted);
   opacity: 0;
   pointer-events: none;
-  will-change: transform, opacity;
   transition: opacity var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
@@ -7359,9 +7358,11 @@ a.list-item:hover {
    ========================================================================== */
 .bulk-action-bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 12px);
-  transform: translate3d(-50%, 0, 0);
+  transform: none;
   z-index: calc(var(--z-nav) + 15);
   width: min(760px, calc(100vw - 24px));
   background: var(--surface);
@@ -7375,7 +7376,7 @@ a.list-item:hover {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  animation: muncul var(--dur-fast) var(--ease);
+  animation: muncul var(--dur-fast) var(--ease) backwards;
 }
 
 @media (min-width: 768px) {
@@ -8848,7 +8849,11 @@ tr.lap-page-hidden,
     border-bottom: 0;
     border-left: 1px solid var(--border);
     box-shadow: var(--shadow-xl);
-    animation: geser-dari-kanan 0.22s var(--ease) both;
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+    transform: none;
+    will-change: auto;
+    animation: geser-dari-kanan 0.22s var(--ease) backwards;
   }
 
   .overlay.is-drawer .dialog.dialog-sm {
@@ -9456,7 +9461,7 @@ input[type="search"]::-webkit-search-decoration {
 
 .appearance-popover.is-open {
   display: flex;
-  animation: fadeSlideDown 140ms var(--ease);
+  animation: fadeSlideDown 140ms var(--ease) backwards;
 }
 
 @keyframes fadeSlideDown {
@@ -9466,7 +9471,7 @@ input[type="search"]::-webkit-search-decoration {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -10011,7 +10016,7 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: stretch;
   padding: 0 !important;
   background: var(--surface);
-  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .overlay.is-fullpage.keluar {
@@ -10027,8 +10032,11 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 0 !important;
   box-shadow: none !important;
   background: var(--surface);
-  will-change: transform, opacity;
-  animation: page-dialog-masuk 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: page-dialog-masuk 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 .overlay.is-fullpage.keluar .dialog {
@@ -10185,7 +10193,7 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: center !important;
   padding: var(--sp-4) !important;
   background: var(--overlay);
-  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .overlay.is-compact.keluar {
@@ -10199,8 +10207,11 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 16px !important;
   border: 1px solid var(--border) !important;
   box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
-  will-change: transform, opacity;
-  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 [data-theme="dark"] .overlay.is-compact .dialog {
@@ -10369,7 +10380,7 @@ input[type="search"]::-webkit-search-decoration {
   overflow-y: auto;
   background: var(--bg) !important;
   padding: max(var(--sp-5), var(--safe-top)) var(--sp-4) max(var(--sp-6), var(--safe-bottom)) !important;
-  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .overlay.is-auth-page.keluar {
@@ -10386,8 +10397,11 @@ input[type="search"]::-webkit-search-decoration {
   background: var(--surface);
   box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
   overflow: visible;
-  will-change: transform, opacity;
-  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 .overlay.is-auth-page.keluar .dialog {

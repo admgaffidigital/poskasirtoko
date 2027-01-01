@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.43] - 2027-01-01
+
+### Fixed
+- **[UI] Eliminasi Tampilan Blur / Sub-Pixel Rasterisasi pada Dialog, Halaman Modal, Toast, & Bilah Melayang:**
+  - Menghapus penguncian layer tekstur GPU permanen (`will-change: transform, opacity`, `backface-visibility: hidden`, serta `animation-fill-mode: both` yang berakhir di `translate3d(0, 0, 0) scale(1)`) pada `.overlay.is-fullpage .dialog`, `.overlay.is-compact .dialog`, `.overlay.is-auth-page .dialog`, `.overlay.is-drawer .dialog`, `.toast`, dan popover di [components.css](frontend/css/components.css) serta [layout.css](frontend/css/layout.css). Kini seluruh animasi masuk memakai `backwards` dan berakhir di `transform: none` + `will-change: auto` sehingga teks, kolom input, dan garis tipis `1px` langsung kembali tajam (native subpixel rendering) pada layar Windows DPI 125%/150% maupun Android WebView.
+  - Mengganti perataan tengah berbasis `left: 50%; transform: translateX(-50%)` / `translate3d(-50%, 0, 0)` (penyebab teks buram di koordinat setengah piksel) menjadi `left: 0; right: 0; margin-inline: auto; transform: none;` pada `.toast-area`, `.bulk-action-bar` ([components.css](frontend/css/components.css)), dan `.kp-floating-bar` ([katalog-publik.css](frontend/css/katalog-publik.css)).
+  - Merapikan status akhir terbuka `.sidebar.is-mobile-open` ([layout.css](frontend/css/layout.css)) dan `.promo-back-top.is-visible` ([promo.css](frontend/css/promo.css)) ke `transform: none`, serta menghapus `backface-visibility: hidden` pada `.pos-mobile-floating-cart` & `.bottomnav`.
+
 ## [2.4.42] - 2027-01-01
 
 ### Changed

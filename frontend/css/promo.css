@@ -1362,7 +1362,7 @@
 .promo-back-top.is-visible {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: none;
 }
 
 .promo-back-top:hover {
