@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.48] - 2027-01-01
+
+### Changed
+- **[UI][POS-JUAL][PRODUK] Penyegaran Ritme Spasial, Kesejajaran Card Box, List View Native App, & Header Ringkas:**
+  - **POS Kasir Grid & List View ([components.css](frontend/css/components.css)):** Memperlebar kartu grid POS (`188px` tablet / `204px` desktop / `216px` layar lebar, `gap: 14–16px`) dengan tinggi judul & garis harga seragam agar seluruh kartu sejajar presisi. Mengubah *List View* POS dari tumpukan kotak-kotak terpisah menjadi **1 wadah bersih bergaya Native App** dengan pemisah garis tipis `1px` dan ruang baris lega (`13px 16px`).
+  - **Kesejajaran KPI & Ruang Bernapas Halaman ([components.css](frontend/css/components.css), [layout.css](frontend/css/layout.css)):** Menyeragamkan tinggi & padding kartu KPI (`.stat-card-pro`) di desktop/tablet, serta membentuk **grid simetris 2×2** di HP agar tidak menumpuk memanjang ke bawah. Menambah ruang lega pada `.content`, `.card-header`, `.card-body`, tabel desktop, dan kartu mobile.
+  - **Header Manajemen Produk Ringkas 1 Baris ([produk.js](frontend/js/modules/produk.js)):** Menggabungkan 4 tombol sekunder (*Katalog Online Publik, Cetak Katalog PDF A4, Daftar Belanja Stok, Panduan Varian & Satuan*) ke dalam menu popover rapi **`Alat & Katalog ▾`**, berdampingan sejajar dengan `Impor / Ekspor` dan `+ Tambah Produk`.
+
 ## [2.4.47] - 2027-01-01
 
 ### Added & Changed

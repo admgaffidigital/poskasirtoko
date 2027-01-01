@@ -132,26 +132,37 @@ export async function renderProdukModule(container) {
           <p>Kelola daftar barang, varian, satuan konversi, harga eceran & grosir</p>
         </div>
         <div class="row" style="gap: var(--sp-2); align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-link-katalog-online" title="Bagikan Link Etalase Katalog Online Publik + Order WhatsApp">
-            ${ICONS.store}
-            <span>Katalog Online</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="btn-buat-katalog-pdf" title="Buat & Simpan Katalog Produk PDF A4 untuk Pelanggan / Proyek">
-            ${ICONS.clipboard}
-            <span>Katalog PDF</span>
-          </button>
-          ${canEdit ? `
-            <button type="button" class="btn btn-secondary" id="btn-asisten-restock-prd" title="Buat Daftar Belanja Isi Ulang Stok (PO WhatsApp Supplier) dari Barang Habis & Menipis">
-              ${ICONS.truck}
-              <span>Belanja Stok</span>
+          <div class="action-menu-wrap" id="prd-alat-menu-wrap">
+            <button type="button" class="btn btn-secondary" id="btn-prd-alat-toggle" aria-expanded="false" aria-haspopup="menu" title="Katalog Online, Katalog PDF, Belanja Stok &amp; Panduan">
+              ${ICONS.grid}
+              <span>Alat &amp; Katalog</span>
+              ${ICONS.chevronDown}
             </button>
-            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Impor / Ekspor & Pembaruan Massal Produk via Excel (.xlsx)">
+            <div class="action-menu-pop" id="prd-alat-menu-pop" role="menu">
+              <button type="button" class="action-menu-item" id="btn-link-katalog-online" role="menuitem">
+                ${ICONS.store}
+                <span>Katalog Online Publik</span>
+              </button>
+              <button type="button" class="action-menu-item" id="btn-buat-katalog-pdf" role="menuitem">
+                ${ICONS.clipboard}
+                <span>Cetak Katalog PDF A4</span>
+              </button>
+              ${canEdit ? `
+                <button type="button" class="action-menu-item" id="btn-asisten-restock-prd" role="menuitem">
+                  ${ICONS.truck}
+                  <span>Daftar Belanja Stok</span>
+                </button>
+                <button type="button" class="action-menu-item" id="btn-panduan-varian-header" role="menuitem">
+                  ${ICONS.helpCircle}
+                  <span>Panduan Varian &amp; Satuan</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          ${canEdit ? `
+            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Impor / Ekspor &amp; Pembaruan Massal Produk via Excel (.xlsx)">
               ${ICONS.fileSpreadsheet}
               <span>Impor / Ekspor</span>
-            </button>
-            <button type="button" class="btn btn-secondary" id="btn-panduan-varian-header" title="Tata Cara & Panduan Penggunaan Varian dan Satuan">
-              ${ICONS.helpCircle}
-              <span>Panduan Varian &amp; Satuan</span>
             </button>
             <button type="button" class="btn btn-primary" id="btn-tambah-produk">
               ${ICONS.plus}
@@ -505,6 +516,25 @@ export async function renderProdukModule(container) {
       daftarKategori: cacheDaftarKategoriPrd,
       kategoriAwal: filterState.kategori_id || ''
     });
+  });
+
+  // 0a. Toggle Popover "Alat & Katalog" pada Header Produk (rapi 1 baris)
+  const btnAlatToggle = $('#btn-prd-alat-toggle', container);
+  const popAlatMenu = $('#prd-alat-menu-pop', container);
+  const tutupPopAlat = () => {
+    popAlatMenu?.classList.remove('is-open');
+    btnAlatToggle?.setAttribute('aria-expanded', 'false');
+  };
+  btnAlatToggle?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const buka = !popAlatMenu?.classList.contains('is-open');
+    popAlatMenu?.classList.toggle('is-open', buka);
+    btnAlatToggle.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  });
+  popAlatMenu?.addEventListener('click', () => tutupPopAlat());
+  document.addEventListener('click', (ev) => {
+    if (!container.isConnected) return;
+    if (!ev.target.closest('#prd-alat-menu-wrap')) tutupPopAlat();
   });
 
   // 0b. Import / Update Massal Produk & Harga via Excel / CSV (Owner & Admin)

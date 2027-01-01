@@ -4472,35 +4472,29 @@ a.list-item:hover {
 .pos-grid-container {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
+  gap: 10px;
   padding-bottom: var(--sp-6);
+  align-items: stretch;
 }
 
 @media (min-width: 640px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-    gap: var(--sp-3);
-  }
-}
-
-@media (min-width: 768px) {
-  .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+    gap: 14px;
   }
 }
 
 @media (min-width: 1024px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+    gap: 14px;
   }
 }
 
 @media (min-width: 1366px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+    gap: 16px;
   }
 }
 
@@ -4637,20 +4631,20 @@ a.list-item:hover {
 
 /* Konten Bawah Kartu Grid */
 .pos-card-content {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   flex: 1;
-  gap: 4px;
+  gap: 6px;
 }
 
 .pos-card-meta-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  min-height: 16px;
+  gap: 6px;
+  min-height: 18px;
 }
 
 .pos-card-sku {
@@ -4664,25 +4658,25 @@ a.list-item:hover {
 
 .pos-card-title {
   font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   color: var(--text);
-  line-height: 1.35;
+  line-height: 1.38;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.7em;
+  min-height: 2.76em;
 }
 
 .pos-card-bottom {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .pos-card-pricing {
@@ -4750,26 +4744,32 @@ a.list-item:hover {
   background: var(--primary-active);
 }
 
-/* ---------- Container List Catalog ---------- */
+/* ---------- Container List Catalog (1 Wadah Bersih Native App Tanpa Tumpukan Kotak) ---------- */
 .pos-list-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: var(--sp-6);
-}
-
-/* ---------- Product Row (List View ala Native App) ---------- */
-.pos-list-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--sp-6);
+}
+
+/* ---------- Product Row (List View Presisi 1-Garis ala Native App) ---------- */
+.pos-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease);
   user-select: none;
   touch-action: manipulation;
   contain: layout style paint;
@@ -4777,15 +4777,16 @@ a.list-item:hover {
   contain-intrinsic-size: 72px;
 }
 
+.pos-list-item:last-child {
+  border-bottom: 0;
+}
+
 .pos-list-item:hover {
-  transform: translateY(-1.5px);
-  border-color: var(--primary);
-  box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+  background: var(--surface-2);
 }
 
 .pos-list-item:active {
-  transform: scale(0.985);
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 .pos-list-avatar {
@@ -11170,6 +11171,191 @@ input[type="search"]::-webkit-search-decoration {
   .legal-info-grid,
   .legal-segment-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================================================== */
+/* SISTEM RITME SPASIAL & KESEJAJARAN NATIVE APP (v2.4.48)                    */
+/* Card Box lega, KPI sejajar presisi, List View bersih, & Menu Aksi ringkas  */
+/* ========================================================================== */
+
+/* 1. Proporsi Card Box & Header/Body yang Bernapas Lega */
+.card {
+  border-radius: var(--radius-xl);
+}
+
+.card-header {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.card-body {
+  padding: var(--sp-4);
+}
+
+@media (min-width: 1024px) {
+  .card-header {
+    padding: 14px 20px;
+  }
+
+  .card-body {
+    padding: 18px 20px;
+  }
+
+  .table th,
+  .table td {
+    padding: 11px 14px;
+  }
+
+  [data-density="compact"] .table th,
+  [data-density="compact"] .table td {
+    padding: 7px 11px;
+  }
+}
+
+/* 2. Kesejajaran Presisi Kartu KPI (.stat-card-pro) di Desktop, Tablet, & HP */
+.card-grid:has(.stat-card-pro) {
+  gap: 14px;
+  align-items: stretch;
+}
+
+.stat-card-pro {
+  border-radius: var(--radius-xl);
+  padding: 16px 18px;
+  min-height: 106px;
+  justify-content: space-between;
+}
+
+.stat-card-pro .stat-card-value {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@media (max-width: 639px) {
+  .card-grid:has(.stat-card-pro) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .stat-card-pro {
+    padding: 12px 13px;
+    min-height: 92px;
+  }
+
+  .stat-card-pro .stat-card-header {
+    margin-bottom: 6px;
+  }
+
+  .stat-card-pro .stat-card-value {
+    font-size: var(--fs-md);
+  }
+
+  .stat-card-pro .stat-card-desc {
+    font-size: var(--fs-2xs);
+  }
+
+  /* Kartu hero/terakhir yang sendirian di baris ganjil otomatis selebar penuh */
+  .card-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 3. List Ringkasan / Peringkat (.dash-row) Sejajar Bersih */
+.dash-row {
+  padding: 12px 16px;
+}
+
+/* 4. Menu Dropdown Aksi Header (Ringkaskan Tombol Sekunder agar Header 1 Baris Lega) */
+.action-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.action-menu-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  padding: 6px;
+  z-index: calc(var(--z-sticky) + 25);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="dark"] .action-menu-pop {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 42px -10px rgba(0, 0, 0, 0.55);
+}
+
+.action-menu-pop.is-open {
+  display: flex;
+  animation: fadeSlideDown 140ms var(--ease) backwards;
+}
+
+.action-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.action-menu-item:hover {
+  background: var(--surface-2);
+  color: var(--primary);
+}
+
+.action-menu-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.action-menu-item:hover svg {
+  color: var(--primary);
+}
+
+@media (max-width: 639px) {
+  .action-menu-pop {
+    left: 0;
+    right: auto;
+    min-width: 240px;
+  }
+}
+
+/* 5. Grid Kartu Produk & List Mobile Lebih Ringkas & Lega */
+@media (min-width: 768px) {
+  .card-grid:not(:has(.stat-card-pro)) {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .table-wrap:not(.keep-table) .table tbody {
+    gap: 10px;
+  }
+
+  .table-wrap:not(.keep-table) .table tbody tr {
+    border-radius: var(--radius-xl);
+    padding: 12px 14px;
+  }
+
+  .table-wrap:not(.keep-table) .table td {
+    padding: 5px 0;
   }
 }
 
