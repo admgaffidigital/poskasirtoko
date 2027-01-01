@@ -16,6 +16,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.38] - 2027-01-01
+
+### Changed
+- **[PWA] Sinkronisasi Real-Time Otomatis untuk Landing Page & Web Katalog Publik:**
+  - **Landing Page (`/` — [promo.js](frontend/js/promo.js)):** Menambahkan mesin sinkronisasi real-time (`segarkanLandingRealtime`) dengan deteksi perubahan fingerprint JSON; otomatis menyegarkan konten CMS, testimoni, panduan, jumlah toko aktif, dan katalog Add-On saat tab kembali fokus (`visibilitychange`/`focus`), saat internet tersambung kembali (`online`), serta polling ringan tiap 45 detik tanpa mengganggu modal/lightbox aktif.
+  - **Web Katalog Publik (`/katalog` — [katalog-publik.js](frontend/js/katalog-publik.js)):** Menambahkan sinkronisasi real-time (`segarkanKatalogRealtime`, `cache: 'no-store'`) saat tab kembali aktif, `online`, dan polling ringan tiap 30 detik; otomatis menyelaraskan harga terbaru pada keranjang pesanan WhatsApp pembeli tanpa mereset pencarian/filter.
+  - **Service Worker ([sw.js](frontend/sw.js)):** Mengubah strategi navigasi halaman publik (`promo.html` & `katalog.html`) ke **Network-First** dengan fallback cache offline serta memicu `reg.update()` setiap kali tab kembali aktif agar pembaruan desain/kode selalu tampil seketika.
+  - **File terdampak:** `frontend/js/promo.js`, `frontend/js/katalog-publik.js`, `frontend/sw.js`, `package.json`, `frontend/version.json`, `frontend/js/config.js`, `frontend/index.html`, `frontend/js/app.js`.
+  - **Dampak:** Perubahan CMS, harga barang, stok, maupun foto varian dari aplikasi POS langsung tampil real-time di Landing Page dan Web Katalog tanpa perlu refresh manual.
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.37] - 2027-01-01
 
 ### Added

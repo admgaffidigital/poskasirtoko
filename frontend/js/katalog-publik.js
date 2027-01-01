@@ -130,6 +130,7 @@ async function fetchKatalogPublik() {
   try {
     const res = await fetch(KATALOG_ENDPOINT_URL, {
       method: 'POST',
+      cache: 'no-store',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'katalog.publik',
@@ -1041,15 +1042,56 @@ async function initKatalogPublik() {
   }
 
   const cached = ambilDataKatalogCache();
-  if (cached) {
-    terapkanDataKatalog(cached);
-    renderShellUtama();
-  }
+  let lastKatalogHash = '';
+  let lastKatalogFetchAt = 0;
+  let katalogFetchBusy = false;
 
-  try {
-    const fresh = await fetchKatalogPublik();
-    simpanDataKatalogCache(fresh);
-    terapkanDataKatalog(fresh);
+  const hitungFingerprintKatalog = (d) => {
+    try {
+      return JSON.stringify({
+        t: d?.toko || null,
+        k: d?.kategori || [],
+        p: d?.produk || []
+      });
+    } catch (_) {
+      return String(Date.now());
+    }
+  };
+
+  const sinkronkanHargaCartDariProduk = () => {
+    if (!Array.isArray(state.cart) || !state.cart.length) return;
+    let adaUbah = false;
+    const prodMap = new Map(state.produk.map((p) => [String(p.id), p]));
+    state.cart.forEach((it) => {
+      const pr = prodMap.get(String(it.produk_id));
+      if (!pr) return;
+      let ritelBaru = Number(pr.harga_ritel || 0);
+      let grosirBaru = Number(pr.harga_grosir || 0);
+      let minGrosirBaru = Number(pr.min_grosir_qty || 0);
+      if (it.varian_id && Array.isArray(pr.varian)) {
+        const vr = pr.varian.find((v) => String(v.id) === String(it.varian_id));
+        if (vr) {
+          ritelBaru = Number(vr.harga_ritel || ritelBaru);
+          grosirBaru = Number(vr.harga_grosir || grosirBaru);
+        }
+      } else if (it.satuan && it.satuan !== pr.satuan_dasar && Array.isArray(pr.satuan_konversi)) {
+        const sat = pr.satuan_konversi.find((s) => String(s.satuan) === String(it.satuan));
+        if (sat) {
+          ritelBaru = Number(sat.harga_ritel || ritelBaru);
+          grosirBaru = Number(sat.harga_grosir || grosirBaru);
+        }
+      }
+      if (ritelBaru > 0 && (it.harga_ritel !== ritelBaru || it.harga_grosir !== grosirBaru || it.min_grosir_qty !== minGrosirBaru)) {
+        it.harga_ritel = ritelBaru;
+        it.harga_grosir = grosirBaru;
+        it.min_grosir_qty = minGrosirBaru;
+        adaUbah = true;
+      }
+    });
+    if (adaUbah) simpanCartLokal();
+  };
+
+  const perbaruiDomKatalogHalus = () => {
     if (document.getElementById('kp-grid')) {
       const elNama = document.querySelector('.kp-store-name');
       const elAddr = document.querySelector('.kp-store-addr');
@@ -1078,7 +1120,7 @@ async function initKatalogPublik() {
         elFooter.innerHTML = `
           <div class="fw-semibold" style="color: var(--text);">${escapeHtml(state.toko.nama || 'Toko Bangunan')}</div>
           ${state.toko.alamat ? `<div style="margin-top: 2px;">${escapeHtml(state.toko.alamat)}</div>` : ''}
-          <div style="margin-top: 4px;">Harga dapat berubah sewaktu-waktu. Konfirmasi ketersediaan &amp; ongkir langsung melalui WhatsApp toko.</div>
+          <div style="margin-top: 4px;">Harga &amp; ketersediaan disinkronkan real-time dari sistem kasir. Konfirmasi ongkir langsung melalui WhatsApp toko.</div>
         `;
       }
       renderKategoriChips();
@@ -1087,29 +1129,78 @@ async function initKatalogPublik() {
     } else {
       renderShellUtama();
     }
-  } catch (err) {
-    const code = String(err?.code || '').toUpperCase();
-    const isHardStop = code === 'PLAN_REQUIRED' || code === 'TENANT_INACTIVE' || code === 'NOT_FOUND';
-    if (!cached || isHardStop) {
-      const root = document.getElementById('katalog-app');
-      if (root) {
-        const judul = code === 'PLAN_REQUIRED'
-          ? 'Katalog Online Belum Aktif'
-          : (code === 'NOT_FOUND' ? 'Kode Toko Tidak Ditemukan' : (code === 'TENANT_INACTIVE' ? 'Katalog Toko Sementara Tidak Aktif' : 'Gagal Memuat Katalog'));
-        root.innerHTML = `
-          <div class="kp-boot">
-            <div class="kp-boot-card">
-              <div style="color: ${code === 'PLAN_REQUIRED' ? 'var(--warning)' : 'var(--danger)'};">${ICONS.alertTriangle}</div>
-              <div class="fw-bold text-md" style="margin-top: 10px;">${escapeHtml(judul)}</div>
-              <div class="text-xs text-muted" style="margin-top: 6px; line-height: 1.5;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
-              ${!isHardStop ? '<button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>' : ''}
-            </div>
-          </div>
-        `;
-        document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
-      }
-    }
+  };
+
+  if (cached) {
+    lastKatalogHash = hitungFingerprintKatalog(cached);
+    terapkanDataKatalog(cached);
+    renderShellUtama();
   }
+
+  const segarkanKatalogRealtime = async ({ paksa = false, isInitial = false } = {}) => {
+    if (katalogFetchBusy) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (!paksa && now - lastKatalogFetchAt < 10000) return;
+    // Jangan ganggu user yang sedang membuka modal detail varian atau checkout WA
+    if (!isInitial && document.querySelector('.overlay:not(.keluar)')) return;
+
+    katalogFetchBusy = true;
+    lastKatalogFetchAt = now;
+    try {
+      const fresh = await fetchKatalogPublik();
+      const nextHash = hitungFingerprintKatalog(fresh);
+      const changed = isInitial || !lastKatalogHash || nextHash !== lastKatalogHash;
+      simpanDataKatalogCache(fresh);
+      if (changed) {
+        lastKatalogHash = nextHash;
+        terapkanDataKatalog(fresh);
+        sinkronkanHargaCartDariProduk();
+        perbaruiDomKatalogHalus();
+      }
+    } catch (err) {
+      if (!isInitial) return;
+      const code = String(err?.code || '').toUpperCase();
+      const isHardStop = code === 'PLAN_REQUIRED' || code === 'TENANT_INACTIVE' || code === 'NOT_FOUND';
+      if (!cached || isHardStop) {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          const judul = code === 'PLAN_REQUIRED'
+            ? 'Katalog Online Belum Aktif'
+            : (code === 'NOT_FOUND' ? 'Kode Toko Tidak Ditemukan' : (code === 'TENANT_INACTIVE' ? 'Katalog Toko Sementara Tidak Aktif' : 'Gagal Memuat Katalog'));
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: ${code === 'PLAN_REQUIRED' ? 'var(--warning)' : 'var(--danger)'};">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">${escapeHtml(judul)}</div>
+                <div class="text-xs text-muted" style="margin-top: 6px; line-height: 1.5;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
+                ${!isHardStop ? '<button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>' : ''}
+              </div>
+            </div>
+          `;
+          document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
+        }
+      }
+    } finally {
+      katalogFetchBusy = false;
+    }
+  };
+
+  await segarkanKatalogRealtime({ paksa: true, isInitial: true });
+
+  // Segarkan otomatis real-time saat kembali ke tab, online kembali, & berkala setiap 30 detik
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      segarkanKatalogRealtime({ paksa: false, isInitial: false });
+    }
+  });
+  window.addEventListener('focus', () => segarkanKatalogRealtime({ paksa: false, isInitial: false }));
+  window.addEventListener('online', () => segarkanKatalogRealtime({ paksa: true, isInitial: false }));
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      segarkanKatalogRealtime({ paksa: false, isInitial: false });
+    }
+  }, 30000);
 }
 
 /** Pastikan Katalog Publik (/katalog) selalu menerima pembaruan CSS/JS terbaru dari Service Worker di HP */
@@ -1140,6 +1231,11 @@ function sinkronkanSwKatalog() {
         });
       });
       reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => { });
+        }
+      });
     }).catch(() => { });
   } catch (_) { }
 }

@@ -1806,15 +1806,52 @@ function initPromoPage() {
     });
   });
 
-  // Fetch 1-shot live CMS bundle dari Supabase (config + guides + customers + addons + stats)
-  saasCall('landing.publikData', {}, { timeoutMs: 15000 })
-    .then((res) => {
+  // Real-time Sync Engine untuk Beranda Landing Page (CMS, Testimoni, Panduan, Add-On & Jumlah Toko)
+  let lastLandingHash = '';
+  let lastLandingFetchAt = 0;
+  let landingFetchBusy = false;
+
+  const hitungFingerprintLanding = (res) => {
+    try {
+      return JSON.stringify({
+        c: res?.config || null,
+        g: res?.guides || [],
+        u: res?.customers || [],
+        a: res?.addons || [],
+        s: res?.stats || {}
+      });
+    } catch (_) {
+      return String(Date.now());
+    }
+  };
+
+  if (cachedLanding) {
+    lastLandingHash = hitungFingerprintLanding(cachedLanding);
+  }
+
+  const segarkanLandingRealtime = async (paksa = false) => {
+    if (landingFetchBusy) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (!paksa && now - lastLandingFetchAt < 12000) return;
+    // Jangan ganggu DOM jika user sedang membuka lightbox atau modal checkout/legal
+    if (!paksa && document.querySelector('.overlay:not(.keluar), .promo-lightbox')) return;
+
+    landingFetchBusy = true;
+    lastLandingFetchAt = now;
+    try {
+      const res = await saasCall('landing.publikData', {}, { timeoutMs: 15000 });
       if (!res || typeof res !== 'object') return;
+      const nextHash = hitungFingerprintLanding(res);
+      const changed = !lastLandingHash || nextHash !== lastLandingHash || !cmsState.addonLoaded;
+      cmsState.addonLoaded = true;
+      if (!changed) return;
+
+      lastLandingHash = nextHash;
       cmsState.config = gabungConfig(res.config);
       cmsState.guides = Array.isArray(res.guides) ? res.guides : [];
       cmsState.customers = Array.isArray(res.customers) ? res.customers : [];
       cmsState.stats = res.stats || {};
-      cmsState.addonLoaded = true;
       addonState.items = Array.isArray(res.addons) ? res.addons : [];
       simpanCacheLanding(res);
 
@@ -1823,11 +1860,31 @@ function initPromoPage() {
       renderCustomersSection();
       renderPromoAddons();
       applySectionVisibility();
-    })
-    .catch(() => {
-      cmsState.addonLoaded = true;
-      renderPromoAddons();
-    });
+    } catch (_) {
+      if (!cmsState.addonLoaded) {
+        cmsState.addonLoaded = true;
+        renderPromoAddons();
+      }
+    } finally {
+      landingFetchBusy = false;
+    }
+  };
+
+  segarkanLandingRealtime(true);
+
+  // Segarkan diam-diam saat pengunjung kembali ke tab, online kembali, & berkala setiap 45 detik
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      segarkanLandingRealtime(false);
+    }
+  });
+  window.addEventListener('focus', () => segarkanLandingRealtime(false));
+  window.addEventListener('online', () => segarkanLandingRealtime(true));
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      segarkanLandingRealtime(false);
+    }
+  }, 45000);
 
   // Dukung tautan langsung ?legal=privasi | ?legal=syarat | ?legal=tentang (siap untuk Google Play Store & share WA)
   try {
@@ -1871,6 +1928,11 @@ function sinkronkanSwPublik() {
         });
       });
       reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => { });
+        }
+      });
     }).catch(() => { });
   } catch (_) { }
 }
