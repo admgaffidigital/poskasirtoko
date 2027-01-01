@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.45] - 2027-01-01
+
+### Changed & Added
+- **[DASHBOARD][UI] Penyempurnaan Bahasa Ramah Pemula, Kesimpulan Otomatis, & Ekspor Excel Pengiriman pada Menu Laporan:**
+  - Menyederhanakan istilah akuntansi/asing di [laporan.js](frontend/js/modules/laporan.js) dan [evaluasi-pdf.js](frontend/js/utils/evaluasi-pdf.js) agar langsung dipahami pemilik toko awam (`Valuasi Stok` → `Nilai Aset Stok`, `Slow-Moving / Dead Stock` → `Barang Lambat Laku (0 Terjual)`, `MoM` → `Banding Bulan Lalu / vs Bulan Lalu`, `Z-Report` → `Audit Laci & Shift Kasir`, `Gross/Net Sales & COGS` → bahasa transaksi sehari-hari).
+  - Menambahkan kotak **Kesimpulan Otomatis (`renderInsightBox`)** di tab **Arus Kas** (langsung menyimpulkan surplus/defisit uang masuk vs keluar) dan tab **Nilai Aset Stok** (langsung menyimpulkan total modal stok & jumlah barang kritis/habis yang harus segera di-restock).
+  - Menambahkan fitur **Ekspor Excel (`.xlsx`)** untuk tab **Pengiriman & Surat Jalan** (`laporan_pengiriman_YYYY-MM-DD_sd_YYYY-MM-DD.xlsx`) lengkap dengan daftar muatan barang, alamat, sisa kirim, ongkir, status kirim, dan baris **TOTAL**.
+
 ## [2.4.44] - 2027-01-01
 
 ### Added & Changed

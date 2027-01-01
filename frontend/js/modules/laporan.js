@@ -186,7 +186,7 @@ export async function renderLaporanModule(container) {
           <h2>Dashboard & Laporan Usaha</h2>
           <p>Ringkasan performa penjualan, pembelian, arus kas, persediaan stok, dan laba toko</p>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-lap-ekspor-excel" style="display: ${(stateLaporan.tabAktif === 'tutupbuku' || stateLaporan.tabAktif === 'pengiriman') ? 'none' : 'inline-flex'}; align-items: center; gap: 6px; flex-shrink: 0;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-lap-ekspor-excel" style="display: ${stateLaporan.tabAktif === 'tutupbuku' ? 'none' : 'inline-flex'}; align-items: center; gap: 6px; flex-shrink: 0;">
           ${ICONS.download}
           <span>Ekspor Excel</span>
         </button>
@@ -255,7 +255,7 @@ export async function renderLaporanModule(container) {
         ` : ''}
         <button type="button" id="tab-btn-stok" class="btn btn-sm" aria-pressed="${stateLaporan.tabAktif === 'stok'}">
           ${ICONS.box}
-          <span>Valuasi Stok</span>
+          <span>Nilai Aset Stok</span>
         </button>
         <button type="button" id="tab-btn-shift" class="btn btn-sm" aria-pressed="${stateLaporan.tabAktif === 'shift'}">
           ${ICONS.cashier}
@@ -438,10 +438,10 @@ const LAPORAN_PRO_TABS = {
   pembelian: { nama: 'Laporan Pembelian & Kulakan', desc: 'Analisis riwayat faktur kulakan distributor, HPP landed cost, dan performa supplier.' },
   aruskas: { nama: 'Laporan Arus Kas', desc: 'Pantau arus uang masuk dan keluar (tunai, transfer, QRIS, biaya operasional, hingga kasbon).' },
   labarugi: { nama: 'Laporan Laba Rugi & Margin', desc: 'Hitung laba kotor, beban operasional, laba bersih, dan margin per produk secara otomatis.' },
-  stok: { nama: 'Valuasi Aset & Persediaan Stok', desc: 'Nilai total modal persediaan (HPP), deteksi stok kritis/habis, dan barang slow-moving.' },
-  shift: { nama: 'Riwayat Shift Kasir (Z-Report)', desc: 'Rekonsiliasi laci kasir, selisih fisik kas, dan rekap per shift.' },
+  stok: { nama: 'Nilai Aset & Persediaan Stok', desc: 'Total nilai modal barang (HPP), deteksi stok menipis/habis, dan barang lambat laku.' },
+  shift: { nama: 'Audit Laci & Shift Kasir', desc: 'Pencocokan uang fisik laci kasir, selisih kas, dan rekap per shift.' },
   pengiriman: { nama: 'Antrean Pengiriman & Surat Jalan', desc: 'Pantau status kirim barang proyek, kirim sebagian (bon), dan cetak Surat Jalan.' },
-  tutupbuku: { nama: 'Tutup Buku & Evaluasi Bulanan', desc: 'Kunci periode akuntansi bulanan, perbandingan MoM, serta ekspor PDF A4 & Excel.' }
+  tutupbuku: { nama: 'Tutup Buku & Evaluasi Bulanan', desc: 'Kunci transaksi bulanan, perbandingan dengan bulan lalu, serta ekspor PDF A4 & Excel.' }
 };
 
 function renderProLockedState(target, tabId) {
@@ -510,8 +510,7 @@ async function muatDataTabAktif(container) {
   }
   const btnLapExcel = $('#btn-lap-ekspor-excel', container);
   if (btnLapExcel) {
-    const sembunyiExcel = stateLaporan.tabAktif === 'tutupbuku' || stateLaporan.tabAktif === 'pengiriman';
-    btnLapExcel.style.display = sembunyiExcel ? 'none' : 'inline-flex';
+    btnLapExcel.style.display = stateLaporan.tabAktif === 'tutupbuku' ? 'none' : 'inline-flex';
   }
 
   // Untuk Paket Basic Gratis: langsung tampilkan kartu ajakan Bisnis Pro yang rapi pada tab PRO (tanpa pesan error merah)
@@ -2170,8 +2169,28 @@ function renderTabArusKas(container, data) {
     emptyText: 'Belum ada pengeluaran kas di periode ini'
   });
 
+  const kasMasuk = Number(r.total_kas_masuk || 0);
+  const kasKeluar = Number(r.total_kas_keluar || 0);
+  const kasBersih = Number(r.arus_kas_bersih || 0);
+  const insightArusKasHtml = renderInsightBox({
+    icon: ICONS.wallet,
+    title: 'Kesimpulan Arus Kas Toko',
+    badge: kasMasuk === 0 && kasKeluar === 0
+      ? 'Belum Ada Transaksi'
+      : (kasBersih >= 0 ? 'Arus Kas Surplus' : 'Pengeluaran Lebih Besar'),
+    badgeTone: kasMasuk === 0 && kasKeluar === 0 ? 'info' : (kasBersih >= 0 ? 'success' : 'warning'),
+    summary: kasMasuk === 0 && kasKeluar === 0
+      ? 'Belum ada aliran uang masuk maupun uang keluar pada rentang tanggal yang dipilih.'
+      : (kasBersih >= 0
+        ? `Uang masuk lebih besar ${formatRupiah(kasBersih)} dibanding uang keluar. Kondisi kas periode ini sehat (Tunai di laci: ${formatRupiah(r.saldo_tunai_kasir || 0)}, Bank/QRIS: ${formatRupiah(r.saldo_bank_non_tunai || 0)}).`
+        : `Uang keluar lebih besar ${formatRupiah(Math.abs(kasBersih))} dibanding uang masuk. Periksa kembali belanja stok besar, pelunasan hutang supplier, atau biaya operasional periode ini.`)
+  });
+
   container.innerHTML = `
     <div class="stack" style="gap: var(--sp-4);">
+      <!-- Kesimpulan Cepat Arus Kas -->
+      ${insightArusKasHtml}
+
       <!-- Kartu Ringkasan Arus Kas -->
       <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
         <div class="stat-card-pro">
@@ -2192,13 +2211,13 @@ function renderTabArusKas(container, data) {
         </div>
         <div class="stat-card-pro">
           <div class="stat-card-header">
-            <span class="stat-card-title">Arus Kas Bersih (Net Flow)</span>
+            <span class="stat-card-title">Selisih Kas Bersih</span>
             <div class="stat-card-icon icon-blue">${ICONS.chart}</div>
           </div>
           <div class="stat-card-value" style="color: ${r.arus_kas_bersih >= 0 ? 'var(--primary)' : 'var(--danger)'};">
             ${formatRupiah(r.arus_kas_bersih || 0)}
           </div>
-          <div class="stat-card-desc">Selisih kas masuk dikurangi kas keluar</div>
+          <div class="stat-card-desc">Total uang masuk dikurangi uang keluar</div>
         </div>
         <div class="stat-card-pro">
           <div class="stat-card-header">
@@ -2512,7 +2531,7 @@ function renderTabLabaRugi(container, data) {
         <div class="card-body">
           <div class="stack" style="gap: var(--sp-2); max-width: 650px; margin: 0 auto;">
             <div class="cluster" style="justify-content: space-between; font-size: var(--fs-base);">
-              <span>Penjualan Kotor (Gross Sales):</span>
+              <span>Penjualan Kotor (Sebelum Diskon):</span>
               <span style="font-weight: var(--fw-semibold);">${formatRupiah(r.omset_kotor || 0)}</span>
             </div>
             <div class="cluster" style="justify-content: space-between; font-size: var(--fs-base); color: var(--warning);">
@@ -2532,12 +2551,12 @@ function renderTabLabaRugi(container, data) {
               </div>
             ` : ''}
             <div class="cluster" style="justify-content: space-between; font-size: var(--fs-lg); font-weight: var(--fw-bold); border-top: 1px solid var(--border); padding-top: var(--sp-2);">
-              <span>Penjualan Bersih (Net Sales):</span>
+              <span>Penjualan Bersih (Setelah Diskon &amp; Retur):</span>
               <span style="color: var(--primary);">${formatRupiah(r.omset_bersih || 0)}</span>
             </div>
 
             <div class="cluster" style="justify-content: space-between; font-size: var(--fs-base); color: var(--danger); margin-top: var(--sp-2);">
-              <span>Harga Pokok Penjualan (HPP / COGS):</span>
+              <span>Total Modal Pokok Terjual (HPP):</span>
               <span style="font-weight: var(--fw-semibold);">- ${formatRupiah(r.total_hpp || 0)}</span>
             </div>
             ${Number(r.total_retur_hpp || 0) > 0 ? `
@@ -2744,9 +2763,25 @@ function renderTabStokValuasi(container, data) {
     maxItems: 6
   });
 
+  const totalPerluRestok = totalHabis + totalKritis;
+  const insightStokHtml = renderInsightBox({
+    icon: ICONS.box,
+    title: 'Kesimpulan Kesehatan Stok Toko',
+    badge: totalPerluRestok > 0 ? `${formatAngka(totalPerluRestok)} Item Perlu Restok` : 'Semua Stok Aman',
+    badgeTone: totalHabis > 0 ? 'danger' : (totalKritis > 0 ? 'warning' : 'success'),
+    summary: totalItemAktif === 0
+      ? 'Belum ada produk aktif yang tercatat di katalog.'
+      : (totalPerluRestok > 0
+        ? `${isOwner ? `Total nilai modal stok tersimpan ${formatRupiah(r.total_nilai_aset || 0)} dari ${formatAngka(totalItemAktif)} barang aktif. ` : `Terdapat ${formatAngka(totalItemAktif)} barang aktif. `}Perhatian: ada ${formatAngka(totalHabis)} barang habis dan ${formatAngka(totalKritis)} barang menipis yang perlu segera diorder ulang.`
+        : `${isOwner ? `Total nilai modal stok tersimpan ${formatRupiah(r.total_nilai_aset || 0)} dari ${formatAngka(totalItemAktif)} barang aktif. ` : ''}Seluruh ${formatAngka(totalItemAktif)} barang berada di atas batas minimum stok — siap melayani penjualan.`)
+  });
+
   container.innerHTML = `
     <div class="stack" style="gap: var(--sp-4);">
-      <!-- Kartu Ringkasan Valuasi Stok -->
+      <!-- Kesimpulan Cepat Kesehatan Stok -->
+      ${insightStokHtml}
+
+      <!-- Kartu Ringkasan Nilai Aset Stok -->
       <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
         <div class="stat-card-pro">
           <div class="stat-card-header">
@@ -2771,7 +2806,7 @@ function renderTabStokValuasi(container, data) {
               <div class="stat-card-icon icon-emerald">${ICONS.award}</div>
             </div>
             <div class="stat-card-value" style="color: var(--success);">${formatRupiah(r.total_nilai_aset || 0)}</div>
-            <div class="stat-card-desc"><span class="badge badge-success">Valuasi HPP Berjalan</span></div>
+            <div class="stat-card-desc"><span class="badge badge-success">Total Modal Stok (HPP)</span></div>
           </div>
         ` : ''}
         <div class="stat-card-pro">
@@ -3023,7 +3058,7 @@ function jalankanEksporCsv() {
       subtitle: periodeLabel,
       columns,
       rows,
-      summaryRows: [{ tone: 'highlight', cells: ['ARUS KAS BERSIH (NET CASH FLOW)', 'Saldo Bersih', Number(data.ringkasan.arus_kas_bersih || 0)] }]
+      summaryRows: [{ tone: 'highlight', cells: ['ARUS KAS BERSIH (MASUK - KELUAR)', 'Saldo Bersih', Number(data.ringkasan.arus_kas_bersih || 0)] }]
     }]);
   } else if (tab === 'labarugi') {
     const data = stateLaporan.dataLabaRugi;
@@ -3037,15 +3072,15 @@ function jalankanEksporCsv() {
       { label: 'Keterangan', type: 'text', width: 34 }
     ];
     const rows = [
-      ['Penjualan Kotor', Number(data.ringkasan.omset_kotor || 0), 'Gross Sales'],
-      ['Potongan Diskon', Number(data.ringkasan.total_diskon || 0), 'Diskon Faktur & Item'],
-      ['Penjualan Bersih', Number(data.ringkasan.omset_bersih || 0), 'Net Sales'],
-      ['Harga Pokok Penjualan (HPP)', Number(data.ringkasan.total_hpp || 0), 'Cost of Goods Sold (Snapshot)'],
-      ['Laba Kotor Sebelum Retur', Number(data.ringkasan.laba_kotor_sebelum_retur || 0), 'Gross Profit Awal'],
-      ['Retur Penjualan', Number(data.ringkasan.total_retur_penjualan || 0), 'Barang Kembali'],
+      ['Penjualan Kotor', Number(data.ringkasan.omset_kotor || 0), 'Total penjualan sebelum potongan diskon'],
+      ['Potongan Diskon', Number(data.ringkasan.total_diskon || 0), 'Diskon faktur dan per barang'],
+      ['Penjualan Bersih', Number(data.ringkasan.omset_bersih || 0), 'Penjualan setelah dikurangi diskon'],
+      ['Total Modal Pokok Terjual (HPP)', Number(data.ringkasan.total_hpp || 0), 'Harga modal barang saat transaksi'],
+      ['Laba Kotor Sebelum Retur', Number(data.ringkasan.laba_kotor_sebelum_retur || 0), 'Keuntungan jual sebelum retur'],
+      ['Retur Penjualan', Number(data.ringkasan.total_retur_penjualan || 0), 'Barang dikembalikan pelanggan'],
       { tone: 'total', cells: ['Laba Kotor Bersih Akhir', Number(data.ringkasan.laba_kotor_bersih || 0), `Margin Kotor: ${data.ringkasan.margin_persen || 0}%`] },
-      ['Biaya Operasional', Number(data.ringkasan.total_biaya_operasional || 0), 'Pengeluaran Operasional'],
-      ['Kerugian Barang Rusak', Number(data.ringkasan.total_kerugian_rusak || 0), 'Barang Rusak Disetujui']
+      ['Biaya Operasional', Number(data.ringkasan.total_biaya_operasional || 0), 'Pengeluaran operasional toko'],
+      ['Kerugian Barang Rusak', Number(data.ringkasan.total_kerugian_rusak || 0), 'Barang rusak / susut disetujui']
     ];
     unduhLaporanExcel(`laporan_laba_rugi_${tglStr}.xlsx`, [{
       name: 'Laba_Rugi',
@@ -3154,6 +3189,61 @@ function jalankanEksporCsv() {
       columns,
       rows,
       summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Shift)`, '', '', '', '', '', totNota, totOmset, '', '', totSelisih, ''] }]
+    }]);
+  } else if (tab === 'pengiriman') {
+    const data = stateLaporan.dataPengiriman;
+    if (!data || !data.items || data.items.length === 0) {
+      showToast('Belum ada data antrean pengiriman untuk diekspor.', 'warning');
+      return;
+    }
+    const labelStatusKirim = (st) => ({
+      belum_dikirim: 'Menunggu Kirim',
+      diantar: 'Sedang Diantar',
+      sebagian: 'Kirim Sebagian',
+      selesai: 'Selesai',
+      diretur: 'Diretur Penuh'
+    }[st] || String(st || '-'));
+    const columns = [
+      { label: 'No Nota', type: 'text', width: 22 },
+      { label: 'Tanggal', type: 'center', width: 18 },
+      { label: 'Pelanggan', type: 'text', width: 22 },
+      { label: 'No HP', type: 'text', width: 16 },
+      { label: 'Alamat Pengiriman', type: 'text', width: 32 },
+      { label: 'Daftar Muatan Barang', type: 'text', width: 36 },
+      { label: 'Sisa Kirim (Unit)', type: 'qty', width: 15 },
+      { label: 'Status Kirim', type: 'center', width: 16 },
+      { label: 'Ongkos Kirim (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Total Nota (Rp)', type: 'rupiah', width: 18 }
+    ];
+    let totOngkir = 0; let totNotaRp = 0; let totSisa = 0;
+    const rows = data.items.map((k) => {
+      const daftarMuatan = (k.items || [])
+        .map((it) => `${it.nama || '-'} (${formatQty(it.qty || 0)} ${it.satuan || ''})`)
+        .join('; ');
+      const ongkir = Number(k.ongkir || 0);
+      const totalRp = Number(k.total || 0);
+      const sisaUnit = Number(k.total_qty_sisa || 0);
+      totOngkir += ongkir; totNotaRp += totalRp; totSisa += sisaUnit;
+      return [
+        k.no_nota || '',
+        k.tanggal || '',
+        k.pelanggan_nama || 'Umum',
+        k.pelanggan_hp || '-',
+        k.alamat_kirim || '-',
+        daftarMuatan || '-',
+        sisaUnit,
+        labelStatusKirim(k.status_antar),
+        ongkir,
+        totalRp
+      ];
+    });
+    unduhLaporanExcel(`laporan_pengiriman_${tglStr}.xlsx`, [{
+      name: 'Pengiriman',
+      title: `REKAP ANTREAN PENGIRIMAN & SURAT JALAN — ${namaToko}`,
+      subtitle: `${periodeLabel} • Total ${rows.length} nota pengiriman`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Pengiriman)`, '', '', '', '', '', totSisa, '', totOngkir, totNotaRp] }]
     }]);
   }
 }
@@ -4029,7 +4119,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
         </div>
         <div class="stat-card-pro">
           <div class="stat-card-header">
-            <span class="stat-card-title">Valuasi Aset Stok</span>
+            <span class="stat-card-title">Nilai Modal Aset Stok</span>
             <div class="stat-card-icon icon-purple">${ICONS.box}</div>
           </div>
           <div class="stat-card-value tabular">${formatRupiah(tbValuasiStok)}</div>
@@ -4066,7 +4156,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
         </div>
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">${ICONS.box} Produktivitas Aset Stok (Aktif vs Slow-Moving)</h3>
+            <h3 class="card-title">${ICONS.box} Perputaran Modal Stok (Laku vs Belum Laku)</h3>
           </div>
           <div class="card-body">${donutStokTbHtml}</div>
         </div>
@@ -4121,7 +4211,7 @@ function renderTabTutupBuku(target, data, rootContainer) {
 
         <div class="card">
           <div class="card-header" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-2);">
-            <h3 class="card-title">${ICONS.alertTriangle} Barang Slow-Moving (0 Terjual)</h3>
+            <h3 class="card-title">${ICONS.alertTriangle} Barang Lambat Laku (0 Terjual)</h3>
             <span class="badge badge-warning badge-sm mono">${data?.total_slow_moving || 0} item • Modal ${formatRupiah(data?.nilai_slow_moving || 0)}</span>
           </div>
           <div class="text-xs text-muted" style="padding: var(--sp-2) var(--sp-4); background: var(--surface-2); border-bottom: 1px solid var(--border);">

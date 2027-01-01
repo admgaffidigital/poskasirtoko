@@ -102,7 +102,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
     <div class="kpi">
       <div class="kpi-lbl">Omset Bersih</div>
       <div class="kpi-val">${formatRupiah(r.omset_bersih || 0)}</div>
-      <div class="kpi-sub">MoM: <span class="${Number(mom.omset_persen) >= 0 ? 'pos' : 'neg'}">${formatDeltaPersen(mom.omset_persen)}</span> vs ${escapeHtml(labelLalu)}</div>
+      <div class="kpi-sub">vs ${escapeHtml(labelLalu)}: <span class="${Number(mom.omset_persen) >= 0 ? 'pos' : 'neg'}">${formatDeltaPersen(mom.omset_persen)}</span></div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">Laba Kotor (Margin)</div>
@@ -112,12 +112,12 @@ export function buatHtmlEvaluasiBulananA4(data) {
     <div class="kpi">
       <div class="kpi-lbl">Biaya Operasional</div>
       <div class="kpi-val">${formatRupiah(r.total_biaya || 0)}</div>
-      <div class="kpi-sub">MoM: ${formatDeltaPersen(mom.biaya_persen)}</div>
+      <div class="kpi-sub">vs Bulan Lalu: ${formatDeltaPersen(mom.biaya_persen)}</div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">Laba Bersih Riil</div>
       <div class="kpi-val ${Number(r.laba_bersih || 0) >= 0 ? 'pos' : 'neg'}">${formatRupiah(r.laba_bersih || 0)}</div>
-      <div class="kpi-sub">MoM: <span class="${Number(mom.laba_bersih_persen) >= 0 ? 'pos' : 'neg'}">${formatDeltaPersen(mom.laba_bersih_persen)}</span></div>
+      <div class="kpi-sub">vs Bulan Lalu: <span class="${Number(mom.laba_bersih_persen) >= 0 ? 'pos' : 'neg'}">${formatDeltaPersen(mom.laba_bersih_persen)}</span></div>
     </div>
   </div>
 
@@ -128,7 +128,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
         <th>Indikator Keuangan</th>
         <th class="num">${escapeHtml(labelBulan)}</th>
         <th class="num">${escapeHtml(labelLalu)}</th>
-        <th class="num">Perubahan (MoM)</th>
+        <th class="num">Banding Bulan Lalu</th>
       </tr>
     </thead>
     <tbody>
@@ -195,7 +195,7 @@ export function buatHtmlEvaluasiBulananA4(data) {
     </div>
   </div>
 
-  <div class="sec-title">5. Evaluasi Barang Slow-Moving / Dead Stock (0 Penjualan Bulan Ini — ${data?.total_slow_moving || 0} Item, Modal Tertahan: ${formatRupiah(data?.nilai_slow_moving || 0)})</div>
+  <div class="sec-title">5. Evaluasi Barang Lambat Laku / Belum Terjual (0 Penjualan Bulan Ini — ${data?.total_slow_moving || 0} Item, Modal Tertahan: ${formatRupiah(data?.nilai_slow_moving || 0)})</div>
   <table>
     <thead>
       <tr>
@@ -330,14 +330,14 @@ export function eksporEvaluasiBulananExcel(data) {
 
   eksporWorkbookXlsx(`evaluasi-bulanan-${data?.periode || 'pos'}.xlsx`, [
     {
-      name: 'Ringkasan_MoM',
+      name: 'Ringkasan_Bulanan',
       title: `EVALUASI & TUTUP BUKU BULANAN — ${namaToko}`,
       subtitle: `Periode: ${labelBln} dibandingkan dengan ${labelLalu}`,
       columns: [
         { label: 'Indikator Kinerja', type: 'text', width: 32 },
         { label: `${labelBln} (Rp/Qty)`, type: 'rupiah', width: 22 },
         { label: `${labelLalu} (Rp/Qty)`, type: 'rupiah', width: 22 },
-        { label: 'Perubahan MoM (%)', type: 'percent', width: 18 }
+        { label: 'Banding Bulan Lalu (%)', type: 'percent', width: 22 }
       ],
       rows: [
         ['Total Transaksi (Nota)', Number(r.total_transaksi || 0), Number(lalu.total_transaksi || 0), Number(mom.transaksi_persen || 0)],
@@ -354,7 +354,7 @@ export function eksporEvaluasiBulananExcel(data) {
         ['Total Pembelian Stok', Number(r.total_pembelian || 0), 0, 0],
         ['Saldo Piutang Akhir', Number(r.saldo_piutang || 0), 0, 0],
         ['Saldo Hutang Akhir', Number(r.saldo_hutang || 0), 0, 0],
-        ['Valuasi Stok Akhir', Number(r.valuasi_stok || 0), 0, 0],
+        ['Nilai Modal Stok Akhir', Number(r.valuasi_stok || 0), 0, 0],
         ['Selisih Laci Shift', Number(r.selisih_shift || 0), 0, 0]
       ]
     },
@@ -372,9 +372,9 @@ export function eksporEvaluasiBulananExcel(data) {
       rows: topRows
     },
     {
-      name: 'Slow_Moving',
-      title: `ANALISIS STOK LAMBAT (SLOW MOVING) — ${labelBln}`,
-      subtitle: `${namaToko} • Barang dengan perputaran lambat & modal tertahan`,
+      name: 'Barang_Lambat_Laku',
+      title: `ANALISIS BARANG LAMBAT LAKU (0 TERJUAL) — ${labelBln}`,
+      subtitle: `${namaToko} • Barang aktif berstok yang belum terjual & modal tertahan`,
       columns: [
         { label: 'SKU', type: 'text', width: 18 },
         { label: 'Nama Produk', type: 'text', width: 34 },

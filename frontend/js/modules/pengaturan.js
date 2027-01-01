@@ -187,8 +187,8 @@ async function muatPengaturan(container) {
             <div class="row" style="gap: var(--sp-3); align-items: center; flex-wrap: wrap;">
               <div id="preview-cfg-logo" style="width: 64px; height: 64px; border-radius: var(--radius-lg); background: var(--surface); border: 1.5px solid var(--border); display: grid; place-items: center; overflow: hidden; padding: 6px; flex-shrink: 0; color: var(--primary);">
                 ${logoDraft
-                  ? `<img src="${escapeHtml(logoDraft)}" alt="Logo Toko" style="width: 100%; height: 100%; object-fit: contain; display: block;">`
-                  : ICONS.store}
+        ? `<img src="${escapeHtml(logoDraft)}" alt="Logo Toko" style="width: 100%; height: 100%; object-fit: contain; display: block;">`
+        : ICONS.store}
               </div>
               <div class="grow" style="min-width: 190px;">
                 <div class="fw-bold text-sm">Logo Toko Kustom</div>
@@ -438,11 +438,11 @@ async function muatPengaturan(container) {
                 </thead>
                 <tbody id="cfg-level-member-rows">
                   ${(Array.isArray(cfg.level_member) && cfg.level_member.length ? cfg.level_member : [
-                    { nama: 'Reguler', min_belanja: 0, pengali: 1 },
-                    { nama: 'Silver', min_belanja: 10000000, pengali: 1.2 },
-                    { nama: 'Gold', min_belanja: 50000000, pengali: 1.5 },
-                    { nama: 'Platinum', min_belanja: 100000000, pengali: 2 }
-                  ]).map((lv, idx) => `
+        { nama: 'Reguler', min_belanja: 0, pengali: 1 },
+        { nama: 'Silver', min_belanja: 10000000, pengali: 1.2 },
+        { nama: 'Gold', min_belanja: 50000000, pengali: 1.5 },
+        { nama: 'Platinum', min_belanja: 100000000, pengali: 2 }
+      ]).map((lv, idx) => `
                     <tr class="cfg-lvl-row" data-nama="${escapeHtml(lv.nama || `Level ${idx + 1}`)}">
                       <td class="fw-bold"><span class="badge ${idx === 0 ? 'badge-neutral' : (idx === 1 ? 'badge-info' : (idx === 2 ? 'badge-warning' : 'badge-primary'))} text-xs">${escapeHtml(lv.nama || `Level ${idx + 1}`)}</span></td>
                       <td>
@@ -862,7 +862,7 @@ function bukaModalResetGoLive() {
           st.removeItem('pos_terakhir');
         }
         kosongkanAntreanOffline();
-      } catch (_) {}
+      } catch (_) { }
 
       modal.close();
       showToast(res.pesan || 'Reset Go-Live berhasil! Sistem siap untuk operasional nyata.', 'success', 6000);
