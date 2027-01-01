@@ -9,6 +9,7 @@
 import { CONFIG } from '../config.js';
 import { ICONS, showModal } from './ui.js';
 import { escapeHtml } from './format.js';
+import { bukaTautanEksternal } from './native.js';
 
 export const LEGAL_INFO = {
   appName: CONFIG.APP_NAME || 'GAFFI DIGITAL POS',
@@ -33,6 +34,7 @@ export const LEGAL_INFO = {
 };
 
 export function renderKontenTentangHtml() {
+  const webHref = `${LEGAL_INFO.websiteUrl.replace(/\/+$/, '')}/?view=web`;
   const waHref = `https://wa.me/${LEGAL_INFO.supportWa}?text=${encodeURIComponent(`Halo Tim ${LEGAL_INFO.appName}, saya ingin bertanya mengenai aplikasi.`)}`;
   return `
     <div class="legal-doc stack" style="gap: var(--sp-4);">
@@ -78,7 +80,7 @@ export function renderKontenTentangHtml() {
           </div>
           <div class="legal-info-item">
             <span class="legal-info-label">Website Resmi</span>
-            <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" target="_blank" rel="noopener" class="legal-info-link mono">${escapeHtml(LEGAL_INFO.websiteDomain)}</a>
+            <a href="${escapeHtml(webHref)}" target="_blank" rel="noopener" class="legal-info-link mono" data-ext-url="${escapeHtml(webHref)}">${escapeHtml(LEGAL_INFO.websiteDomain)}</a>
           </div>
           <div class="legal-info-item legal-info-full">
             <span class="legal-info-label">Alamat Kantor Resmi</span>
@@ -88,7 +90,7 @@ export function renderKontenTentangHtml() {
             <span class="legal-info-label">Layanan Bantuan &amp; WhatsApp Resmi</span>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-top: 2px;">
               <strong class="mono">${escapeHtml(LEGAL_INFO.supportWaDisplay)}</strong>
-              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" style="text-decoration: none;">
+              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" data-ext-url="${escapeHtml(waHref)}" style="text-decoration: none;">
                 ${ICONS.messageCircle}
                 <span>Hubungi Support WA</span>
               </a>
@@ -348,6 +350,18 @@ export function bukaModalLegal(tabAwal = 'tentang') {
   const contentEl = modal.el.querySelector('#legal-modal-content');
   const bodyScrollEl = modal.el.querySelector('.dialog-body');
 
+  const bindExtLinks = () => {
+    modal.el.querySelectorAll('[data-ext-url]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const targetUrl = a.getAttribute('data-ext-url');
+        if (!targetUrl) return;
+        e.preventDefault();
+        bukaTautanEksternal(targetUrl);
+      });
+    });
+  };
+  bindExtLinks();
+
   modal.el.querySelectorAll('[data-legal-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = btn.getAttribute('data-legal-tab') || 'tentang';
@@ -357,7 +371,10 @@ export function bukaModalLegal(tabAwal = 'tentang') {
         b.setAttribute('aria-pressed', String(isAct));
       });
       if (titleEl) titleEl.textContent = `${titles[next] || titles.tentang} — ${LEGAL_INFO.appName}`;
-      if (contentEl) contentEl.innerHTML = renderByTab(next);
+      if (contentEl) {
+        contentEl.innerHTML = renderByTab(next);
+        bindExtLinks();
+      }
       if (bodyScrollEl) bodyScrollEl.scrollTop = 0;
     });
   });

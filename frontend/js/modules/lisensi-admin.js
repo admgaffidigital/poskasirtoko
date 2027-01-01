@@ -179,7 +179,7 @@ export function renderLisensiAdminModule(container) {
       callAdmin,
       tanganiErrAdmin,
       reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
+      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
     });
   }
 
@@ -323,7 +323,7 @@ export function renderLisensiAdminModule(container) {
       callAdmin,
       tanganiErrAdmin,
       reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
+      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
     });
   }
 
@@ -470,7 +470,7 @@ export function renderLisensiAdminModule(container) {
     `;
 
     container.querySelector('#btn-sa-open-promo')?.addEventListener('click', () => {
-      bukaTautanEksternal(`${ambilOriginPublik()}/`);
+      bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`);
     });
 
     container.querySelector('#btn-sa-logout')?.addEventListener('click', async () => {
@@ -485,7 +485,7 @@ export function renderLisensiAdminModule(container) {
       callAdmin,
       tanganiErrAdmin,
       reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
+      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
     });
   }
 
@@ -1727,7 +1727,7 @@ export function renderLisensiAdminModule(container) {
       callAdmin,
       tanganiErrAdmin,
       reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
+      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
     });
   }
 

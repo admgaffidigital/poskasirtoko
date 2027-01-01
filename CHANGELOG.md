@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.40] - 2027-01-01
+
+### Fixed
+- **[APK][UI] Perbaikan Akses Tautan "Website Resmi" & "Support WhatsApp" dari Dalam Aplikasi / APK Android:**
+  - Menghubungkan tautan `Website Resmi` (`www.gaffidigitalpos.com/?view=web`) dan `Support WhatsApp` di [tentang.js](frontend/js/modules/tentang.js) serta [legal.js](frontend/js/utils/legal.js) melalui `bukaTautanEksternal()` agar di APK Android langsung membuka browser Chrome/WhatsApp eksternal via native Intent (tidak tertahan WebView).
+  - Menambahkan bypass `forceWeb` (`?view=web` atau `?legal=...`) di [promo.html](frontend/promo.html) agar tautan website resmi yang dibuka dari aplikasi/APK tidak di-redirect balik ke `/app`.
+  - Menyelaraskan tombol pratinjau Beranda di [lisensi-admin.js](frontend/js/modules/lisensi-admin.js) ke `/?view=web`.
+  - **File terdampak:** `frontend/js/utils/legal.js`, `frontend/js/modules/tentang.js`, `frontend/promo.html`, `frontend/js/modules/lisensi-admin.js`, `package.json`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/index.html`, `frontend/js/app.js`.
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.39] - 2027-01-01
 
 ### Fixed

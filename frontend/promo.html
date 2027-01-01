@@ -43,7 +43,8 @@
         var isCap = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
         var isAppHash = h.indexOf('#/') === 0;
         var hasAppParam = sp.has('kode') || sp.has('toko') || sp.get('tab') === 'daftar';
-        if (isCap || isAppHash || hasAppParam) {
+        var forceWeb = sp.get('view') === 'web' || sp.has('legal');
+        if (!forceWeb && (isCap || isAppHash || hasAppParam)) {
           window.location.replace('/app' + s + h);
           return;
         }

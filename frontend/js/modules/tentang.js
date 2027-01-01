@@ -5,6 +5,7 @@
 
 import { ICONS } from '../utils/ui.js';
 import { escapeHtml } from '../utils/format.js';
+import { bukaTautanEksternal } from '../utils/native.js';
 import {
   LEGAL_INFO,
   renderKontenPrivasiHtml,
@@ -27,6 +28,7 @@ function bacaTabAwalDariHash() {
 
 export function renderTentangModule(container) {
   let activeTab = bacaTabAwalDariHash();
+  const webHref = `${LEGAL_INFO.websiteUrl.replace(/\/+$/, '')}/?view=web`;
   const waHref = `https://wa.me/${LEGAL_INFO.supportWa}?text=${encodeURIComponent(`Halo Tim ${LEGAL_INFO.appName}, saya membutuhkan bantuan.`)}`;
 
   const renderTabBody = (tab) => {
@@ -43,11 +45,11 @@ export function renderTentangModule(container) {
           <p>${escapeHtml(LEGAL_INFO.appName)} • ${escapeHtml(LEGAL_INFO.companyName)} (${escapeHtml(LEGAL_INFO.websiteDomain)})</p>
         </div>
         <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-          <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="text-decoration: none;">
+          <a href="${escapeHtml(webHref)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" data-ext-url="${escapeHtml(webHref)}" style="text-decoration: none;">
             ${ICONS.arrowUpRight}
             <span>Website Resmi</span>
           </a>
-          <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
+          <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" data-ext-url="${escapeHtml(waHref)}" style="text-decoration: none;">
             ${ICONS.messageCircle}
             <span>Support WhatsApp</span>
           </a>
@@ -73,6 +75,21 @@ export function renderTentangModule(container) {
     </div>
   `;
 
+  const bindExternalLinks = (rootEl) => {
+    (rootEl || container).querySelectorAll('[data-ext-url]').forEach((el) => {
+      if (el.dataset.extBound === '1') return;
+      el.dataset.extBound = '1';
+      el.addEventListener('click', (e) => {
+        const targetUrl = el.getAttribute('data-ext-url');
+        if (!targetUrl) return;
+        e.preventDefault();
+        bukaTautanEksternal(targetUrl);
+      });
+    });
+  };
+
+  bindExternalLinks(container);
+
   const bodyEl = container.querySelector('#tentang-tab-body');
   const setTab = (next) => {
     activeTab = next;
@@ -81,7 +98,10 @@ export function renderTentangModule(container) {
       b.classList.toggle('active', isAct);
       b.setAttribute('aria-pressed', String(isAct));
     });
-    if (bodyEl) bodyEl.innerHTML = renderTabBody(next);
+    if (bodyEl) {
+      bodyEl.innerHTML = renderTabBody(next);
+      bindExternalLinks(bodyEl);
+    }
   };
 
   container.querySelectorAll('[data-tentang-tab]').forEach((btn) => {
