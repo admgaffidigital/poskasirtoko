@@ -9954,6 +9954,11 @@ input[type="search"]::-webkit-search-decoration {
 
 /* 1. Full-Page Workspace Modal (Form, Katalog, Detail, Bayar POS, Printer) */
 .overlay.is-fullpage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
   align-items: stretch;
   justify-content: stretch;
   padding: 0 !important;
@@ -9968,9 +9973,8 @@ input[type="search"]::-webkit-search-decoration {
 .overlay.is-fullpage .dialog {
   width: 100%;
   max-width: 100% !important;
-  height: 100%;
-  height: 100dvh;
-  max-height: 100dvh !important;
+  height: 100% !important;
+  max-height: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -10235,6 +10239,11 @@ input[type="search"]::-webkit-search-decoration {
 
 /* 3. Full-Page Auth (Halaman Masuk / Daftar Usaha Gratis / Sambutan / Wajib Ganti PIN) */
 .overlay.is-auth-page {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
   z-index: calc(var(--z-modal) + 5);
   align-items: center !important;
   justify-content: center !important;

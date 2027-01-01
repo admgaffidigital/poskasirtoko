@@ -194,14 +194,40 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
 }
 
 /* ---------- Modal & Dialog System ---------- */
+let _savedFullpageScrollY = 0;
+let _isFullpageLocked = false;
 
 /**
  * Kunci scroll halaman saat minimal satu overlay modal aktif agar backdrop tetap penuh
  * dan area di bawah viewport tidak ikut tergulir atau terpotong.
+ * Khusus modal Full-Page / Auth-Page, isolasi penuh kerangka .app di belakangnya sambil
+ * menjaga posisi scroll halaman sebelumnya agar kembali tepat saat modal ditutup.
  */
-function sinkronkanKunciScrollModal() {
+export function sinkronkanKunciScrollModal() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
   const masihAdaModal = document.querySelectorAll('.overlay:not(.keluar)').length > 0;
-  document.documentElement.classList.toggle('pos-modal-open', masihAdaModal);
+  const masihAdaFullpage = document.querySelectorAll('.overlay.is-fullpage:not(.keluar), .overlay.is-auth-page:not(.keluar)').length > 0;
+
+  root.classList.toggle('pos-modal-open', masihAdaModal);
+
+  if (masihAdaFullpage && !_isFullpageLocked) {
+    _savedFullpageScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    _isFullpageLocked = true;
+    root.classList.add('pos-fullpage-open');
+  } else if (!masihAdaFullpage && _isFullpageLocked) {
+    _isFullpageLocked = false;
+    root.classList.remove('pos-fullpage-open');
+    const targetY = _savedFullpageScrollY;
+    _savedFullpageScrollY = 0;
+    if (targetY > 0 && typeof window !== 'undefined') {
+      try {
+        window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+      } catch (_) {
+        window.scrollTo(0, targetY);
+      }
+    }
+  }
 }
 
 /**

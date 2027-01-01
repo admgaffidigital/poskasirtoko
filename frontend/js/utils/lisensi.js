@@ -9,7 +9,7 @@
 import { CONFIG, getTenantStorage, isTabIsolatedMode, setTabIsolatedMode } from '../config.js';
 import { invalidateApiCache, setApiLicenseLocked, saasCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal } from './ui.js';
+import { ICONS, showToast, showModal, sinkronkanKunciScrollModal } from './ui.js';
 import { escapeHtml, formatRupiah } from './format.js';
 import { bukaTautanEksternal } from './native.js';
 
@@ -848,6 +848,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
   sembunyikanLayarKunciLisensi();
   try {
     document.querySelectorAll('.overlay').forEach((el) => el.remove());
+    sinkronkanKunciScrollModal();
   } catch (_) { }
 
   const judul = st.fase === 'suspend'

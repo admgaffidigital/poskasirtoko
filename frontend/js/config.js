@@ -94,7 +94,7 @@ const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? safeStorageGet(l
 export const CONFIG = {
   APP_NAME: 'GAFFI POS Digital',
   APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '2.4.35',
+  VERSION: '2.4.36',
   SAAS_MODE: true,
   HARGA_PRO_NORMAL: 150000,
   HARGA_PRO_BULANAN: 99000,

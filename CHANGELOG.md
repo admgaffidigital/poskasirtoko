@@ -16,6 +16,18 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.36] - 2027-01-01
+
+### Fixed
+- **[UI] Isolasi Penuh Modal Full-Page & Auth-Page (Anti Bocor Halaman Belakang):**
+  - Menambahkan kelas kunci `html.pos-fullpage-open` pada [ui.js](frontend/js/utils/ui.js) dan [base.css](frontend/css/base.css) untuk mengisolasi kerangka `.app` (`position: fixed; inset: 0; height: 100%; overflow: hidden; visibility: hidden; pointer-events: none;`) saat modal Full-Page (`Ubah Data Produk`, `Tambah Produk`, `Pembayaran POS`, dll.) atau Halaman Auth aktif, sehingga tabel/konten di halaman belakang tidak pernah bocor muncul di bawah footer modal pada layar tinggi, mode desktop HP, Android WebView, maupun scroll-capture.
+  - Menyimpan dan memulihkan posisi `window.scrollY` secara otomatis ketika modal Full-Page ditutup agar pengguna kembali ke baris tabel yang sama tanpa loncat ke atas.
+  - Mengubah ukuran `.overlay.is-fullpage .dialog` di [components.css](frontend/css/components.css) dari `100dvh` menjadi `height: 100% !important; max-height: 100% !important;` agar tidak terpotong setengah layar ketika `100dvh` berbeda dari tinggi viewport sebenarnya.
+  - Memastikan `tampilkanLayarKunciLisensi()` di [lisensi.js](frontend/js/utils/lisensi.js) ikut memanggil `sinkronkanKunciScrollModal()` setelah menghapus overlay.
+  - **File terdampak:** `frontend/css/base.css`, `frontend/css/components.css`, `frontend/js/utils/ui.js`, `frontend/js/utils/lisensi.js`, `package.json`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/index.html`, `frontend/js/app.js`.
+  - **Dampak:** Seluruh modal Full-Page & Auth-Page di semua modul tampil 100% bersih menutup penuh layar tanpa sisa konten belakang; cetak (`@media print`) tetap di-override normal.
+  - **Cara undo:** `git revert <commit>`.
+
 
 
 
