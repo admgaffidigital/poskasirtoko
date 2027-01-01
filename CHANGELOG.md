@@ -16,6 +16,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.42] - 2027-01-01
+
+### Changed
+- **[UI] Pemolesan Animasi & Estetika Seluruh Dialog (Luwes, Tidak Kaku, 60fps Solid-Flat):**
+  - Mengganti perilaku pop kaku (`transform: none !important` & `animation: none !important`) di [components.css](frontend/css/components.css) dengan animasi GPU halus `dialog-pop-masuk/keluar` (kurva `cubic-bezier(0.22, 1, 0.36, 1)`) untuk Compact, Confirm, & Auth Dialog serta `page-dialog-masuk/keluar` untuk Modal Full-Page.
+  - Memperhalus geometri & elevasi seluruh dialog: sudut membulat `16px`, border halus `1px solid var(--border)`, bayangan berlapis modern, header & footer bersih berwarna `var(--surface)` dengan hairline depth, ikon Confirm berbentuk lingkaran ber-halo tonal lembut (`border-radius: var(--radius-full)`), tombol `< Kembali` & `×` membulat dengan efek tekan taktil, serta tombol footer Confirm seimbang `flex: 1` di layar HP.
+  - Menambahkan dukungan `prefers-reduced-motion` untuk aksesibilitas.
+  - **File terdampak:** `frontend/css/components.css`, `package.json`, `frontend/version.json`, `frontend/sw.js`, `frontend/js/config.js`, `frontend/index.html`, `frontend/js/app.js`.
+  - **Cara undo:** `git revert <commit>`.
+
 ## [2.4.41] - 2027-01-01
 
 ### Changed

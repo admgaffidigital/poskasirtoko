@@ -4053,6 +4053,54 @@ a.list-item:hover {
   }
 }
 
+@keyframes dialog-pop-masuk {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.965);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dialog-pop-keluar {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+}
+
+@keyframes page-dialog-masuk {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes page-dialog-keluar {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
 /* ---------- Pemisah ---------- */
 .divider {
   height: 1px;
@@ -9963,11 +10011,11 @@ input[type="search"]::-webkit-search-decoration {
   justify-content: stretch;
   padding: 0 !important;
   background: var(--surface);
-  animation: pudar-masuk 120ms var(--ease) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .overlay.is-fullpage.keluar {
-  animation: pudar-keluar 110ms var(--ease) forwards;
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .overlay.is-fullpage .dialog {
@@ -9979,9 +10027,12 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 0 !important;
   box-shadow: none !important;
   background: var(--surface);
-  transform: none !important;
-  will-change: auto !important;
-  animation: none !important;
+  will-change: transform, opacity;
+  animation: page-dialog-masuk 200ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+.overlay.is-fullpage.keluar .dialog {
+  animation: page-dialog-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 .overlay.is-fullpage .dialog-handle {
@@ -9993,7 +10044,10 @@ input[type="search"]::-webkit-search-decoration {
   padding: var(--safe-top) var(--sp-4) 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  gap: var(--sp-2);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  position: relative;
+  z-index: 4;
+  gap: var(--sp-3);
 }
 
 @media (min-width: 768px) {
@@ -10003,24 +10057,39 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
+.overlay.is-fullpage .dialog-header .btn-close-modal {
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-fullpage .dialog-header .btn-close-modal:active {
+  transform: scale(0.92);
+}
+
 .overlay.is-fullpage .btn-back-modal {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px 0 6px;
+  gap: 5px;
+  padding: 0 12px 0 8px;
   min-height: 34px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   flex-shrink: 0;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
 }
 
 .overlay.is-fullpage .btn-back-modal:hover {
   background: var(--surface-3);
   border-color: var(--border-strong);
+  color: var(--primary);
+}
+
+.overlay.is-fullpage .btn-back-modal:active {
+  transform: scale(0.96);
 }
 
 .overlay.is-fullpage .btn-back-modal svg {
@@ -10072,11 +10141,19 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .overlay.is-fullpage .dialog-footer {
-  background: var(--surface-2);
+  background: var(--surface);
   border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px -4px rgba(15, 23, 42, 0.06);
+  position: relative;
+  z-index: 4;
+  gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
   padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
   justify-content: flex-end;
+}
+
+[data-theme="dark"] .overlay.is-fullpage .dialog-footer {
+  box-shadow: 0 -4px 18px -4px rgba(0, 0, 0, 0.36);
 }
 
 .overlay.is-fullpage .dialog-body .dialog-footer,
@@ -10102,42 +10179,67 @@ input[type="search"]::-webkit-search-decoration {
   height: min(72dvh, 760px);
 }
 
-/* 2. Fast Compact Dialog (Konfirmasi Hapus, Ctrl+K, Akun, Aksi Mikro — Anti-Lag di HP) */
+/* 2. Fast Compact Dialog (Konfirmasi Hapus, Ctrl+K, Akun, Aksi Mikro — Luwes & Anti-Lag) */
 .overlay.is-compact {
   align-items: center !important;
   justify-content: center !important;
   padding: var(--sp-4) !important;
   background: var(--overlay);
-  animation: pudar-masuk 120ms var(--ease) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .overlay.is-compact.keluar {
-  animation: pudar-keluar 110ms var(--ease) forwards;
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .overlay.is-compact .dialog {
   width: 100%;
   max-width: min(460px, calc(100vw - 24px)) !important;
   max-height: calc(88dvh - var(--safe-top));
-  border-radius: var(--radius-xl) !important;
-  border: 1.5px solid var(--border-strong) !important;
-  box-shadow: var(--shadow-xl);
-  transform: none !important;
-  will-change: auto !important;
-  animation: muncul 130ms var(--ease) both !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+  will-change: transform, opacity;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+[data-theme="dark"] .overlay.is-compact .dialog {
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 28px 56px -12px rgba(0, 0, 0, 0.58), 0 8px 20px -6px rgba(0, 0, 0, 0.35);
 }
 
 .overlay.is-compact.keluar .dialog {
-  animation: pudar-keluar 110ms var(--ease) forwards !important;
+  animation: dialog-pop-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 .overlay.is-compact .dialog-handle {
   display: none !important;
 }
 
-/* 2b. Confirm Alert Dialog (Tanpa Bar Header Kosong — Presisi & Rapi) */
+.overlay.is-compact .dialog-header {
+  background: var(--surface);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.overlay.is-compact .dialog-header .btn-close-modal {
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-compact .dialog-header .btn-close-modal:active {
+  transform: scale(0.92);
+}
+
+.overlay.is-compact .dialog-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+}
+
+/* 2b. Confirm Alert Dialog (Luwes, Bersih, Modern Solid-Flat) */
 .overlay.is-confirm .dialog {
-  max-width: min(440px, calc(100vw - 24px)) !important;
+  max-width: min(430px, calc(100vw - 28px)) !important;
 }
 
 .overlay.is-confirm .dialog-header {
@@ -10145,39 +10247,42 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .overlay.is-confirm .dialog-body {
-  padding: var(--sp-5) var(--sp-5) var(--sp-4) !important;
+  padding: var(--sp-6) var(--sp-6) var(--sp-5) !important;
 }
 
 .confirm-body-wrap {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-3);
+  gap: var(--sp-4);
 }
 
 .confirm-icon-badge {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius-lg);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .confirm-icon-badge svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
   display: block;
 }
 
 .confirm-icon-badge.is-primary {
   background: var(--primary-soft);
   color: var(--primary);
+  box-shadow: 0 0 0 5px var(--primary-soft);
 }
 
 .confirm-icon-badge.is-danger {
   background: var(--danger-soft);
   color: var(--danger);
+  box-shadow: 0 0 0 5px var(--danger-soft);
 }
 
 .confirm-content {
@@ -10185,7 +10290,7 @@ input[type="search"]::-webkit-search-decoration {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .confirm-title-row {
@@ -10196,44 +10301,58 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .confirm-title {
-  font-size: var(--fs-md);
+  font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
   color: var(--text);
   line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 
 .confirm-close-x {
-  margin: -4px -6px 0 0;
+  margin: -6px -8px 0 0;
+  border-radius: var(--radius-full);
   color: var(--text-muted);
   flex-shrink: 0;
+  transition: background var(--dur-fast), color var(--dur-fast);
 }
 
 .confirm-message {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  line-height: 1.55;
+  line-height: 1.6;
   white-space: pre-line;
 }
 
 .overlay.is-confirm .dialog-footer {
-  padding: var(--sp-3) var(--sp-5);
-  background: var(--surface-2);
+  padding: var(--sp-3) var(--sp-6) var(--sp-5);
+  background: var(--surface);
   border-top: 1px solid var(--border);
   gap: var(--sp-2);
 }
 
 .overlay.is-confirm .dialog-footer > .btn {
-  min-height: 38px;
+  min-height: 40px;
+  min-width: 96px;
   padding: 0 var(--sp-4);
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-confirm .dialog-footer > .btn:active {
+  transform: scale(0.97);
 }
 
 @media (max-width: 520px) {
   .overlay.is-confirm .dialog-body {
-    padding: var(--sp-4) !important;
+    padding: var(--sp-5) var(--sp-5) var(--sp-4) !important;
   }
 
   .overlay.is-confirm .dialog-footer {
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  }
+
+  .overlay.is-confirm .dialog-footer > .btn {
+    flex: 1 1 0;
   }
 }
 
@@ -10250,11 +10369,11 @@ input[type="search"]::-webkit-search-decoration {
   overflow-y: auto;
   background: var(--bg) !important;
   padding: max(var(--sp-5), var(--safe-top)) var(--sp-4) max(var(--sp-6), var(--safe-bottom)) !important;
-  animation: pudar-masuk 140ms var(--ease) both;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .overlay.is-auth-page.keluar {
-  animation: pudar-keluar 110ms var(--ease) forwards;
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .overlay.is-auth-page .dialog {
@@ -10262,18 +10381,25 @@ input[type="search"]::-webkit-search-decoration {
   max-width: 460px !important;
   max-height: none !important;
   margin: auto;
-  border-radius: var(--radius-xl) !important;
-  border: 1.5px solid var(--border) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
   background: var(--surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
   overflow: visible;
-  transform: none !important;
-  will-change: auto !important;
-  animation: muncul 140ms var(--ease) both !important;
+  will-change: transform, opacity;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
 
 .overlay.is-auth-page.keluar .dialog {
-  animation: pudar-keluar 110ms var(--ease) forwards !important;
+  animation: dialog-pop-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay .dialog {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 .overlay.is-auth-page .dialog-handle {
