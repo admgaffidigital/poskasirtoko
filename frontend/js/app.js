@@ -1128,7 +1128,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL POS (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.51'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.52'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1978,15 +1978,15 @@ class App {
               </div>
               <div class="row" style="gap: 6px; margin-top: 4px;" id="quick-user-fonts">
                 ${quickFontOpts.map((f) => {
-                  const isAktif = curCfg.font === f.id
-                    || (f.id === 'kecil' && curCfg.font === 'ringkas')
-                    || (f.id === 'besar' && curCfg.font === 'ekstra');
-                  return `
+          const isAktif = curCfg.font === f.id
+            || (f.id === 'kecil' && curCfg.font === 'ringkas')
+            || (f.id === 'besar' && curCfg.font === 'ekstra');
+          return `
                     <button type="button" class="btn btn-xs grow ${isAktif ? 'btn-primary' : 'btn-secondary'}" data-quick-font="${f.id}" title="Ukuran Huruf ${escapeHtml(f.nama)} (${f.pct}%)">
                       <span>${escapeHtml(f.nama)} (${f.pct}%)</span>
                     </button>
                   `;
-                }).join('')}
+        }).join('')}
               </div>
             </div>
 
@@ -3961,8 +3961,8 @@ class App {
 
               <dt>Status Database</dt>
               <dd>${isSupabase
-                ? '<span class="text-success fw-bold">Aktif (Supabase PostgreSQL 17 + 7 Edge Functions)</span>'
-                : (res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>')}</dd>
+            ? '<span class="text-success fw-bold">Aktif (Supabase PostgreSQL 17 + 7 Edge Functions)</span>'
+            : (res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>')}</dd>
 
               <dt>Waktu Server</dt>
               <dd class="num">${escapeHtml(res.waktu || res.waktu_server || '-')}</dd>

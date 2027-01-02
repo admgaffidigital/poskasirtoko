@@ -553,8 +553,9 @@
 .promo-phone-notch {
   position: absolute;
   top: 17px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   width: 78px;
   height: 18px;
   border-radius: var(--radius-full);
@@ -633,9 +634,10 @@
 
 .promo-phone-homebar {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: 7px;
-  transform: translateX(-50%);
   width: 84px;
   height: 4px;
   border-radius: var(--radius-full);

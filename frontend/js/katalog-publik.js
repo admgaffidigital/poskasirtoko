@@ -279,7 +279,7 @@ function bukaModalPilihOpsiProduk(produk) {
   const fotoUrl = ambilFotoOpsi();
 
   const modal = showModal({
-    title: produk.nama || 'Detail Produk',
+    title: produk.nama || 'Rincian Produk',
     size: 'md',
     body: `
       <div class="stack" style="gap: var(--sp-3);">

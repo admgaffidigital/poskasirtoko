@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.52] - 2027-01-02
+
+### Changed
+- **[UI][DEPLOY] Penyelarasan Akhir Panel Super Admin, Landing Page, & Web Katalog Publik:**
+  - **Panel Super Admin & CMS Beranda ([lisensi-admin.js](frontend/js/modules/lisensi-admin.js), [landing-cms-admin.js](frontend/js/modules/landing-cms-admin.js)):** Menyeragamkan seluruh label antarmuka ke Bahasa Indonesia baku (*Ubah*, *Perbarui Status & Resi*, *Teks Utama Beranda*, *Lihat Beranda Aktif*, *Unggah Tangkapan Layar HP*) serta mengganti sisa teks lama ke **GAFFI DIGITAL POS**.
+  - **Landing Page ([promo.css](frontend/css/promo.css), [promo.js](frontend/js/promo.js), [promo.html](frontend/promo.html)):** Menghilangkan 2 sisa `transform: translateX(-50%)` pada bingkai HP pratinjau panduan menjadi `left: 0; right: 0; margin-inline: auto;` agar 100% bebas sub-pixel blur, serta menyelaraskan merek **GAFFI DIGITAL POS** dan meta tag *Katalog Pesanan WhatsApp*.
+  - **Web Katalog Publik ([katalog-publik.css](frontend/css/katalog-publik.css), [katalog-publik.js](frontend/js/katalog-publik.js)):** Memperlebar kartu katalog desktop/tablet (`minmax(200px, 1fr)` / `184px`, tinggi area foto `148px`) agar foto produk & harga tampil jauh lebih lega dan seimbang dengan POS Kasir, sembari mempertahankan 2 kolom presisi di HP, serta menyeragamkan judul modal menjadi *Rincian Produk*.
+
 ## [2.4.51] - 2027-01-02
 
 ### Changed

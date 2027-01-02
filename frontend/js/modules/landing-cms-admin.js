@@ -64,12 +64,12 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
         <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
           <div>
             <div class="fw-bold text-sm">Pengelola Konten Beranda (gaffidigitalpos.com)</div>
-            <div class="text-xs text-muted">Setiap perubahan langsung live di halaman utama tanpa perlu deploy ulang.</div>
+            <div class="text-xs text-muted">Setiap perubahan langsung tayang di halaman utama tanpa perlu deploy ulang.</div>
           </div>
           <div class="row" style="gap: 6px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-xs" id="btn-cms-open-live">
               ${ICONS.arrowUpRight}
-              <span>Lihat Beranda Live</span>
+              <span>Lihat Beranda Aktif</span>
             </button>
             <button type="button" class="btn btn-secondary btn-xs" id="btn-cms-refresh">
               ${ICONS.refresh}
@@ -81,7 +81,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
         <div class="row" style="gap: 6px; flex-wrap: wrap;">
           <button type="button" class="btn btn-xs ${sub === 'guides' ? 'btn-primary' : 'btn-secondary'}" data-cms-sub="guides">
             ${ICONS.smartphone}
-            <span>Panduan Mockup HP (${cms.guides.length})</span>
+            <span>Panduan Layar HP (${cms.guides.length})</span>
           </button>
           <button type="button" class="btn btn-xs ${sub === 'customers' ? 'btn-primary' : 'btn-secondary'}" data-cms-sub="customers">
             ${ICONS.users}
@@ -89,7 +89,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
           </button>
           <button type="button" class="btn btn-xs ${sub === 'texts' ? 'btn-primary' : 'btn-secondary'}" data-cms-sub="texts">
             ${ICONS.edit}
-            <span>Teks Hero, Profil &amp; Seksi</span>
+            <span>Teks Utama, Profil &amp; Seksi</span>
           </button>
           <button type="button" class="btn btn-xs ${sub === 'faqs' ? 'btn-primary' : 'btn-secondary'}" data-cms-sub="faqs">
             ${ICONS.info}
@@ -167,7 +167,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
                     </div>
                   </div>
                   <div class="row" style="gap: 6px;">
-                    <button type="button" class="btn btn-secondary btn-xs" data-gd-edit="${escapeHtml(g.id)}">${ICONS.edit}<span>Edit &amp; Upload</span></button>
+                    <button type="button" class="btn btn-secondary btn-xs" data-gd-edit="${escapeHtml(g.id)}">${ICONS.edit}<span>Ubah &amp; Unggah</span></button>
                     <button type="button" class="btn btn-danger btn-xs" data-gd-del="${escapeHtml(g.id)}">${ICONS.trash}<span>Hapus</span></button>
                   </div>
                 </div>
@@ -213,7 +213,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
       <div class="card card-body stack" style="gap: var(--sp-3);">
         <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
           <div>
-            <div class="fw-bold text-sm">Apa Kata Mereka — Showcase Toko Pengguna GAFFI POS</div>
+            <div class="fw-bold text-sm">Apa Kata Mereka — Daftar Toko Pengguna GAFFI DIGITAL POS</div>
             <div class="text-xs text-muted">Tampilkan foto toko, nama pemilik, kota, rating bintang, &amp; testimoni nyata pengguna untuk meningkatkan kepercayaan calon pelanggan.</div>
           </div>
           <button type="button" class="btn btn-primary btn-xs" id="btn-cms-add-cust">
@@ -251,7 +251,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
                   </div>
                 </div>
                 <div class="row" style="gap: 6px;">
-                  <button type="button" class="btn btn-secondary btn-xs" data-cst-edit="${escapeHtml(c.id)}">${ICONS.edit}<span>Edit</span></button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-cst-edit="${escapeHtml(c.id)}">${ICONS.edit}<span>Ubah</span></button>
                   <button type="button" class="btn btn-danger btn-xs" data-cst-del="${escapeHtml(c.id)}">${ICONS.trash}<span>Hapus</span></button>
                 </div>
               </div>
@@ -307,10 +307,10 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
 
     subBody.innerHTML = `
       <form id="form-cms-config" class="card card-body stack" style="gap: var(--sp-3);">
-        <div class="fw-bold text-sm">1. Bagian Hero Utama &amp; Kontak WA</div>
+        <div class="fw-bold text-sm">1. Bagian Pembuka Utama &amp; Kontak WhatsApp</div>
         <div class="grid-2" style="gap: var(--sp-2);">
           <div class="field" style="margin-bottom: 0;">
-            <label class="field-label">Badge Atas Hero</label>
+            <label class="field-label">Label Atas Pembuka</label>
             <input type="text" class="input" name="hero_badge" value="${escapeHtml(cfg.hero_badge || '')}">
           </div>
           <div class="field" style="margin-bottom: 0;">
@@ -319,11 +319,11 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
           </div>
         </div>
         <div class="field" style="margin-bottom: 0;">
-          <label class="field-label">Judul Utama (Headline Hero) <span class="wajib">*</span></label>
+          <label class="field-label">Judul Utama Beranda <span class="wajib">*</span></label>
           <input type="text" class="input" name="hero_title" value="${escapeHtml(cfg.hero_title || '')}" required>
         </div>
         <div class="field" style="margin-bottom: 0;">
-          <label class="field-label">Deskripsi Sub-Judul Hero</label>
+          <label class="field-label">Deskripsi Sub-Judul Utama</label>
           <textarea class="input" name="hero_lead" rows="3">${escapeHtml(cfg.hero_lead || '')}</textarea>
         </div>
 
@@ -429,7 +429,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
           sections: secPayload
         });
         if (res.config) cms.config = res.config;
-        showToast(res.pesan || 'Konten Beranda disimpan & langsung live!', 'success');
+        showToast(res.pesan || 'Konten Beranda disimpan & langsung tayang!', 'success');
       } catch (err) { tanganiErrAdmin(err); }
       finally { btn.disabled = false; }
     });
@@ -458,7 +458,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
               <div class="row-between items-center" style="gap: 8px; flex-wrap: wrap;">
                 <div class="fw-bold text-xs">${idx + 1}. ${escapeHtml(f.tanya)}</div>
                 <div class="row" style="gap: 6px;">
-                  <button type="button" class="btn btn-secondary btn-xs" data-faq-edit="${idx}">${ICONS.edit}<span>Edit</span></button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-faq-edit="${idx}">${ICONS.edit}<span>Ubah</span></button>
                   <button type="button" class="btn btn-danger btn-xs" data-faq-del="${idx}">${ICONS.trash}<span>Hapus</span></button>
                 </div>
               </div>
@@ -481,7 +481,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
     const bukaModalFaq = (editIdx) => {
       const cur = editIdx >= 0 ? faqs[editIdx] : { tanya: '', jawab: '' };
       const modal = showModal({
-        title: editIdx >= 0 ? 'Edit FAQ Beranda' : 'Tambah FAQ Beranda',
+        title: editIdx >= 0 ? 'Ubah FAQ Beranda' : 'Tambah FAQ Beranda',
         size: 'md',
         body: `
           <form id="form-cms-faq" class="stack" style="gap: var(--sp-3);">
@@ -532,7 +532,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
     const langkahText = Array.isArray(existing?.langkah) ? existing.langkah.join('\n') : '';
 
     const modal = showModal({
-      title: isEdit ? `Edit Panduan: ${existing.judul}` : 'Tambah Panduan Mockup HP Baru',
+      title: isEdit ? `Ubah Panduan: ${existing.judul}` : 'Tambah Panduan Layar HP Baru',
       size: 'lg',
       body: `
         <form id="form-cms-guide" class="stack" style="gap: var(--sp-3);">
@@ -554,7 +554,7 @@ export function renderLandingCmsPanel(body, { state, callAdmin, tanganiErrAdmin,
               <div class="row" style="gap: 6px; flex-wrap: wrap;">
                 <label class="btn btn-primary btn-xs" style="cursor: pointer;">
                   ${ICONS.upload}
-                  <span>Upload Screenshot HP</span>
+                  <span>Unggah Tangkapan Layar HP</span>
                   <input type="file" id="inp-cms-gd-file" accept="image/*" style="display: none;">
                 </label>
                 <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-cms-gd-clear" style="${currentFoto ? '' : 'display: none;'}">Hapus Gambar</button>

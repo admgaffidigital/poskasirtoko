@@ -1227,7 +1227,7 @@ function initPromoPage() {
                   class="promo-phone-img"
                   id="btn-guide-zoom-img"
                   src="${escapeHtml(cur.foto_url)}"
-                  alt="${escapeHtml(cur.judul)} — Tampilan Layar HP GAFFI POS"
+                  alt="${escapeHtml(cur.judul)} — Tampilan Layar HP GAFFI DIGITAL POS"
                   loading="eager"
                   decoding="async"
                 >
@@ -1505,7 +1505,7 @@ function initPromoPage() {
               <input type="text" class="input" name="nama_toko" placeholder="Contoh: TB. Berkah Jaya">
             </div>
             <div class="field" style="margin-bottom: 0;">
-              <label class="field-label">Kode Toko GAFFI POS (Jika Sudah Daftar)</label>
+              <label class="field-label">Kode Toko GAFFI DIGITAL POS (Jika Sudah Daftar)</label>
               <input type="text" class="input mono uppercase" name="kode_toko" placeholder="Contoh: TB-XXXXXX">
             </div>
           </div>

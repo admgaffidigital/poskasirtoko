@@ -3,7 +3,7 @@
  * Terhubung langsung ke Supabase Edge Function (superAdmin.* via saasCall):
  * - Login Username + Password Super Admin (serta Setup Super Admin Pertama Kali)
  * - Dashboard KPI: Total Toko, Toko Aktif, Bisnis Pro & Estimasi MRR, Trial 3 Bln, Basic Gratis, Tidak Aktif >= 30 Hari
- * - Tab 1 (Daftar Toko): Filter status & tidak aktif >= 30 hari, Nonaktifkan Massal 30 Hari, Upgrade/Perpanjang Pro (Rp 100.000/bln), Beri Trial 3 Bln, Turunkan ke Basic, Aktifkan/Nonaktifkan Toko, Link Katalog & Chat WA
+ * - Tab 1 (Daftar Toko): Filter status & tidak aktif >= 30 hari, Nonaktifkan Massal 30 Hari, Upgrade/Perpanjang Pro (Rp 99.000/bln), Beri Trial 3 Bln, Turunkan ke Basic, Aktifkan/Nonaktifkan Toko, Link Katalog & Chat WA
  * - Tab 2 (Kode Promo Sales Offline): Kelola kode promo kunjungan toko (contoh: PRO3BLN) untuk Trial Bisnis Pro 3 Bulan
  */
 
@@ -284,7 +284,7 @@ export function renderLisensiAdminModule(container) {
               </div>
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="inp-bs-nama">Nama Developer <span class="wajib">*</span></label>
-                <input type="text" class="input" id="inp-bs-nama" value="Developer GAFFI POS" required>
+                <input type="text" class="input" id="inp-bs-nama" value="Developer GAFFI DIGITAL POS" required>
               </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
@@ -1237,7 +1237,7 @@ export function renderLisensiAdminModule(container) {
                         </td>
                         <td data-label="Aksi">
                           <div class="table-actions">
-                            <button type="button" class="btn btn-secondary btn-xs" data-addon-edit="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
+                            <button type="button" class="btn btn-secondary btn-xs" data-addon-edit="${escapeHtml(p.id)}">${ICONS.edit}<span>Ubah</span></button>
                             <button type="button" class="btn btn-danger btn-xs" data-addon-del="${escapeHtml(p.id)}">${ICONS.trash}<span>Hapus</span></button>
                           </div>
                         </td>
@@ -1289,7 +1289,7 @@ export function renderLisensiAdminModule(container) {
     let currentFotoUrl = existing?.foto_url || '';
 
     const modal = showModal({
-      title: isEdit ? `Edit Add-On: ${existing.nama}` : 'Tambah Produk Add-On & Alat Kasir',
+      title: isEdit ? `Ubah Add-On: ${existing.nama}` : 'Tambah Produk Add-On & Alat Kasir',
       size: 'lg',
       body: `
         <form id="form-sa-addon" class="stack" style="gap: var(--sp-3);">
@@ -1571,7 +1571,7 @@ export function renderLisensiAdminModule(container) {
                     ${o.catatan_pemesan ? `<div class="text-xs text-muted"><strong>Catatan Pemesan:</strong> ${escapeHtml(o.catatan_pemesan)}</div>` : ''}
 
                     <div class="row" style="gap: 6px; flex-wrap: wrap;">
-                      <button type="button" class="btn btn-primary btn-xs" data-aor-edit="${escapeHtml(o.id)}">${ICONS.edit}<span>Update Status &amp; Resi</span></button>
+                      <button type="button" class="btn btn-primary btn-xs" data-aor-edit="${escapeHtml(o.id)}">${ICONS.edit}<span>Perbarui Status &amp; Resi</span></button>
                       <button type="button" class="btn btn-secondary btn-xs" data-aor-wa="${escapeHtml(o.id)}">${ICONS.messageCircle}<span>Chat WA Pemesan</span></button>
                     </div>
                   </div>
@@ -1614,7 +1614,7 @@ export function renderLisensiAdminModule(container) {
         if (!wa) { showToast('Nomor WA pemesan tidak valid.', 'warning'); return; }
         const sm = ADDON_ORDER_STATUS_META[ord.status] || ADDON_ORDER_STATUS_META.menunggu_bayar;
         const pesan = [
-          `Halo Kak *${ord.nama_pemesan}*, update pesanan Add-On GAFFI POS *${ord.no_pesanan}*:`,
+          `Halo Kak *${ord.nama_pemesan}*, pembaruan pesanan Add-On GAFFI DIGITAL POS *${ord.no_pesanan}*:`,
           `Status: *${sm.label}*`,
           ord.no_resi ? `Ekspedisi: ${ord.ekspedisi || '-'} | No. Resi: *${ord.no_resi}*` : '',
           ord.catatan_admin ? `Catatan: ${ord.catatan_admin}` : '',
@@ -1627,7 +1627,7 @@ export function renderLisensiAdminModule(container) {
 
   function bukaModalUpdateOrderAddon(ord) {
     const modal = showModal({
-      title: `Update Pesanan ${ord.no_pesanan}`,
+      title: `Perbarui Pesanan ${ord.no_pesanan}`,
       size: 'sm',
       body: `
         <form id="form-sa-aor-upd" class="stack" style="gap: var(--sp-3);">
