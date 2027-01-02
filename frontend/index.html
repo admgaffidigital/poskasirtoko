@@ -77,7 +77,8 @@
 
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
 
   <!-- Design System CSS (tanpa dependensi luar) -->
@@ -312,25 +313,17 @@
     <!-- Initial Splash Loading Screen ala Native App Modern -->
     <div class="splash-screen">
       <div class="splash-content">
-        <!-- Logo Brand Resmi Toko dengan Animasi Glow & Napas -->
+        <!-- Logo Brand Resmi Aplikasi -->
         <div class="splash-logo-wrap">
-          <div class="splash-logo">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#ffffff" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-              <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
-              <path d="M2 7h20" />
-              <path
-                d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7" />
-            </svg>
+          <div class="splash-logo" style="background: transparent; padding: 0; border: none; box-shadow: none; overflow: hidden;">
+            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 18px;">
           </div>
           <div class="splash-logo-ring"></div>
         </div>
 
         <!-- Judul & Tagline Toko -->
         <div class="splash-text">
-          <h1 class="splash-title" id="splash-store-title">GAFFI POS Digital</h1>
+          <h1 class="splash-title" id="splash-store-title">GAFFI DIGITAL POS</h1>
           <p class="splash-subtitle">GAFFI DIGITAL POS • Toko Bahan Bangunan &amp; Ritel</p>
         </div>
 
@@ -348,7 +341,7 @@
 
       <!-- Versi di Bagian Bawah -->
       <div class="splash-footer">
-        <span>v2.4.54 • Terenkripsi &amp; Siap Offline</span>
+        <span>v2.4.55 • Terenkripsi &amp; Siap Offline</span>
       </div>
     </div>
   </div>

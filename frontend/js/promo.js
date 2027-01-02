@@ -992,7 +992,7 @@ function initPromoPage() {
       elFounder.innerHTML = `
         <div class="about-founder-head">
           <div class="about-founder-avatar has-img">
-            <img src="/assets/icon-192.png" alt="${escapeHtml(cfg.founder_toko)}">
+            <img src="/assets/logo-perusahaan-192.png" alt="${escapeHtml(cfg.founder_toko)} — GAFFI DIGITAL POS">
           </div>
           <div class="grow" style="min-width: 0;">
             <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Profil Pengembang Resmi</span>

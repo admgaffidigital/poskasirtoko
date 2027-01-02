@@ -41,7 +41,7 @@ export function renderKontenTentangHtml() {
       <div class="card card-body legal-hero-card">
         <div class="legal-hero-head">
           <div class="legal-app-logo">
-            <img src="/assets/icon-192.png" alt="${escapeHtml(LEGAL_INFO.appName)}">
+            <img src="/assets/logo-perusahaan-192.png" alt="${escapeHtml(LEGAL_INFO.appName)} — ${escapeHtml(LEGAL_INFO.companyName)}">
           </div>
           <div class="grow" style="min-width: 0;">
             <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center;">

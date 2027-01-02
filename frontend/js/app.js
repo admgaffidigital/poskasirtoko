@@ -576,7 +576,7 @@ class App {
       elSub.title = sub;
     }
 
-    // Sinkronkan Logo Toko Kustom pada Sidebar & Topbar
+    // Sinkronkan Logo Toko Kustom (atau Logo Wajib Aplikasi GAFFI DIGITAL POS) pada Sidebar & Topbar
     const renderLogoInto = (el) => {
       if (!el) return;
       if (logoUrl) {
@@ -585,10 +585,10 @@ class App {
         el.style.padding = '3px';
         el.style.border = '1px solid var(--border)';
       } else {
-        el.innerHTML = ICONS.store;
-        el.style.background = '';
-        el.style.padding = '';
-        el.style.border = '';
+        el.innerHTML = `<img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`;
+        el.style.background = 'transparent';
+        el.style.padding = '0';
+        el.style.border = 'none';
       }
     };
     renderLogoInto($('#brand-logo-sidebar'));
@@ -1128,7 +1128,7 @@ class App {
                 <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL POS (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.54'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.55'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1201,7 +1201,7 @@ class App {
         <!-- Sidebar Desktop / Tablet Rail -->
         <aside class="sidebar" id="sidebar">
           <div class="sidebar-brand">
-            <div class="brand-logo" id="brand-logo-sidebar" style="cursor: pointer;" title="Perkecil / Perluas Menu (Mode Accurate POS)">${ICONS.store}</div>
+            <div class="brand-logo" id="brand-logo-sidebar" style="cursor: pointer; background: transparent; padding: 0; border: none;" title="Perkecil / Perluas Menu (Mode Accurate POS)"><img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;"></div>
             <div class="brand-text">
               <span id="brand-nama-toko" title="${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}">${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}</span>
               <small id="brand-sub-toko">GAFFI DIGITAL</small>
@@ -1233,7 +1233,7 @@ class App {
               ${ICONS.menu}
             </button>
             <div class="topbar-logo">
-              <div class="brand-logo">${ICONS.store}</div>
+              <div class="brand-logo" style="background: transparent; padding: 0; border: none;"><img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;"></div>
             </div>
             <div class="topbar-title-wrap">
               <span class="topbar-crumb" id="topbar-crumb"></span>
@@ -4098,10 +4098,10 @@ class App {
     const logoToko = String((store.get('toko') || {}).logo || (store.get('pengaturan') || {}).toko_logo_url || '').trim();
     const logoStyle = logoToko
       ? 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0; background: var(--surface); padding: 3px; border: 1px solid var(--border);'
-      : 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0;';
+      : 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0; background: transparent; padding: 0; border: none;';
     const logoInner = logoToko
       ? `<img src="${escapeHtml(logoToko)}" alt="${escapeHtml(namaToko)}" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`
-      : ICONS.store;
+      : `<img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`;
 
     let html = `
       <div class="menu-list-container">

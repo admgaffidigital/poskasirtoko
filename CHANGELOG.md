@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.55] - 2027-01-02
+
+### Changed
+- **[UI][PWA][APK][DEPLOY] Pembaruan Aset Resmi Logo Wajib Aplikasi & Logo Perusahaan GAFFI DIGITAL POS:**
+  - **Logo Wajib Aplikasi (`logo-aplikasi.png`, `icon-512.png`, `icon-192.png`, `favicon-32.png`, & seluruh `android/app/src/main/res/mipmap-*`):** Memasang logo resmi baru (ikon G + centang biru slate) sebagai favicon browser, ikon PWA manifest, Splash Screen, Layar Login, Sidebar/Topbar default aplikasi, Landing Page navbar, serta seluruh ikon launcher Android.
+  - **Logo Perusahaan (`logo-perusahaan.png`, `logo-perusahaan-192.png`):** Memasang logo perusahaan resmi (ikon G + teks `GAFFI POS`) di kartu Profil Pengembang Landing Page ([promo.js](frontend/js/promo.js)), halaman/modal Tentang Aplikasi ([legal.js](frontend/js/utils/legal.js)), serta data terstruktur Schema.org `Organization` ([promo.html](frontend/promo.html)).
+
 ## [2.4.54] - 2027-01-02
 
 ### Fixed

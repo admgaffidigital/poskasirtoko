@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.4.54';
+const CACHE_NAME = 'pos-kasir-static-v2.4.55';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -68,9 +68,12 @@ const ASSETS = [
   './js/utils/opname-pdf.js',
   './js/utils/charts.js',
   './js/utils/restock-assistant.js',
-  './assets/icon.svg',
+  './assets/favicon-32.png',
   './assets/icon-192.png',
-  './assets/icon-512.png'
+  './assets/icon-512.png',
+  './assets/logo-aplikasi.png',
+  './assets/logo-perusahaan-192.png',
+  './assets/logo-perusahaan.png'
 ];
 
 /**
