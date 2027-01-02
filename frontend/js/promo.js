@@ -319,7 +319,7 @@ function gabungConfig(rawCfg) {
       ...DEFAULT_CONFIG.sections,
       ...secRaw
     },
-    faqs: Array.isArray(c.faqs) && c.faqs.length ? c.faqs : DEFAULT_CONFIG.faqs
+    faqs: (rawCfg && Array.isArray(c.faqs)) ? c.faqs : DEFAULT_CONFIG.faqs
   };
 }
 
@@ -369,11 +369,11 @@ function initPromoPage() {
   const cached = bacaCacheLanding();
   const cmsState = {
     config: gabungConfig(cached?.config),
-    guides: Array.isArray(cached?.guides) && cached.guides.length ? cached.guides : DEFAULT_GUIDES,
-    customers: Array.isArray(cached?.customers) && cached.customers.length ? cached.customers : DEFAULT_CUSTOMERS,
+    guides: (cached && Array.isArray(cached.guides)) ? cached.guides : DEFAULT_GUIDES,
+    customers: (cached && Array.isArray(cached.customers)) ? cached.customers : DEFAULT_CUSTOMERS,
     stats: cached?.stats || {},
     activeGuideIdx: 0,
-    addonLoaded: Array.isArray(cached?.addons) && cached.addons.length > 0
+    addonLoaded: Boolean(cached && Array.isArray(cached.addons))
   };
 
   const addonState = {
@@ -1768,7 +1768,7 @@ function initPromoPage() {
   renderDynamicConfig();
   renderPanduanSection();
   renderCustomersSection();
-  if (addonState.items.length) renderPromoAddons();
+  if (cmsState.addonLoaded) renderPromoAddons();
   applySectionVisibility();
 
   // Sync tombol tema & event global

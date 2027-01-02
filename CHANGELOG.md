@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.54] - 2027-01-02
+
+### Fixed
+- **[UI][DEPLOY] Bersihkan Duplikasi Fungsi Panel Super Admin, Hormati State Kosong CMS Beranda, & Perketat Audit Statis:**
+  - **Pembersihan Duplikasi Fungsi ([lisensi-admin.js](frontend/js/modules/lisensi-admin.js)):** Menghapus 3 duplikasi tak sengaja fungsi `renderTabLandingCms` & `muatLandingCms` yang sempat terselip di dalam `tanganiErrAdmin`, `form-sa-login`, dan `btn-sa-logout`, serta langsung memuat ringkasan Add-On saat Super Admin login.
+  - **State Kosong CMS & Add-On Beranda ([promo.js](frontend/js/promo.js)):** Menghormati array kosong (`[]`) yang sudah disinkronkan dari server untuk *Panduan*, *Testimoni*, *FAQ*, dan *Add-On* agar data contoh bawaan tidak muncul kembali sesaat ketika Super Admin sengaja mengosongkan daftar.
+  - **Perketat `check_globals.js` ([check_globals.js](tests/check_globals.js)):** Menambahkan deteksi otomatis duplikasi fungsi serta cakupan audit ke `promo.js`, `katalog-publik.js`, dan `app.js` dengan exit code error bila ditemukan masalah.
+
 ## [2.4.53] - 2027-01-02
 
 ### Fixed

@@ -171,39 +171,7 @@ export function renderLisensiAdminModule(container) {
     if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'UNAUTHORIZED') {
       setAdminSession('');
       showToast('Sesi Admin Developer berakhir. Silakan masuk kembali.', 'warning', 4000);
-      function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+      render();
       return;
     }
     showToast(err?.message || 'Terjadi kesalahan saat menghubungi server.', 'error', 4500);
@@ -331,40 +299,9 @@ export function renderLisensiAdminModule(container) {
         const res = await saasCall('superAdmin.login', { username, password });
         setAdminSession(res.token, res.admin);
         showToast(`Selamat datang, ${res.admin?.nama || username}!`, 'success', 2500);
-        function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+        render();
         muatDaftarToko();
+        muatRingkasanAddonRingan();
       } catch (err) {
         showToast(err.message || 'Login Super Admin gagal.', 'error', 4500);
         btn.disabled = false;
@@ -493,39 +430,7 @@ export function renderLisensiAdminModule(container) {
       try { await callAdmin('superAdmin.logout', {}); } catch (_) { }
       setAdminSession('');
       showToast('Keluar dari Panel Admin Developer.', 'info');
-      function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+      render();
     });
 
     container.querySelectorAll('[data-sa-tab]').forEach((btn) => {

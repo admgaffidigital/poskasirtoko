@@ -13,9 +13,30 @@ const utilExports = {
 
 const allUtilNames = Object.values(utilExports).flat();
 
+let hasErr = false;
+
+function checkDuplicateFunctions(fullPath, content) {
+  const fnMap = new Map();
+  content.split('\n').forEach((line, idx) => {
+    const m = line.match(/^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/);
+    if (m) {
+      const name = m[1];
+      if (!fnMap.has(name)) fnMap.set(name, []);
+      fnMap.get(name).push(idx + 1);
+    }
+  });
+  for (const [name, locs] of fnMap.entries()) {
+    if (locs.length > 1) {
+      console.error(`❌ Duplicate function in ${fullPath}: "${name}" declared ${locs.length}x at lines ${locs.join(', ')}`);
+      hasErr = true;
+    }
+  }
+}
+
 function checkFile(fullPath) {
   const content = fs.readFileSync(fullPath, 'utf8');
-  
+  checkDuplicateFunctions(fullPath, content);
+
   // Find all identifiers imported
   const imported = new Set();
   const importRegex = /import\s+(?:\{([^}]+)\}|\*\s+as\s+(\w+)|(\w+))\s+from/g;
@@ -39,6 +60,7 @@ function checkFile(fullPath) {
       const localDecl = new RegExp('(?:function|const|let|var|class)\\s+' + fn + '\\b');
       if (!imported.has(fn) && !localDecl.test(content)) {
         console.error(`❌ Undefined identifier in ${fullPath}: "${fn}" is used but NOT imported or declared!`);
+        hasErr = true;
       }
     }
   });
@@ -56,5 +78,9 @@ function walk(dir) {
 }
 
 walk('frontend/js/modules');
-console.log('Done scanning frontend/js/modules!');
+for (const pubFile of ['frontend/js/promo.js', 'frontend/js/katalog-publik.js', 'frontend/js/app.js']) {
+  if (fs.existsSync(pubFile)) checkFile(pubFile);
+}
+if (hasErr) process.exit(1);
+console.log('Done scanning frontend/js/modules + public entrypoints (0 issues)!');
 
