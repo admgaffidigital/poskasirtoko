@@ -18,7 +18,7 @@ const LEGACY_LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 const DEFAULT_CONFIG = {
   hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bahan Bangunan (PUTRI UTAMA TEKNIK)',
   hero_title: 'Kelola Toko Bahan Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
-  hero_lead: 'Satu ekosistem kasir cloud PostgreSQL lengkap — mulai dari jual desimal kiloan/meteran, multi-satuan, foto per varian, stok Toko & Gudang, HPP, piutang proyek, hingga Add-On perlengkapan kasir siap pakai.',
+  hero_lead: 'Satu ekosistem kasir cloud PostgreSQL lengkap — mulai dari jual desimal kiloan/meteran, Mode Cat Tinting (Mix Mesin Warna), multi-satuan, foto per varian, stok Toko & Gudang, HPP, piutang proyek, hingga Add-On perlengkapan kasir siap pakai.',
   wa_admin: String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, ''),
   demo_kode: 'TB-AKUNDEMO',
   demo_nama_toko: 'TB. DEMO POS KASIR',
@@ -65,6 +65,10 @@ const DEFAULT_CONFIG = {
       jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000) untuk multi-kasir tanpa batas.'
     },
     {
+      tanya: 'Apakah mendukung toko bangunan yang memiliki mesin mix cat tinting (Jotun, Nippon, Dulux, Avian, Mowilex)?',
+      jawab: 'Sangat mendukung! GAFFI DIGITAL POS memiliki Mode Cat Tinting (Mix Mesin Warna) khusus. Anda cukup mendaftarkan kaleng cat dasarnya saja (Base A/B/C/D) tanpa input ribuan kode warna. Saat transaksi, kasir tinggal ketik kode warna dan salin Harga Jadi otomatis dari layar mesin/stiker kaleng — stok kaleng Base terpotong presisi, kode warna tercetak di struk & faktur, dan HPP modal tinta terhitung otomatis di Laporan Laba Rugi.'
+    },
+    {
       tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
       jawab: 'Hanya 30 detik! Klik Daftar Usaha Gratis, isi nama toko, username & PIN 6 digit — Kode Toko Anda langsung aktif saat itu juga. Jika didaftarkan lewat kunjungan tim sales, masukkan kode sales untuk langsung aktif Trial Bisnis Pro 3 Bulan (90 Hari) GRATIS.'
     }
@@ -96,6 +100,20 @@ const DEFAULT_GUIDES = [
       'Klik Bayar, pilih Tunai/QRIS/Transfer/Tempo, lalu cetak struk thermal 58mm berlogo toko atau kirim ke WhatsApp.'
     ],
     tips: 'Gunakan fitur Tahan Transaksi / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
+    foto_url: ''
+  },
+  {
+    id: 'gd_default_3',
+    kategori: 'Mesin Cat Tinting',
+    judul: 'Cara Mengelola & Transaksi Cat Tinting (Mix Mesin Warna)',
+    ringkasan: 'Solusi khusus toko bangunan yang memiliki mesin oplos cat (Jotun, Nippon, Dulux, Avian, Mowilex) — cukup daftarkan kaleng Base, tanpa input ribuan kode warna.',
+    langkah: [
+      'Di Manajemen Produk, input kaleng cat dasar (contoh: Dulux Catylac 5Kg Base A), lalu aktifkan saklar Produk Cat Tinting & atur Estimasi Modal (HPP) Tinta (standar 65%).',
+      'Saat pembeli pesan warna di mesin tinting, kasir cukup klik produk Base di layar POS — panel Mix Mesin Cat Tinting otomatis terbuka.',
+      'Ketik Kode/Nama Warna (cth: NP OW 1001P - Barley White) dan salin Harga Jadi otomatis dari layar mesin/stiker kaleng (kolom Tambahan Tinta otomatis tersinkron 2 arah).',
+      'Kode warna otomatis tercetak di Struk Thermal, Faktur A5, & Surat Jalan; stok kaleng Base terpotong akurat meski 1 nota beda-beda warna, dan Laporan Laba Rugi langsung menghitung HPP Base + Modal Tinta.'
+    ],
+    tips: 'Untuk toko tanpa mesin cat tinting, biarkan saklar Cat Tinting nonaktif — layar kasir tetap cepat 1 klik seperti biasa.',
     foto_url: ''
   }
 ];
@@ -145,6 +163,7 @@ const LANGKAH_AKTIVASI = [
 
 const MASALAH_UMUM = [
   'Kasir bingung jual paku kiloan (2,5 kg) atau kabel meteran (12,75 m) karena POS biasa hanya bisa angka bulat.',
+  'Toko bermesin cat tinting bingung input ribuan kode warna & modal tinta tidak terhitung di laba rugi.',
   'Stok toko & stok gudang bercampur, barang sering selisih tanpa tahu siapa yang mengeluarkan.',
   'Ongkir ekspedisi & biaya bongkar tidak masuk HPP, akhirnya margin terlihat besar padahal sebenarnya tipis.',
   'Catatan piutang tukang/kontraktor tercecer di buku tulis, lupa jatuh tempo dan susah ditagih.',
@@ -154,6 +173,7 @@ const MASALAH_UMUM = [
 
 const SOLUSI_KAMI = [
   'Qty desimal 3 angka di belakang koma, multi-satuan konversi (sak/dus/roll), multi-varian berfoto, & harga grosir otomatis.',
+  'Mode Cat Tinting (Mix Mesin Warna): cukup input kaleng Base, kasir salin harga jadi dari mesin + kode warna — stok Base & HPP tinta otomatis akurat.',
   'Stok terpisah rapi antara Toko & Gudang lengkap dengan Transfer Stok, Opname + Cetak Form Manual A4, & Kartu Stok.',
   'HPP rata-rata otomatis membagi proporsional biaya ongkir & bongkar ke harga modal + pelindung jual di bawah modal.',
   'Kontrol limit kredit, jatuh tempo, Deposit Kontraktor, & tombol Tagih Piutang WhatsApp 1-klik siap kirim.',
@@ -166,6 +186,7 @@ const PILAR_RINGKAS = [
     no: '01', ikon: 'cashier', judul: 'POS Kasir Cepat & Mode Offline',
     poin: [
       'Scan barcode kamera HP & scanner USB/Bluetooth, pencarian lokal 0 ms, & shortcut F2–F9.',
+      'Mode Cat Tinting (Mix Mesin Warna): input kode warna & harga jadi mesin 2-arah + HPP tinta otomatis.',
       'Pembayaran Tunai, QRIS, Transfer, Tempo Member, Saldo Deposit, hingga Bayar Kombinasi.',
       'Tahan Transaksi, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
     ]
@@ -275,7 +296,7 @@ const PAKET_HARGA = [
     poin: [
       'Produk, transaksi & riwayat laporan tanpa batas',
       'Multi-User (Owner, Admin, Kasir) & Multi-Perangkat serentak',
-      'Multi-Varian berfoto (gambar khusus per warna/ukuran), Multi-Satuan, Cloud Storage, & Price Tag A4',
+      'Multi-Varian berfoto (gambar khusus per warna/ukuran), Mode Cat Tinting (Mix Mesin Warna), Multi-Satuan, Cloud Storage, & Price Tag A4',
       'Pembelian Kulakan, HPP Otomatis (+ Ongkir & Bongkar), Multi-Gudang, Opname + Cetak Form Manual A4, & Retur',
       'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online',
       'Faktur A5, Katalog PDF & Struk Thermal 100% Tanpa Watermark + Logo Toko Sendiri'

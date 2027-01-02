@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.5.1] - 2027-01-03
+
+### Added
+- **[PRODUK][POS-JUAL][UI][DEPLOY] Panduan Lengkap Mesin Cat Tinting (Awal hingga Akhir) & Pembaruan Keunggulan Landing Page:**
+  - **Panduan Interaktif di Dalam Aplikasi ([produk.js](frontend/js/modules/produk.js), [pos.js](frontend/js/modules/pos.js)):** Menambahkan dialog `bukaModalPanduanCatTinting()` berisi panduan menyeluruh 4 tahap (Setup kaleng Base & rasio HPP tinta, penanganan pembelian kaleng Base vs botol refill pasta tinta & biaya perawatan mesin tanpa *double-count*, alur transaksi kasir 2-arah + multi-warna 1 nota, hingga hasil cetak struk/faktur, Laba Rugi, Opname, & privasi HPP kasir). Dapat diakses langsung dari 3 titik: dropdown *Alat & Katalog* di Manajemen Produk, kotak *Produk Cat Tinting* di Form Produk, dan jendela *Mix Mesin Cat Tinting* di POS Kasir.
+  - **Keunggulan & Panduan Mesin Cat Tinting di Landing Page ([promo.js](frontend/js/promo.js), [promo.html](frontend/promo.html), [20270103000002_landing_tinting_guide.sql](supabase/migrations/20270103000002_landing_tinting_guide.sql)):** Menonjolkan **Mode Cat Tinting (Mix Mesin Warna)** sebagai keunggulan utama di Hero, Tabel Perbandingan *Kenapa Berbeda*, Pilar 01 POS Kasir, Paket Bisnis Pro, FAQ (+ JSON-LD `FAQPage` & SEO `<noscript>`), serta menambahkan tab **Langkah 05 • Mesin Cat Tinting** (`gd_seed_05`) pada Panduan Visual Layar HP secara live di Supabase CMS.
+
 ## [2.5.0] - 2027-01-03
 
 ### Added

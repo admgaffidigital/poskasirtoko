@@ -147,6 +147,10 @@ export async function renderProdukModule(container) {
                 ${ICONS.clipboard}
                 <span>Cetak Katalog PDF A4</span>
               </button>
+              <button type="button" class="action-menu-item" id="btn-panduan-tinting-header" role="menuitem">
+                ${ICONS.sparkles}
+                <span>Panduan Mesin Cat Tinting</span>
+              </button>
               ${canEdit ? `
                 <button type="button" class="action-menu-item" id="btn-asisten-restock-prd" role="menuitem">
                   ${ICONS.truck}
@@ -767,6 +771,10 @@ export async function renderProdukModule(container) {
     } finally {
       btnBulkPrdHapus.disabled = false;
     }
+  });
+
+  $('#btn-panduan-tinting-header', container)?.addEventListener('click', () => {
+    bukaModalPanduanCatTinting();
   });
 
   if (canEdit) {
@@ -1508,6 +1516,106 @@ export function bukaModalPanduanVarianSatuan() {
             <li>Kasir dapat menjual eceran maupun kemasan grosir secara fleksibel dalam satu transaksi.</li>
             <li>Untuk mengubah satuan barang di keranjang, cukup tekan badge satuan (misal <code>BTG</code> lalu pilih <code>IKAT</code>). Subtotal dihitung ulang dan stok fisik gudang otomatis terpotong sesuai faktor konversinya.</li>
           </ul>
+        </div>
+      </div>
+    `,
+    footer: `
+      <div class="row-between" style="width: 100%; align-items: center;">
+        <span class="text-xs text-muted">${escapeHtml(namaToko)}</span>
+        <button type="button" class="btn btn-primary btn-sm btn-close-modal">Saya Mengerti</button>
+      </div>
+    `
+  });
+}
+
+/**
+ * Modal Panduan Lengkap Penanganan Mesin Cat Tinting (Mix Warna) dari Awal Hingga Akhir
+ */
+export function bukaModalPanduanCatTinting() {
+  const namaToko = store.getNamaToko ? store.getNamaToko() : 'GAFFI DIGITAL POS';
+  showModal({
+    title: 'Panduan Lengkap: Mesin Cat Tinting (Mix Warna)',
+    size: 'lg',
+    body: `
+      <div class="stack" style="gap: var(--sp-4);">
+        <!-- Konsep Utama -->
+        <div class="guide-callout">
+          <div class="guide-callout-title">
+            Konsep Utama: Cukup Daftarkan Kaleng Base, Ribuan Warna Tetap Terkendali!
+          </div>
+          <p class="text-sm text-muted">
+            Toko bahan bangunan yang memiliki mesin mix cat tinting (Jotun, Nippon Paint, Dulux, Avian, Mowilex, Propan, dll.) <strong>tidak perlu menginput ribuan kode warna</strong> ke Master Produk. Cukup input <strong>kaleng cat dasarnya (Base A / Base B / Base C / Base D)</strong> saja. Untuk toko yang tidak memiliki mesin tinting, cukup biarkan fitur ini nonaktif.
+          </p>
+        </div>
+
+        <!-- Tahap 1: Setup Master Produk -->
+        <div class="guide-card">
+          <div class="guide-card-title">Tahap 1 — Pengaturan Master Produk Base (Dilakukan Sekali)</div>
+          <ol class="prose-list text-sm">
+            <li>Buka menu <strong>Manajemen Produk</strong> lalu tekan <strong>Tambah Produk</strong> (atau ubah produk cat Base yang sudah ada).</li>
+            <li>Isi <strong>Nama Produk</strong> berdasarkan merek, ukuran kemasan, dan tipe Base (contoh: <code>Dulux Catylac 5Kg Base A</code>, <code>Nippon Vinilex 2,5L Base C</code>).</li>
+            <li>Pada Tab <strong>Informasi Dasar</strong>, aktifkan sakelar <strong>"Produk Cat Tinting (Mix Mesin Warna)"</strong>.</li>
+            <li>Atur <strong>Estimasi Modal (HPP) Tinta dari Selisih Harga (%)</strong> — rekomendasi umum toko bangunan adalah <strong>60%–70%</strong> (bawaan sistem <code>65%</code>).</li>
+            <li>Pada Tab <strong>Harga &amp; Stok</strong>, isi <strong>HPP</strong> = harga beli kaleng Base kosong dari distributor, dan <strong>Harga Jual Ritel</strong> = harga jual kaleng Base (sebelum ditambah tinta).</li>
+          </ol>
+        </div>
+
+        <!-- Tahap 2: Pembelian Kulakan, Pasta Tinta, & Biaya Mesin -->
+        <div class="guide-card">
+          <div class="guide-card-title">Tahap 2 — Penanganan Stok Kaleng Base, Pasta Tinta, &amp; Biaya Mesin</div>
+          <ul class="prose-list text-sm">
+            <li><strong>Kulakan Kaleng Base:</strong> Catat pembelian kaleng Base seperti biasa di menu <strong>Pembelian (Kulakan)</strong>. Stok kaleng Base otomatis bertambah dan HPP rata-rata kaleng Base dihitung otomatis oleh sistem.</li>
+            <li><strong>Pembelian Botol Refill Pasta Tinta (Tinter):</strong> Karena modal tinta per kaleng sudah langsung masuk ke <strong>HPP Transaksi</strong> melalui persentase estimasi (<code>65%</code>), <strong>jangan</strong> mencatat belanja refill tinta ke Biaya Operasional sekaligus memakai estimasi 65% agar tidak terjadi beban ganda (<em>double-count</em>) di Laporan Laba Rugi. Cukup cocokkan total HPP Tinta bulanan dengan faktur pembelian refill tinta untuk evaluasi persentase estimasi.</li>
+            <li><strong>Alternatif Pencatatan Beban Langsung:</strong> Jika Anda lebih suka mencatat setiap pembelian botol pasta tinta di menu <strong>Biaya Operasional</strong>, cukup setel <em>Estimasi Modal (HPP) Tinta</em> produk Base menjadi <code>0%</code>.</li>
+            <li><strong>Perawatan &amp; Listrik Mesin Tinting:</strong> Catat biaya servis mesin, kalibrasi, atau pemeliharaan di menu <strong>Biaya Operasional</strong> agar memotong Laba Bersih bulanan secara wajar.</li>
+          </ul>
+        </div>
+
+        <!-- Tahap 3: Alur Transaksi di Kasir POS -->
+        <div class="guide-card">
+          <div class="guide-card-title">Tahap 3 — Alur Transaksi Harian di Layar Kasir POS</div>
+          <ol class="prose-list text-sm">
+            <li>Operator mesin tinting mencampur warna sesuai permintaan pembeli — aplikasi mesin cat menampilkan <strong>Kode Warna</strong> dan <strong>Harga Jadi Otomatis</strong> (atau tercetak di stiker kaleng).</li>
+            <li>Di layar <strong>POS Kasir</strong>, kasir klik produk kaleng <strong>Base</strong> yang dipakai (ditandai lencana <code>Tinting</code>).</li>
+            <li>Panel <strong>Mix Mesin Cat Tinting</strong> terbuka otomatis:
+              <ul class="prose-list text-xs text-muted">
+                <li>Isi <strong>Kode / Nama Warna</strong> (contoh: <code>NP OW 1001P - Barley White</code>).</li>
+                <li>Isi <strong>Harga Jadi dari Mesin (Rp)</strong> persis seperti nominal yang tampil di layar mesin/stiker. Kolom <strong>Tambahan Tinta (Rp)</strong> otomatis menghitung selisihnya (bisa juga diisi terbalik — keduanya tersinkron 2 arah).</li>
+              </ul>
+            </li>
+            <li>Tekan <strong>Masukkan Keranjang</strong> dan proses pembayaran (Tunai, QRIS, Transfer, Tempo, atau Deposit) seperti biasa.</li>
+            <li><strong>Multi-Warna dalam 1 Nota:</strong> Jika pembeli memesan 2 kaleng Base A dengan warna berbeda, masukkan satu per satu. Keduanya otomatis tampil sebagai <strong>2 baris warna terpisah</strong> di keranjang dan nota, sementara stok kaleng Base A terpotong total <strong>2 kaleng</strong>.</li>
+          </ol>
+        </div>
+
+        <!-- Tahap 4: Cetak Nota, Laporan Laba Rugi, & Opname -->
+        <div class="table-wrap" style="border: 1px solid var(--border); border-radius: var(--radius-lg);">
+          <table class="table table-guide">
+            <thead>
+              <tr>
+                <th style="width: 28%;">Tahap Akhir / Kontrol</th>
+                <th>Cara Kerja Otomatis di GAFFI DIGITAL POS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Tahap Akhir" class="fw-semibold">Struk, Faktur A5, &amp; Surat Jalan</td>
+                <td data-label="Cara Kerja">Kode warna otomatis tercetak pada nama barang (contoh: <code>Dulux Catylac 5Kg Base A [Warna: 30YY 78/035]</code>). Memudahkan pelanggan saat ingin pesan ulang warna persis sama.</td>
+              </tr>
+              <tr>
+                <td data-label="Tahap Akhir" class="fw-semibold">Laporan Laba Rugi Akurat</td>
+                <td data-label="Cara Kerja">Sistem menghitung <code>HPP Total = HPP Base + (Rasio % &times; Tambahan Tinta)</code>. Contoh: Base Rp 120.000 (HPP Rp 100.000) + Tinta Rp 20.000 (HPP 65% = Rp 13.000) &rarr; Harga Jual Rp 140.000, HPP Rp 113.000, Laba Kotor riil <strong>Rp 27.000</strong>.</td>
+              </tr>
+              <tr>
+                <td data-label="Tahap Akhir" class="fw-semibold">Stok Opname &amp; Kartu Stok</td>
+                <td data-label="Cara Kerja">Saat opname cukup hitung jumlah kaleng fisik Base A/B/C/D di rak toko &amp; gudang — jauh lebih ringkas dan selalu cocok dengan Kartu Stok.</td>
+              </tr>
+              <tr>
+                <td data-label="Tahap Akhir" class="fw-semibold">Privasi HPP untuk Kasir</td>
+                <td data-label="Cara Kerja">Akun peran <strong>Kasir</strong> hanya melihat Harga Jadi dari mesin &amp; Tambahan Tinta. Harga Modal (HPP) Base maupun persentase modal tinta tetap tersembunyi (khusus Owner &amp; Admin).</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     `,
@@ -2426,11 +2534,17 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
         </div>
 
         <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-3); gap: var(--sp-2);">
-          <label class="switch" style="margin: 0;">
-            <input type="checkbox" id="prd-is-tinting" ${hasData && pData.is_tinting ? 'checked' : ''}>
-            <span class="switch-track"></span>
-            <span class="text-sm fw-semibold">Produk Cat Tinting (Mix Mesin Warna)</span>
-          </label>
+          <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+            <label class="switch" style="margin: 0;">
+              <input type="checkbox" id="prd-is-tinting" ${hasData && pData.is_tinting ? 'checked' : ''}>
+              <span class="switch-track"></span>
+              <span class="text-sm fw-semibold">Produk Cat Tinting (Mix Mesin Warna)</span>
+            </label>
+            <button type="button" class="btn btn-ghost btn-xs text-primary" id="btn-panduan-tinting-form" style="display: inline-flex; align-items: center; gap: 4px;">
+              ${ICONS.helpCircle}
+              <span>Panduan Tinting</span>
+            </button>
+          </div>
           <span class="field-hint" style="margin: 0;">Aktifkan khusus untuk cat dasar (Base A/B/C/D) yang dicampur warna lewat mesin tinting di kasir.</span>
           <div id="box-prd-tinting" style="display: ${hasData && pData.is_tinting ? 'block' : 'none'}; padding-top: var(--sp-2); border-top: 1px solid var(--border);">
             <div class="field" style="margin-bottom: 0;">
@@ -3573,6 +3687,9 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
   $('#prd-is-tinting', form)?.addEventListener('change', (e) => {
     const boxTint = $('#box-prd-tinting', form);
     if (boxTint) boxTint.style.display = e.target.checked ? 'block' : 'none';
+  });
+  $('#btn-panduan-tinting-form', form)?.addEventListener('click', () => {
+    bukaModalPanduanCatTinting();
   });
 
   // Sinkronisasi dinamis nama satuan dasar ke baris konversi (selalu uppercase)

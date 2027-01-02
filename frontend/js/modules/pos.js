@@ -36,6 +36,7 @@ import { tampilkanModalKoneksiPrinter, bukaModalPilihanCetakPenjualan, bukaModal
 import { bunyikanBeep, bukaKameraScanner, pasangScannerFisik } from '../utils/barcode.js';
 import { haptic, bukaTautanEksternal } from '../utils/native.js';
 import { adalahErrorJaringanOffline, tambahKeAntreanOffline, jumlahAntreanOffline } from '../utils/offline-queue.js';
+import { bukaModalPanduanCatTinting } from './produk.js';
 
 export function renderPosModule(container) {
   // Tandai layout POS terkunci ala workstation kasir profesional (Accurate POS)
@@ -1449,8 +1450,14 @@ export function renderPosModule(container) {
             ${isTinting ? `
               <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-3); gap: var(--sp-2);">
                 <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
-                  <span class="fw-bold text-sm" style="color: var(--primary);">Mix Mesin Cat Tinting</span>
-                  <span class="badge badge-warning badge-sm">Harga Mesin</span>
+                  <div class="row items-center" style="gap: 6px;">
+                    <span class="fw-bold text-sm" style="color: var(--primary);">Mix Mesin Cat Tinting</span>
+                    <span class="badge badge-warning badge-sm">Harga Mesin</span>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-xs text-primary" id="btn-modal-panduan-tinting" style="display: inline-flex; align-items: center; gap: 4px;">
+                    ${ICONS.helpCircle}
+                    <span>Panduan</span>
+                  </button>
                 </div>
                 <div class="field" style="margin-bottom: 0;">
                   <label class="field-label" for="input-modal-kode-warna">Kode / Nama Warna (Tercetak di Struk &amp; Nota)</label>
@@ -1601,6 +1608,10 @@ export function renderPosModule(container) {
     };
 
     if (isTinting) {
+      modal.el.querySelector('#btn-modal-panduan-tinting')?.addEventListener('click', () => {
+        bukaModalPanduanCatTinting();
+      });
+
       elInputHargaTinting?.addEventListener('input', () => {
         hargaJadiTinting = Math.max(0, parseRupiah(elInputHargaTinting.value));
         biayaTintaAktif = Math.max(0, hargaJadiTinting - getBaseRitel());
