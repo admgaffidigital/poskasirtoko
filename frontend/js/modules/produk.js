@@ -962,6 +962,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
                     ${p.kategori_nama ? `<span class="badge badge-secondary badge-sm d-none-mobile">${escapeHtml(p.kategori_nama)}</span>` : ''}
                     ${p.punya_varian && p.varian && p.varian.length ? `<span class="badge badge-info badge-sm">${p.varian.length} Varian</span>` : ''}
                     ${p.satuan_konversi && p.satuan_konversi.length ? `<span class="badge badge-sm">+${p.satuan_konversi.length} Satuan</span>` : ''}
+                    ${p.is_tinting ? `<span class="badge badge-warning badge-sm">Cat Tinting</span>` : ''}
                   </div>
                 </div>
                 <div class="d-none-desktop" style="flex-shrink: 0; margin-left: auto; align-self: flex-start; padding-top: 2px; text-align: right;">
@@ -1061,6 +1062,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
               <div class="row" style="gap: 4px; align-items: center; flex-wrap: wrap;">
                 <span class="badge ${stokBadge.kelas}">Stok: ${formatQty(p.stok)} ${escapeHtml(p.satuan_dasar)}</span>
                 ${Number(p.stok_gudang || 0) > 0 ? `<span class="badge badge-info badge-xs font-mono">T:${formatQty(p.stok_toko || 0)} • G:${formatQty(p.stok_gudang || 0)}</span>` : ''}
+                ${p.is_tinting ? `<span class="badge badge-warning badge-xs">Cat Tinting</span>` : ''}
               </div>
               ${p.sku ? `<span class="mono text-xs text-muted" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.sku)}</span>` : ''}
             </div>
@@ -2422,6 +2424,25 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
             <span class="text-sm fw-medium">Status Produk Aktif (dapat dijual di kasir)</span>
           </label>
         </div>
+
+        <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-3); gap: var(--sp-2);">
+          <label class="switch" style="margin: 0;">
+            <input type="checkbox" id="prd-is-tinting" ${hasData && pData.is_tinting ? 'checked' : ''}>
+            <span class="switch-track"></span>
+            <span class="text-sm fw-semibold">Produk Cat Tinting (Mix Mesin Warna)</span>
+          </label>
+          <span class="field-hint" style="margin: 0;">Aktifkan khusus untuk cat dasar (Base A/B/C/D) yang dicampur warna lewat mesin tinting di kasir.</span>
+          <div id="box-prd-tinting" style="display: ${hasData && pData.is_tinting ? 'block' : 'none'}; padding-top: var(--sp-2); border-top: 1px solid var(--border);">
+            <div class="field" style="margin-bottom: 0;">
+              <label class="field-label" for="prd-rasio-hpp-tinta">Estimasi Modal (HPP) Tinta dari Selisih Harga (%)</label>
+              <div class="input-prefix" style="max-width: 180px;">
+                <span>%</span>
+                <input type="number" step="1" min="0" max="100" class="input input-num fw-semibold" id="prd-rasio-hpp-tinta" value="${hasData && pData.rasio_hpp_tinta !== undefined && pData.rasio_hpp_tinta !== null ? Number(pData.rasio_hpp_tinta) : 65}">
+              </div>
+              <span class="field-hint">Contoh: 65% berarti jika tambahan tinta Rp 20.000, modal (HPP) tinta otomatis dihitung Rp 13.000 dan masuk ke Laporan Laba Rugi.</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Tab 2: Harga & Stok -->
@@ -3548,6 +3569,12 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     bukaModalPanduanVarianSatuan();
   });
 
+  // Toggle panel opsi Cat Tinting (Mix Mesin Warna)
+  $('#prd-is-tinting', form)?.addEventListener('change', (e) => {
+    const boxTint = $('#box-prd-tinting', form);
+    if (boxTint) boxTint.style.display = e.target.checked ? 'block' : 'none';
+  });
+
   // Sinkronisasi dinamis nama satuan dasar ke baris konversi (selalu uppercase)
   $('#prd-satuan', form)?.addEventListener('input', (e) => {
     e.target.value = e.target.value.toUpperCase();
@@ -3742,12 +3769,18 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     }
 
     const foto_url = ($('#prd-foto-url', form)?.value || '').trim();
+    const is_tinting = Boolean($('#prd-is-tinting', form)?.checked);
+    const rasioTintaVal = Number($('#prd-rasio-hpp-tinta', form)?.value);
+    const rasio_hpp_tinta = Number.isFinite(rasioTintaVal)
+      ? Math.min(100, Math.max(0, Math.round(rasioTintaVal * 100) / 100))
+      : 65;
 
     const payload = {
       id: isEdit ? pData.id : undefined,
       nama, sku, barcode, kategori_id, satuan_dasar,
       hpp, harga_ritel, harga_grosir, min_grosir_qty,
       stok, stok_min, aktif, punya_varian,
+      is_tinting, rasio_hpp_tinta,
       foto_url,
       varian, satuan_konversi
     };

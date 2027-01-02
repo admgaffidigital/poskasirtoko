@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.5.0] - 2027-01-03
+
+### Added
+- **[PRODUK][POS-JUAL][BACKEND][DB] Mode Cat Tinting (Mix Mesin Warna) Opsional untuk Toko Bangunan:**
+  - **[MIGRASI] Skema Database Supabase ([20270103000001_produk_tinting.sql](supabase/migrations/20270103000001_produk_tinting.sql)):** Menambahkan kolom `is_tinting` (`boolean DEFAULT false`) & `rasio_hpp_tinta` (`numeric(5,2) DEFAULT 65`) pada tabel `public.produk`, serta `kode_warna`, `biaya_tinta`, dan `hpp_tinta` pada tabel `public.penjualan_item` (non-destruktif; 0 dampak ke produk reguler atau toko tanpa mesin tinting).
+  - **Master Produk Cat Tinting ([produk.js](frontend/js/modules/produk.js), [katalog_produk.ts](supabase/functions/api/handlers/katalog_produk.ts)):** Menambahkan saklar opsional *Produk Cat Tinting (Mix Mesin Warna)* + pengaturan *Estimasi Modal (HPP) Tinta dari Selisih Harga (%)* (default `65%`) di Tab *Informasi Dasar*, serta lencana *Cat Tinting* di daftar tabel & grid produk.
+  - **Kasir POS Input 2-Arah Harga Mesin & Warna ([pos.js](frontend/js/modules/pos.js), [shift_pos.ts](supabase/functions/api/handlers/shift_pos.ts)):** Produk Cat Tinting otomatis membuka panel *Mix Mesin Cat Tinting* saat dipilih di kasir dengan input *Kode / Nama Warna* (otomatis terlampir `[Warna: ...]` agar tercetak di Struk Thermal, Faktur A5, Surat Jalan, & Riwayat Pelanggan) serta input 2-arah tersinkronisasi **Harga Jadi dari Mesin (Rp)** ↔ **Tambahan Tinta (Rp)**. Server menghitung HPP akurat `HPP Base + (Rasio % × Tambahan Tinta)` untuk Laporan Laba Rugi, memotong stok kaleng Base secara presisi (2 kaleng Base A beda warna tampil sebagai 2 baris terpisah namun stok Base A terpotong total 2 kaleng), dan menyembunyikan seluruh nilai HPP/rasio tinta dari peran `kasir`.
+
 ## [2.4.60] - 2027-01-03
 
 ### Fixed

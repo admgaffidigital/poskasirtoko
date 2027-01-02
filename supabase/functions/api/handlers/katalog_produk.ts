@@ -145,6 +145,8 @@ function formatProductRow(row: Record<string, unknown>, isKasir: boolean) {
     harga_ritel: toIntRp(row.harga_ritel),
     harga_grosir: toIntRp(row.harga_grosir),
     min_grosir_qty: roundQty(row.min_grosir_qty),
+    is_tinting: Boolean(row.is_tinting),
+    rasio_hpp_tinta: isKasir ? null : Math.min(100, Math.max(0, Number(row.rasio_hpp_tinta ?? 65))),
     stok: lok.stok,
     stok_toko: lok.stok_toko,
     stok_gudang: lok.stok_gudang,
@@ -422,6 +424,10 @@ export async function handleProdukCreate(ctx: TenantContext) {
   }
 
   const prodId = generateSortableId('prd');
+  const isTinting = Boolean(p.is_tinting);
+  const rasioHppTintaRaw = Number(p.rasio_hpp_tinta);
+  const rasioHppTinta = Number.isFinite(rasioHppTintaRaw) ? Math.min(100, Math.max(0, Math.round(rasioHppTintaRaw * 100) / 100)) : 65;
+
   const { data: prodBaru, error: pErr } = await ctx.db
     .from('produk')
     .insert({
@@ -441,6 +447,8 @@ export async function handleProdukCreate(ctx: TenantContext) {
       stok_gudang: stokGudang,
       stok_min: stokMin,
       punya_varian: punyaVarian,
+      is_tinting: isTinting,
+      rasio_hpp_tinta: rasioHppTinta,
       foto_url: ctx.resolved.isPro ? cleanText(p.foto_url, 500) : '',
       aktif,
       created_by: ctx.user.id
@@ -526,6 +534,9 @@ export async function handleProdukUpdate(ctx: TenantContext) {
   const stokMin = p.stok_min !== undefined ? Math.max(0, roundQty(p.stok_min)) : roundQty(oldProd.stok_min);
   const aktif = p.aktif !== undefined ? Boolean(p.aktif) : Boolean(oldProd.aktif);
   const punyaVarian = p.punya_varian !== undefined ? Boolean(p.punya_varian) : Boolean(oldProd.punya_varian);
+  const isTinting = p.is_tinting !== undefined ? Boolean(p.is_tinting) : Boolean(oldProd.is_tinting);
+  const rasioHppTintaRaw = p.rasio_hpp_tinta !== undefined ? Number(p.rasio_hpp_tinta) : Number(oldProd.rasio_hpp_tinta ?? 65);
+  const rasioHppTinta = Number.isFinite(rasioHppTintaRaw) ? Math.min(100, Math.max(0, Math.round(rasioHppTintaRaw * 100) / 100)) : 65;
 
   if (!ctx.resolved.isPro) {
     if (!oldProd.aktif && aktif) {
@@ -564,6 +575,8 @@ export async function handleProdukUpdate(ctx: TenantContext) {
     min_grosir_qty: minGrosirQty,
     stok_min: stokMin,
     punya_varian: punyaVarian,
+    is_tinting: isTinting,
+    rasio_hpp_tinta: rasioHppTinta,
     aktif
   };
   if (p.foto_url !== undefined && ctx.resolved.isPro) {

@@ -1002,10 +1002,13 @@ export function renderPosModule(container) {
       }
 
       let infoOpsi = '';
+      if (p.is_tinting) {
+        infoOpsi += `<span class="badge badge-warning badge-sm pos-card-opt-badge">Tinting</span>`;
+      }
       if (punyaVarian) {
-        infoOpsi = `<span class="badge badge-dot badge-sm pos-card-opt-badge">${p.varian.length} Varian</span>`;
+        infoOpsi += `<span class="badge badge-dot badge-sm pos-card-opt-badge">${p.varian.length} Varian</span>`;
       } else if (punyaSatuanKonversi) {
-        infoOpsi = `<span class="badge badge-dot badge-sm pos-card-opt-badge">${p.satuan_konversi.length + 1} Satuan</span>`;
+        infoOpsi += `<span class="badge badge-dot badge-sm pos-card-opt-badge">${p.satuan_konversi.length + 1} Satuan</span>`;
       }
 
       const rawKode = p.sku || p.barcode || '';
@@ -1122,10 +1125,13 @@ export function renderPosModule(container) {
       }
 
       let infoOpsi = '';
+      if (p.is_tinting) {
+        infoOpsi += `<span class="badge badge-warning badge-sm">Tinting</span>`;
+      }
       if (punyaVarian) {
-        infoOpsi = `<span class="badge badge-dot badge-sm" style="background: var(--surface-3);">${p.varian.length} Varian</span>`;
+        infoOpsi += `<span class="badge badge-dot badge-sm" style="background: var(--surface-3);">${p.varian.length} Varian</span>`;
       } else if (punyaSatuanKonversi) {
-        infoOpsi = `<span class="badge badge-dot badge-sm" style="background: var(--surface-3);">${p.satuan_konversi.length + 1} Satuan</span>`;
+        infoOpsi += `<span class="badge badge-dot badge-sm" style="background: var(--surface-3);">${p.satuan_konversi.length + 1} Satuan</span>`;
       }
 
       const rawKode = p.sku || p.barcode || '';
@@ -1247,9 +1253,10 @@ export function renderPosModule(container) {
   function pilihProduk(p) {
     const punyaVarian = p.punya_varian && (p.varian || []).length > 0;
     const punyaSatuanKonversi = (p.satuan_konversi || []).length > 0;
+    const isTinting = Boolean(p.is_tinting);
 
-    // Jika produk sederhana (tanpa varian dan tanpa satuan alternatif) -> cek stok toko vs gudang
-    if (!punyaVarian && !punyaSatuanKonversi) {
+    // Jika produk sederhana (tanpa varian, tanpa satuan alternatif, dan bukan Cat Tinting) -> cek stok toko vs gudang
+    if (!punyaVarian && !punyaSatuanKonversi && !isTinting) {
       const stToko = p.stok_toko !== undefined ? Number(p.stok_toko || 0) : Number(p.stok || 0);
       const stGudang = Number(p.stok_gudang || 0);
       const pushSederhana = () => {
@@ -1358,6 +1365,7 @@ export function renderPosModule(container) {
 
   function bukaModalPilihVarianSatuan(p) {
     const punyaVarian = p.punya_varian && (p.varian || []).length > 0;
+    const isTinting = Boolean(p.is_tinting);
     const varianList = punyaVarian ? p.varian.filter((v) => !v.deleted && v.aktif !== false) : [];
     const satuanList = [{ satuan: p.satuan_dasar, faktor: 1, harga_ritel: p.harga_ritel, harga_grosir: p.harga_grosir }].concat(
       (p.satuan_konversi || []).filter((s) => !s.deleted)
@@ -1367,10 +1375,23 @@ export function renderPosModule(container) {
     let selectedVarian = varTersediaAwal || (varianList.length > 0 ? varianList[0] : null);
     let selectedSatuan = satuanList[0];
 
+    const getBaseRitel = () => {
+      const faktorAktif = selectedSatuan.faktor || 1;
+      return Math.round(selectedVarian ? Number(selectedVarian.harga_ritel || p.harga_ritel || 0) * faktorAktif : Number(selectedSatuan.harga_ritel || p.harga_ritel || 0));
+    };
+    const getBaseHppUnit = () => {
+      const faktorAktif = selectedSatuan.faktor || 1;
+      const baseHpp = selectedVarian ? Number(selectedVarian.hpp || 0) : Number(p.hpp || 0);
+      return Math.round(baseHpp * faktorAktif);
+    };
+
+    let biayaTintaAktif = 0;
+    let hargaJadiTinting = getBaseRitel();
+
     const ambilFotoAktif = () => (selectedVarian?.foto_url || p.foto_url || '').trim();
 
     const modal = showModal({
-      title: `Pilih Varian & Satuan: ${p.nama}`,
+      title: isTinting ? `Cat Tinting: ${p.nama}` : `Pilih Varian & Satuan: ${p.nama}`,
       size: 'md',
       body: `
         <div class="pos-var-modal-layout">
@@ -1412,16 +1433,50 @@ export function renderPosModule(container) {
               </div>
             ` : ''}
 
-            <div>
-              <label class="form-label fw-bold">Pilih Satuan:</label>
-              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
-                ${satuanList.map((s, i) => `
-                  <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
-                    ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
-                  </button>
-                `).join('')}
+            ${satuanList.length > 1 || !isTinting ? `
+              <div>
+                <label class="form-label fw-bold">Pilih Satuan:</label>
+                <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
+                  ${satuanList.map((s, i) => `
+                    <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
+                      ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
+                    </button>
+                  `).join('')}
+                </div>
               </div>
-            </div>
+            ` : ''}
+
+            ${isTinting ? `
+              <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-3); gap: var(--sp-2);">
+                <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
+                  <span class="fw-bold text-sm" style="color: var(--primary);">Mix Mesin Cat Tinting</span>
+                  <span class="badge badge-warning badge-sm">Harga Mesin</span>
+                </div>
+                <div class="field" style="margin-bottom: 0;">
+                  <label class="field-label" for="input-modal-kode-warna">Kode / Nama Warna (Tercetak di Struk &amp; Nota)</label>
+                  <input type="text" id="input-modal-kode-warna" class="input input-sm" maxlength="100" placeholder="Cth: NP OW 1001P - Barley White" autocomplete="off" data-autofocus>
+                </div>
+                <div class="form-grid cols-2" style="gap: var(--sp-2);">
+                  <div class="field" style="margin-bottom: 0;">
+                    <label class="field-label" for="input-modal-harga-tinting">Harga Jadi dari Mesin (Rp)</label>
+                    <div class="input-prefix">
+                      <span>Rp</span>
+                      <input type="text" id="input-modal-harga-tinting" class="input input-sm input-num fw-bold" data-rupiah="true" inputmode="numeric" value="${formatRupiah(hargaJadiTinting, false)}" placeholder="0">
+                    </div>
+                    <span class="field-hint">Ketik harga jadi dari layar mesin / stiker kaleng.</span>
+                  </div>
+                  <div class="field" style="margin-bottom: 0;">
+                    <label class="field-label" for="input-modal-biaya-tinta">Tambahan Tinta (Rp)</label>
+                    <div class="input-prefix">
+                      <span>Rp</span>
+                      <input type="text" id="input-modal-biaya-tinta" class="input input-sm input-num fw-semibold" data-rupiah="true" inputmode="numeric" value="0" placeholder="0">
+                    </div>
+                    <span class="field-hint" id="hint-modal-base-tinting">Harga Base: ${formatRupiah(hargaJadiTinting)}</span>
+                  </div>
+                </div>
+                <div class="text-2xs text-muted mono" id="modal-tinting-hpp-info" style="display: none;"></div>
+              </div>
+            ` : ''}
 
             <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-top: var(--sp-2); border-top: 1px solid var(--border);">
               <div style="flex: 0 0 auto;">
@@ -1464,12 +1519,26 @@ export function renderPosModule(container) {
     const elPreviewName = modal.el.querySelector('#modal-var-preview-name');
     const elPreviewPrice = modal.el.querySelector('#modal-var-preview-price');
     const elPreviewStock = modal.el.querySelector('#modal-var-preview-stock');
+    const elInputKodeWarna = modal.el.querySelector('#input-modal-kode-warna');
+    const elInputHargaTinting = modal.el.querySelector('#input-modal-harga-tinting');
+    const elInputBiayaTinta = modal.el.querySelector('#input-modal-biaya-tinta');
+    const elHintBaseTinting = modal.el.querySelector('#hint-modal-base-tinting');
+    const elTintingHppInfo = modal.el.querySelector('#modal-tinting-hpp-info');
+
+    const syncTintingFromBase = () => {
+      if (!isTinting) return;
+      const baseRitel = getBaseRitel();
+      hargaJadiTinting = baseRitel + biayaTintaAktif;
+      if (elInputHargaTinting) elInputHargaTinting.value = formatRupiah(hargaJadiTinting, false);
+      if (elInputBiayaTinta) elInputBiayaTinta.value = formatRupiah(biayaTintaAktif, false);
+      if (elHintBaseTinting) elHintBaseTinting.textContent = `Harga Base: ${formatRupiah(baseRitel)}`;
+    };
 
     const updateModalEst = () => {
       const q = parseQty(elInputQty.value) || 1;
       const faktorAktif = selectedSatuan.faktor || 1;
-      let hSat = selectedSatuan.harga_ritel;
-      if (selectedVarian) {
+      let hSat = isTinting ? hargaJadiTinting : selectedSatuan.harga_ritel;
+      if (!isTinting && selectedVarian) {
         hSat = selectedVarian.harga_ritel * faktorAktif;
       }
       const total = Math.round(hSat * q);
@@ -1499,11 +1568,31 @@ export function renderPosModule(container) {
           : `Stok Tersedia: ${formatQty(objSt.stok || 0)} ${p.satuan_dasar}`;
       }
 
+      if (isTinting && elTintingHppInfo) {
+        const baseHppUnit = getBaseHppUnit();
+        if (isOwnerAtauAdmin) {
+          const rasioTinta = Math.min(100, Math.max(0, Number(p.rasio_hpp_tinta ?? 65)));
+          const estHppTinta = Math.round(biayaTintaAktif * (rasioTinta / 100));
+          const totalHppUnit = baseHppUnit + estHppTinta;
+          elTintingHppInfo.style.display = 'block';
+          elTintingHppInfo.textContent = `Est. Modal (HPP): Base ${formatRupiah(baseHppUnit)} + Tinta (${rasioTinta}%) ${formatRupiah(estHppTinta)} = ${formatRupiah(totalHppUnit)}/${selectedSatuan.satuan}`;
+        } else {
+          elTintingHppInfo.style.display = 'none';
+        }
+      }
+
       if (elVarianMeta) {
         const baseHpp = selectedVarian ? Number(selectedVarian.hpp || 0) : Number(p.hpp || 0);
-        elVarianMeta.textContent = (isOwnerAtauAdmin && baseHpp > 0)
-          ? `HPP: ${formatRupiah(Math.round(baseHpp * faktorAktif))}/${selectedSatuan.satuan}`
-          : '';
+        if (isTinting && isOwnerAtauAdmin) {
+          const rasioTinta = Math.min(100, Math.max(0, Number(p.rasio_hpp_tinta ?? 65)));
+          const estHppTinta = Math.round(biayaTintaAktif * (rasioTinta / 100));
+          const totalHppUnit = Math.round(baseHpp * faktorAktif) + estHppTinta;
+          elVarianMeta.textContent = totalHppUnit > 0 ? `HPP Total: ${formatRupiah(totalHppUnit)}/${selectedSatuan.satuan}` : '';
+        } else {
+          elVarianMeta.textContent = (isOwnerAtauAdmin && baseHpp > 0)
+            ? `HPP: ${formatRupiah(Math.round(baseHpp * faktorAktif))}/${selectedSatuan.satuan}`
+            : '';
+        }
       }
       if (elStokWarn) {
         const stokPilih = selectedVarian ? Number(selectedVarian.stok || 0) : Number(p.stok || 0);
@@ -1511,6 +1600,38 @@ export function renderPosModule(container) {
       }
     };
 
+    if (isTinting) {
+      elInputHargaTinting?.addEventListener('input', () => {
+        hargaJadiTinting = Math.max(0, parseRupiah(elInputHargaTinting.value));
+        biayaTintaAktif = Math.max(0, hargaJadiTinting - getBaseRitel());
+        if (elInputBiayaTinta) elInputBiayaTinta.value = formatRupiah(biayaTintaAktif, false);
+        updateModalEst();
+      });
+
+      elInputBiayaTinta?.addEventListener('input', () => {
+        biayaTintaAktif = Math.max(0, parseRupiah(elInputBiayaTinta.value));
+        hargaJadiTinting = getBaseRitel() + biayaTintaAktif;
+        if (elInputHargaTinting) elInputHargaTinting.value = formatRupiah(hargaJadiTinting, false);
+        updateModalEst();
+      });
+
+      elInputKodeWarna?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          elInputHargaTinting?.focus();
+          elInputHargaTinting?.select();
+        }
+      });
+
+      elInputHargaTinting?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          modal.el.querySelector('#btn-masuk-keranjang')?.click();
+        }
+      });
+    }
+
+    syncTintingFromBase();
     updateModalEst();
 
     // Varian Click
@@ -1520,6 +1641,7 @@ export function renderPosModule(container) {
         btn.classList.add('is-active');
         const vid = btn.getAttribute('data-vid');
         selectedVarian = varianList.find((v) => v.id === vid);
+        syncTintingFromBase();
         updateModalEst();
       });
     });
@@ -1531,6 +1653,7 @@ export function renderPosModule(container) {
         btn.className = 'btn btn-sm btn-primary btn-opt-sat';
         const sat = btn.getAttribute('data-sat');
         selectedSatuan = satuanList.find((s) => s.satuan === sat);
+        syncTintingFromBase();
         updateModalEst();
       });
     });
@@ -1562,7 +1685,7 @@ export function renderPosModule(container) {
 
       const faktor = selectedSatuan.faktor || 1;
       const baseHpp = selectedVarian ? (selectedVarian.hpp || 0) : (p.hpp || 0);
-      const snapshotHpp = Math.round(baseHpp * faktor);
+      let snapshotHpp = Math.round(baseHpp * faktor);
 
       let namaItem = p.nama;
       if (selectedVarian) {
@@ -1574,6 +1697,34 @@ export function renderPosModule(container) {
         hargaJual = Math.round(selectedVarian.harga_ritel * faktor);
       }
 
+      let kodeWarnaVal = '';
+      let biayaTintaFinal = 0;
+      let hppTintaFinal = 0;
+      let tipeHargaItem = 'ritel';
+
+      if (isTinting) {
+        kodeWarnaVal = (elInputKodeWarna?.value || '').trim();
+        hargaJual = Math.max(0, parseRupiah(elInputHargaTinting?.value));
+        if (hargaJual <= 0) {
+          showToast('Harga Jadi dari Mesin harus lebih dari Rp 0.', 'warning');
+          elInputHargaTinting?.focus();
+          return;
+        }
+        biayaTintaFinal = Math.max(0, hargaJual - getBaseRitel());
+        const rasioTinta = Math.min(100, Math.max(0, Number(p.rasio_hpp_tinta ?? 65)));
+        hppTintaFinal = isOwnerAtauAdmin ? Math.round(biayaTintaFinal * (rasioTinta / 100)) : 0;
+        snapshotHpp = snapshotHpp + hppTintaFinal;
+        if (isOwnerAtauAdmin && snapshotHpp > 0 && hargaJual < snapshotHpp) {
+          showToast(`Harga Jadi (${formatRupiah(hargaJual)}) tidak boleh di bawah HPP Base + Tinta (${formatRupiah(snapshotHpp)})!`, 'warning', 4200);
+          elInputHargaTinting?.focus();
+          return;
+        }
+        if (kodeWarnaVal) {
+          namaItem += ` [Warna: ${kodeWarnaVal}]`;
+        }
+        tipeHargaItem = 'tinting';
+      }
+
       tambahItemKeKeranjang({
         produk_id: p.id,
         varian_id: selectedVarian ? selectedVarian.id : '',
@@ -1582,7 +1733,11 @@ export function renderPosModule(container) {
         faktor: faktor,
         qty: qtyBeli,
         qty_dibawa: qtyBeli,
-        tipe_harga: 'ritel',
+        tipe_harga: tipeHargaItem,
+        is_tinting: isTinting,
+        kode_warna: kodeWarnaVal,
+        biaya_tinta: biayaTintaFinal,
+        hpp_tinta: hppTintaFinal,
         harga_asli: hargaJual,
         harga: hargaJual,
         hpp: snapshotHpp,
@@ -1602,11 +1757,15 @@ export function renderPosModule(container) {
   // ---------- Manajemen Keranjang Belanja ----------
   function tambahItemKeKeranjang(itemBaru) {
     haptic.medium();
-    // Cari apakah item persis (produk_id, varian_id, satuan) sudah ada di keranjang
+    // Cari apakah item persis (produk_id, varian_id, satuan, dan khusus tinting: warna & harga) sudah ada di keranjang
     const idx = state.keranjang.findIndex((it) =>
       it.produk_id === itemBaru.produk_id &&
       it.varian_id === itemBaru.varian_id &&
-      it.satuan === itemBaru.satuan
+      it.satuan === itemBaru.satuan &&
+      String(it.kode_warna || '').trim().toLowerCase() === String(itemBaru.kode_warna || '').trim().toLowerCase() &&
+      ((it.tipe_harga === 'tinting' || itemBaru.tipe_harga === 'tinting')
+        ? (Number(it.harga || 0) === Number(itemBaru.harga || 0) && it.tipe_harga === itemBaru.tipe_harga)
+        : true)
     );
 
     if (idx !== -1) {
@@ -1635,8 +1794,8 @@ export function renderPosModule(container) {
 
       const minGrosir = Number(p.min_grosir_qty || 1);
 
-      // Jika qty mencapai min_grosir dan belum diedit kustom manual
-      if (it.tipe_harga !== 'kustom') {
+      // Jika qty mencapai min_grosir dan belum diedit kustom manual / Cat Tinting
+      if (it.tipe_harga !== 'kustom' && it.tipe_harga !== 'tinting') {
         if (v) {
           const faktor = Number(it.faktor || 1) || 1;
           const baseRitel = Math.round(Number(v.harga_ritel || p.harga_ritel || 0) * faktor);
@@ -1710,9 +1869,12 @@ export function renderPosModule(container) {
     state.keranjang.forEach((it, idx) => {
       const isGrosir = it.tipe_harga === 'grosir';
       const isKustom = it.tipe_harga === 'kustom';
+      const isTintingItem = it.tipe_harga === 'tinting' || Boolean(it.is_tinting) || Boolean(it.kode_warna);
 
       let labelTipeHarga = '';
-      if (isGrosir) {
+      if (isTintingItem) {
+        labelTipeHarga = `<span class="badge badge-warning badge-sm">Tinting</span>`;
+      } else if (isGrosir) {
         labelTipeHarga = `<span class="badge badge-success badge-sm">Grosir</span>`;
       } else if (isKustom) {
         labelTipeHarga = `<span class="badge badge-warning badge-sm">Harga Kustom</span>`;
@@ -3487,6 +3649,9 @@ export function renderPosModule(container) {
           tipe_harga: it.tipe_harga || 'ritel',
           harga_asli: it.harga_asli || it.harga,
           harga: it.harga,
+          kode_warna: it.kode_warna || '',
+          biaya_tinta: Number(it.biaya_tinta || 0),
+          hpp_tinta: Number(it.hpp_tinta || 0),
           diskon_tipe: it.diskon_tipe || '',
           diskon_nilai: it.diskon_nilai || 0
         }));
@@ -3763,6 +3928,9 @@ export function renderPosModule(container) {
           harga_asli: it.harga_asli,
           harga: it.harga,
           hpp: it.hpp,
+          kode_warna: it.kode_warna || '',
+          biaya_tinta: Number(it.biaya_tinta || 0),
+          hpp_tinta: Number(it.hpp_tinta || 0),
           diskon_tipe: it.diskon_tipe,
           diskon_nilai: it.diskon_nilai,
           diskon: Number(it.diskon || 0),
@@ -5091,6 +5259,10 @@ export function renderPosModule(container) {
           qty: qtyNum,
           qty_dibawa: it.qty_dibawa !== undefined ? it.qty_dibawa : qtyNum,
           tipe_harga: it.tipe_harga || 'ritel',
+          is_tinting: it.tipe_harga === 'tinting' || Boolean(it.kode_warna) || Number(it.biaya_tinta || 0) > 0,
+          kode_warna: it.kode_warna || '',
+          biaya_tinta: Number(it.biaya_tinta || 0),
+          hpp_tinta: Number(it.hpp_tinta || 0),
           harga_asli: it.harga_asli || hargaNum,
           harga: hargaNum,
           hpp: it.hpp || 0,

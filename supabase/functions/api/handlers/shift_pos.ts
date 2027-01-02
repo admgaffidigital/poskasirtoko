@@ -566,6 +566,9 @@ export async function handlePenjualanPendingSave(ctx: TenantContext) {
       harga_asli: toIntRp(it.harga_asli, harga),
       harga,
       hpp: toIntRp(it.hpp, 0),
+      kode_warna: cleanText(it.kode_warna, 100),
+      biaya_tinta: Math.max(0, toIntRp(it.biaya_tinta, 0)),
+      hpp_tinta: Math.max(0, toIntRp(it.hpp_tinta, 0)),
       diskon_tipe: dTipe,
       diskon_nilai: dNilai,
       diskon: dNom,
@@ -649,7 +652,10 @@ export async function handlePenjualanPendingList(ctx: TenantContext) {
   const itemMap = new Map<string, Array<Record<string, unknown>>>();
   for (const it of itemRows || []) {
     const clean = { ...it };
-    if (isKasir) delete clean.hpp;
+    if (isKasir) {
+      delete clean.hpp;
+      delete clean.hpp_tinta;
+    }
     const arr = itemMap.get(String(it.penjualan_id)) || [];
     arr.push(clean);
     itemMap.set(String(it.penjualan_id), arr);
@@ -857,8 +863,19 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     const harga = Math.max(0, toIntRp(it.harga, katalogRitel));
     const hargaAsli = Math.max(0, toIntRp(it.harga_asli, harga));
     const hppDasar = toIntRp(varian ? varian.hpp : prod.hpp);
-    const hppSnapshot = Math.round(hppDasar * faktor);
-    const totalHppItem = Math.round(hppDasar * qtyDasar);
+    const kodeWarna = cleanText(it.kode_warna, 100);
+    const isTintingItem = Boolean(prod.is_tinting) || Boolean(kodeWarna) || toIntRp(it.biaya_tinta, 0) > 0;
+    const biayaTintaUnit = isTintingItem
+      ? Math.max(0, toIntRp(it.biaya_tinta, Math.max(0, harga - katalogRitel)))
+      : 0;
+    const rasioHppTinta = Math.min(100, Math.max(0, Number(prod.rasio_hpp_tinta ?? 65)));
+    const hppTintaUnit = isTintingItem
+      ? ((!isKasir && it.hpp_tinta !== undefined && it.hpp_tinta !== null && String(it.hpp_tinta) !== '')
+        ? Math.max(0, toIntRp(it.hpp_tinta, 0))
+        : Math.round(biayaTintaUnit * (rasioHppTinta / 100)))
+      : 0;
+    const hppSnapshot = Math.round(hppDasar * faktor) + hppTintaUnit;
+    const totalHppItem = Math.round(hppSnapshot * qty);
 
     const subKotor = Math.round(harga * qty);
     const dTipe = it.diskon_tipe === 'persen' ? 'persen' : it.diskon_tipe === 'nominal' ? 'nominal' : '';
@@ -899,20 +916,26 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     if (prevNeed) prevNeed.qtyDasar = roundQty(prevNeed.qtyDasar + qtyDasar);
     else stockNeedMap.set(stockKey, { prodId: prod.id, varId: varian ? String(varian.id) : '', lokasi, qtyDasar, nama: prod.nama });
 
+    const namaBase = varian ? `${prod.nama} - ${varian.nama_varian}` : prod.nama;
+    const namaItemFinal = kodeWarna ? `${namaBase} [Warna: ${kodeWarna}]` : namaBase;
+
     processedItems.push({
       produk_id: prod.id,
       varian_id: varian ? String(varian.id) : '',
-      nama: varian ? `${prod.nama} - ${varian.nama_varian}` : prod.nama,
+      nama: namaItemFinal,
       satuan,
       faktor,
       qty,
       qty_dasar: qtyDasar,
       qty_dibawa: qtyDibawa,
-      tipe_harga: cleanText(it.tipe_harga || 'ritel', 20),
+      tipe_harga: isTintingItem ? 'tinting' : cleanText(it.tipe_harga || 'ritel', 20),
       harga_asli: hargaAsli,
       harga,
       hpp: hppSnapshot,
       hpp_dasar: hppDasar,
+      kode_warna: kodeWarna,
+      biaya_tinta: biayaTintaUnit,
+      hpp_tinta: hppTintaUnit,
       diskon_tipe: dTipe,
       diskon_nilai: dNilai,
       diskon: dNom,
@@ -1109,6 +1132,9 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
     harga_asli: it.harga_asli,
     harga: it.harga,
     hpp: it.hpp,
+    kode_warna: it.kode_warna || '',
+    biaya_tinta: it.biaya_tinta || 0,
+    hpp_tinta: it.hpp_tinta || 0,
     diskon_tipe: it.diskon_tipe,
     diskon_nilai: it.diskon_nilai,
     diskon: it.diskon,
@@ -1286,7 +1312,10 @@ export async function handlePenjualanCreate(ctx: TenantContext) {
 
   const respItems = itemInserts.map((it) => {
     const copy: Record<string, unknown> = { ...it };
-    if (isKasir) delete copy.hpp;
+    if (isKasir) {
+      delete copy.hpp;
+      delete copy.hpp_tinta;
+    }
     return copy;
   });
 
@@ -1412,7 +1441,10 @@ export async function handlePenjualanDetail(ctx: TenantContext) {
 
   const items = (itemRows || []).map((it) => {
     const c: Record<string, unknown> = { ...it };
-    if (isKasir) delete c.hpp;
+    if (isKasir) {
+      delete c.hpp;
+      delete c.hpp_tinta;
+    }
     return c;
   });
 
@@ -1750,6 +1782,8 @@ export async function handleSistemBootstrap(ctx: TenantContext) {
         hpp: isKasir ? null : toIntRp(pr.hpp),
         harga_ritel: toIntRp(pr.harga_ritel),
         harga_grosir: toIntRp(pr.harga_grosir),
+        is_tinting: Boolean(pr.is_tinting),
+        rasio_hpp_tinta: isKasir ? null : Math.min(100, Math.max(0, Number(pr.rasio_hpp_tinta ?? 65))),
         stok_toko: stToko,
         stok_gudang: stGdg,
         stok: roundQty(stToko + stGdg),
