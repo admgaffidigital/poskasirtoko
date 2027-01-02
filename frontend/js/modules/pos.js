@@ -172,30 +172,38 @@ export function renderPosModule(container) {
             </button>
           </div>
 
-          <!-- Quick Actions Toolbar: 5 Tombol Operasional POS (Shift, Biaya, Struk, Printer, Pending) -->
+          <!-- Quick Actions Toolbar: 3 Tombol Sejajar Presisi (Shift, Tahan/RAB, Lainnya ⋮) -->
           <div class="pos-cart-quickbar">
-            <button type="button" id="btn-pos-shift" class="pos-quick-btn" title="Buka / Tutup Shift & Rekap Kas Kasir (F3)">
+            <button type="button" id="btn-pos-shift" class="pos-quick-btn" title="Buka / Tutup Shift &amp; Rekap Kas Kasir (F3)">
               ${ICONS.wallet}
               <span id="label-pos-shift-btn">Shift <span class="pos-kbd-hint">(F3)</span></span>
               <span id="dot-pos-shift-aktif" style="display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex-shrink: 0;"></span>
             </button>
-            <button type="button" id="btn-pos-kas-keluar" class="pos-quick-btn" title="Catat Pengeluaran Kasir / Petty Cash">
-              ${ICONS.tag}
-              <span>Biaya</span>
-            </button>
-            <button type="button" id="btn-pos-reprint" class="pos-quick-btn" title="Cetak Ulang Transaksi Terakhir (F9)">
-              ${ICONS.printer}
-              <span>Struk <span class="pos-kbd-hint">(F9)</span></span>
-            </button>
-            <button type="button" id="btn-pos-panduan-printer" class="pos-quick-btn" title="Atur Printer Bluetooth">
-              ${ICONS.settings}
-              <span>Printer</span>
-            </button>
-            <button type="button" id="btn-pending-list" class="pos-quick-btn position-relative" title="Daftar Transaksi Ditahan & Penawaran Harga RAB (F8)">
+            <button type="button" id="btn-pending-list" class="pos-quick-btn position-relative" title="Daftar Transaksi Ditahan &amp; Penawaran Harga RAB (F8)">
               ${ICONS.clipboard}
-              <span>Pending/RAB <span class="pos-kbd-hint">(F8)</span></span>
+              <span>Tahan/RAB <span class="pos-kbd-hint">(F8)</span></span>
               <span class="badge badge-warning badge-sm" id="pending-badge" style="display: none;">0</span>
             </button>
+            <div class="pos-quick-menu-wrap" id="pos-cart-more-wrap">
+              <button type="button" id="btn-pos-lainnya-toggle" class="pos-quick-btn" aria-expanded="false" aria-haspopup="menu" title="Biaya Kasir, Cetak Ulang Struk (F9), &amp; Atur Printer">
+                ${ICONS.moreVertical}
+                <span>Lainnya</span>
+              </button>
+              <div class="action-menu-pop" id="pos-cart-more-pop" role="menu">
+                <button type="button" id="btn-pos-kas-keluar" class="action-menu-item" role="menuitem" title="Catat Pengeluaran Kasir / Kas Kecil">
+                  ${ICONS.tag}
+                  <span>Catat Biaya Kasir</span>
+                </button>
+                <button type="button" id="btn-pos-reprint" class="action-menu-item" role="menuitem" title="Cetak Ulang Transaksi Terakhir (F9)">
+                  ${ICONS.printer}
+                  <span>Cetak Ulang Struk (F9)</span>
+                </button>
+                <button type="button" id="btn-pos-panduan-printer" class="action-menu-item" role="menuitem" title="Atur Printer Bluetooth / USB">
+                  ${ICONS.settings}
+                  <span>Atur Printer Kasir</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Pelanggan / Member Card -->
@@ -518,6 +526,29 @@ export function renderPosModule(container) {
     haptic.light();
     setMobileView('catalog');
   });
+
+  // Popover "Lainnya ⋮" pada Quickbar Keranjang POS (rapi 1 baris 3 kolom)
+  const btnPosLainnya = container.querySelector('#btn-pos-lainnya-toggle');
+  const popPosLainnya = container.querySelector('#pos-cart-more-pop');
+  const tutupPopPosLainnya = () => {
+    popPosLainnya?.classList.remove('is-open');
+    btnPosLainnya?.setAttribute('aria-expanded', 'false');
+  };
+  btnPosLainnya?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const buka = !popPosLainnya?.classList.contains('is-open');
+    popPosLainnya?.classList.toggle('is-open', buka);
+    btnPosLainnya.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  });
+  popPosLainnya?.addEventListener('click', () => tutupPopPosLainnya());
+  const onDocClickPosLainnya = (ev) => {
+    if (!container.isConnected) {
+      document.removeEventListener('click', onDocClickPosLainnya);
+      return;
+    }
+    if (!ev.target.closest('#pos-cart-more-wrap')) tutupPopPosLainnya();
+  };
+  document.addEventListener('click', onDocClickPosLainnya);
 
   // ---------- Inisialisasi Data & Load More ----------
   let katalogReqSeq = 0;

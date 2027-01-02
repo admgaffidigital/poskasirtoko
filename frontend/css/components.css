@@ -4955,31 +4955,42 @@ a.list-item:hover {
 
 /* Quickbar Tombol Operasional POS (Shift, Kas Keluar, Struk, Printer, Pending) */
 .pos-cart-quickbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 
 .pos-quick-btn {
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  height: 32px;
-  min-height: 32px;
-  padding: 0 7px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
   font-size: var(--fs-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
   white-space: nowrap;
   font-weight: var(--fw-medium);
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   cursor: pointer;
+}
+
+.pos-quick-menu-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.pos-quick-menu-wrap .action-menu-pop {
+  right: 0;
+  left: auto;
+  min-width: 224px;
 }
 
 @media (max-width: 1520px) {
@@ -4989,13 +5000,8 @@ a.list-item:hover {
 }
 
 @media (max-width: 480px) {
-  .pos-cart-quickbar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .pos-quick-btn {
-    padding: 0 4px;
+    padding: 0 5px;
   }
 }
 
@@ -5003,7 +5009,6 @@ a.list-item:hover {
   border-color: var(--primary);
   background: var(--surface);
   color: var(--primary);
-  transform: translateY(-1px);
 }
 
 .pos-quick-btn svg {
@@ -11213,7 +11218,9 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 /* 2. Kesejajaran Presisi Kartu KPI (.stat-card-pro) di Desktop, Tablet, & HP */
-.card-grid:has(.stat-card-pro) {
+.card-grid:has(.stat-card-pro),
+.stat-grid:has(.stat-card-pro),
+.stat-grid-3:has(.stat-card-pro) {
   gap: 14px;
   align-items: stretch;
 }
@@ -11231,7 +11238,9 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 @media (max-width: 639px) {
-  .card-grid:has(.stat-card-pro) {
+  .card-grid:has(.stat-card-pro),
+  .stat-grid:has(.stat-card-pro),
+  .stat-grid-3:has(.stat-card-pro) {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
@@ -11254,7 +11263,9 @@ input[type="search"]::-webkit-search-decoration {
   }
 
   /* Kartu hero/terakhir yang sendirian di baris ganjil otomatis selebar penuh */
-  .card-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd) {
+  .card-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd),
+  .stat-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd),
+  .stat-grid-3:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 }
@@ -11356,6 +11367,70 @@ input[type="search"]::-webkit-search-decoration {
 
   .table-wrap:not(.keep-table) .table td {
     padding: 5px 0;
+  }
+}
+
+/* 6. Menu Overflow Baris Produk (⋮) Fixed-Anchored Anti-Terpotong Tabel */
+.row-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.row-menu-pop {
+  position: fixed;
+  min-width: 176px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  padding: 5px;
+  z-index: calc(var(--z-modal) + 10);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="dark"] .row-menu-pop {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 42px -10px rgba(0, 0, 0, 0.58);
+}
+
+.row-menu-pop.is-open {
+  display: flex;
+  animation: fadeSlideDown 120ms var(--ease) backwards;
+}
+
+.action-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.action-menu-item.is-danger svg {
+  color: var(--danger);
+}
+
+.action-menu-item.is-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 7. Sambungan Filter ke Tabel Lebih Mulus (Kurangi Kesan Kotak Bertumpuk) */
+.card.card-body > .filter-bar-responsive,
+.card.card-body > .simple-filter-bar {
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.card.card-body .table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  .card.card-body > .filter-bar-responsive,
+  .card.card-body > .simple-filter-bar {
+    padding-bottom: var(--sp-2);
   }
 }
 

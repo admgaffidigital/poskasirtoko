@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.49] - 2027-01-02
+
+### Changed
+- **[UI][POS-JUAL][PRODUK] Penyederhanaan Aksi Baris Produk, Quickbar Keranjang POS 1 Baris, & Penyatuan Filter-Tabel:**
+  - **Aksi Baris & Kartu Produk ([produk.js](frontend/js/modules/produk.js), [ui.js](frontend/js/utils/ui.js), [components.css](frontend/css/components.css)):** Memangkas deretan 4 tombol per baris (`Cepat | Ubah | Salin | Hapus`) menjadi **2 tombol utama (`Cepat` + `Ubah`) + menu overflow `⋮`** (fixed-anchored anti-terpotong tabel) yang berisi `Salin Produk` dan `Hapus Produk`.
+  - **Quickbar Keranjang POS Kasir ([pos.js](frontend/js/modules/pos.js), [components.css](frontend/css/components.css)):** Merapikan 5 tombol sempit yang sering turun ke 2 baris menjadi **3 tombol sejajar presisi 1 baris** (`Shift (F3)`, `Tahan/RAB (F8)`, dan `Lainnya ⋮` berisi *Catat Biaya Kasir*, *Cetak Ulang Struk (F9)*, dan *Atur Printer Kasir*).
+  - **Keselarasan KPI & Sambungan Filter-Tabel ([components.css](frontend/css/components.css)):** Memperluas ritme grid KPI simetris 2×2 mobile & sejajar desktop ke `.stat-grid` dan `.stat-grid-3` (Pelanggan, Hutang-Piutang, Retur, Pegawai), serta menghilangkan garis ganda antara bilah filter dan tabel di dalam `.card.card-body`.
+
 ## [2.4.48] - 2027-01-01
 
 ### Changed

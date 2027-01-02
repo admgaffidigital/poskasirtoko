@@ -987,22 +987,29 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
             ${canEdit ? `
               <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
                 <div class="table-actions">
-                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok">
+                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Ubah Cepat Harga &amp; Stok">
                     ${ICONS.zap}
                     <span>Cepat</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap">
+                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Ubah Data Lengkap">
                     ${ICONS.edit}
                     <span>Ubah</span>
                   </button>
-                  <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk">
-                    ${ICONS.copy}
-                    <span>Salin</span>
-                  </button>
-                  <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk">
-                    ${ICONS.trash}
-                    <span class="d-none-desktop">Hapus</span>
-                  </button>
+                  <div class="row-menu-wrap">
+                    <button type="button" class="btn btn-ghost btn-xs btn-icon btn-prd-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Salin / Hapus Produk" style="width: 32px; min-width: 32px; padding: 0; justify-content: center;">
+                      ${ICONS.moreVertical}
+                    </button>
+                    <div class="row-menu-pop" role="menu">
+                      <button type="button" class="action-menu-item btn-duplikat-prd" data-id="${p.id}" role="menuitem">
+                        ${ICONS.copy}
+                        <span>Salin Produk</span>
+                      </button>
+                      <button type="button" class="action-menu-item is-danger btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" role="menuitem">
+                        ${ICONS.trash}
+                        <span>Hapus Produk</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </td>
             ` : ''}
@@ -1076,22 +1083,30 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
             </div>
 
             ${canEdit ? `
-              <div class="table-actions" style="display: flex; align-items: center; width: 100%; gap: 4px; margin-top: var(--sp-2);">
-                <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px;">
+              <div class="table-actions" style="display: flex; align-items: center; width: 100%; gap: 6px; margin-top: var(--sp-2);">
+                <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Ubah Cepat Harga &amp; Stok" style="flex: 1 1 0%; padding: 0 6px; height: 34px; font-size: var(--fs-xs); justify-content: center; gap: 4px;">
                   ${ICONS.zap}
                   <span>Cepat</span>
                 </button>
-                <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px; border: 1px solid var(--border-strong);">
+                <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Ubah Data Lengkap" style="flex: 1 1 0%; padding: 0 6px; height: 34px; font-size: var(--fs-xs); justify-content: center; gap: 4px;">
                   ${ICONS.edit}
                   <span>Ubah</span>
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px;">
-                  ${ICONS.copy}
-                  <span>Salin</span>
-                </button>
-                <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk" style="width: 32px; height: 32px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
-                  ${ICONS.trash}
-                </button>
+                <div class="row-menu-wrap">
+                  <button type="button" class="btn btn-ghost btn-xs btn-icon btn-prd-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Salin / Hapus Produk" style="width: 34px; height: 34px; min-width: 34px; padding: 0; justify-content: center; border: 1px solid var(--border);">
+                    ${ICONS.moreVertical}
+                  </button>
+                  <div class="row-menu-pop" role="menu">
+                    <button type="button" class="action-menu-item btn-duplikat-prd" data-id="${p.id}" role="menuitem">
+                      ${ICONS.copy}
+                      <span>Salin Produk</span>
+                    </button>
+                    <button type="button" class="action-menu-item is-danger btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" role="menuitem">
+                      ${ICONS.trash}
+                      <span>Hapus Produk</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             ` : ''}
           </div>
@@ -1165,10 +1180,49 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
     }
     syncProdukBulkBar(container, canEdit);
 
-    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat & Hapus
+    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat, Hapus & Menu Overflow (⋮)
     if (canEdit) {
+      const tutupSemuaRowMenu = () => {
+        area.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        area.querySelectorAll('.btn-prd-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+
+      area.querySelectorAll('.btn-prd-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wrap = btn.closest('.row-menu-wrap');
+          const pop = wrap?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const sudahBuka = pop.classList.contains('is-open');
+          tutupSemuaRowMenu();
+          if (!sudahBuka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      const onOutsideRowMenu = (ev) => {
+        if (!area.isConnected) {
+          document.removeEventListener('click', onOutsideRowMenu);
+          window.removeEventListener('scroll', tutupSemuaRowMenu, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupSemuaRowMenu();
+      };
+      document.addEventListener('click', onOutsideRowMenu);
+      window.addEventListener('scroll', tutupSemuaRowMenu, true);
+
       area.querySelectorAll('.btn-quick-edit-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalEditCepat(container, p);
@@ -1177,6 +1231,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-duplikat-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalFormProduk(container, p, true);
@@ -1185,6 +1240,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-edit-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalFormProduk(container, p, false);
@@ -1193,6 +1249,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-del-prd').forEach((btn) => {
         btn.addEventListener('click', async () => {
+          tutupSemuaRowMenu();
           if (btn.disabled) return;
           const id = btn.getAttribute('data-id');
           const nama = btn.getAttribute('data-nama');
