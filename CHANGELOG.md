@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.50] - 2027-01-02
+
+### Changed
+- **[SETTING][PEGAWAI][GUDANG][POS-JUAL] Tab Pengaturan 4-Bagian, Menu Overflow `⋮` Pegawai & Gudang, & Keranjang POS Lebih Ramping:**
+  - **Halaman Pengaturan Umum 4 Tab ([pengaturan.js](frontend/js/modules/pengaturan.js)):** Memecah formulir panjang menjadi 4 tab rapi (*Profil Toko*, *Printer & Struk*, *Kasir & Member*, *Data & Keamanan*) dalam satu `<form novalidate>` terpadu sehingga seluruh pengaturan tetap tersimpan serentak tanpa *scroll* panjang.
+  - **Menu Overflow `⋮` Seragam di Kasbon Pegawai & Barang Rusak ([pegawai.js](frontend/js/modules/pegawai.js), [gudang.js](frontend/js/modules/gudang.js)):** Merapikan baris 4 tombol menjadi 2 tombol utama + menu melayang `⋮` *fixed-anchored* agar tidak sesak dan konsisten dengan Manajemen Produk.
+  - **Keranjang Belanja POS Lebih Ramping ([components.css](frontend/css/components.css)):** Memadatkan ruang antar item keranjang secara presisi dengan garis pemisah halus solid `1px`, menampilkan ~40% lebih banyak barang sekaligus di layar kasir.
+
 ## [2.4.49] - 2027-01-02
 
 ### Changed

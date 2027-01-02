@@ -179,9 +179,16 @@ async function muatPengaturan(container) {
       : 'Belum disinkronkan (masih lokal perangkat)';
 
     area.innerHTML = `
-      <form id="form-pengaturan" class="stack">
-        <!-- 1. Profil Toko -->
-        <div>
+      <div class="segmented" id="tabs-pengaturan" role="tablist" style="margin-bottom: var(--sp-4); width: 100%; overflow-x: auto;">
+        <button type="button" data-cfgtab="profil" aria-pressed="true">${ICONS.store} <span>Profil Toko</span></button>
+        <button type="button" data-cfgtab="printer" aria-pressed="false">${ICONS.printer} <span>Printer &amp; Struk</span></button>
+        <button type="button" data-cfgtab="kasir" aria-pressed="false">${ICONS.calculator} <span>Kasir &amp; Member</span></button>
+        <button type="button" data-cfgtab="data" aria-pressed="false">${ICONS.database} <span>Data &amp; Keamanan</span></button>
+      </div>
+
+      <form id="form-pengaturan" class="stack" novalidate>
+        <!-- TAB 1: Profil Toko -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="profil">
           <div class="section-title">Profil & Identitas Toko</div>
           <div class="card card-body" style="margin-top: var(--sp-2); background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
             <div class="row" style="gap: var(--sp-3); align-items: center; flex-wrap: wrap;">
@@ -241,10 +248,8 @@ async function muatPengaturan(container) {
           `}
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 2. Printer & Format Nota -->
-        <div>
+        <!-- TAB 2: Printer & Format Nota -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="printer" style="display: none;">
           <div class="section-title">Format Nota & Printer Thermal</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="field">
@@ -266,14 +271,6 @@ async function muatPengaturan(container) {
                 <option value="browser" ${cfg.printer_jalur === 'browser' ? 'selected' : ''}>Cetak / Pratinjau Browser (Semua Perangkat / PDF)</option>
               </select>
               <span class="field-hint">Metode cetak default yang aktif otomatis saat transaksi kasir selesai.</span>
-            </div>
-          </div>
-
-          <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
-            <div class="field">
-              <label class="field-label" for="cfg-diskon-kasir">Batas Diskon Maksimal Kasir (%)</label>
-              <input type="number" class="input input-num" id="cfg-diskon-kasir" value="${cfg.diskon_maks_kasir_persen ?? 10}" min="0" max="100">
-              <span class="field-hint">Diskon di atas persentase ini memerlukan persetujuan Owner/Admin.</span>
             </div>
           </div>
 
@@ -355,11 +352,17 @@ async function muatPengaturan(container) {
           </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 3. Aturan Transaksi & Pajak -->
-        <div>
-          <div class="section-title">Aturan Transaksi, Pajak, & Pembulatan</div>
+        <!-- TAB 3: Aturan Transaksi, Pajak, & Poin Member -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="kasir" style="display: none;">
+          <div>
+            <div class="section-title">Aturan Transaksi, Pajak, &amp; Pembulatan</div>
+            <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
+              <div class="field">
+                <label class="field-label" for="cfg-diskon-kasir">Batas Diskon Maksimal Kasir (%)</label>
+                <input type="number" class="input input-num" id="cfg-diskon-kasir" value="${cfg.diskon_maks_kasir_persen ?? 10}" min="0" max="100">
+                <span class="field-hint">Diskon di atas persentase ini memerlukan persetujuan Pemilik Toko/Admin.</span>
+              </div>
+            </div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="card card-body stack-sm">
               <label class="switch">
@@ -406,12 +409,12 @@ async function muatPengaturan(container) {
               </label>
             </div>
           </div>
-        </div>
+          </div>
 
-        <div class="divider"></div>
+          <div class="divider"></div>
 
-        <!-- 4. Loyalitas & Poin Member -->
-        <div>
+          <!-- 4. Loyalitas & Poin Member -->
+          <div>
           <div class="section-title">Aturan Poin &amp; Tingkatan Level Member</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="field">
@@ -460,13 +463,13 @@ async function muatPengaturan(container) {
               </table>
             </div>
           </div>
+          </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 5. Backup Data 1-Klik, Ekspor Excel Lengkap, & Antrean Offline -->
-        <div>
-          <div class="section-title">Cadangan Data (Backup), Ekspor Excel, &amp; Sinkronisasi Cloud</div>
+        <!-- TAB 4: Cadangan Data, Sinkronisasi, & Go-Live -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="data" style="display: none;">
+          <div>
+            <div class="section-title">Cadangan Data (Backup), Ekspor Excel, &amp; Sinkronisasi Cloud</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2); align-items: stretch;">
             <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1.5px solid var(--border); justify-content: space-between; gap: var(--sp-3);">
               <div class="stack-sm">
@@ -538,11 +541,23 @@ async function muatPengaturan(container) {
               </button>
             </div>
           </div>
+          </div>
         </div>
       </form>
     `;
 
     const form = $('#form-pengaturan', container);
+    const gantiTabPengaturan = (tabId) => {
+      area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-cfgtab') === tabId ? 'true' : 'false');
+      });
+      area.querySelectorAll('.cfg-tab-panel').forEach((p) => {
+        p.style.display = p.getAttribute('data-cfgpanel') === tabId ? 'flex' : 'none';
+      });
+    };
+    area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+      b.addEventListener('click', () => gantiTabPengaturan(b.getAttribute('data-cfgtab')));
+    });
     const btnSimpan = $('#btn-simpan-pengaturan', container);
     const inputLogoFile = $('#input-cfg-logo-file', container);
     const previewLogoEl = $('#preview-cfg-logo', container);
@@ -586,6 +601,13 @@ async function muatPengaturan(container) {
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const namaTokoVal = ($('#cfg-toko-nama', form)?.value || '').trim();
+      if (!namaTokoVal) {
+        gantiTabPengaturan('profil');
+        $('#cfg-toko-nama', form)?.focus();
+        showToast('Nama Toko wajib diisi.', 'warning');
+        return;
+      }
       btnSimpan.setAttribute('aria-busy', 'true');
       btnSimpan.disabled = true;
 

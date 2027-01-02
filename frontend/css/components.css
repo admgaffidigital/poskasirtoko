@@ -5103,11 +5103,11 @@ a.list-item:hover {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-height: 0;
 }
 
@@ -5152,8 +5152,8 @@ a.list-item:hover {
 .pos-cart-item {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   box-shadow: var(--shadow-xs);
 }
@@ -5167,7 +5167,7 @@ a.list-item:hover {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pos-item-info {
@@ -5179,7 +5179,7 @@ a.list-item:hover {
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
   color: var(--text);
-  line-height: 1.35;
+  line-height: 1.3;
   word-break: break-word;
 }
 
@@ -5187,7 +5187,7 @@ a.list-item:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 2px;
   flex-wrap: wrap;
 }
 
@@ -5195,9 +5195,9 @@ a.list-item:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
 }
 
 .pos-item-stepper {
@@ -5211,9 +5211,9 @@ a.list-item:hover {
 }
 
 .pos-item-stepper button {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -5224,7 +5224,7 @@ a.list-item:hover {
   cursor: pointer;
   font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
-  transition: all var(--dur-fast);
+  transition: background var(--dur-fast), color var(--dur-fast);
 }
 
 .pos-item-stepper button:hover {

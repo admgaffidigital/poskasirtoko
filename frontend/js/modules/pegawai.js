@@ -1044,26 +1044,42 @@ export function renderPegawaiModule(container) {
                           </div>
                         </td>
                         <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
-                          <div class="table-actions table-actions-grid-mobile">
+                          <div class="table-actions">
                             ${!isLunas ? `
                               <button type="button" class="btn btn-primary btn-xs btn-kbn-bayar" data-id="${escapeHtml(kb.id)}">
                                 ${ICONS.check}
                                 <span>Bayar</span>
                               </button>
-                            ` : ''}
-                            <button type="button" class="btn btn-secondary btn-xs btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" title="Riwayat Pembayaran Bon">
-                              ${ICONS.clipboard}
-                              <span>Riwayat</span>
-                            </button>
+                            ` : `
+                              <button type="button" class="btn btn-secondary btn-xs btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" title="Riwayat Pembayaran Bon">
+                                ${ICONS.clipboard}
+                                <span>Riwayat</span>
+                              </button>
+                            `}
                             <button type="button" class="btn btn-secondary btn-xs btn-kbn-bukti" data-id="${escapeHtml(kb.id)}" title="Cetak / Kirim WA Bukti Kasbon">
                               ${ICONS.printer}
                               <span>Bukti</span>
                             </button>
-                            ${isOwnerOrAdmin ? `
-                              <button type="button" class="btn btn-outline-danger btn-xs btn-kbn-hapus" data-id="${escapeHtml(kb.id)}" title="Batalkan Kasbon">
-                                ${ICONS.trash}
-                                <span class="d-none-desktop">Batal</span>
-                              </button>
+                            ${(!isLunas || isOwnerOrAdmin) ? `
+                              <div class="row-menu-wrap">
+                                <button type="button" class="btn btn-ghost btn-xs btn-icon btn-kbn-row-menu" aria-label="Aksi kasbon lainnya" aria-expanded="false" title="Aksi Lainnya" style="width: 30px; min-width: 30px; padding: 0; justify-content: center;">
+                                  ${ICONS.moreVertical}
+                                </button>
+                                <div class="row-menu-pop" role="menu">
+                                  ${!isLunas ? `
+                                    <button type="button" class="action-menu-item btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" role="menuitem">
+                                      ${ICONS.clipboard}
+                                      <span>Riwayat Cicilan</span>
+                                    </button>
+                                  ` : ''}
+                                  ${isOwnerOrAdmin ? `
+                                    <button type="button" class="action-menu-item is-danger btn-kbn-hapus" data-id="${escapeHtml(kb.id)}" role="menuitem">
+                                      ${ICONS.trash}
+                                      <span>Batalkan Kasbon</span>
+                                    </button>
+                                  ` : ''}
+                                </div>
+                              </div>
                             ` : ''}
                           </div>
                         </td>
@@ -1076,6 +1092,41 @@ export function renderPegawaiModule(container) {
           `}
         </div>
       `;
+
+      const tutupKbnRowMenus = () => {
+        bodyEl.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        bodyEl.querySelectorAll('.btn-kbn-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+      bodyEl.querySelectorAll('.btn-kbn-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const buka = !pop.classList.contains('is-open');
+          tutupKbnRowMenus();
+          if (buka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      const onOutKbnMenu = (ev) => {
+        if (!bodyEl.isConnected) {
+          document.removeEventListener('click', onOutKbnMenu);
+          window.removeEventListener('scroll', tutupKbnRowMenus, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupKbnRowMenus();
+      };
+      document.addEventListener('click', onOutKbnMenu);
+      window.addEventListener('scroll', tutupKbnRowMenus, true);
 
       $('#kbn-filter-status', bodyEl)?.addEventListener('change', (e) => {
         state.filterStatusKasbon = e.target.value || 'aktif';

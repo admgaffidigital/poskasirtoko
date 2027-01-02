@@ -1249,19 +1249,36 @@ export async function renderGudangModule(container) {
                     </td>
                     <td data-label="Aksi" style="text-align: right;">
                       <div class="table-actions">
-                        ${it.foto_url ? `
-                          <button type="button" class="btn btn-secondary btn-xs btn-foto-rusak" data-idx="${idx}" title="Lihat Foto Bukti">
-                            ${ICONS.image}
-                            <span>Foto</span>
-                          </button>
-                        ` : ''}
                         ${isOwnerAdmin && it.status === 'diajukan' ? `
                           <button type="button" class="btn btn-primary btn-xs btn-approve-rusak" data-idx="${idx}">Setujui</button>
-                          <button type="button" class="btn btn-outline-danger btn-xs btn-reject-rusak" data-idx="${idx}">Tolak</button>
-                        ` : ''}
-                        ${isOwnerAdmin && it.status === 'disetujui' && it.tindak_lanjut === 'klaim_supplier' && it.klaim_status === 'menunggu' ? `
-                          <button type="button" class="btn btn-primary btn-xs btn-klaim-rusak" data-idx="${idx}">Selesaikan Klaim</button>
-                        ` : ''}
+                          <div class="row-menu-wrap">
+                            <button type="button" class="btn btn-ghost btn-xs btn-icon btn-rsk-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Foto / Tolak" style="width: 30px; min-width: 30px; padding: 0; justify-content: center;">
+                              ${ICONS.moreVertical}
+                            </button>
+                            <div class="row-menu-pop" role="menu">
+                              ${it.foto_url ? `
+                                <button type="button" class="action-menu-item btn-foto-rusak" data-idx="${idx}" role="menuitem">
+                                  ${ICONS.image}
+                                  <span>Lihat Foto Bukti</span>
+                                </button>
+                              ` : ''}
+                              <button type="button" class="action-menu-item is-danger btn-reject-rusak" data-idx="${idx}" role="menuitem">
+                                ${ICONS.x}
+                                <span>Tolak Laporan</span>
+                              </button>
+                            </div>
+                          </div>
+                        ` : `
+                          ${it.foto_url ? `
+                            <button type="button" class="btn btn-secondary btn-xs btn-foto-rusak" data-idx="${idx}" title="Lihat Foto Bukti">
+                              ${ICONS.image}
+                              <span>Foto</span>
+                            </button>
+                          ` : ''}
+                          ${isOwnerAdmin && it.status === 'disetujui' && it.tindak_lanjut === 'klaim_supplier' && it.klaim_status === 'menunggu' ? `
+                            <button type="button" class="btn btn-primary btn-xs btn-klaim-rusak" data-idx="${idx}">Selesaikan Klaim</button>
+                          ` : ''}
+                        `}
                       </div>
                     </td>
                   </tr>
@@ -1271,6 +1288,41 @@ export async function renderGudangModule(container) {
           </table>
         </div>
       `;
+
+      const tutupRskMenus = () => {
+        tblArea.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        tblArea.querySelectorAll('.btn-rsk-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+      tblArea.querySelectorAll('.btn-rsk-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const buka = !pop.classList.contains('is-open');
+          tutupRskMenus();
+          if (buka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      const onOutRskMenu = (ev) => {
+        if (!tblArea.isConnected) {
+          document.removeEventListener('click', onOutRskMenu);
+          window.removeEventListener('scroll', tutupRskMenus, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupRskMenus();
+      };
+      document.addEventListener('click', onOutRskMenu);
+      window.addEventListener('scroll', tutupRskMenus, true);
 
       tblArea.querySelectorAll('.btn-foto-rusak').forEach((btn) => {
         btn.addEventListener('click', () => {
