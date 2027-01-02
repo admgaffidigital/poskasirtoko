@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.51] - 2027-01-02
+
+### Changed
+- **[POS-JUAL][UI] Layar Pembayaran Ringkas Bawa Pulang & Panduan Pintasan Keyboard Kasir:**
+  - **Checkout Ringkas Anti-Scroll ([pos.js](frontend/js/modules/pos.js), [components.css](frontend/css/components.css)):** Mengubah bagian pengiriman menjadi saklar cepat *Perlu Pengiriman / Surat Jalan* (default nonaktif untuk transaksi bawa pulang) dan melipat *Sumber Stok & Catatan Nota* (otomatis terbuka bila stok toko kurang & tersedia di gudang atau ada catatan). Menambahkan konfirmasi langsung via tombol `Enter` di kolom Nominal Uang Diterima.
+  - **Panduan Pintasan Keyboard Kasir ([pos.js](frontend/js/modules/pos.js), [components.css](frontend/css/components.css)):** Menambahkan tombol panduan `?` di toolbar kasir PC & menu *Lainnya ⋮*, dilengkapi shortcut `F6` (Pilih Pelanggan/Member) dan `?` untuk membuka daftar pintasan (`F2`–`F9`, `Enter`, `Esc`).
+
 ## [2.4.50] - 2027-01-02
 
 ### Changed

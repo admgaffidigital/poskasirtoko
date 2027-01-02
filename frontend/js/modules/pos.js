@@ -110,6 +110,9 @@ export function renderPosModule(container) {
             <button type="button" id="btn-scan-camera" class="btn btn-secondary btn-icon" style="border-radius: var(--radius-full); width: var(--control-h); height: var(--control-h); flex-shrink: 0;" title="Scan Barcode Kamera">
               ${ICONS.scan}
             </button>
+            <button type="button" id="btn-pos-shortcuts" class="btn btn-secondary btn-icon d-none-mobile" style="border-radius: var(--radius-full); width: var(--control-h); height: var(--control-h); flex-shrink: 0;" title="Panduan Pintasan Keyboard Kasir (?)" aria-label="Panduan Pintasan Keyboard Kasir">
+              ${ICONS.helpCircle}
+            </button>
           </div>
 
           <!-- Baris 2: Toggle Tampilan Grid/List & Kategori Filter Chips -->
@@ -201,6 +204,10 @@ export function renderPosModule(container) {
                 <button type="button" id="btn-pos-panduan-printer" class="action-menu-item" role="menuitem" title="Atur Printer Bluetooth / USB">
                   ${ICONS.settings}
                   <span>Atur Printer Kasir</span>
+                </button>
+                <button type="button" id="btn-pos-shortcuts-menu" class="action-menu-item" role="menuitem" title="Panduan Pintasan Keyboard Kasir (?)">
+                  ${ICONS.helpCircle}
+                  <span>Pintasan Keyboard</span>
                 </button>
               </div>
             </div>
@@ -2797,6 +2804,16 @@ export function renderPosModule(container) {
     let grandTotal = getGrandTotalAktif();
     const isMember = state.pelanggan && state.pelanggan.tipe === 'member';
     const saldoDeposit = state.pelanggan ? Math.max(0, Number(state.pelanggan.saldo_deposit) || 0) : 0;
+    const itemKurangTokoAdaGudang = state.keranjang.filter((it) => {
+      const src = it._var || it._pr;
+      if (!src) return false;
+      const butuh = (Number(it.qty) || 0) * (Number(it.faktor) || 1);
+      const stT = src.stok_toko !== undefined ? Number(src.stok_toko) : Number(src.stok || 0);
+      const stG = Number(src.stok_gudang || 0);
+      return stT < butuh && stG >= butuh;
+    });
+    const perluKirimAwal = state.pengiriman === 'dikirim';
+    const opsiLanjutTerbukaAwal = state.lokasiStokDefault === 'gudang' || Boolean(String(state.catatan || '').trim()) || itemKurangTokoAdaGudang.length > 0;
 
     const modal = showModal({
       title: 'Pembayaran & Pengiriman',
@@ -2819,49 +2836,23 @@ export function renderPosModule(container) {
               ${isMember ? `<div id="checkout-poin-preview" class="text-xs" style="margin-top: 8px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); color: var(--text);"></div>` : ''}
             </div>
 
-            <!-- Pilihan Pengiriman -->
-            <div>
-              <label class="field-label" style="margin-bottom: 6px;">Opsi Pengiriman</label>
-              <div class="row" style="gap: var(--sp-2);">
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'ambil' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="ambil" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${ICONS.store}
-                  <span>Ambil di Toko</span>
-                </button>
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'dikirim' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="dikirim" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${ICONS.truck}
-                  <span>Dikirim Toko</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Sumber Pengambilan Stok (Toko Default / Langsung Gudang untuk Kirim Proyek) -->
-            <div>
-              <label class="field-label" for="checkout-lokasi-stok" style="margin-bottom: 6px;">Sumber Pengambilan Stok</label>
-              <select id="checkout-lokasi-stok" class="select input-sm">
-                <option value="toko" ${state.lokasiStokDefault !== 'gudang' ? 'selected' : ''}>Potong Stok Toko / Etalase (Default)</option>
-                <option value="gudang" ${state.lokasiStokDefault === 'gudang' ? 'selected' : ''}>Ambil Langsung dari Stok Gudang (Proyek / Armada)</option>
-              </select>
-              ${(() => {
-          const itemKurangTokoAdaGudang = state.keranjang.filter((it) => {
-            const src = it._var || it._pr;
-            if (!src) return false;
-            const butuh = (Number(it.qty) || 0) * (Number(it.faktor) || 1);
-            const stT = src.stok_toko !== undefined ? Number(src.stok_toko) : Number(src.stok || 0);
-            const stG = Number(src.stok_gudang || 0);
-            return stT < butuh && stG >= butuh;
-          });
-          if (!itemKurangTokoAdaGudang.length) return '';
-          return `
-                  <div class="alert alert-warning text-xs" style="margin-top: 6px; padding: 6px 10px;">
-                    ${ICONS.alertTriangle}
-                    <div>Stok etalase Toko kurang untuk <strong>${itemKurangTokoAdaGudang.length} barang</strong>, namun tersedia di <strong>Gudang</strong>. Anda bisa pilih <em>Ambil Langsung dari Stok Gudang</em> di atas.</div>
+            <!-- Saklar Cepat Pengiriman / Surat Jalan (Default ringkas: Ambil di Toko) -->
+            <div class="pos-checkout-toggle-card">
+              <label class="switch" style="width: 100%; justify-content: space-between; align-items: center; gap: var(--sp-3);">
+                <div class="row" style="gap: var(--sp-2); align-items: center; min-width: 0;">
+                  <span style="color: var(--primary); display: inline-flex; flex-shrink: 0;">${ICONS.truck}</span>
+                  <div style="min-width: 0;">
+                    <div class="text-sm fw-semibold">Perlu Pengiriman / Surat Jalan</div>
+                    <div class="text-xs text-muted" id="lbl-status-kirim-ringkas">${perluKirimAwal ? 'Dikirim armada toko • Atur ongkir & barang dikirim di bawah' : 'Ambil langsung di toko (tanpa ongkir & surat jalan)'}</div>
                   </div>
-                `;
-        })()}
+                </div>
+                <input type="checkbox" id="chk-perlu-kirim" ${perluKirimAwal ? 'checked' : ''}>
+                <span class="switch-track"></span>
+              </label>
             </div>
 
-            <!-- Biaya Ongkir & Alamat Kirim (Muncul jika opsi 'dikirim') -->
-            <div id="box-detail-kirim" class="stack" style="display: ${state.pengiriman === 'dikirim' ? 'flex' : 'none'}; gap: var(--sp-2); background: var(--surface-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
+            <!-- Biaya Ongkir & Alamat Kirim (Muncul hanya jika saklar pengiriman aktif) -->
+            <div id="box-detail-kirim" class="stack" style="display: ${perluKirimAwal ? 'flex' : 'none'}; gap: var(--sp-2); background: var(--surface-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
               <div>
                 <label class="form-label fw-bold" for="checkout-ongkir">Biaya Ongkos Kirim (Rp):</label>
                 <div class="input-prefix">
@@ -2896,9 +2887,31 @@ export function renderPosModule(container) {
               </div>
             </div>
 
+            <!-- Opsi Lanjutan Terlipat: Sumber Pengambilan Stok & Catatan Nota -->
             <div>
-              <label class="form-label">Catatan Nota (Opsional):</label>
-              <input type="text" id="checkout-catatan" class="input" placeholder="Catatan transaksi..." value="${escapeHtml(state.catatan)}" />
+              <button type="button" id="btn-toggle-opsi-lanjut-checkout" class="pos-checkout-collapse-btn" aria-expanded="${opsiLanjutTerbukaAwal ? 'true' : 'false'}">
+                <span class="text-xs fw-semibold" id="lbl-opsi-lanjut-ringkas">Sumber Stok (${state.lokasiStokDefault === 'gudang' ? 'Gudang' : 'Etalase Toko'}) &amp; Catatan Nota</span>
+                <span class="pos-collapse-chevron">${ICONS.chevronDown}</span>
+              </button>
+              <div id="box-opsi-lanjut-checkout" class="stack" style="display: ${opsiLanjutTerbukaAwal ? 'flex' : 'none'}; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); background: var(--surface-2); border-radius: var(--radius-md); border: 1px solid var(--border);">
+                <div>
+                  <label class="field-label" for="checkout-lokasi-stok" style="margin-bottom: 6px;">Sumber Pengambilan Stok</label>
+                  <select id="checkout-lokasi-stok" class="select input-sm">
+                    <option value="toko" ${state.lokasiStokDefault !== 'gudang' ? 'selected' : ''}>Potong Stok Toko / Etalase (Default)</option>
+                    <option value="gudang" ${state.lokasiStokDefault === 'gudang' ? 'selected' : ''}>Ambil Langsung dari Stok Gudang (Proyek / Armada)</option>
+                  </select>
+                  ${itemKurangTokoAdaGudang.length ? `
+                    <div class="alert alert-warning text-xs" style="margin-top: 6px; padding: 6px 10px;">
+                      ${ICONS.alertTriangle}
+                      <div>Stok etalase Toko kurang untuk <strong>${itemKurangTokoAdaGudang.length} barang</strong>, namun tersedia di <strong>Gudang</strong>. Anda bisa pilih <em>Ambil Langsung dari Stok Gudang</em> di atas.</div>
+                    </div>
+                  ` : ''}
+                </div>
+                <div>
+                  <label class="form-label" for="checkout-catatan">Catatan Nota (Opsional):</label>
+                  <input type="text" id="checkout-catatan" class="input" placeholder="Catatan transaksi..." value="${escapeHtml(state.catatan)}" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3283,24 +3296,42 @@ export function renderPosModule(container) {
       renderCeklistKirimItem();
     }
 
-    // Pengiriman toggle (Ambil di Toko otomatis nolkan ongkir & semua dibawa)
-    modal.el.querySelectorAll('.btn-opt-kirim').forEach((b) => {
-      b.addEventListener('click', () => {
-        modal.el.querySelectorAll('.btn-opt-kirim').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-opt-kirim');
-        b.className = 'btn btn-sm btn-primary btn-opt-kirim';
-        state.pengiriman = b.getAttribute('data-kirim');
-        if (state.pengiriman === 'dikirim') {
-          boxKirim.style.display = 'flex';
-          inisialisasiStatusKirimItem('dikirim');
-          renderCeklistKirimItem();
-        } else {
-          boxKirim.style.display = 'none';
-          state.ongkir = 0;
-          if (inputOngkir) inputOngkir.value = '0';
-          inisialisasiStatusKirimItem('ambil');
-        }
-        perbaruiTotalCheckout(true);
-      });
+    // Saklar Pengiriman (Ambil di Toko otomatis nolkan ongkir & semua dibawa)
+    const chkPerluKirim = modal.el.querySelector('#chk-perlu-kirim');
+    const lblStatusKirimRingkas = modal.el.querySelector('#lbl-status-kirim-ringkas');
+    chkPerluKirim?.addEventListener('change', () => {
+      const kirim = Boolean(chkPerluKirim.checked);
+      state.pengiriman = kirim ? 'dikirim' : 'ambil';
+      if (kirim) {
+        boxKirim.style.display = 'flex';
+        if (lblStatusKirimRingkas) lblStatusKirimRingkas.textContent = 'Dikirim armada toko • Atur ongkir & barang dikirim di bawah';
+        inisialisasiStatusKirimItem('dikirim');
+        renderCeklistKirimItem();
+      } else {
+        boxKirim.style.display = 'none';
+        if (lblStatusKirimRingkas) lblStatusKirimRingkas.textContent = 'Ambil langsung di toko (tanpa ongkir & surat jalan)';
+        state.ongkir = 0;
+        if (inputOngkir) inputOngkir.value = '0';
+        inisialisasiStatusKirimItem('ambil');
+      }
+      perbaruiTotalCheckout(true);
+    });
+
+    // Toggle lipat Sumber Stok & Catatan Nota
+    const btnOpsiLanjut = modal.el.querySelector('#btn-toggle-opsi-lanjut-checkout');
+    const boxOpsiLanjut = modal.el.querySelector('#box-opsi-lanjut-checkout');
+    const lblOpsiLanjutRingkas = modal.el.querySelector('#lbl-opsi-lanjut-ringkas');
+    const selLokasiStokCheckout = modal.el.querySelector('#checkout-lokasi-stok');
+    btnOpsiLanjut?.addEventListener('click', () => {
+      const buka = boxOpsiLanjut.style.display === 'none';
+      boxOpsiLanjut.style.display = buka ? 'flex' : 'none';
+      btnOpsiLanjut.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    });
+    selLokasiStokCheckout?.addEventListener('change', () => {
+      if (lblOpsiLanjutRingkas) {
+        const lbl = selLokasiStokCheckout.value === 'gudang' ? 'Gudang' : 'Etalase Toko';
+        lblOpsiLanjutRingkas.textContent = `Sumber Stok (${lbl}) & Catatan Nota`;
+      }
     });
 
     // Input manual ongkir + tombol preset cepat
@@ -3319,6 +3350,12 @@ export function renderPosModule(container) {
     });
 
     inputTunai?.addEventListener('input', updateKembalian);
+    inputTunai?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        modal.el.querySelector('#btn-proses-transaksi')?.click();
+      }
+    });
 
     // Tombol Cepat Uang Pas
     modal.el.querySelectorAll('.btn-quick-cash').forEach((b) => {
@@ -4820,6 +4857,42 @@ export function renderPosModule(container) {
     tampilkanModalKoneksiPrinter();
   });
 
+  // ---------- Panduan Pintasan Keyboard Kasir (Desktop / PC) ----------
+  function bukaModalPintasanKasir() {
+    const daftar = [
+      { key: 'F2', desc: 'Fokus kolom cari produk atau pindai barcode' },
+      { key: 'F3', desc: 'Buka / Tutup Shift & Rekap Laci Uang Kasir' },
+      { key: 'F4', desc: 'Buka Layar Pembayaran (Bayar Transaksi)' },
+      { key: 'F6', desc: 'Pilih Pelanggan / Member Proyek' },
+      { key: 'F7', desc: 'Tahan Transaksi Sementara' },
+      { key: 'F8', desc: 'Daftar Transaksi Ditahan & Penawaran RAB' },
+      { key: 'F9', desc: 'Cetak Ulang Struk Transaksi Terakhir' },
+      { key: 'Enter', desc: 'Simpan transaksi langsung saat di kolom Uang Tunai' },
+      { key: 'Esc', desc: 'Tutup jendela dialog yang sedang terbuka' }
+    ];
+    showModal({
+      title: 'Pintasan Keyboard Kasir (PC / Laptop)',
+      size: 'sm',
+      body: `
+        <div class="stack" style="gap: var(--sp-3);">
+          <div class="text-xs text-muted">Gunakan tombol cepat di bawah ini agar kasir dapat melayani antrean lebih cepat tanpa sering menyentuh mouse.</div>
+          <div class="pos-kbd-list">
+            ${daftar.map((item) => `
+              <div class="pos-kbd-row">
+                <span class="text-sm">${escapeHtml(item.desc)}</span>
+                <kbd class="pos-kbd-chip">${escapeHtml(item.key)}</kbd>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `,
+      footer: `<button type="button" class="btn btn-primary btn-sm" data-close>Tutup</button>`
+    });
+  }
+
+  container.querySelector('#btn-pos-shortcuts')?.addEventListener('click', bukaModalPintasanKasir);
+  container.querySelector('#btn-pos-shortcuts-menu')?.addEventListener('click', bukaModalPintasanKasir);
+
   // ---------- Buat Penawaran Harga / Estimasi RAB (Tanpa Potong Stok) ----------
   container.querySelector('#btn-buat-rab')?.addEventListener('click', bukaModalBuatPenawaran);
 
@@ -5461,6 +5534,9 @@ export function renderPosModule(container) {
     } else if (e.key === 'F4') {
       e.preventDefault();
       bukaModalPembayaran();
+    } else if (e.key === 'F6') {
+      e.preventDefault();
+      elBtnCustomer?.click();
     } else if (e.key === 'F7') {
       e.preventDefault();
       tahanTransaksi();
@@ -5470,6 +5546,9 @@ export function renderPosModule(container) {
     } else if (e.key === 'F9') {
       e.preventDefault();
       container.querySelector('#btn-pos-reprint')?.click();
+    } else if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) {
+      e.preventDefault();
+      bukaModalPintasanKasir();
     }
   };
 
