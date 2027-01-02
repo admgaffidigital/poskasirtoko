@@ -10483,6 +10483,7 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-super-admin,
 #tabs-addon,
 #tabs-tentang,
+#tabs-pengaturan,
 #tabs-legal-modal {
   background: transparent;
   padding: 0 2px;
@@ -10505,6 +10506,7 @@ input[type="search"]::-webkit-search-decoration {
   #tabs-super-admin,
   #tabs-addon,
   #tabs-tentang,
+  #tabs-pengaturan,
   #tabs-legal-modal {
     flex-wrap: wrap;
     overflow: visible;
@@ -10524,6 +10526,7 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-super-admin > button,
 #tabs-addon > button,
 #tabs-tentang > button,
+#tabs-pengaturan > button,
 #tabs-legal-modal > button {
   min-height: 36px;
   padding: 0 14px;
@@ -10551,6 +10554,7 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-super-admin > button:hover,
 #tabs-addon > button:hover,
 #tabs-tentang > button:hover,
+#tabs-pengaturan > button:hover,
 #tabs-legal-modal > button:hover {
   background: var(--surface);
   color: var(--text);
@@ -10592,6 +10596,9 @@ input[type="search"]::-webkit-search-decoration {
 #tabs-tentang > button[aria-pressed="true"],
 #tabs-tentang > button.active,
 #tabs-tentang > button.btn-primary,
+#tabs-pengaturan > button[aria-pressed="true"],
+#tabs-pengaturan > button.active,
+#tabs-pengaturan > button.btn-primary,
 #tabs-legal-modal > button[aria-pressed="true"],
 #tabs-legal-modal > button.active,
 #tabs-legal-modal > button.btn-primary {
@@ -10603,6 +10610,34 @@ input[type="search"]::-webkit-search-decoration {
   border-bottom: 1px solid var(--surface);
   box-shadow: none;
   z-index: 1;
+}
+
+@media (max-width: 767px) {
+  #tabs-pengaturan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    overflow: visible;
+    gap: 6px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  #tabs-pengaturan > button {
+    width: 100%;
+    margin-bottom: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0 10px;
+    min-height: 40px;
+  }
+
+  #tabs-pengaturan > button[aria-pressed="true"],
+  #tabs-pengaturan > button.active {
+    border-color: var(--primary);
+    border-top: 2.5px solid var(--primary);
+    border-bottom: 1px solid var(--primary);
+  }
 }
 
 /* ========================================================================== */

@@ -145,6 +145,13 @@ export async function renderPengaturanModule(container) {
         </div>
       </div>
 
+      <div class="segmented" id="tabs-pengaturan" role="tablist">
+        <button type="button" class="btn btn-sm active" data-cfgtab="profil" role="tab" aria-pressed="true">${ICONS.store} <span>Profil Toko</span></button>
+        <button type="button" class="btn btn-sm" data-cfgtab="printer" role="tab" aria-pressed="false">${ICONS.printer} <span>Printer &amp; Struk</span></button>
+        <button type="button" class="btn btn-sm" data-cfgtab="kasir" role="tab" aria-pressed="false">${ICONS.calculator} <span>Kasir &amp; Member</span></button>
+        <button type="button" class="btn btn-sm" data-cfgtab="data" role="tab" aria-pressed="false">${ICONS.database} <span>Data &amp; Keamanan</span></button>
+      </div>
+
       <div class="card card-body" id="area-form-pengaturan">
         ${renderSkeleton(4)}
       </div>
@@ -179,13 +186,6 @@ async function muatPengaturan(container) {
       : 'Belum disinkronkan (masih lokal perangkat)';
 
     area.innerHTML = `
-      <div class="segmented" id="tabs-pengaturan" role="tablist" style="margin-bottom: var(--sp-4); width: 100%; overflow-x: auto;">
-        <button type="button" data-cfgtab="profil" aria-pressed="true">${ICONS.store} <span>Profil Toko</span></button>
-        <button type="button" data-cfgtab="printer" aria-pressed="false">${ICONS.printer} <span>Printer &amp; Struk</span></button>
-        <button type="button" data-cfgtab="kasir" aria-pressed="false">${ICONS.calculator} <span>Kasir &amp; Member</span></button>
-        <button type="button" data-cfgtab="data" aria-pressed="false">${ICONS.database} <span>Data &amp; Keamanan</span></button>
-      </div>
-
       <form id="form-pengaturan" class="stack" novalidate>
         <!-- TAB 1: Profil Toko -->
         <div class="cfg-tab-panel stack" data-cfgpanel="profil">
@@ -548,14 +548,16 @@ async function muatPengaturan(container) {
 
     const form = $('#form-pengaturan', container);
     const gantiTabPengaturan = (tabId) => {
-      area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
-        b.setAttribute('aria-pressed', b.getAttribute('data-cfgtab') === tabId ? 'true' : 'false');
+      container.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+        const isAct = b.getAttribute('data-cfgtab') === tabId;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
       });
       area.querySelectorAll('.cfg-tab-panel').forEach((p) => {
         p.style.display = p.getAttribute('data-cfgpanel') === tabId ? 'flex' : 'none';
       });
     };
-    area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+    container.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
       b.addEventListener('click', () => gantiTabPengaturan(b.getAttribute('data-cfgtab')));
     });
     const btnSimpan = $('#btn-simpan-pengaturan', container);

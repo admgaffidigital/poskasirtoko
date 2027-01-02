@@ -16,6 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.57] - 2027-01-03
+
+### Changed
+- **[SETTING][UI] Penyeragaman Tab Pengaturan Umum ke Folder Tab Accurate POS (Anti-Slide):**
+  - Memindahkan `#tabs-pengaturan` keluar di atas kartu formulir ([pengaturan.js](frontend/js/modules/pengaturan.js)) dan mendaftarkannya ke grup **Folder Tab Accurate POS** ([components.css](frontend/css/components.css)) sehingga 100% seragam dengan seluruh tab modul lain (`Laporan`, `Gudang`, `Pegawai`, `Super Admin`, `Tentang Aplikasi`) tanpa scroll/slide menyamping (serta grid 2×2 rapi di layar HP).
+
 ## [2.4.56] - 2027-01-02
 
 ### Changed
