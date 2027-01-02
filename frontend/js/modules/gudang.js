@@ -8,7 +8,7 @@
 
 import { apiCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showConfirm, bukaMenuBarisMelayang, tutupMenuBarisMelayang } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, formatQty, parseQty, formatTanggal, optimalkanUrlFoto } from '../utils/format.js';
 import { bukaModalPilihProduk } from '../utils/produk-picker.js';
@@ -1289,40 +1289,14 @@ export async function renderGudangModule(container) {
         </div>
       `;
 
-      const tutupRskMenus = () => {
-        tblArea.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
-        tblArea.querySelectorAll('.btn-rsk-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
-      };
       tblArea.querySelectorAll('.btn-rsk-row-menu').forEach((btn) => {
+        const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+        if (!pop) return;
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
-          if (!pop) return;
-          const buka = !pop.classList.contains('is-open');
-          tutupRskMenus();
-          if (buka) {
-            const rect = btn.getBoundingClientRect();
-            const popW = 180;
-            const popH = 92;
-            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
-            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
-            pop.style.left = `${Math.round(left)}px`;
-            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
-            pop.classList.add('is-open');
-            btn.setAttribute('aria-expanded', 'true');
-          }
+          bukaMenuBarisMelayang(btn, pop);
         });
       });
-      const onOutRskMenu = (ev) => {
-        if (!tblArea.isConnected) {
-          document.removeEventListener('click', onOutRskMenu);
-          window.removeEventListener('scroll', tutupRskMenus, true);
-          return;
-        }
-        if (!ev.target.closest('.row-menu-wrap')) tutupRskMenus();
-      };
-      document.addEventListener('click', onOutRskMenu);
-      window.addEventListener('scroll', tutupRskMenus, true);
 
       tblArea.querySelectorAll('.btn-foto-rusak').forEach((btn) => {
         btn.addEventListener('click', () => {

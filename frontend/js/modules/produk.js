@@ -6,7 +6,7 @@
 import { CONFIG } from '../config.js';
 import { apiCall, queryLocalCatalog } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showConfirm, bukaMenuBarisMelayang, tutupMenuBarisMelayang } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { formatRupiah, formatQty, parseRupiah, parseQty, escapeHtml, optimalkanUrlFoto } from '../utils/format.js';
 import {
@@ -1180,45 +1180,19 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
     }
     syncProdukBulkBar(container, canEdit);
 
-    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat, Hapus & Menu Overflow (⋮)
+    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat, Hapus & Menu Overflow (⋮ via portal body anti-terpotong Android)
     if (canEdit) {
-      const tutupSemuaRowMenu = () => {
-        area.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
-        area.querySelectorAll('.btn-prd-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
-      };
+      const tutupSemuaRowMenu = () => tutupMenuBarisMelayang();
 
       area.querySelectorAll('.btn-prd-row-menu').forEach((btn) => {
+        const wrap = btn.closest('.row-menu-wrap');
+        const pop = wrap?.querySelector('.row-menu-pop');
+        if (!pop) return;
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const wrap = btn.closest('.row-menu-wrap');
-          const pop = wrap?.querySelector('.row-menu-pop');
-          if (!pop) return;
-          const sudahBuka = pop.classList.contains('is-open');
-          tutupSemuaRowMenu();
-          if (!sudahBuka) {
-            const rect = btn.getBoundingClientRect();
-            const popW = 180;
-            const popH = 92;
-            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
-            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
-            pop.style.left = `${Math.round(left)}px`;
-            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
-            pop.classList.add('is-open');
-            btn.setAttribute('aria-expanded', 'true');
-          }
+          bukaMenuBarisMelayang(btn, pop);
         });
       });
-
-      const onOutsideRowMenu = (ev) => {
-        if (!area.isConnected) {
-          document.removeEventListener('click', onOutsideRowMenu);
-          window.removeEventListener('scroll', tutupSemuaRowMenu, true);
-          return;
-        }
-        if (!ev.target.closest('.row-menu-wrap')) tutupSemuaRowMenu();
-      };
-      document.addEventListener('click', onOutsideRowMenu);
-      window.addEventListener('scroll', tutupSemuaRowMenu, true);
 
       area.querySelectorAll('.btn-quick-edit-prd').forEach((btn) => {
         btn.addEventListener('click', () => {

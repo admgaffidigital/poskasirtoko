@@ -10,7 +10,7 @@
 
 import { apiCall, hasUsableApiCache } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
+import { ICONS, showToast, showModal, showConfirm, bukaMenuBarisMelayang, tutupMenuBarisMelayang } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
 import { bukaModalCetakSlipGaji, bukaModalCetakBuktiKasbon } from '../utils/printer.js';
@@ -1093,40 +1093,14 @@ export function renderPegawaiModule(container) {
         </div>
       `;
 
-      const tutupKbnRowMenus = () => {
-        bodyEl.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
-        bodyEl.querySelectorAll('.btn-kbn-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
-      };
       bodyEl.querySelectorAll('.btn-kbn-row-menu').forEach((btn) => {
+        const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+        if (!pop) return;
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
-          if (!pop) return;
-          const buka = !pop.classList.contains('is-open');
-          tutupKbnRowMenus();
-          if (buka) {
-            const rect = btn.getBoundingClientRect();
-            const popW = 180;
-            const popH = 92;
-            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
-            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
-            pop.style.left = `${Math.round(left)}px`;
-            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
-            pop.classList.add('is-open');
-            btn.setAttribute('aria-expanded', 'true');
-          }
+          bukaMenuBarisMelayang(btn, pop);
         });
       });
-      const onOutKbnMenu = (ev) => {
-        if (!bodyEl.isConnected) {
-          document.removeEventListener('click', onOutKbnMenu);
-          window.removeEventListener('scroll', tutupKbnRowMenus, true);
-          return;
-        }
-        if (!ev.target.closest('.row-menu-wrap')) tutupKbnRowMenus();
-      };
-      document.addEventListener('click', onOutKbnMenu);
-      window.addEventListener('scroll', tutupKbnRowMenus, true);
 
       $('#kbn-filter-status', bodyEl)?.addEventListener('change', (e) => {
         state.filterStatusKasbon = e.target.value || 'aktif';

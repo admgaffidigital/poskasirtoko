@@ -362,8 +362,29 @@ export function showModal({
   const triggerClose = () => modalRef.close();
   overlay._closeModal = triggerClose;
 
-  dialog.querySelectorAll('.btn-close-modal, .btn-back-modal, .btn-batal-modal, .btn-cancel').forEach((btn) => {
+  dialog.querySelectorAll('.btn-close-modal, .btn-back-modal, .btn-batal-modal, .btn-cancel, [data-close], [data-dismiss]').forEach((btn) => {
     btn.addEventListener('click', triggerClose);
+  });
+
+  // Jaminan tombol submit ber-atribut form="..." di dalam .dialog-footer bekerja 100% di semua Android WebView
+  dialog.querySelectorAll('.dialog-footer button[type="submit"][form]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      if (btn.disabled) return;
+      const formId = btn.getAttribute('form');
+      if (!formId) return;
+      const targetForm = dialog.querySelector(`#${CSS.escape(formId)}`) || document.getElementById(formId);
+      if (!targetForm) return;
+      ev.preventDefault();
+      try {
+        if (typeof targetForm.requestSubmit === 'function') {
+          targetForm.requestSubmit();
+        } else {
+          targetForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
+      } catch (_) {
+        targetForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+    });
   });
 
   if (closeOnOverlay && !isFullPage && variant !== 'auth') {
@@ -1270,5 +1291,98 @@ export function bukaModalTemaWarna(onChanged = null) {
   modal.el.querySelector('#btn-selesai-tema')?.addEventListener('click', () => modal.close());
 
   return modal;
+}
+
+/* ---------- Portal Menu Overflow Baris (⋮) Anti-Terpotong content-visibility/overflow Android ---------- */
+let _activeRowMenu = null;
+
+export function tutupMenuBarisMelayang() {
+  if (!_activeRowMenu) return;
+  const { popEl, originWrap, triggerBtn, onDocClick, onScroll, onKey } = _activeRowMenu;
+  _activeRowMenu = null;
+  document.removeEventListener('click', onDocClick, true);
+  window.removeEventListener('scroll', onScroll, true);
+  window.removeEventListener('resize', onScroll);
+  window.removeEventListener('keydown', onKey);
+  try {
+    popEl.classList.remove('is-open');
+    popEl.style.left = '';
+    popEl.style.top = '';
+    popEl.style.visibility = '';
+    if (originWrap && originWrap.isConnected) {
+      originWrap.appendChild(popEl);
+    } else if (popEl.parentElement === document.body) {
+      popEl.remove();
+    }
+    if (triggerBtn && triggerBtn.isConnected) {
+      triggerBtn.setAttribute('aria-expanded', 'false');
+    }
+  } catch (_) { }
+}
+
+/**
+ * Tampilkan popover menu baris (⋮) via portal langsung ke document.body
+ * agar 100% bebas terpotong oleh `content-visibility: auto`, `contain: paint`, atau `overflow: hidden`
+ * pada tabel/kartu di Android WebView, iOS, maupun Desktop.
+ */
+export function bukaMenuBarisMelayang(triggerBtn, popEl) {
+  if (!triggerBtn || !popEl) return;
+  const sedangSama = _activeRowMenu && _activeRowMenu.popEl === popEl;
+  tutupMenuBarisMelayang();
+  if (sedangSama) return;
+
+  const originWrap = popEl.parentElement;
+  const openedAt = Date.now();
+
+  // Pindahkan sementara ke document.body agar position: fixed benar-benar relatif terhadap viewport
+  popEl.style.visibility = 'hidden';
+  popEl.classList.add('is-open');
+  document.body.appendChild(popEl);
+
+  const rect = triggerBtn.getBoundingClientRect();
+  const popRect = popEl.getBoundingClientRect();
+  const popW = Math.max(176, Math.round(popRect.width || 184));
+  const popH = Math.max(48, Math.round(popRect.height || 96));
+  const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+
+  const left = Math.max(8, Math.min(vw - popW - 8, rect.right - popW));
+  const ruangBawah = vh - rect.bottom;
+  const openUp = ruangBawah < (popH + 16) && rect.top > (popH + 12);
+  const top = openUp
+    ? Math.max(8, rect.top - popH - 6)
+    : Math.min(vh - popH - 8, rect.bottom + 6);
+
+  popEl.style.left = `${Math.round(left)}px`;
+  popEl.style.top = `${Math.round(top)}px`;
+  popEl.style.visibility = 'visible';
+  triggerBtn.setAttribute('aria-expanded', 'true');
+
+  const onDocClick = (ev) => {
+    if (Date.now() - openedAt < 120) return;
+    if (popEl.contains(ev.target)) {
+      // Biarkan tombol aksi di dalam menu menjalankan handler-nya, lalu tutup menu
+      setTimeout(() => tutupMenuBarisMelayang(), 0);
+      return;
+    }
+    if (triggerBtn.contains(ev.target)) return;
+    tutupMenuBarisMelayang();
+  };
+
+  const onScroll = () => {
+    // Abaikan micro-scroll 260ms pertama saat jari menyentuh layar Android
+    if (Date.now() - openedAt < 260) return;
+    tutupMenuBarisMelayang();
+  };
+
+  const onKey = (ev) => {
+    if (ev.key === 'Escape') tutupMenuBarisMelayang();
+  };
+
+  _activeRowMenu = { popEl, originWrap, triggerBtn, onDocClick, onScroll, onKey };
+  document.addEventListener('click', onDocClick, true);
+  window.addEventListener('scroll', onScroll, true);
+  window.addEventListener('resize', onScroll);
+  window.addEventListener('keydown', onKey);
 }
 

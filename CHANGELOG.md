@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.60] - 2027-01-03
+
+### Fixed
+- **[UI][PRODUK][PEGAWAI][GUDANG][APK] Fix Menu Overflow Titik Tiga (`⋮`) & Tombol Footer Modal di Android:**
+  - **Portal Menu Baris ke `document.body` ([ui.js](frontend/js/utils/ui.js), [produk.js](frontend/js/modules/produk.js), [pegawai.js](frontend/js/modules/pegawai.js), [gudang.js](frontend/js/modules/gudang.js), [components.css](frontend/css/components.css)):** Memindahkan `.row-menu-pop` sementara ke `document.body` (`bukaMenuBarisMelayang`) dengan `z-index` tertinggi dan proteksi *micro-scroll* `260ms`, mengatasi pemotongan oleh `content-visibility: auto` / `contain: paint` pada baris tabel & kartu di Android sehingga aksi *Salin Produk*, *Hapus Produk*, *Kasbon*, dan *Barang Rusak* selalu muncul tajam dan ramah jari (`44px`).
+  - **Perbaikan Tombol Modal & Footer di Android WebView ([ui.js](frontend/js/utils/ui.js), [components.css](frontend/css/components.css)):** Menambahkan pengikatan otomatis `[data-close]`/`[data-dismiss]`, jaminan `requestSubmit()` untuk tombol `button[type="submit"][form="..."]` di `.dialog-footer`, menaikkan `z-index` `.overlay` di atas seluruh floating bar, menghilangkan margin negatif footer di layar HP, dan mengganti `height: 100dvh` → `100%` agar footer tetap mudah ditekan saat keyboard Android muncul.
+
 ## [2.4.59] - 2027-01-03
 
 ### Changed
