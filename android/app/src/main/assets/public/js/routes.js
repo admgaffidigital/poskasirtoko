@@ -111,8 +111,8 @@ export const ROUTES = [
   {
     path: '#/pricetag',
     id: 'pricetag',
-    title: 'Price Tag Harga',
-    shortTitle: 'Price Tag',
+    title: 'Label Harga Rak',
+    shortTitle: 'Label Harga',
     icon: ICONS.printer,
     roles: ['owner', 'admin'],
     fase: 'Fase 5',
@@ -243,6 +243,17 @@ export const ROUTES = [
     icon: ICONS.database,
     roles: ['owner', 'admin'],
     fase: 'Fase 0',
+    inBottomNav: false,
+    group: 'Sistem'
+  },
+  {
+    path: '#/tentang',
+    id: 'tentang',
+    title: 'Tentang Aplikasi & Legal',
+    shortTitle: 'Tentang',
+    icon: ICONS.info,
+    roles: ['owner', 'admin', 'kasir'],
+    fase: 'Fase 8',
     inBottomNav: false,
     group: 'Sistem'
   },

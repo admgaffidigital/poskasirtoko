@@ -38,6 +38,7 @@ export const ICONS = {
   moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
   sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
   menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+  moreVertical: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>`,
   database: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>`,
   refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>`,
   chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
@@ -84,7 +85,8 @@ export const ICONS = {
   fileSpreadsheet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>`,
   hardDrive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></svg>`,
   banknote: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`,
-  density: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><line x1="3" x2="21" y1="14" y2="14"/><line x1="3" x2="21" y1="18" y2="18"/></svg>`
+  density: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><line x1="3" x2="21" y1="14" y2="14"/><line x1="3" x2="21" y1="18" y2="18"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`
 };
 
 /* ---------- Toast System ---------- */
@@ -132,19 +134,21 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
   toast.setAttribute('aria-live', tipeNormal === 'error' ? 'assertive' : 'polite');
 
   let ikon = ICONS.info;
-  if (tipeNormal === 'success') ikon = ICONS.check;
-  if (tipeNormal === 'error') ikon = ICONS.alertTriangle;
+  if (tipeNormal === 'success') ikon = ICONS.checkCircle;
+  if (tipeNormal === 'error') ikon = ICONS.xCircle;
   if (tipeNormal === 'warning') ikon = ICONS.alertTriangle;
 
   toast.innerHTML = `
-    ${ikon}
+    <span class="toast-icon-badge" aria-hidden="true">${ikon}</span>
     <div class="toast-body grow">${escapeHtml(pesan)}</div>
-    <button type="button" class="btn btn-ghost btn-icon btn-sm text-muted" aria-label="Tutup" style="margin: -6px -8px -6px auto; min-height: 28px; width: 28px;">
+    <button type="button" class="toast-close-btn" aria-label="Tutup">
       ${ICONS.x}
     </button>
   `;
 
   let timerId = null;
+  let remainingMs = durasiMs;
+  let startedAt = Date.now();
   const tutup = () => {
     if (timerId) {
       clearTimeout(timerId);
@@ -154,20 +158,36 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
     toast.classList.add('keluar');
     setTimeout(() => {
       if (toast.parentElement) toast.remove();
-    }, 200);
+    }, 180);
   };
 
   const resetTimer = (ms) => {
     if (timerId) clearTimeout(timerId);
+    remainingMs = ms;
+    startedAt = Date.now();
     if (ms > 0) {
       timerId = setTimeout(tutup, ms);
     }
   };
 
+  toast.addEventListener('mouseenter', () => {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
+      remainingMs = Math.max(800, remainingMs - (Date.now() - startedAt));
+    }
+  });
+  toast.addEventListener('mouseleave', () => {
+    if (!toast.classList.contains('keluar') && remainingMs > 0) {
+      startedAt = Date.now();
+      timerId = setTimeout(tutup, remainingMs);
+    }
+  });
+
   toast._closeToast = tutup;
   toast._resetTimer = resetTimer;
 
-  const btnClose = toast.querySelector('button');
+  const btnClose = toast.querySelector('.toast-close-btn');
   btnClose.addEventListener('click', tutup);
 
   container.appendChild(toast);
@@ -175,14 +195,40 @@ export function showToast(pesan, tipe = 'info', durasiMs = 3500) {
 }
 
 /* ---------- Modal & Dialog System ---------- */
+let _savedFullpageScrollY = 0;
+let _isFullpageLocked = false;
 
 /**
  * Kunci scroll halaman saat minimal satu overlay modal aktif agar backdrop tetap penuh
  * dan area di bawah viewport tidak ikut tergulir atau terpotong.
+ * Khusus modal Full-Page / Auth-Page, isolasi penuh kerangka .app di belakangnya sambil
+ * menjaga posisi scroll halaman sebelumnya agar kembali tepat saat modal ditutup.
  */
-function sinkronkanKunciScrollModal() {
+export function sinkronkanKunciScrollModal() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
   const masihAdaModal = document.querySelectorAll('.overlay:not(.keluar)').length > 0;
-  document.documentElement.classList.toggle('pos-modal-open', masihAdaModal);
+  const masihAdaFullpage = document.querySelectorAll('.overlay.is-fullpage:not(.keluar), .overlay.is-auth-page:not(.keluar)').length > 0;
+
+  root.classList.toggle('pos-modal-open', masihAdaModal);
+
+  if (masihAdaFullpage && !_isFullpageLocked) {
+    _savedFullpageScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    _isFullpageLocked = true;
+    root.classList.add('pos-fullpage-open');
+  } else if (!masihAdaFullpage && _isFullpageLocked) {
+    _isFullpageLocked = false;
+    root.classList.remove('pos-fullpage-open');
+    const targetY = _savedFullpageScrollY;
+    _savedFullpageScrollY = 0;
+    if (targetY > 0 && typeof window !== 'undefined') {
+      try {
+        window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+      } catch (_) {
+        window.scrollTo(0, targetY);
+      }
+    }
+  }
 }
 
 /**
@@ -206,17 +252,10 @@ export function showModal({
   width = null,
   closeOnOverlay = false,
   closable = true,
+  hideHeader = false,
   modalId = '',
   onClose = null
 }) {
-  const modeClass = variant === 'drawer'
-    ? 'is-drawer'
-    : (isSheet || variant === 'sheet' ? 'is-sheet' : 'is-modal');
-  const overlay = document.createElement('div');
-  overlay.className = `overlay ${modeClass}`;
-  overlay.dataset.closable = closable ? 'true' : 'false';
-  if (modalId) overlay.dataset.modalId = modalId;
-
   let resolvedSize = size;
   if (width && size === 'md') {
     const px = parseInt(String(width), 10);
@@ -224,6 +263,23 @@ export function showModal({
     else if (px >= 640) resolvedSize = 'lg';
     else if (px > 0 && px <= 480) resolvedSize = 'sm';
   }
+
+  let modeClass = 'is-fullpage';
+  if (variant === 'auth') {
+    modeClass = hideHeader ? 'is-auth-page is-auth-clean' : 'is-auth-page';
+  } else if (variant === 'confirm') {
+    modeClass = 'is-compact is-confirm';
+  } else if (variant === 'compact' || (resolvedSize === 'sm' && variant !== 'fullpage' && variant !== 'drawer')) {
+    modeClass = 'is-compact';
+  } else if (variant === 'fullpage' || variant === 'drawer' || isSheet || resolvedSize === 'md' || resolvedSize === 'lg' || resolvedSize === 'xl') {
+    modeClass = 'is-fullpage';
+  }
+
+  const isFullPage = modeClass === 'is-fullpage';
+  const overlay = document.createElement('div');
+  overlay.className = `overlay ${modeClass}`;
+  overlay.dataset.closable = closable ? 'true' : 'false';
+  if (modalId) overlay.dataset.modalId = modalId;
 
   const sizeClass = resolvedSize === 'xl'
     ? 'dialog-xl'
@@ -240,10 +296,18 @@ export function showModal({
   dialog.innerHTML = `
     <div class="dialog-handle"></div>
     <div class="dialog-header">
+      ${isFullPage && closable ? `
+        <button type="button" class="btn btn-ghost btn-sm btn-back-modal" aria-label="Kembali" title="Kembali (Esc)">
+          ${ICONS.chevronLeft}
+          <span class="btn-back-label">Kembali</span>
+        </button>
+      ` : ''}
       <div class="dialog-title">${escapeHtml(title)}</div>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm btn-close-modal" aria-label="Tutup">
-        ${ICONS.x}
-      </button>
+      ${closable ? `
+        <button type="button" class="btn btn-ghost btn-icon btn-sm btn-close-modal" aria-label="Tutup">
+          ${ICONS.x}
+        </button>
+      ` : ''}
     </div>
     <div class="dialog-body"></div>
     ${footer ? '<div class="dialog-footer"></div>' : ''}
@@ -298,18 +362,18 @@ export function showModal({
   const triggerClose = () => modalRef.close();
   overlay._closeModal = triggerClose;
 
-  dialog.querySelectorAll('.btn-close-modal, .btn-batal-modal, .btn-cancel').forEach((btn) => {
+  dialog.querySelectorAll('.btn-close-modal, .btn-back-modal, .btn-batal-modal, .btn-cancel').forEach((btn) => {
     btn.addEventListener('click', triggerClose);
   });
 
-  if (closeOnOverlay) {
+  if (closeOnOverlay && !isFullPage && variant !== 'auth') {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) triggerClose();
     });
   }
 
-  // Native Swipe-Down Gesture khusus pure info bottom sheet (nonaktif untuk semua modal form/input agar anti tutup tak sengaja)
-  const dragTargets = [dialog.querySelector('.dialog-handle'), dialog.querySelector('.dialog-header')].filter(Boolean);
+  // Nonaktifkan swipe-down bottom sheet untuk mode Full-Page, Auth-Page, & Compact agar bebas lag di HP
+  const dragTargets = [];
   let startY = 0;
   let startTime = 0;
   let currentDy = 0;
@@ -529,30 +593,23 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
       }
     };
 
-    const iconHtml = danger ? `
-      <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(239, 68, 68, 0.14); color: #ef4444; display: grid; place-items: center; flex-shrink: 0;">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      </div>
-    ` : `
-      <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex-shrink: 0;">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
+    const iconHtml = `
+      <div class="confirm-icon-badge ${danger ? 'is-danger' : 'is-primary'}" aria-hidden="true">
+        ${danger ? ICONS.alertTriangle : ICONS.helpCircle}
       </div>
     `;
 
     const bodyHtml = `
-      <div class="row" style="align-items: flex-start; gap: var(--sp-3); padding: var(--sp-1) 0;">
+      <div class="confirm-body-wrap">
         ${iconHtml}
-        <div class="stack" style="gap: 4px; flex: 1; min-width: 0;">
-          <div class="fw-bold text-base" style="color: var(--text);">${escapeHtml(title)}</div>
-          <div class="text-sm text-muted" style="line-height: 1.5;">${escapeHtml(message)}</div>
+        <div class="confirm-content">
+          <div class="confirm-title-row">
+            <div class="confirm-title">${escapeHtml(title)}</div>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs btn-close-modal confirm-close-x" aria-label="Tutup">
+              ${ICONS.x}
+            </button>
+          </div>
+          <div class="confirm-message">${escapeHtml(message)}</div>
         </div>
       </div>
     `;
@@ -560,29 +617,29 @@ export function showConfirm(titleOrOptions, messageOrOptions, extraOptions = {})
     const footer = document.createElement('div');
     footer.style.display = 'contents';
     footer.innerHTML = `
-      <button type="button" class="btn btn-ghost btn-cancel" style="font-weight: var(--fw-medium);">${escapeHtml(cancelText)}</button>
-      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm" style="font-weight: var(--fw-semibold); padding: 8px 18px;">${escapeHtml(confirmText)}</button>
+      <button type="button" class="btn btn-secondary btn-cancel">${escapeHtml(cancelText)}</button>
+      <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'} btn-confirm">${escapeHtml(confirmText)}</button>
     `;
 
     const modal = showModal({
       title: '',
       body: bodyHtml,
       footer,
+      variant: 'confirm',
       isSheet: false,
       size: 'sm',
       onClose: () => safeResolve(false)
     });
-
-    const headerTitleEl = modal.el.querySelector('.dialog-title');
-    if (headerTitleEl) headerTitleEl.style.display = 'none';
 
     modal.el.querySelector('.btn-cancel')?.addEventListener('click', () => {
       safeResolve(false);
       modal.close();
     });
 
-    modal.el.querySelector('.btn-close-modal')?.addEventListener('click', () => {
-      safeResolve(false);
+    modal.el.querySelectorAll('.btn-close-modal').forEach((btnX) => {
+      btnX.addEventListener('click', () => {
+        safeResolve(false);
+      });
     });
 
     modal.el.querySelector('.btn-confirm')?.addEventListener('click', () => {
@@ -606,6 +663,7 @@ export const THEME_MODES = [
 ];
 
 export const ACCENT_PALETTES = [
+  { id: 'slate', nama: 'Gaffi Navy', sub: 'Resmi serasi logo', hex: '#37506a' },
   { id: 'orange', nama: 'Oranye Bata', sub: 'Khas Toko Bangunan', hex: '#e8590c' },
   { id: 'blue', nama: 'Biru Samudra', sub: 'Korporat & Tenang', hex: '#2563eb' },
   { id: 'emerald', nama: 'Hijau Zamrud', sub: 'Segar & Finansial', hex: '#059669' },
@@ -693,12 +751,27 @@ function ensureFontFamilyLoaded(familyId) {
 
 export function initTheme() {
   const st = getThemeStorage();
-  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+  const readKey = (k) => {
+    try {
+      return st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+    } catch (_) {
+      return null;
+    }
+  };
+
+  // Migrasi sekali jalan dari aksen bawaan lama ('orange') ke palet resmi logo baru ('slate')
+  try {
+    if (typeof localStorage !== 'undefined' && !localStorage.getItem('pos_brand_slate_v1')) {
+      if (localStorage.getItem('pos_accent') === 'orange') localStorage.setItem('pos_accent', 'slate');
+      if (st?.getItem('pos_accent') === 'orange') st.setItem('pos_accent', 'slate');
+      localStorage.setItem('pos_brand_slate_v1', '1');
+    }
+  } catch (_) { }
 
   const savedTheme = readKey('pos_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
 
-  const savedAccent = readKey('pos_accent') || 'orange';
+  const savedAccent = readKey('pos_accent') || 'slate';
   document.documentElement.setAttribute('data-accent', savedAccent);
 
   const savedFont = readKey('pos_font') || 'normal';
@@ -719,14 +792,16 @@ export function initTheme() {
   ensureFontFamilyLoaded(savedFontFamily);
 
   // Kerapatan tampilan (Nyaman / Rapat ERP) disimpan per perangkat di localStorage
-  const savedDensity = (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  const savedDensity = readKey('pos_density') || 'comfortable';
   const validDensity = DENSITY_MODES.some((d) => d.id === savedDensity) ? savedDensity : 'comfortable';
   document.documentElement.setAttribute('data-density', validDensity);
 }
 
 export function getDensityMode() {
   const domVal = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-density') : null;
-  const saved = domVal || (typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null) || 'comfortable';
+  let lsVal = null;
+  try { lsVal = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_density') : null; } catch (_) { }
+  const saved = domVal || lsVal || 'comfortable';
   return DENSITY_MODES.some((d) => d.id === saved) ? saved : 'comfortable';
 }
 
@@ -753,7 +828,13 @@ export function toggleDensityMode() {
 
 export function getThemeConfig() {
   const st = getThemeStorage();
-  const readKey = (k) => st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+  const readKey = (k) => {
+    try {
+      return st?.getItem(k) || (typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null);
+    } catch (_) {
+      return null;
+    }
+  };
 
   const fontId = document.documentElement.getAttribute('data-font') || readKey('pos_font') || 'normal';
   const preset = FONT_SIZE_PRESETS.find((f) => f.id === fontId) || FONT_SIZE_PRESETS[2];
@@ -764,7 +845,7 @@ export function getThemeConfig() {
 
   return {
     theme: document.documentElement.getAttribute('data-theme') || readKey('pos_theme') || 'light',
-    accent: document.documentElement.getAttribute('data-accent') || readKey('pos_accent') || 'orange',
+    accent: document.documentElement.getAttribute('data-accent') || readKey('pos_accent') || 'slate',
     font: fontId,
     fontScale: activeScale,
     fontPct: activePct,
@@ -782,7 +863,7 @@ export function setThemeMode(mode) {
 }
 
 export function setAccentColor(accent) {
-  const valid = ACCENT_PALETTES.some((a) => a.id === accent) ? accent : 'orange';
+  const valid = ACCENT_PALETTES.some((a) => a.id === accent) ? accent : 'slate';
   document.documentElement.setAttribute('data-accent', valid);
   getThemeStorage()?.setItem('pos_accent', valid);
   return valid;
@@ -938,7 +1019,7 @@ export function bukaModalTemaWarna(onChanged = null) {
           </div>
         </div>
 
-        <!-- 2. Warna Aksen Utama (6 Pilihan Warna Solid) -->
+        <!-- 2. Warna Aksen Utama (7 Pilihan Warna Solid) -->
         <div class="theme-picker-section">
           <div class="theme-picker-label">2. Warna Aksen Utama (Solid)</div>
           <div class="theme-accent-grid" id="picker-accent-colors">
@@ -1169,14 +1250,14 @@ export function bukaModalTemaWarna(onChanged = null) {
 
   modal.el.querySelector('#btn-reset-tema-default')?.addEventListener('click', () => {
     setThemeMode('light');
-    setAccentColor('orange');
+    setAccentColor('slate');
     const defFamily = setFontFamily('system');
     setFontSizePreset('normal');
     setFontStyleMode('standar');
     setDensityMode('comfortable');
 
     modal.el.querySelectorAll('[data-theme-mode]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-theme-mode') === 'light'));
-    modal.el.querySelectorAll('[data-accent-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-accent-id') === 'orange'));
+    modal.el.querySelectorAll('[data-accent-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-accent-id') === 'slate'));
     modal.el.querySelectorAll('[data-font-family-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-family-id') === 'system'));
     modal.el.querySelectorAll('[data-font-style-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-style-id') === 'standar'));
     modal.el.querySelectorAll('[data-density-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-density-id') === 'comfortable'));

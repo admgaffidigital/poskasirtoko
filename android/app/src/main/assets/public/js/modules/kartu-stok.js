@@ -50,7 +50,7 @@ export async function renderKartuStokModule(container) {
               <option value="klaim_ganti">Ganti Klaim Supplier</option>
               <option value="opname">Stok Opname</option>
               <option value="koreksi">Saldo Awal / Koreksi</option>
-              <option value="void">Void Transaksi</option>
+              <option value="void">Pembatalan Transaksi</option>
               <option value="retur_jual">Retur Jual</option>
               <option value="retur_beli">Retur Beli</option>
             </select>

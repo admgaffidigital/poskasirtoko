@@ -9,7 +9,7 @@
 import { CONFIG, getTenantStorage, isTabIsolatedMode, setTabIsolatedMode } from '../config.js';
 import { invalidateApiCache, setApiLicenseLocked, saasCall } from '../api.js';
 import { store } from '../state.js';
-import { ICONS, showToast, showModal } from './ui.js';
+import { ICONS, showToast, showModal, sinkronkanKunciScrollModal } from './ui.js';
 import { escapeHtml, formatRupiah } from './format.js';
 import { bukaTautanEksternal } from './native.js';
 
@@ -141,7 +141,7 @@ function sinkronkanNamaTokoAwalDariTenant(tenantObj) {
   try {
     const curToko = store.get('toko') || {};
     const curNama = String(curToko.nama || '').trim();
-    if (!curNama || curNama === 'POS Toko' || curNama === 'GAFFI POS Digital') {
+    if (!curNama || curNama === 'POS Toko' || curNama === 'GAFFI POS Digital' || curNama === 'GAFFI DIGITAL POS') {
       store.setToko({
         ...curToko,
         nama: String(tenantObj.nama_toko).trim(),
@@ -211,14 +211,14 @@ function buildStatusFromTenant(tenantObj) {
     status: statusRaw,
     paket: tenantObj.plan || 'basic',
     raw_plan: tenantObj.raw_plan || tenantObj.plan || 'basic',
-    label_paket: tenantObj.label_paket || (isTrial ? 'Trial Bisnis Pro (3 Bulan)' : (isPro ? 'Bisnis Pro' : 'Paket Basic (Gratis)')),
+    label_paket: tenantObj.label_paket || (isTrial ? 'Trial Bisnis Pro (3 Bulan)' : (isPro ? 'Bisnis Pro / Toko Prioritas' : 'Paket Basic (Gratis)')),
     is_pro: isPro,
     is_trial: isTrial,
     is_expired: Boolean(tenantObj.is_expired),
     days_left: daysLeft,
     plan_expires_at: tenantObj.plan_expires_at || null,
     berakhir_pada: berakhirPada,
-    harga_pro_bulanan: Number(tenantObj.harga_pro_bulanan || CONFIG.HARGA_PRO_BULANAN || 100000),
+    harga_pro_bulanan: Number(tenantObj.harga_pro_bulanan || CONFIG.HARGA_PRO_BULANAN || 99000),
     limits: tenantObj.limits || null,
     fase,
     diizinkan: isActive,
@@ -553,19 +553,19 @@ export async function resetKeTokoUtama() {
 
 function formatTautanWaUpgrade(st, mode = 'upgrade', bankTerpilih = null) {
   const wa = String(st?.wa_support || CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, '');
-  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 99000);
   const infoBank = bankTerpilih
     ? `• Tujuan Transfer: ${bankTerpilih.nama} (${bankTerpilih.nomor} a.n. ${bankTerpilih.atasNama})`
     : '• Tujuan Transfer: Rekening a.n. NOVAN RESTU UTOMO';
   const teks = mode === 'reaktivasi'
     ? [
-      'Halo Admin GAFFI POS Digital, saya ingin mengaktifkan kembali akun toko saya:',
+      'Halo Admin GAFFI DIGITAL POS, saya ingin mengaktifkan kembali akun toko saya:',
       `• Kode Toko: ${st?.kode_toko || '-'}`,
       `• Nama Toko: ${st?.nama_toko || '-'}`,
       'Mohon dibantu aktivasi kembali. Terima kasih!'
     ].join('\n')
     : [
-      `Halo Admin GAFFI POS Digital, saya sudah / akan melakukan pembayaran *Paket Bisnis Pro (${harga}/bulan)*:`,
+      `Halo Admin GAFFI DIGITAL POS, saya sudah / akan melakukan pembayaran *Paket Bisnis Pro / Toko Prioritas (Promo ${harga}/bulan)*:`,
       `• Kode Toko: ${st?.kode_toko || '-'}`,
       `• Nama Toko: ${st?.nama_toko || '-'}`,
       `• Paket Saat Ini: ${st?.label_paket || 'Basic'}`,
@@ -576,17 +576,18 @@ function formatTautanWaUpgrade(st, mode = 'upgrade', bankTerpilih = null) {
 }
 
 /**
- * Modal Upgrade Paket Bisnis Pro (Rp 100.000/bulan) + Daftar Rekening Transfer & DANA
+ * Modal Upgrade Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bln, normal Rp 150.000) + Rekening Transfer & DANA
  */
 export function bukaModalUpgradePro(alasan = '', _detail = {}) {
   if (modalUpgradeAktif) return modalUpgradeAktif;
 
   const st = ambilStatusLisensiAktif();
-  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+  const hargaNormal = formatRupiah(CONFIG.HARGA_PRO_NORMAL || 150000);
+  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 99000);
   let bankAktif = REKENING_UPGRADE_PRO[0];
 
   const modal = showModal({
-    title: 'Upgrade ke Paket Bisnis Pro',
+    title: 'Upgrade ke Bisnis Pro / Toko Prioritas',
     size: 'md',
     onClose: () => {
       modalUpgradeAktif = null;
@@ -603,10 +604,14 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
         <div class="card card-body" style="background: var(--primary-soft); border: 1.5px solid var(--primary); padding: var(--sp-3);">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <div>
-              <span class="badge badge-primary">PAKET BISNIS PRO</span>
+              <span class="badge badge-primary">PAKET BISNIS PRO / TOKO PRIORITAS</span>
               <div class="fw-bold text-md" style="margin-top: 4px;">Buka Seluruh Fitur Tanpa Batas</div>
             </div>
             <div class="text-right">
+              <div class="row items-center" style="justify-content: flex-end; gap: 6px; margin-bottom: 2px;">
+                <s class="mono text-xs text-muted">${hargaNormal}</s>
+                <span class="badge badge-danger text-2xs">Promo Hemat 34%</span>
+              </div>
               <div class="mono fw-bold" style="font-size: var(--fs-xl); color: var(--primary);">${harga}</div>
               <div class="text-2xs text-muted">per bulan • aktif instan setelah konfirmasi</div>
             </div>
@@ -621,6 +626,7 @@ export function bukaModalUpgradePro(alasan = '', _detail = {}) {
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Piutang Tempo, Hutang, Deposit &amp; Split Bayar</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Absensi, Kasbon, Slip Gaji &amp; Loyalti</span></div>
             <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Foto Cloud, Multi-Varian &amp; Katalog Online</span></div>
+            <div class="row" style="gap: 6px; align-items: flex-start;"><span style="color: var(--success); flex-shrink: 0;">${ICONS.checkCircle}</span><span>Faktur &amp; Struk 100% Tanpa Watermark + Logo Toko</span></div>
           </div>
         </div>
 
@@ -746,7 +752,7 @@ export function renderBannerLisensi(statusInput) {
   const mainEl = document.querySelector('.main') || document.body;
   if (!mainEl) return;
 
-  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+  const harga = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 99000);
   const bar = document.createElement('div');
   bar.id = 'pos-license-banner';
 
@@ -842,6 +848,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
   sembunyikanLayarKunciLisensi();
   try {
     document.querySelectorAll('.overlay').forEach((el) => el.remove());
+    sinkronkanKunciScrollModal();
   } catch (_) { }
 
   const judul = st.fase === 'suspend'
@@ -857,7 +864,7 @@ export function tampilkanLayarKunciLisensi(statusInput, onUnlocked) {
       <div class="badge badge-danger" style="margin: 0 auto;">${escapeHtml(st.kode_toko || 'NONAKTIF')}</div>
       <h2 class="license-lock-title">${escapeHtml(judul)}</h2>
       ${st.nama_toko ? `<div class="fw-semibold text-sm" style="color: var(--text);">${escapeHtml(st.nama_toko)}</div>` : ''}
-      <p class="text-sm text-muted" style="line-height: 1.6; margin: 0;">${escapeHtml(st.pesan || 'Hubungi Admin GAFFI POS Digital untuk mengaktifkan kembali toko Anda.')}</p>
+      <p class="text-sm text-muted" style="line-height: 1.6; margin: 0;">${escapeHtml(st.pesan || 'Hubungi Admin GAFFI DIGITAL POS untuk mengaktifkan kembali toko Anda.')}</p>
 
       <div class="license-lock-safe-box">
         <span style="color: var(--success); display: inline-flex;">${ICONS.checkCircle}</span>
@@ -973,7 +980,7 @@ export function bukaModalAktivasiKodeToko(onChanged) {
             <span class="input-icon">${ICONS.store}</span>
             <input type="text" class="input mono uppercase" id="inp-kode-toko-aktivasi" placeholder="Contoh: TB-A1B2C3" value="${escapeHtml(kodeSekarang)}" required autocomplete="off">
           </div>
-          <div class="field-hint">Masukkan Kode Toko yang didapat saat pendaftaran usaha di GAFFI POS Digital.</div>
+          <div class="field-hint">Masukkan Kode Toko yang didapat saat pendaftaran usaha di GAFFI DIGITAL POS.</div>
         </div>
 
         ${riwayatKode.length > 0 ? `

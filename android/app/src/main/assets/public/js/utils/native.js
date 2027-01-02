@@ -451,10 +451,20 @@ export function setupHardwareBackButton(navController = null) {
 }
 
 /**
- * Konversi string / Blob teks UTF-8 ke Base64 aman (termasuk karakter Unicode/Rupiah/BOM)
+ * Konversi string UTF-8 atau binary Uint8Array/ArrayBuffer ke Base64 aman
+ * (termasuk karakter Unicode/Rupiah/BOM dan file Excel .xlsx biner)
  */
 function teksKeBase64(isi) {
-  const bytes = new TextEncoder().encode(String(isi ?? ''));
+  let bytes;
+  if (isi instanceof Uint8Array) {
+    bytes = isi;
+  } else if (isi instanceof ArrayBuffer) {
+    bytes = new Uint8Array(isi);
+  } else if (ArrayBuffer.isView(isi)) {
+    bytes = new Uint8Array(isi.buffer, isi.byteOffset, isi.byteLength);
+  } else {
+    bytes = new TextEncoder().encode(String(isi ?? ''));
+  }
   let bin = '';
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
@@ -488,13 +498,13 @@ export function bukaTautanEksternal(url) {
  * - Android APK: memanggil Android PrintManager native (`window.AndroidApp.printHtml`) -> langsung bisa Print / Save as PDF.
  * - Web / PWA: mencetak via iframe tersembunyi (anti popup blocker).
  * @param {string} htmlDoc Dokumen HTML lengkap (<!DOCTYPE html>...)
- * @param {string} [jobName='GAFFI DIGITAL']
+ * @param {string} [jobName='Dokumen Toko']
  * @returns {boolean} true jika ditangani native Android PrintManager, false jika memakai iframe web
  */
-export function cetakHtmlPintar(htmlDoc, jobName = 'GAFFI DIGITAL') {
+export function cetakHtmlPintar(htmlDoc, jobName = 'Dokumen Toko') {
   try {
     if (typeof window !== 'undefined' && window.AndroidApp && typeof window.AndroidApp.printHtml === 'function') {
-      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'GAFFI DIGITAL'));
+      const ok = window.AndroidApp.printHtml(String(htmlDoc || ''), String(jobName || 'Dokumen Toko'));
       if (ok) return true;
     }
   } catch (err) {

@@ -1,46 +1,69 @@
 /**
- * produk-import.js — Import & Update Massal Produk / Varian & Harga via Excel / CSV
+ * produk-import.js — Import & Update Massal Produk / Varian & Harga via Excel (.xlsx) / CSV
  * Fitur:
- * - Ekspor 100% seluruh katalog produk + varian ke CSV UTF-8 BOM ramah Microsoft Excel
- * - Unduh template kosong siap isi (dengan contoh toko bangunan)
- * - Unggah file .csv/.tsv/.txt ATAU Copy-Paste langsung (Ctrl+V) dari Excel / Google Sheets
+ * - Ekspor 100% seluruh katalog produk + varian ke Workbook Excel asli (.xlsx) rapi, bergaris, lebar kolom otomatis, + tab Panduan
+ * - Unduh template Excel (.xlsx) siap isi dengan contoh produk & varian toko bangunan + tab Panduan_Pengisian
+ * - Unggah langsung file .xlsx / .xls / .csv / .tsv ATAU Copy-Paste langsung (Ctrl+V) dari Excel / Google Sheets
+ * - Deteksi baris header otomatis (tahan banner judul / baris kosong di atas tabel)
  * - Pratinjau otomatis: deteksi + Produk Baru, Update Produk, Update Varian, diff harga lama -> baru, & validasi HPP
  * - Perlindungan stok aman (opsi Update Stok default OFF agar tidak menimpa transaksi kasir)
  */
 
 import { apiCall } from '../api.js';
+import { store } from '../state.js';
 import { ICONS, showModal, showToast, showConfirm } from './ui.js';
 import { formatRupiah, formatQty, escapeHtml } from './format.js';
-import { unduhFilePintar } from './native.js';
+import { eksporWorkbookXlsx, bacaFileSpreadsheet } from './excel.js';
 
-const KOLOM_EKSPOR = [
-  'TIPE',
-  'ID',
-  'SKU',
-  'BARCODE',
-  'NAMA_PRODUK',
-  'NAMA_VARIAN',
-  'KATEGORI',
-  'SATUAN',
-  'HPP',
-  'HARGA_RITEL',
-  'HARGA_GROSIR',
-  'MIN_GROSIR',
-  'STOK',
-  'STOK_MIN',
-  'AKTIF'
+const KOLOM_PRODUK_XLSX = [
+  { label: 'TIPE', type: 'center', width: 11, headerStyle: 'slate' },
+  { label: 'ID', type: 'text', width: 15, headerStyle: 'slate' },
+  { label: 'SKU', type: 'text', width: 18, headerStyle: 'primary' },
+  { label: 'BARCODE', type: 'text', width: 18, headerStyle: 'slate' },
+  { label: 'NAMA_PRODUK', type: 'text', width: 34, headerStyle: 'primary' },
+  { label: 'NAMA_VARIAN', type: 'text', width: 22, headerStyle: 'slate' },
+  { label: 'KATEGORI', type: 'text', width: 20, headerStyle: 'primary' },
+  { label: 'SATUAN', type: 'center', width: 12, headerStyle: 'primary' },
+  { label: 'HPP', type: 'number', width: 15, headerStyle: 'primary' },
+  { label: 'HARGA_RITEL', type: 'number', width: 16, headerStyle: 'primary' },
+  { label: 'HARGA_GROSIR', type: 'number', width: 16, headerStyle: 'slate' },
+  { label: 'MIN_GROSIR', type: 'qty', width: 13, headerStyle: 'slate' },
+  { label: 'STOK', type: 'qty', width: 12, headerStyle: 'slate' },
+  { label: 'STOK_MIN', type: 'qty', width: 12, headerStyle: 'slate' },
+  { label: 'AKTIF', type: 'center', width: 10, headerStyle: 'slate' }
 ];
 
-function escapeCsvCell(val) {
-  const s = val === null || val === undefined ? '' : String(val);
-  if (/[",\r\n;]/.test(s)) {
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-  return s;
-}
-
-function unduhFileTeks(namaFile, isi, mime = 'text/csv;charset=utf-8') {
-  unduhFilePintar(namaFile, isi, mime);
+function buatSheetPanduanImportProduk() {
+  return {
+    name: 'Panduan_Pengisian',
+    title: 'PANDUAN PENGISIAN TEMPLATE IMPORT PRODUK — GAFFI DIGITAL POS',
+    subtitle: 'Baca panduan singkat ini sebelum mengisi tab "Data_Produk". Jangan mengubah teks baris judul kolom pada tab Data_Produk.',
+    headerTheme: 'teal',
+    autoFilter: false,
+    columns: [
+      { label: 'Nama Kolom', type: 'text', width: 18 },
+      { label: 'Sifat', type: 'center', width: 14 },
+      { label: 'Penjelasan & Aturan Pengisian', type: 'text', width: 52 },
+      { label: 'Contoh Benar', type: 'text', width: 26 }
+    ],
+    rows: [
+      ['TIPE', 'Opsional', 'Isi "produk" untuk barang utama, atau "varian" untuk variasi warna/ukuran dari produk di atasnya. Jika kosong otomatis dibaca "produk".', 'produk / varian'],
+      ['ID', 'Otomatis', 'Kosongkan untuk produk baru. Untuk update data hasil Ekspor Katalog, biarkan ID bawaan sistem agar pencocokan 100% akurat.', '(Kosongkan utk baru)'],
+      ['SKU', 'Disarankan', 'Kode unik barang/varian (tanpa spasi). Jika kosong saat tambah produk baru, sistem otomatis membuatkan kode SKU.', 'SMN-GR-50'],
+      ['BARCODE', 'Opsional', 'Nomor barcode kemasan (EAN-13 / kode pabrik). Format sel sudah dikunci sebagai Teks agar angka tidak berubah jadi 8.99E+12.', '8990001000011'],
+      ['NAMA_PRODUK', 'WAJIB', 'Nama barang utama yang tampil di kasir & nota. Untuk baris "varian", tulis NAMA_PRODUK yang persis sama dengan produk induknya.', 'Semen Gresik 50 Kg'],
+      ['NAMA_VARIAN', 'Jika Varian', 'Kosongkan untuk produk biasa. Isi nama warna/ukuran/tipe jika TIPE = "varian".', 'Putih (002)'],
+      ['KATEGORI', 'Disarankan', 'Nama kategori barang. Jika kategori belum ada di aplikasi, sistem dapat otomatis membuatnya saat import.', 'Semen & Pasir'],
+      ['SATUAN', 'WAJIB', 'Satuan jual dasar barang (huruf kapital singkat). Contoh: PCS, SAK, KLG, BTG, DUS, MTR, KG, RIT, PAIL.', 'SAK'],
+      ['HPP', 'Disarankan', 'Harga pokok/modal per satuan dasar. Isi angka polos tanpa titik atau "Rp" (boleh 0 jika belum tahu).', '58000'],
+      ['HARGA_RITEL', 'WAJIB', 'Harga jual eceran normal per satuan dasar. Wajib angka >= HPP.', '68000'],
+      ['HARGA_GROSIR', 'Opsional', 'Harga jual grosir jika pelanggan membeli >= MIN_GROSIR. Jika kosong otomatis mengikuti HARGA_RITEL.', '65000'],
+      ['MIN_GROSIR', 'Opsional', 'Minimal jumlah beli agar harga grosir otomatis aktif di kasir (default 1).', '10'],
+      ['STOK', 'Opsional', 'Stok awal barang baru. Untuk barang lama, stok TIDAK ditimpa kecuali Anda mencentang opsi "Timpa Stok Fisik" saat import.', '120'],
+      ['STOK_MIN', 'Opsional', 'Batas pengingat stok menipis di dashboard & daftar restock.', '20'],
+      ['AKTIF', 'Opsional', 'Isi "YA" agar tampil di kasir, atau "TIDAK" untuk menyembunyikan sementara.', 'YA']
+    ]
+  };
 }
 
 /** Muat 100% seluruh produk (aktif & nonaktif) lintas halaman untuk ekspor & pencocokan import */
@@ -58,17 +81,17 @@ async function muatSemuaProdukUntukImport() {
   return semua;
 }
 
-/** Ekspor seluruh produk & varian ke file CSV siap buka di Microsoft Excel */
+/** Ekspor seluruh produk & varian ke Workbook Excel asli (.xlsx) rapi & siap edit ulang */
 export function eksporProdukCsvExcel(produkList = [], daftarKategori = []) {
   const petaKat = new Map();
   (daftarKategori || []).forEach((k) => {
     if (k && k.id) petaKat.set(k.id, k.nama || '');
   });
 
-  const baris = [KOLOM_EKSPOR.join(',')];
+  const rows = [];
   (produkList || []).forEach((p) => {
     const namaKat = petaKat.get(p.kategori_id) || p.kategori_nama || '';
-    baris.push([
+    rows.push([
       'produk',
       p.id || '',
       p.sku || '',
@@ -84,12 +107,12 @@ export function eksporProdukCsvExcel(produkList = [], daftarKategori = []) {
       Number(p.stok || 0),
       Number(p.stok_min || 0),
       p.aktif !== false ? 'YA' : 'TIDAK'
-    ].map(escapeCsvCell).join(','));
+    ]);
 
     if (p.punya_varian && Array.isArray(p.varian)) {
       p.varian.forEach((v) => {
         if (!v || v.deleted) return;
-        baris.push([
+        rows.push([
           'varian',
           v.id || '',
           v.sku || '',
@@ -105,26 +128,50 @@ export function eksporProdukCsvExcel(produkList = [], daftarKategori = []) {
           Number(v.stok || 0),
           Number(v.stok_min || 0),
           v.aktif !== false ? 'YA' : 'TIDAK'
-        ].map(escapeCsvCell).join(','));
+        ]);
       });
     }
   });
 
   const nowExp = new Date();
-  const stamp = `${nowExp.getFullYear()}${String(nowExp.getMonth() + 1).padStart(2, '0')}${String(nowExp.getDate()).padStart(2, '0')}`;
-  unduhFileTeks(`katalog-produk-pos-${stamp}.csv`, '\uFEFF' + baris.join('\r\n'));
-  return baris.length - 1;
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${nowExp.getFullYear()}${pad(nowExp.getMonth() + 1)}${pad(nowExp.getDate())}`;
+  const tglCetak = `${pad(nowExp.getDate())}/${pad(nowExp.getMonth() + 1)}/${nowExp.getFullYear()} ${pad(nowExp.getHours())}:${pad(nowExp.getMinutes())}`;
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
+
+  eksporWorkbookXlsx(`katalog-produk-pos-${stamp}.xlsx`, [
+    {
+      name: 'Data_Produk',
+      title: `KATALOG PRODUK & VARIAN — ${namaToko}`,
+      subtitle: `Diekspor: ${tglCetak} • Total ${rows.length} baris • Ubah HPP/Harga/Nama langsung di tabel ini, simpan (.xlsx), lalu unggah kembali di menu Import/Export Produk.`,
+      columns: KOLOM_PRODUK_XLSX,
+      rows
+    },
+    buatSheetPanduanImportProduk()
+  ]);
+  return rows.length;
 }
 
-/** Unduh template CSV contoh untuk tambah produk massal */
+/** Unduh template Excel asli (.xlsx) rapi dengan contoh produk & varian + tab Panduan Pengisian */
 export function unduhTemplateImportProduk() {
-  const contoh = [
-    KOLOM_EKSPOR.join(','),
-    ['produk', '', 'SMN-GR-50', '', 'Semen Gresik 50 Kg', '', 'Semen & Pasir', 'SAK', 58000, 68000, 65000, 10, 120, 20, 'YA'].map(escapeCsvCell).join(','),
-    ['produk', '', 'CAT-AV-5KG', '', 'Cat Tembok Avitex 5 Kg', '', 'Cat & Pelapis', 'PAIL', 95000, 125000, 118000, 5, 30, 5, 'YA'].map(escapeCsvCell).join(','),
-    ['produk', '', 'PVC-RU-3/4', '', 'Pipa PVC Rucika AW 3/4 Inch', '', 'Pipa & Sanitasi', 'BTG', 24000, 32000, 29500, 10, 80, 15, 'YA'].map(escapeCsvCell).join(',')
+  const contohRows = [
+    ['produk', '', 'SMN-GR-50', '8990001000011', 'Semen Gresik 50 Kg', '', 'Semen & Pasir', 'SAK', 58000, 68000, 65000, 10, 120, 20, 'YA'],
+    ['produk', '', 'PVC-RU-3/4', '8990001000028', 'Pipa PVC Rucika AW 3/4 Inch', '', 'Pipa & Sanitasi', 'BTG', 24000, 32000, 29500, 10, 80, 15, 'YA'],
+    ['produk', '', 'CAT-ND-4KG', '', 'Cat Anti Bocor No Drop 4 Kg', '', 'Cat & Pelapis', 'KLG', 178000, 215000, 205000, 6, 0, 5, 'YA'],
+    ['varian', '', 'CAT-ND-4KG-002', '8990001000059', 'Cat Anti Bocor No Drop 4 Kg', 'Putih (002)', 'Cat & Pelapis', 'KLG', 178000, 215000, 205000, 6, 20, 5, 'YA'],
+    ['varian', '', 'CAT-ND-4KG-010', '8990001000066', 'Cat Anti Bocor No Drop 4 Kg', 'Abu-Abu (010)', 'Cat & Pelapis', 'KLG', 178000, 215000, 205000, 6, 12, 5, 'YA']
   ];
-  unduhFileTeks('template-import-produk-pos.csv', '\uFEFF' + contoh.join('\r\n'));
+
+  eksporWorkbookXlsx('template-import-produk-pos.xlsx', [
+    {
+      name: 'Data_Produk',
+      title: 'TEMPLATE IMPORT MASSAL PRODUK & VARIAN — GAFFI DIGITAL POS',
+      subtitle: 'Kolom oranye = data utama/wajib, kolom abu = opsional/otomatis. Hapus/timpa 5 baris contoh ini dengan data barang Anda, simpan (.xlsx), lalu unggah di aplikasi. Lihat tab "Panduan_Pengisian".',
+      columns: KOLOM_PRODUK_XLSX,
+      rows: contohRows
+    },
+    buatSheetPanduanImportProduk()
+  ]);
 }
 
 /** Bersihkan string angka/rupiah Indonesia ("Rp 65.000", "65,000", "12.5", "1.125") menjadi Number */
@@ -265,30 +312,49 @@ const PETA_HEADER = {
   status: 'aktif'
 };
 
-/** Parse teks CSV/TSV (dari unggah file atau paste Excel) menjadi array objek produk terstruktur */
-export function parseTeksTabelImport(rawText) {
-  const bersih = String(rawText || '').replace(/^\uFEFF/, '').trim();
-  if (!bersih) return { rows: [], delimiter: ',', headers: [] };
+/** Normalisasi nama kolom header tabel */
+function normalisasiHeaderKolom(h) {
+  const norm = String(h || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return PETA_HEADER[norm] || '';
+}
 
-  const firstLine = bersih.split(/\r?\n/)[0] || '';
-  const delimiter = deteksiDelimiter(firstLine);
-  const matrix = splitBarisCsv(bersih, delimiter);
-  if (matrix.length < 2) return { rows: [], delimiter, headers: matrix[0] || [] };
+/**
+ * Parse matrix 2D (dari file .xlsx/.xls atau hasil split CSV/TSV) menjadi array objek produk terstruktur.
+ * Secara cerdas mendeteksi baris judul kolom (melewati banner judul/subjudul Excel di baris 1-2 secara otomatis).
+ */
+export function parseMatrixTabelImport(matrix = [], delimiter = '\t') {
+  if (!Array.isArray(matrix) || matrix.length < 2) {
+    return { rows: [], delimiter, headers: matrix[0] || [] };
+  }
 
-  const rawHeaders = matrix[0].map((h) => String(h || '').trim());
-  const mappedKeys = rawHeaders.map((h) => {
-    const norm = h.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    return PETA_HEADER[norm] || '';
-  });
+  let headerRowIdx = -1;
+  let bestScore = 0;
+  const maxScan = Math.min(matrix.length - 1, 15);
+  for (let i = 0; i < maxScan; i++) {
+    const mapped = (matrix[i] || []).map(normalisasiHeaderKolom);
+    const recognized = mapped.filter(Boolean).length;
+    if (recognized >= 2 && recognized > bestScore) {
+      bestScore = recognized;
+      headerRowIdx = i;
+    }
+  }
+  if (headerRowIdx < 0) headerRowIdx = 0;
+
+  const rawHeaders = (matrix[headerRowIdx] || []).map((h) => String(h || '').trim());
+  const mappedKeys = rawHeaders.map(normalisasiHeaderKolom);
 
   const rows = [];
-  for (let i = 1; i < matrix.length; i++) {
-    const cols = matrix[i];
+  for (let i = headerRowIdx + 1; i < matrix.length; i++) {
+    const cols = matrix[i] || [];
+    if (!cols.some((c) => String(c || '').trim() !== '')) continue;
+
     const obj = { _baris: i + 1 };
+    let adaNilaiPenting = false;
     mappedKeys.forEach((key, colIdx) => {
       if (!key) return;
       const val = cols[colIdx] !== undefined ? String(cols[colIdx]).trim() : '';
       if (!val && key !== 'nama' && key !== 'sku') return;
+      if (val) adaNilaiPenting = true;
       if (['hpp', 'harga_ritel', 'harga_grosir', 'min_grosir_qty', 'stok', 'stok_min'].includes(key)) {
         const modeAngka = ['min_grosir_qty', 'stok', 'stok_min'].includes(key) ? 'qty' : 'rupiah';
         const num = parseAngkaImport(val, modeAngka);
@@ -300,6 +366,8 @@ export function parseTeksTabelImport(rawText) {
         obj[key] = val;
       }
     });
+    if (!adaNilaiPenting) continue;
+
     if (!obj.tipe) {
       obj.tipe = obj.nama_varian ? 'varian' : 'produk';
     } else {
@@ -312,6 +380,24 @@ export function parseTeksTabelImport(rawText) {
   }
 
   return { rows, delimiter, headers: rawHeaders };
+}
+
+/** Parse teks CSV/TSV (dari unggah file atau paste Excel) menjadi array objek produk terstruktur */
+export function parseTeksTabelImport(rawText) {
+  const bersih = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!bersih) return { rows: [], delimiter: ',', headers: [] };
+
+  const sampleLines = bersih.split(/\r?\n/).slice(0, 10).filter((l) => l.trim().length > 0);
+  let bestLine = sampleLines[0] || '';
+  for (const ln of sampleLines) {
+    if (/\t|;|,/.test(ln)) {
+      const score = (ln.match(/\t|;|,/g) || []).length;
+      if (score > (bestLine.match(/\t|;|,/g) || []).length) bestLine = ln;
+    }
+  }
+  const delimiter = deteksiDelimiter(bestLine);
+  const matrix = splitBarisCsv(bersih, delimiter);
+  return parseMatrixTabelImport(matrix, delimiter);
 }
 
 /** Analisis pratinjau diff sebelum dikirim ke server */
@@ -471,7 +557,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
   let tabAktif = 'import';
 
   const modal = showModal({
-    title: 'Import / Update Massal Produk & Harga (Excel / CSV)',
+    title: 'Impor / Ekspor & Pembaruan Massal Produk (Excel .xlsx)',
     size: 'xl',
     body: `
       <div class="stack">
@@ -493,13 +579,13 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
                   <span>Ekspor Seluruh Katalog Produk &amp; Varian</span>
                 </div>
                 <div class="text-xs text-muted">
-                  Unduh 100% produk dan seluruh variannya dalam format CSV UTF-8 yang langsung rapi dibuka di Microsoft Excel atau Google Sheets. Ubah harga massal, lalu impor kembali di tab 1.
+                  Unduh 100% produk &amp; varian dalam file <strong>Excel asli (.xlsx)</strong> yang rapi di dalam sel tabel bergaris, lebar kolom otomatis, format angka presisi, serta tab Panduan Pengisian. Edit langsung di Excel lalu unggah kembali di tab 1.
                 </div>
               </div>
               <div>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-ekspor-produk-csv" style="display: inline-flex; align-items: center; gap: 6px;">
                   ${ICONS.download}
-                  <span>Ekspor Katalog Lengkap (.CSV)</span>
+                  <span>Ekspor Katalog Excel (.xlsx)</span>
                 </button>
               </div>
             </div>
@@ -508,16 +594,16 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
               <div class="stack-sm">
                 <div class="fw-bold text-sm" style="display: flex; align-items: center; gap: 6px;">
                   <span style="color: var(--primary);">${ICONS.clipboard}</span>
-                  <span>Unduh Template Tambah Produk Baru</span>
+                  <span>Unduh Template Excel Siap Isi</span>
                 </div>
                 <div class="text-xs text-muted">
-                  Cocok untuk menginput puluhan/ratusan barang toko bangunan baru sekaligus. Kategori yang belum ada akan otomatis dibuatkan oleh sistem.
+                  Format tabel <strong>Excel (.xlsx)</strong> rapi dengan warna kolom wajib vs opsional, contoh produk &amp; varian toko bangunan, serta tab <strong>Panduan_Pengisian</strong> agar mudah dipahami dan diisi.
                 </div>
               </div>
               <div>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-unduh-template-csv" style="display: inline-flex; align-items: center; gap: 6px;">
                   ${ICONS.download}
-                  <span>Unduh Template Contoh (.CSV)</span>
+                  <span>Unduh Template Excel (.xlsx)</span>
                 </button>
               </div>
             </div>
@@ -526,7 +612,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
           <div class="alert alert-info text-xs">
             ${ICONS.info}
             <div>
-              <strong>Alur Update Harga Tercepat (Tanpa Simpan File):</strong> Buka daftar produk di Excel / Google Sheets &rarr; ubah kolom <code>HPP</code>, <code>HARGA_RITEL</code>, atau <code>HARGA_GROSIR</code> &rarr; blok seluruh tabel termasuk baris judul &rarr; tekan <strong>Ctrl+C</strong> &rarr; pindah ke tab <strong>1. Unggah / Tempel Excel</strong> dan langsung tekan <strong>Ctrl+V</strong>.
+              <strong>Cara Termudah:</strong> Unduh <strong>Template Excel (.xlsx)</strong> atau <strong>Ekspor Katalog (.xlsx)</strong> &rarr; isi/ubah data langsung di Microsoft Excel, WPS Office, atau Google Sheets &rarr; Simpan &rarr; langsung unggah file <code>.xlsx</code> tersebut di tab <strong>1. Unggah / Tempel Excel</strong> (atau blok tabel lalu <strong>Ctrl+C &rarr; Ctrl+V</strong>).
             </div>
           </div>
         </div>
@@ -536,9 +622,9 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
           <div class="form-grid cols-2" style="align-items: start;">
             <div class="card card-body stack-sm" style="background: var(--surface-2); padding: var(--sp-3);">
               <div class="field">
-                <label class="field-label" for="inp-file-import-csv">Pilih File CSV / TSV dari Komputer atau HP</label>
-                <input type="file" id="inp-file-import-csv" class="input" accept=".csv,.tsv,.txt,text/csv,text/plain" style="padding: 7px 10px; height: auto;">
-                <span class="field-hint">Mendukung pemisah koma (<code>,</code>), titik koma (<code>;</code> Excel Indonesia), dan tab (<code>TSV</code>).</span>
+                <label class="field-label" for="inp-file-import-csv">Pilih File Excel (.xlsx) atau CSV dari Komputer / HP</label>
+                <input type="file" id="inp-file-import-csv" class="input" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" style="padding: 7px 10px; height: auto;">
+                <span class="field-hint">Mendukung file <strong>Excel (.xlsx)</strong> langsung, <code>.xls</code>, maupun <code>.csv/.tsv</code> (otomatis mendeteksi baris judul tabel).</span>
               </div>
             </div>
 
@@ -585,7 +671,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-eksekusi-import" disabled style="display: inline-flex; align-items: center; gap: 6px;">
             ${ICONS.upload}
-            <span id="lbl-btn-eksekusi-import">Jalankan Import (0 Baris)</span>
+            <span id="lbl-btn-eksekusi-import">Jalankan Impor (0 Baris)</span>
           </button>
         </div>
       </div>
@@ -612,7 +698,7 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
     if (!parsedRows.length) {
       areaPreview.innerHTML = `<div class="text-xs text-muted" style="padding: var(--sp-3); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-md);">Unggah file CSV atau tempel data dari Excel di atas untuk melihat pratinjau perubahan sebelum disimpan.</div>`;
       btnEksekusi.disabled = true;
-      lblEksekusi.textContent = 'Jalankan Import (0 Baris)';
+      lblEksekusi.textContent = 'Jalankan Impor (0 Baris)';
       return;
     }
 
@@ -691,17 +777,24 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
     });
   });
 
-  // File input & paste events
+  // File input & paste events (mendukung Excel asli .xlsx, .xls XML, dan .csv/.tsv)
   inpFile?.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      txtPaste.value = text;
-      prosesTeksMasukan(text);
-      showToast(`File "${file.name}" terbaca (${parsedRows.length} baris).`, 'info', 2200);
+      const hasilBaca = await bacaFileSpreadsheet(file, 'data_produk');
+      if (hasilBaca.matrix && hasilBaca.matrix.length > 0) {
+        const parsed = parseMatrixTabelImport(hasilBaca.matrix, '\t');
+        parsedRows = parsed.rows;
+        txtPaste.value = hasilBaca.text;
+        renderPreview();
+      } else {
+        txtPaste.value = hasilBaca.text;
+        prosesTeksMasukan(hasilBaca.text);
+      }
+      showToast(`File "${file.name}" terbaca rapi (${parsedRows.length} baris data).`, 'info', 2500);
     } catch (err) {
-      showToast('Gagal membaca file: ' + err.message, 'error');
+      showToast('Gagal membaca file: ' + err.message, 'error', 4000);
     }
   });
 
@@ -728,14 +821,14 @@ export async function bukaModalImportExportProduk({ daftarKategori = [], onSeles
       return;
     }
     const n = eksporProdukCsvExcel(semuaProduk, daftarKategori);
-    showToast(`Berhasil mengekspor ${n} baris produk & varian ke file CSV Excel!`, 'success');
+    showToast(`Berhasil mengekspor ${n} baris produk & varian ke file Excel (.xlsx)!`, 'success');
   };
 
   modal.el.querySelector('#btn-ekspor-produk-csv')?.addEventListener('click', jalankanEkspor);
   modal.el.querySelector('#btn-shortcut-ekspor-csv')?.addEventListener('click', jalankanEkspor);
   modal.el.querySelector('#btn-unduh-template-csv')?.addEventListener('click', () => {
     unduhTemplateImportProduk();
-    showToast('Template CSV contoh berhasil diunduh.', 'success');
+    showToast('Template Excel (.xlsx) rapi + Panduan Pengisian berhasil diunduh.', 'success');
   });
 
   // Eksekusi import ke backend GAS

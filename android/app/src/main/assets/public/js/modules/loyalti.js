@@ -144,7 +144,7 @@ export async function renderLoyaltiModule(container) {
             </div>
 
             <div style="margin-top: var(--sp-2);">
-              <button type="submit" class="btn btn-primary" id="btn-submit-tukar-poin" style="width: 100%; height: 42px;">
+              <button type="submit" class="btn btn-primary btn-block" id="btn-submit-tukar-poin">
                 ${ICONS.check}
                 <span>Konfirmasi Penukaran &amp; Cetak Bukti</span>
               </button>

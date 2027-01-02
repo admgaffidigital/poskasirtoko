@@ -14,7 +14,7 @@ import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { $, renderSkeleton, renderEmpty } from '../utils/dom.js';
 import { escapeHtml, formatRupiah, parseRupiah, formatTanggal } from '../utils/format.js';
 import { bukaModalCetakSlipGaji, bukaModalCetakBuktiKasbon } from '../utils/printer.js';
-import { unduhFilePintar } from '../utils/native.js';
+import { eksporWorkbookXlsx } from '../utils/excel.js';
 
 const DAFTAR_JABATAN = [
   'Kasir',
@@ -619,7 +619,7 @@ export function renderPegawaiModule(container) {
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rekap-csv" ${items.length === 0 ? 'disabled' : ''}>
               ${ICONS.download}
-              <span>Ekspor CSV</span>
+              <span>Ekspor Excel</span>
             </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-rekap-refresh">
               ${ICONS.refresh}
@@ -790,25 +790,54 @@ export function renderPegawaiModule(container) {
   function eksporCsvRekapBulanan(res) {
     const items = Array.isArray(res?.items) ? res.items : [];
     if (!items.length) return;
-    const header = ['Kode', 'Nama Pegawai', 'Jabatan', 'Hadir', 'Setengah Hari', 'Terlambat (Kali)', 'Total Telat (Menit)', 'Izin', 'Sakit', 'Alpha', 'Total Lembur (Jam)'];
-    const rows = items.map((it) => [
-      it.pegawai.kode || '',
-      it.pegawai.nama || '',
-      it.pegawai.jabatan || '',
-      it.hadir,
-      it.setengah_hari,
-      it.terlambat_kali,
-      it.total_telat_menit,
-      it.izin,
-      it.sakit,
-      it.alpha,
-      it.total_lembur_jam
-    ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    unduhFilePintar(`Rekap-Absensi-${res.bulan || state.bulanRekap}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
-    showToast('Rekap kehadiran bulanan berhasil diunduh (CSV/Excel)!', 'success');
+    const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
+    const bulan = res.bulan || state.bulanRekap;
+    const columns = [
+      { label: 'Kode', type: 'center', width: 14 },
+      { label: 'Nama Pegawai', type: 'text', width: 26 },
+      { label: 'Jabatan', type: 'text', width: 20 },
+      { label: 'Hadir', type: 'qty', width: 10 },
+      { label: 'Setengah Hari', type: 'qty', width: 14 },
+      { label: 'Terlambat (Kali)', type: 'qty', width: 16 },
+      { label: 'Total Telat (Menit)', type: 'qty', width: 18 },
+      { label: 'Izin', type: 'qty', width: 10 },
+      { label: 'Sakit', type: 'qty', width: 10 },
+      { label: 'Alpha', type: 'qty', width: 10 },
+      { label: 'Total Lembur (Jam)', type: 'qty', width: 18 }
+    ];
+    let tHadir = 0; let tSet = 0; let tTelatK = 0; let tTelatM = 0; let tIzin = 0; let tSakit = 0; let tAlpha = 0; let tLembur = 0;
+    const rows = items.map((it) => {
+      tHadir += Number(it.hadir || 0);
+      tSet += Number(it.setengah_hari || 0);
+      tTelatK += Number(it.terlambat_kali || 0);
+      tTelatM += Number(it.total_telat_menit || 0);
+      tIzin += Number(it.izin || 0);
+      tSakit += Number(it.sakit || 0);
+      tAlpha += Number(it.alpha || 0);
+      tLembur += Number(it.total_lembur_jam || 0);
+      return [
+        it.pegawai.kode || '',
+        it.pegawai.nama || '',
+        it.pegawai.jabatan || '',
+        Number(it.hadir || 0),
+        Number(it.setengah_hari || 0),
+        Number(it.terlambat_kali || 0),
+        Number(it.total_telat_menit || 0),
+        Number(it.izin || 0),
+        Number(it.sakit || 0),
+        Number(it.alpha || 0),
+        Number(it.total_lembur_jam || 0)
+      ];
+    });
+    eksporWorkbookXlsx(`Rekap-Absensi-${bulan}.xlsx`, [{
+      name: 'Rekap_Absensi',
+      title: `REKAP KEHADIRAN PEGAWAI — ${namaToko}`,
+      subtitle: `Periode Bulan: ${bulan} • Total ${rows.length} pegawai`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: ['TOTAL', `${rows.length} Pegawai`, '', tHadir, tSet, tTelatK, tTelatM, tIzin, tSakit, tAlpha, tLembur] }]
+    }]);
+    showToast('Rekap kehadiran bulanan berhasil diunduh dalam format Excel (.xlsx)!', 'success');
   }
 
   /* ======================================================================== */
@@ -939,7 +968,7 @@ export function renderPegawaiModule(container) {
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-csv" ${items.length === 0 ? 'disabled' : ''}>
                 ${ICONS.download}
-                <span>Ekspor CSV</span>
+                <span>Ekspor Excel</span>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-kbn-refresh">
                 ${ICONS.refresh}
@@ -1015,26 +1044,42 @@ export function renderPegawaiModule(container) {
                           </div>
                         </td>
                         <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
-                          <div class="table-actions table-actions-grid-mobile">
+                          <div class="table-actions">
                             ${!isLunas ? `
                               <button type="button" class="btn btn-primary btn-xs btn-kbn-bayar" data-id="${escapeHtml(kb.id)}">
                                 ${ICONS.check}
                                 <span>Bayar</span>
                               </button>
-                            ` : ''}
-                            <button type="button" class="btn btn-secondary btn-xs btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" title="Riwayat Pembayaran Bon">
-                              ${ICONS.clipboard}
-                              <span>Riwayat</span>
-                            </button>
+                            ` : `
+                              <button type="button" class="btn btn-secondary btn-xs btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" title="Riwayat Pembayaran Bon">
+                                ${ICONS.clipboard}
+                                <span>Riwayat</span>
+                              </button>
+                            `}
                             <button type="button" class="btn btn-secondary btn-xs btn-kbn-bukti" data-id="${escapeHtml(kb.id)}" title="Cetak / Kirim WA Bukti Kasbon">
                               ${ICONS.printer}
                               <span>Bukti</span>
                             </button>
-                            ${isOwnerOrAdmin ? `
-                              <button type="button" class="btn btn-outline-danger btn-xs btn-kbn-hapus" data-id="${escapeHtml(kb.id)}" title="Batalkan Kasbon">
-                                ${ICONS.trash}
-                                <span class="d-none-desktop">Batal</span>
-                              </button>
+                            ${(!isLunas || isOwnerOrAdmin) ? `
+                              <div class="row-menu-wrap">
+                                <button type="button" class="btn btn-ghost btn-xs btn-icon btn-kbn-row-menu" aria-label="Aksi kasbon lainnya" aria-expanded="false" title="Aksi Lainnya" style="width: 30px; min-width: 30px; padding: 0; justify-content: center;">
+                                  ${ICONS.moreVertical}
+                                </button>
+                                <div class="row-menu-pop" role="menu">
+                                  ${!isLunas ? `
+                                    <button type="button" class="action-menu-item btn-kbn-riwayat" data-id="${escapeHtml(kb.id)}" role="menuitem">
+                                      ${ICONS.clipboard}
+                                      <span>Riwayat Cicilan</span>
+                                    </button>
+                                  ` : ''}
+                                  ${isOwnerOrAdmin ? `
+                                    <button type="button" class="action-menu-item is-danger btn-kbn-hapus" data-id="${escapeHtml(kb.id)}" role="menuitem">
+                                      ${ICONS.trash}
+                                      <span>Batalkan Kasbon</span>
+                                    </button>
+                                  ` : ''}
+                                </div>
+                              </div>
                             ` : ''}
                           </div>
                         </td>
@@ -1047,6 +1092,41 @@ export function renderPegawaiModule(container) {
           `}
         </div>
       `;
+
+      const tutupKbnRowMenus = () => {
+        bodyEl.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        bodyEl.querySelectorAll('.btn-kbn-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+      bodyEl.querySelectorAll('.btn-kbn-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const buka = !pop.classList.contains('is-open');
+          tutupKbnRowMenus();
+          if (buka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      const onOutKbnMenu = (ev) => {
+        if (!bodyEl.isConnected) {
+          document.removeEventListener('click', onOutKbnMenu);
+          window.removeEventListener('scroll', tutupKbnRowMenus, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupKbnRowMenus();
+      };
+      document.addEventListener('click', onOutKbnMenu);
+      window.addEventListener('scroll', tutupKbnRowMenus, true);
 
       $('#kbn-filter-status', bodyEl)?.addEventListener('change', (e) => {
         state.filterStatusKasbon = e.target.value || 'aktif';
@@ -1194,7 +1274,10 @@ export function renderPegawaiModule(container) {
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="kbn-f-jumlah">Nominal Kasbon (Rp) *</label>
-              <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbn-f-jumlah" placeholder="Mis. 200.000" required>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono fw-bold" id="kbn-f-jumlah" placeholder="Mis. 200.000" autocomplete="off" required>
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="kbn-f-sumber">Sumber Dana</label>
@@ -1330,7 +1413,10 @@ export function renderPegawaiModule(container) {
               <label class="field-label" for="kbb-jumlah" style="margin-bottom: 0;">Nominal Pembayaran (Rp) *</label>
               <button type="button" class="btn btn-ghost btn-xs" id="btn-kbb-lunas">Lunasi Penuh</button>
             </div>
-            <input type="text" inputmode="numeric" class="input mono fw-bold" id="kbb-jumlah" value="${sisa.toLocaleString('id-ID')}" required>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" class="input mono fw-bold" id="kbb-jumlah" value="${sisa.toLocaleString('id-ID')}" autocomplete="off" required>
+            </div>
           </div>
 
           <div class="grid-2" style="gap: var(--sp-2);">
@@ -1544,27 +1630,52 @@ export function renderPegawaiModule(container) {
   function eksporCsvKasbon(resKb) {
     const items = Array.isArray(resKb?.items) ? resKb.items : [];
     if (!items.length) return;
-    const header = ['No Kasbon', 'Tanggal', 'Pegawai', 'Jabatan', 'Sumber Dana', 'Pinjaman (Rp)', 'Terbayar (Rp)', 'Sisa (Rp)', 'Status', 'Target Lunas', 'Keterangan', 'Dicatat Oleh'];
-    const rows = items.map((kb) => [
-      kb.no_kasbon || '',
-      kb.tanggal || '',
-      kb.pegawai_nama || '',
-      kb.jabatan || '',
-      labelSumberKas_(kb.sumber_dana),
-      kb.jumlah || 0,
-      kb.terbayar || 0,
-      kb.sisa || 0,
-      kb.status || '',
-      kb.jatuh_tempo || '',
-      kb.keterangan || '',
-      kb.dicatat_oleh || ''
-    ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
     const suffix = state.filterBulanKasbon || hariIniIso_();
-    unduhFilePintar(`Laporan-Kasbon-Pegawai-${suffix}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
-    showToast('Laporan kasbon pegawai berhasil diunduh (CSV/Excel)!', 'success');
+    const columns = [
+      { label: 'No Kasbon', type: 'text', width: 20 },
+      { label: 'Tanggal', type: 'center', width: 15 },
+      { label: 'Pegawai', type: 'text', width: 24 },
+      { label: 'Jabatan', type: 'text', width: 18 },
+      { label: 'Sumber Dana', type: 'center', width: 16 },
+      { label: 'Pinjaman (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Terbayar (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Sisa (Rp)', type: 'rupiah', width: 18 },
+      { label: 'Status', type: 'center', width: 13 },
+      { label: 'Target Lunas', type: 'center', width: 15 },
+      { label: 'Keterangan', type: 'text', width: 26 },
+      { label: 'Dicatat Oleh', type: 'text', width: 16 }
+    ];
+    let tPinjam = 0; let tBayar = 0; let tSisa = 0;
+    const rows = items.map((kb) => {
+      const p = Number(kb.jumlah || 0);
+      const b = Number(kb.terbayar || 0);
+      const s = Number(kb.sisa || 0);
+      tPinjam += p; tBayar += b; tSisa += s;
+      return [
+        kb.no_kasbon || '',
+        kb.tanggal || '',
+        kb.pegawai_nama || '',
+        kb.jabatan || '',
+        labelSumberKas_(kb.sumber_dana),
+        p,
+        b,
+        s,
+        String(kb.status || '').toUpperCase(),
+        kb.jatuh_tempo || '-',
+        kb.keterangan || '',
+        kb.dicatat_oleh || ''
+      ];
+    });
+    eksporWorkbookXlsx(`Laporan-Kasbon-Pegawai-${suffix}.xlsx`, [{
+      name: 'Kasbon_Pegawai',
+      title: `LAPORAN KASBON & SALDO BON PEGAWAI — ${namaToko}`,
+      subtitle: `Periode: ${suffix} • Total ${rows.length} catatan kasbon`,
+      columns,
+      rows,
+      summaryRows: [{ tone: 'total', cells: [`TOTAL (${rows.length} Bon)`, '', '', '', '', tPinjam, tBayar, tSisa, '', '', '', ''] }]
+    }]);
+    showToast('Laporan kasbon pegawai berhasil diunduh dalam format Excel (.xlsx)!', 'success');
   }
 
   /* ======================================================================== */
@@ -1603,7 +1714,7 @@ export function renderPegawaiModule(container) {
             <select class="select select-sm" id="gaji-filter-status" style="width: auto;">
               <option value="">Semua Status</option>
               <option value="lunas" ${state.filterStatusGaji === 'lunas' ? 'selected' : ''}>Lunas</option>
-              <option value="draft" ${state.filterStatusGaji === 'draft' ? 'selected' : ''}>Draft</option>
+              <option value="draft" ${state.filterStatusGaji === 'draft' ? 'selected' : ''}>Draf</option>
             </select>
           </div>
           <div class="row" style="gap: var(--sp-2);">
@@ -1628,7 +1739,7 @@ export function renderPegawaiModule(container) {
             <div class="text-lg fw-bold mono" style="color: var(--info-text); margin-top: 2px;">${r.count_lunas || 0} <span class="text-xs text-muted fw-normal">slip</span></div>
           </div>
           <div class="card card-body" style="padding: var(--sp-3);">
-            <div class="text-xs text-muted">Draft Belum Dibayar</div>
+            <div class="text-xs text-muted">Draf Belum Dibayar</div>
             <div class="text-lg fw-bold mono" style="color: var(--warning-text); margin-top: 2px;">${r.count_draft || 0} <span class="text-xs text-muted fw-normal">(${formatRupiah(r.total_draft || 0)})</span></div>
           </div>
         </div>
@@ -1688,7 +1799,7 @@ export function renderPegawaiModule(container) {
                         <div class="cell-stack" style="gap: 2px;">
                           ${g.status_bayar === 'lunas'
                             ? `<div><span class="badge badge-success text-2xs">Lunas</span></div><div class="text-2xs text-muted">${labelSumberKas_(g.sumber_dana)}</div>`
-                            : `<div><span class="badge badge-warning text-2xs">Draft</span></div>`}
+                            : `<div><span class="badge badge-warning text-2xs">Draf</span></div>`}
                         </div>
                       </td>
                       <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
@@ -1888,15 +1999,24 @@ export function renderPegawaiModule(container) {
           <div class="grid-3" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-gaji-pokok">Gaji Pokok / Harian (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-gaji-pokok" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-gaji-pokok" value="0" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-uang-makan">Uang Makan (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-uang-makan" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-uang-makan" value="0" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="slip-lembur">Upah Lembur (Rp)</label>
-              <input type="text" inputmode="numeric" class="input mono slip-num-inp" id="slip-lembur" value="0">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono slip-num-inp" id="slip-lembur" value="0" autocomplete="off">
+              </div>
             </div>
           </div>
 
@@ -2380,7 +2500,7 @@ export function renderPegawaiModule(container) {
                       </td>
                       <td data-label="Aksi" class="text-right" style="white-space: nowrap;">
                         <div class="table-actions">
-                          <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
+                          <button type="button" class="btn btn-secondary btn-xs btn-pgw-edit" data-id="${escapeHtml(p.id)}">${ICONS.edit}<span>Ubah</span></button>
                           <button type="button" class="btn btn-outline-danger btn-xs btn-pgw-del" data-id="${escapeHtml(p.id)}" title="Hapus Pegawai">${ICONS.trash}<span class="d-none-desktop">Hapus</span></button>
                         </div>
                       </td>
@@ -2491,18 +2611,27 @@ export function renderPegawaiModule(container) {
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-gaji" id="lbl-pgw-f-gaji">${skemaAwal === 'bulanan' ? 'Gaji Pokok Bulanan (Rp)' : 'Tarif Gaji per Hari (Rp)'}</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-gaji" value="${pgw?.gaji_pokok ? Number(pgw.gaji_pokok).toLocaleString('id-ID') : ''}" placeholder="Mis. 100.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-gaji" value="${pgw?.gaji_pokok ? Number(pgw.gaji_pokok).toLocaleString('id-ID') : ''}" placeholder="Mis. 100.000" autocomplete="off">
+              </div>
             </div>
           </div>
 
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-makan">Uang Makan per Hari (Rp, opsional)</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-makan" value="${pgw?.uang_makan ? Number(pgw.uang_makan).toLocaleString('id-ID') : ''}" placeholder="Mis. 20.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-makan" value="${pgw?.uang_makan ? Number(pgw.uang_makan).toLocaleString('id-ID') : ''}" placeholder="Mis. 20.000" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label" for="pgw-f-lembur">Tarif Lembur per Jam (Rp, opsional)</label>
-              <input type="text" inputmode="numeric" class="input mono" id="pgw-f-lembur" value="${pgw?.tarif_lembur ? Number(pgw.tarif_lembur).toLocaleString('id-ID') : ''}" placeholder="Mis. 15.000">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" id="pgw-f-lembur" value="${pgw?.tarif_lembur ? Number(pgw.tarif_lembur).toLocaleString('id-ID') : ''}" placeholder="Mis. 15.000" autocomplete="off">
+              </div>
             </div>
           </div>
 

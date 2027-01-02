@@ -29,7 +29,7 @@ export async function renderPembelianModule(container) {
       <div class="page-header">
         <div>
           <h2>POS Pembelian & Pengadaan Barang</h2>
-          <p>Pencatatan barang masuk dari distributor, update stok, dan penyesuaian HPP moving average</p>
+          <p>Pencatatan barang masuk dari supplier, pembaruan stok, dan perhitungan HPP rata-rata otomatis</p>
         </div>
         <div class="segmented" id="tabs-pembelian" role="tablist">
           <button type="button" class="btn btn-sm tab-beli-btn ${!isRiwayat ? 'active' : ''}" id="tab-btn-input" aria-pressed="${!isRiwayat}">
@@ -183,13 +183,16 @@ function renderFormInputBeli() {
             </div>
             <div class="field">
               <label class="field-label" for="beli-harga">Harga Beli Satuan (Rp)</label>
-              <input type="text" class="input tabular fw-bold" id="beli-harga" placeholder="0" disabled>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input tabular fw-bold" id="beli-harga" placeholder="0" autocomplete="off" disabled>
+              </div>
             </div>
             <div class="field">
               <label class="field-label" for="beli-diskon-persen">Diskon Supplier (%)</label>
               <input type="number" class="input tabular fw-bold" id="beli-diskon-persen" min="0" max="100" step="any" placeholder="0" value="0" inputmode="decimal" disabled>
             </div>
-            <button type="button" class="btn btn-primary" id="btn-tambah-item-beli" disabled style="min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            <button type="button" class="btn btn-primary" id="btn-tambah-item-beli" disabled>
               ${ICONS.plus}
               <span>Tambah ke Faktur</span>
             </button>
@@ -203,7 +206,7 @@ function renderFormInputBeli() {
             <label class="text-sm fw-semibold" for="beli-diskon-semua">Diskon supplier untuk semua barang (%)</label>
             <div class="beli-diskon-massal-aksi">
               <input type="number" class="input tabular" id="beli-diskon-semua" min="0" max="100" step="any" placeholder="cth: 5" inputmode="decimal">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-terapkan-diskon-semua" style="min-height: 42px;">Terapkan ke Semua</button>
+              <button type="button" class="btn btn-secondary" id="btn-terapkan-diskon-semua">Terapkan ke Semua</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -252,7 +255,10 @@ function renderFormInputBeli() {
 
         <div class="field">
           <label class="field-label" for="beli-diskon-faktur">Diskon Faktur (Rp)</label>
-          <input type="text" class="input tabular" id="beli-diskon-faktur" value="0">
+          <div class="input-prefix">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" class="input tabular" id="beli-diskon-faktur" value="0" autocomplete="off">
+          </div>
           <div class="field-hint">Dialokasikan proporsional mengurangi HPP setiap barang.</div>
         </div>
 
@@ -260,11 +266,17 @@ function renderFormInputBeli() {
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); align-items: end; margin-top: 2px;">
           <div class="field" style="min-width: 0;">
             <label class="field-label text-xs" for="beli-ongkir" style="white-space: nowrap;">Ongkos Kirim (Rp)</label>
-            <input type="text" class="input tabular w-full" id="beli-ongkir" value="0" inputmode="numeric">
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" class="input tabular w-full" id="beli-ongkir" value="0" inputmode="numeric" data-rupiah="true" autocomplete="off">
+            </div>
           </div>
           <div class="field" style="min-width: 0;">
             <label class="field-label text-xs" for="beli-bongkar" style="white-space: nowrap;">Biaya Bongkar (Rp)</label>
-            <input type="text" class="input tabular w-full" id="beli-bongkar" value="0" inputmode="numeric">
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" class="input tabular w-full" id="beli-bongkar" value="0" inputmode="numeric" data-rupiah="true" autocomplete="off">
+            </div>
           </div>
         </div>
 
@@ -299,7 +311,10 @@ function renderFormInputBeli() {
 
         <div class="field">
           <label class="field-label" for="beli-nominal-bayar">Nominal Dibayar (Rp)</label>
-          <input type="text" class="input tabular fw-bold" id="beli-nominal-bayar" value="0">
+          <div class="input-prefix">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" class="input tabular fw-bold" id="beli-nominal-bayar" value="0" autocomplete="off">
+          </div>
           <div class="row" style="gap: var(--sp-2); margin-top: 6px;">
             <button type="button" class="btn btn-secondary btn-xs grow" id="btn-quick-lunas">Bayar Lunas (100%)</button>
             <button type="button" class="btn btn-secondary btn-xs grow" id="btn-quick-tempo">Hutang (Rp 0)</button>

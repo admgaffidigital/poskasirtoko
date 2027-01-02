@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light" data-accent="orange" data-font="normal">
+<html lang="id" data-theme="light" data-accent="slate" data-font="normal">
 
 <head>
   <meta charset="UTF-8">
@@ -8,7 +8,7 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="author" content="Novan Restu Utomo — PUTRI UTAMA TEKNIK">
   <meta name="keywords" content="GAFFI DIGITAL POS, aplikasi kasir toko bangunan, POS toko bahan bangunan, aplikasi kasir toko alat listrik, kasir toko perkakas permesinan, aplikasi kasir toko gerabah, aplikasi kasir grosir eceran, software kasir toko material, stok toko dan gudang, HPP rata-rata otomatis, piutang proyek toko bangunan, cetak struk thermal Bluetooth, PUTRI UTAMA TEKNIK Kediri">
-  <meta name="theme-color" content="#e8590c">
+  <meta name="theme-color" content="#37506a">
   <meta name="description" content="GAFFI DIGITAL POS — Aplikasi Kasir & Inventori Cloud khusus Toko Bahan Bangunan (cocok untuk toko alat listrik, perkakas & permesinan, gerabah, grosir & eceran). Stok toko & gudang, HPP otomatis, piutang proyek, katalog online WhatsApp, mulai Rp 0 gratis selamanya.">
   <link rel="canonical" href="https://www.gaffidigitalpos.com/">
   <meta property="og:site_name" content="GAFFI DIGITAL POS">
@@ -171,8 +171,12 @@
     (function () {
       try {
         var r = document.documentElement;
+        if (!localStorage.getItem('pos_brand_slate_v1')) {
+          if (localStorage.getItem('pos_accent') === 'orange') localStorage.setItem('pos_accent', 'slate');
+          localStorage.setItem('pos_brand_slate_v1', '1');
+        }
         var t = localStorage.getItem('promo_theme_v2') || localStorage.getItem('pos_theme') || 'light';
-        var a = localStorage.getItem('pos_accent') || 'orange';
+        var a = localStorage.getItem('pos_accent') || 'slate';
         var f = localStorage.getItem('pos_font') || 'normal';
         var s = parseFloat(localStorage.getItem('pos_font_scale') || '');
         var st = localStorage.getItem('pos_font_style') || 'standar';

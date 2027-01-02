@@ -270,9 +270,9 @@ export async function renderGudangModule(container) {
               </thead>
               <tbody>
                 ${tampil.map((it) => {
-                  const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
-                  const adaDiGudang = Number(it.stok_gudang || 0) > 0;
-                  return `
+          const tokoCls = it.stok_toko <= 0 ? 'text-danger' : (it.stok_toko <= it.stok_min ? 'text-warning' : 'text-success');
+          const adaDiGudang = Number(it.stok_gudang || 0) > 0;
+          return `
                     <tr>
                       <td data-label="Produk">
                         <div class="cell-stack" style="gap: 2px;">
@@ -311,7 +311,7 @@ export async function renderGudangModule(container) {
                       </td>
                     </tr>
                   `;
-                }).join('')}
+        }).join('')}
               </tbody>
             </table>
           </div>
@@ -516,7 +516,7 @@ export async function renderGudangModule(container) {
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <h3 style="margin: 0;">Riwayat Transfer Stok (TRF)</h3>
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <select class="input input-sm" id="filter-riwayat-arah" style="width: auto; min-width: 150px;">
+              <select class="input input-sm" id="filter-riwayat-arah" style="width: auto; min-width: 185px;">
                 <option value="">Semua Arah</option>
                 <option value="gudang_ke_toko" ${state.filterArahRiwayat === 'gudang_ke_toko' ? 'selected' : ''}>Gudang → Toko</option>
                 <option value="toko_ke_gudang" ${state.filterArahRiwayat === 'toko_ke_gudang' ? 'selected' : ''}>Toko → Gudang</option>
@@ -658,10 +658,10 @@ export async function renderGudangModule(container) {
           </thead>
           <tbody>
             ${state.keranjangTransfer.map((it, idx) => {
-              const stokAsal = asal === 'gudang' ? it.stok_gudang : it.stok_toko;
-              const qtyDasar = Math.round((Number(it.qty) || 0) * (Number(it.faktor) || 1) * 1000) / 1000;
-              const kurang = qtyDasar > stokAsal;
-              return `
+      const stokAsal = asal === 'gudang' ? it.stok_gudang : it.stok_toko;
+      const qtyDasar = Math.round((Number(it.qty) || 0) * (Number(it.faktor) || 1) * 1000) / 1000;
+      const kurang = qtyDasar > stokAsal;
+      return `
                 <tr>
                   <td data-label="Barang">
                     <div class="cell-stack" style="gap: 2px;">
@@ -690,7 +690,7 @@ export async function renderGudangModule(container) {
                   </td>
                 </tr>
               `;
-            }).join('')}
+    }).join('')}
           </tbody>
         </table>
       </div>
@@ -851,11 +851,11 @@ export async function renderGudangModule(container) {
             </thead>
             <tbody>
               ${items.map((m, idx) => {
-                const isVoid = m.status === 'void';
-                const labelArah = m.arah === 'toko_ke_gudang' ? 'Toko → Gudang' : 'Gudang → Toko';
-                const barangPreview = (m.items || []).slice(0, 2).map((x) => `${x.nama} (${formatQty(x.qty)} ${x.satuan})`).join(', ');
-                const sisaBarang = (m.items || []).length > 2 ? ` +${m.items.length - 2} lainnya` : '';
-                return `
+        const isVoid = m.status === 'void';
+        const labelArah = m.arah === 'toko_ke_gudang' ? 'Toko → Gudang' : 'Gudang → Toko';
+        const barangPreview = (m.items || []).slice(0, 2).map((x) => `${x.nama} (${formatQty(x.qty)} ${x.satuan})`).join(', ');
+        const sisaBarang = (m.items || []).length > 2 ? ` +${m.items.length - 2} lainnya` : '';
+        return `
                   <tr style="${isVoid ? 'opacity: 0.65;' : ''}">
                     <td data-label="No. Mutasi">
                       <span class="font-mono fw-bold text-sm" style="${isVoid ? 'text-decoration: line-through;' : ''}">${escapeHtml(m.no_mutasi)}</span>
@@ -892,14 +892,14 @@ export async function renderGudangModule(container) {
                         ${isOwner && !isVoid ? `
                           <button type="button" class="btn btn-outline-danger btn-xs btn-void-trf" data-idx="${idx}" title="Batalkan Transfer (Khusus Owner)">
                             ${ICONS.rotateCcw}
-                            <span>Void</span>
+                            <span>Batalkan</span>
                           </button>
                         ` : ''}
                       </div>
                     </td>
                   </tr>
                 `;
-              }).join('')}
+      }).join('')}
             </tbody>
           </table>
         </div>
@@ -1062,13 +1062,13 @@ export async function renderGudangModule(container) {
         <div class="card card-body stack" style="gap: var(--sp-3);">
           <div class="row-between items-center" style="gap: var(--sp-2); flex-wrap: wrap;">
             <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-              <select class="input input-sm" id="filter-rusak-status" style="width: auto; min-width: 150px;">
+              <select class="input input-sm" id="filter-rusak-status" style="width: auto; min-width: 180px;">
                 <option value="">Semua Status</option>
                 <option value="diajukan" ${state.filterRusakStatus === 'diajukan' ? 'selected' : ''}>Menunggu Persetujuan</option>
                 <option value="disetujui" ${state.filterRusakStatus === 'disetujui' ? 'selected' : ''}>Disetujui</option>
                 <option value="ditolak" ${state.filterRusakStatus === 'ditolak' ? 'selected' : ''}>Ditolak</option>
               </select>
-              <select class="input input-sm" id="filter-rusak-lokasi" style="width: auto; min-width: 130px;">
+              <select class="input input-sm" id="filter-rusak-lokasi" style="width: auto; min-width: 175px;">
                 <option value="">Semua Lokasi</option>
                 <option value="toko" ${state.filterRusakLokasi === 'toko' ? 'selected' : ''}>Stok Toko</option>
                 <option value="gudang" ${state.filterRusakLokasi === 'gudang' ? 'selected' : ''}>Stok Gudang</option>
@@ -1205,19 +1205,19 @@ export async function renderGudangModule(container) {
             </thead>
             <tbody>
               ${items.map((it, idx) => {
-                const stCls = it.status === 'disetujui' ? 'badge-success' : (it.status === 'ditolak' ? 'badge-danger' : 'badge-warning');
-                const stLbl = it.status === 'disetujui' ? 'Disetujui' : (it.status === 'ditolak' ? 'Ditolak' : 'Diajukan');
-                let tindakHtml = '<span class="badge badge-secondary">Hapus Buku</span>';
-                if (it.tindak_lanjut === 'klaim_supplier') {
-                  if (it.klaim_status === 'diganti_barang') {
-                    tindakHtml = '<span class="badge badge-success">Diganti Supplier</span>';
-                  } else if (it.klaim_status === 'ditolak_supplier') {
-                    tindakHtml = '<span class="badge badge-danger">Klaim Ditolak</span>';
-                  } else {
-                    tindakHtml = '<span class="badge badge-info">Klaim Supplier</span>';
-                  }
-                }
-                return `
+        const stCls = it.status === 'disetujui' ? 'badge-success' : (it.status === 'ditolak' ? 'badge-danger' : 'badge-warning');
+        const stLbl = it.status === 'disetujui' ? 'Disetujui' : (it.status === 'ditolak' ? 'Ditolak' : 'Diajukan');
+        let tindakHtml = '<span class="badge badge-secondary">Hapus Buku</span>';
+        if (it.tindak_lanjut === 'klaim_supplier') {
+          if (it.klaim_status === 'diganti_barang') {
+            tindakHtml = '<span class="badge badge-success">Diganti Supplier</span>';
+          } else if (it.klaim_status === 'ditolak_supplier') {
+            tindakHtml = '<span class="badge badge-danger">Klaim Ditolak</span>';
+          } else {
+            tindakHtml = '<span class="badge badge-info">Klaim Supplier</span>';
+          }
+        }
+        return `
                   <tr>
                     <td data-label="No. Laporan">
                       <div class="cell-stack" style="gap: 2px;">
@@ -1249,28 +1249,80 @@ export async function renderGudangModule(container) {
                     </td>
                     <td data-label="Aksi" style="text-align: right;">
                       <div class="table-actions">
-                        ${it.foto_url ? `
-                          <button type="button" class="btn btn-secondary btn-xs btn-foto-rusak" data-idx="${idx}" title="Lihat Foto Bukti">
-                            ${ICONS.image}
-                            <span>Foto</span>
-                          </button>
-                        ` : ''}
                         ${isOwnerAdmin && it.status === 'diajukan' ? `
                           <button type="button" class="btn btn-primary btn-xs btn-approve-rusak" data-idx="${idx}">Setujui</button>
-                          <button type="button" class="btn btn-outline-danger btn-xs btn-reject-rusak" data-idx="${idx}">Tolak</button>
-                        ` : ''}
-                        ${isOwnerAdmin && it.status === 'disetujui' && it.tindak_lanjut === 'klaim_supplier' && it.klaim_status === 'menunggu' ? `
-                          <button type="button" class="btn btn-primary btn-xs btn-klaim-rusak" data-idx="${idx}">Selesaikan Klaim</button>
-                        ` : ''}
+                          <div class="row-menu-wrap">
+                            <button type="button" class="btn btn-ghost btn-xs btn-icon btn-rsk-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Foto / Tolak" style="width: 30px; min-width: 30px; padding: 0; justify-content: center;">
+                              ${ICONS.moreVertical}
+                            </button>
+                            <div class="row-menu-pop" role="menu">
+                              ${it.foto_url ? `
+                                <button type="button" class="action-menu-item btn-foto-rusak" data-idx="${idx}" role="menuitem">
+                                  ${ICONS.image}
+                                  <span>Lihat Foto Bukti</span>
+                                </button>
+                              ` : ''}
+                              <button type="button" class="action-menu-item is-danger btn-reject-rusak" data-idx="${idx}" role="menuitem">
+                                ${ICONS.x}
+                                <span>Tolak Laporan</span>
+                              </button>
+                            </div>
+                          </div>
+                        ` : `
+                          ${it.foto_url ? `
+                            <button type="button" class="btn btn-secondary btn-xs btn-foto-rusak" data-idx="${idx}" title="Lihat Foto Bukti">
+                              ${ICONS.image}
+                              <span>Foto</span>
+                            </button>
+                          ` : ''}
+                          ${isOwnerAdmin && it.status === 'disetujui' && it.tindak_lanjut === 'klaim_supplier' && it.klaim_status === 'menunggu' ? `
+                            <button type="button" class="btn btn-primary btn-xs btn-klaim-rusak" data-idx="${idx}">Selesaikan Klaim</button>
+                          ` : ''}
+                        `}
                       </div>
                     </td>
                   </tr>
                 `;
-              }).join('')}
+      }).join('')}
             </tbody>
           </table>
         </div>
       `;
+
+      const tutupRskMenus = () => {
+        tblArea.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        tblArea.querySelectorAll('.btn-rsk-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+      tblArea.querySelectorAll('.btn-rsk-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const pop = btn.closest('.row-menu-wrap')?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const buka = !pop.classList.contains('is-open');
+          tutupRskMenus();
+          if (buka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      const onOutRskMenu = (ev) => {
+        if (!tblArea.isConnected) {
+          document.removeEventListener('click', onOutRskMenu);
+          window.removeEventListener('scroll', tutupRskMenus, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupRskMenus();
+      };
+      document.addEventListener('click', onOutRskMenu);
+      window.addEventListener('scroll', tutupRskMenus, true);
 
       tblArea.querySelectorAll('.btn-foto-rusak').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1389,7 +1441,7 @@ export async function renderGudangModule(container) {
             <div class="field">
               <label class="field-label" for="rsk-tindak">Tindak Lanjut</label>
               <select class="input" id="rsk-tindak">
-                <option value="write_off">Hapus Buku (Write-Off / Rugi)</option>
+                <option value="write_off">Penghapusan Stok (Masuk Kerugian)</option>
                 <option value="klaim_supplier">Klaim Tukar Supplier</option>
               </select>
             </div>
@@ -1584,7 +1636,7 @@ export async function renderGudangModule(container) {
             <label class="field-label" for="klaim-hasil">Hasil Klaim Supplier <span class="wajib">*</span></label>
             <select class="input" id="klaim-hasil">
               <option value="diganti_barang">Diganti Barang Baru oleh Supplier (Stok Kembali &amp; Rugi = Rp 0)</option>
-              <option value="ditolak_supplier">Ditolak Supplier (Masuk Kerugian / Write-Off)</option>
+              <option value="ditolak_supplier">Ditolak Supplier (Masuk Kerugian)</option>
             </select>
           </div>
 

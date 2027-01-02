@@ -5,7 +5,19 @@
    ========================================================================== */
 
 :root {
-  /* ---- Palet dasar: Oranye Bata (brand) ---- */
+  /* ---- Palet dasar: Gaffi Slate Navy (brand resmi sesuai logo) ---- */
+  --navy-50: #edf3f8;
+  --navy-100: #dce7f0;
+  --navy-200: #b7d3e0;
+  --navy-300: #8ab0c1;
+  --navy-400: #6088ad;
+  --navy-500: #4e7396;
+  --navy-600: #37506a;
+  --navy-700: #2c4157;
+  --navy-800: #223446;
+  --navy-900: #162330;
+
+  /* ---- Palet dasar: Oranye Bata (opsi aksen) ---- */
   --orange-50: #fff4e6;
   --orange-100: #ffe8cc;
   --orange-200: #ffd8a8;
@@ -180,12 +192,12 @@
   --clr-border: var(--border);
   --clr-surface-muted: var(--surface-2);
 
-  --primary: var(--orange-600);
-  --primary-hover: var(--orange-700);
-  --primary-active: var(--orange-800);
-  --primary-soft: var(--orange-50);
-  --primary-soft-text: var(--orange-800);
-  --primary-rgb: 232, 89, 12;
+  --primary: var(--navy-600);
+  --primary-hover: var(--navy-700);
+  --primary-active: var(--navy-800);
+  --primary-soft: var(--navy-50);
+  --primary-soft-text: var(--navy-800);
+  --primary-rgb: 55, 80, 106;
   --brand-primary: var(--primary);
   --brand-primary-soft: var(--primary-soft);
 
@@ -300,12 +312,12 @@
   --clr-border: var(--border);
   --clr-surface-muted: var(--surface-2);
 
-  --primary: #f76b1c;
-  --primary-hover: #ff8a3d;
-  --primary-active: var(--orange-600);
-  --primary-soft: rgba(247, 107, 28, 0.14);
-  --primary-soft-text: var(--orange-300);
-  --primary-rgb: 247, 107, 28;
+  --primary: #4e7396;
+  --primary-hover: #6088ad;
+  --primary-active: #37506a;
+  --primary-soft: rgba(138, 176, 193, 0.18);
+  --primary-soft-text: #b7d3e0;
+  --primary-rgb: 138, 176, 193;
   --brand-primary: var(--primary);
   --brand-primary-soft: var(--primary-soft);
 
@@ -334,12 +346,12 @@
   --nav-text-hover: #ffffff;
   --nav-item-hover: rgba(255, 255, 255, 0.06);
   --nav-text-active: #ffffff;
-  --nav-item-active: rgba(247, 107, 28, 0.2);
+  --nav-item-active: rgba(138, 176, 193, 0.22);
   --nav-btn-bg: rgba(255, 255, 255, 0.06);
   --nav-btn-border: rgba(255, 255, 255, 0.12);
 
   --overlay: rgba(0, 0, 0, 0.68);
-  --focus-ring: 0 0 0 2px rgba(247, 107, 28, 0.35);
+  --focus-ring: 0 0 0 2px rgba(138, 176, 193, 0.35);
   --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.38);
   --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 6px 14px rgba(0, 0, 0, 0.52);
@@ -351,10 +363,56 @@
 }
 
 /* ==========================================================================
-   6 PALET WARNA AKSEN (BRAND ACCENT PALETTES) — Mendukung Light, Warm, & Dark
+   7 PALET WARNA AKSEN (BRAND ACCENT PALETTES) — Mendukung Light, Warm, & Dark
    ========================================================================== */
 
-/* 1. Biru Samudra (Ocean Blue) */
+/* 0. Gaffi Navy (Default Resmi Sesuai Palet Ikon Logo #37506A) */
+[data-accent="slate"] {
+  --primary: #37506a;
+  --primary-hover: #2c4157;
+  --primary-active: #223446;
+  --primary-soft: #edf3f8;
+  --primary-soft-text: #223446;
+  --primary-rgb: 55, 80, 106;
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(55, 80, 106, 0.2);
+}
+
+[data-theme="dark"][data-accent="slate"] {
+  --primary: #4e7396;
+  --primary-hover: #6088ad;
+  --primary-active: #37506a;
+  --primary-soft: rgba(138, 176, 193, 0.18);
+  --primary-soft-text: #b7d3e0;
+  --primary-rgb: 138, 176, 193;
+  --nav-item-active: rgba(138, 176, 193, 0.22);
+  --focus-ring: 0 0 0 3px rgba(138, 176, 193, 0.32);
+}
+
+/* 1. Oranye Bata (Khas Toko Bangunan) */
+[data-accent="orange"] {
+  --primary: var(--orange-600);
+  --primary-hover: var(--orange-700);
+  --primary-active: var(--orange-800);
+  --primary-soft: var(--orange-50);
+  --primary-soft-text: var(--orange-800);
+  --primary-rgb: 232, 89, 12;
+  --nav-item-active: var(--primary-soft);
+  --focus-ring: 0 0 0 3px rgba(232, 89, 12, 0.2);
+}
+
+[data-theme="dark"][data-accent="orange"] {
+  --primary: #f76b1c;
+  --primary-hover: #ff8a3d;
+  --primary-active: var(--orange-600);
+  --primary-soft: rgba(247, 107, 28, 0.16);
+  --primary-soft-text: var(--orange-300);
+  --primary-rgb: 247, 107, 28;
+  --nav-item-active: rgba(247, 107, 28, 0.22);
+  --focus-ring: 0 0 0 3px rgba(247, 107, 28, 0.32);
+}
+
+/* 2. Biru Samudra (Ocean Blue) */
 [data-accent="blue"] {
   --primary: #2563eb;
   --primary-hover: #1d4ed8;

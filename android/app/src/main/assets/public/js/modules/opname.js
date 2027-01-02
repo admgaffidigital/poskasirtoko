@@ -45,7 +45,7 @@ export async function renderOpnameModule(container) {
             <select class="input" id="filter-opname-status">
               <option value="">Semua Status</option>
               <option value="disetujui">Disetujui</option>
-              <option value="draft">Draft</option>
+              <option value="draft">Draf (Belum Disetujui)</option>
             </select>
           </div>
 

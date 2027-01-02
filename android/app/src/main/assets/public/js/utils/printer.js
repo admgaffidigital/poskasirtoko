@@ -210,6 +210,40 @@ function hitungRingkasanBayarDokumen(data) {
   };
 }
 
+const DEFAULT_FOOTER_TOKO = 'Terima kasih atas kunjungan Anda.\nBarang yang sudah dibeli dapat diretur sesuai ketentuan toko.';
+
+/**
+ * Cek apakah tenant aktif berada di paket Bisnis Pro (termasuk Trial Pro 3 Bulan aktif).
+ * Paket Bisnis Pro 100% White-Label: seluruh faktur, katalog, & struk thermal bebas watermark aplikasi.
+ */
+function adalahPaketProWhiteLabel() {
+  return typeof store.isPro === 'function' ? Boolean(store.isPro()) : true;
+}
+
+/**
+ * Saring footer nota agar pada Paket Bisnis Pro (White-Label) tidak pernah tercetak
+ * teks promosi aktivasi sisa template demo lama (mis. "Hubungi WA ... untuk aktivasi toko").
+ */
+function bersihkanFooterWhiteLabel(rawFooter, fallback = DEFAULT_FOOTER_TOKO) {
+  const txt = String(rawFooter || '').trim();
+  if (!txt) return fallback;
+  if (!adalahPaketProWhiteLabel()) return txt;
+  const barisBersih = txt
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !/(?:aktivasi\s+toko|mencoba\s+gaffi\s+pos|powered\s+by\s+gaffi)/i.test(line));
+  return barisBersih.length ? barisBersih.join('\n') : fallback;
+}
+
+/** Watermark halus khusus Paket Basic (Gratis); selalu kosong ('') pada Paket Bisnis Pro (White-Label). */
+function ambilWatermarkBasicThermal() {
+  return adalahPaketProWhiteLabel() ? '' : 'GAFFI POS • gaffidigitalpos.com';
+}
+
+function ambilWatermarkBasicDokumen() {
+  return adalahPaketProWhiteLabel() ? '' : 'Dicetak dengan GAFFI DIGITAL POS • www.gaffidigitalpos.com';
+}
+
 /**
  * Susun teks polos nota lengkap siap cetak atau salin
  * @param {Object} data  Data struk { penjualan, items, pembayaran, pelanggan, kasir, toko }
@@ -364,10 +398,15 @@ export function susunTeksStruk(data, ukuran = '58') {
     }
   }
 
-  // Footer Nota
+  // Footer Nota (100% White-Label untuk Paket Bisnis Pro; watermark halus hanya untuk Paket Basic Gratis)
   baris.push(buatGaris(lebar, '='));
-  const footerText = toko.nota_footer || 'Terima kasih atas kunjungan Anda.\nBarang yang sudah dibeli dapat diretur sesuai ketentuan.';
+  const footerText = bersihkanFooterWhiteLabel(toko.nota_footer, DEFAULT_FOOTER_TOKO);
   footerText.split('\n').forEach((f) => baris.push(formatTengah(f, lebar)));
+  const wmBasic = ambilWatermarkBasicThermal();
+  if (wmBasic) {
+    baris.push(buatGaris(lebar, '-'));
+    baris.push(formatTengah(wmBasic, lebar));
+  }
 
   baris.push('');
   baris.push('');
@@ -1017,6 +1056,7 @@ function buatCssThermal203Dpi(ukuran = '58', kalibrasi = null, tinggiPageMm = nu
     .rcpt-total-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: ${totalPt}pt; font-weight: 800; margin: 3px 0; }
     .rcpt-total-row .rcpt-row-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .rcpt-footer { text-align: center; font-size: ${subPt}pt; font-weight: 600; line-height: 1.3; margin-top: 4px; white-space: pre-line; }
+    .rcpt-wm { text-align: center; font-size: ${Math.max(6.5, subPt - 1).toFixed(1)}pt; font-weight: 500; opacity: 0.72; margin-top: 4px; padding-top: 3px; border-top: 1px dotted #000000; }
     .rcpt-note { font-size: ${subPt}pt; font-weight: 600; margin: 3px 0; }
     .rcpt-ttd { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; text-align: center; font-size: ${subPt}pt; font-weight: 700; }
     .rcpt-ttd-col { flex: 1; }
@@ -1202,7 +1242,8 @@ function buatHtmlThermalPenjualan(data) {
     `;
   }).join('');
 
-  const footerText = toko.nota_footer || 'Terima kasih atas kunjungan Anda.\nBarang yang sudah dibeli dapat diretur sesuai ketentuan.';
+  const footerText = bersihkanFooterWhiteLabel(toko.nota_footer, DEFAULT_FOOTER_TOKO);
+  const wmBasic = ambilWatermarkBasicThermal();
 
   return `
     <div class="rcpt-center">
@@ -1250,6 +1291,7 @@ function buatHtmlThermalPenjualan(data) {
     ` : ''}
     <hr class="rcpt-hr-solid">
     <div class="rcpt-footer">${escapeHtml(footerText)}</div>
+    ${wmBasic ? `<div class="rcpt-wm">${escapeHtml(wmBasic)}</div>` : ''}
   `;
 }
 
@@ -1355,7 +1397,7 @@ function buatHtmlThermalShift(data) {
       ${toko.hp ? `<div class="rcpt-sub">Telp/WA: ${escapeHtml(toko.hp)}</div>` : ''}
     </div>
     <hr class="rcpt-hr-solid">
-    <div class="rcpt-title">${isZReport ? 'LAPORAN TUTUP SHIFT (Z-REPORT)' : 'REKAP SHIFT KASIR (X-REPORT)'}</div>
+    <div class="rcpt-title">${isZReport ? 'LAPORAN TUTUP SHIFT KASIR' : 'REKAP SHIFT SEMENTARA'}</div>
     <hr class="rcpt-hr-dash">
     <div class="rcpt-meta">
       ${data.no_shift ? `<div class="rcpt-row"><span class="rcpt-row-label">No. Shift</span><span class="rcpt-row-val">${escapeHtml(data.no_shift)}</span></div>` : ''}
@@ -1398,7 +1440,7 @@ function buatHtmlThermalShift(data) {
       <div class="rcpt-ttd-col"><div>Supervisor</div><div class="rcpt-ttd-sp"></div><div class="rcpt-ttd-ln">Penerima</div></div>
     </div>
     <hr class="rcpt-hr-dash">
-    <div class="rcpt-footer">Powered by GAFFI DIGITAL</div>
+    <div class="rcpt-footer">${escapeHtml(adalahPaketProWhiteLabel() ? (toko.nama || 'LAPORAN SHIFT KASIR') : ambilWatermarkBasicThermal())}</div>
   `;
 }
 
@@ -2041,7 +2083,7 @@ export function tampilkanModalKoneksiPrinter() {
 
       <label class="text-xs" style="display: flex; flex-wrap: nowrap; gap: 8px; cursor: pointer; align-items: center; margin-top: 2px;">
         <input type="checkbox" id="chk-usb-buka-laci" ${cal.bukaLaciOtomatis ? 'checked' : ''} style="width: 15px; height: 15px; flex-shrink: 0; accent-color: var(--primary);">
-        <span>Buka Laci Kasir (Cash Drawer) otomatis saat cetak struk tunai</span>
+        <span>Buka Laci Uang Kasir otomatis saat cetak struk tunai</span>
       </label>
 
       <div class="row" style="gap: var(--sp-2); flex-wrap: wrap; margin-top: 4px;">
@@ -2451,7 +2493,9 @@ export function buatTautanWhatsApp(dataStruk, nomorHp = '') {
   if (ringBayarWa.pakaiDeposit && pelWa && pelWa.saldo_deposit !== undefined) {
     pesan += `Sisa Saldo Titipan : ${formatRupiah(pelWa.saldo_deposit)}\n`;
   }
-  pesan += `\n${toko.nota_footer || 'Terima kasih atas kunjungan Anda.'}`;
+  pesan += `\n${bersihkanFooterWhiteLabel(toko.nota_footer, 'Terima kasih atas kunjungan Anda.')}`;
+  const wmWa = ambilWatermarkBasicThermal();
+  if (wmWa) pesan += `\n_${wmWa}_`;
 
   // Bersihkan format nomor HP (ganti 08... jadi 628...)
   let hpBersih = String(nomorHp || '').replace(/[^0-9]/g, '');
@@ -3009,7 +3053,7 @@ export function susunTeksXReport(data, ukuran = '58') {
     baris.push(formatTengah('Telp/WA: ' + toko.hp, lebar));
   }
   baris.push(buatGaris(lebar, '='));
-  baris.push(formatTengah(isZReport ? 'LAPORAN TUTUP SHIFT (Z-REPORT)' : 'REKAP SHIFT KASIR (X-REPORT)', lebar));
+  baris.push(formatTengah(isZReport ? 'LAPORAN TUTUP SHIFT KASIR' : 'REKAP SHIFT SEMENTARA', lebar));
   baris.push(buatGaris(lebar, '-'));
 
   // Info Petugas & Waktu
@@ -3103,7 +3147,7 @@ export function susunTeksXReport(data, ukuran = '58') {
   baris.push('');
   baris.push(formatDuaKolom('   .........', '..............  ', lebar));
   baris.push(buatGaris(lebar, '-'));
-  baris.push(formatTengah('Powered by GAFFI DIGITAL', lebar));
+  baris.push(formatTengah(adalahPaketProWhiteLabel() ? String(toko.nama || 'LAPORAN SHIFT KASIR').toUpperCase() : ambilWatermarkBasicThermal(), lebar));
 
   return baris.join('\n');
 }
@@ -3138,8 +3182,8 @@ export function cetakBrowserShift(dataReport, ukuran = '58') {
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
   const htmlBody = buatHtmlThermalShift(dataReport);
   bukaModalPratinjauThermalWeb({
-    judulModal: isZReport ? 'Pratinjau Z-Report (Thermal Presisi)' : 'Pratinjau X-Report (Thermal Presisi)',
-    judulDokumen: isZReport ? 'Laporan Tutup Shift (Z-Report)' : 'Rekap Shift (X-Report)',
+    judulModal: isZReport ? 'Pratinjau Laporan Tutup Shift' : 'Pratinjau Rekap Shift Sementara',
+    judulDokumen: isZReport ? 'Laporan Tutup Shift Kasir' : 'Rekap Shift Sementara',
     bodyHtml: htmlBody,
     ukuranAwal: ukuran,
     ambilTeksEscPos: (uk) => susunTeksXReport(dataReport, uk)
@@ -3157,7 +3201,7 @@ export function buatTautanWhatsAppShift(dataReport, nomorTujuan = '') {
   const namaToko = cfg.toko_nama || toko.nama || 'Toko Bangunan';
   const teks = susunTeksXReport(dataReport, '58');
   const isZReport = dataReport && (dataReport.status === 'ditutup' || dataReport.tipe_laporan === 'Z-REPORT');
-  const judul = isZReport ? `*LAPORAN TUTUP SHIFT (Z-REPORT) — ${namaToko}*` : `*REKAP SHIFT KASIR (X-REPORT) — ${namaToko}*`;
+  const judul = isZReport ? `*LAPORAN TUTUP SHIFT KASIR — ${namaToko}*` : `*REKAP SHIFT SEMENTARA — ${namaToko}*`;
   const kasirObj = (dataReport?.kasir && typeof dataReport.kasir === 'object') ? dataReport.kasir : null;
   const kasirNama = dataReport?.kasir_nama || kasirObj?.nama || kasirObj?.username || (typeof dataReport?.kasir === 'string' ? dataReport.kasir : '-');
   const omset = formatRupiah(dataReport?.total_penjualan || dataReport?.omset_bersih || 0);
@@ -3205,20 +3249,20 @@ export function bukaModalPilihanCetakShift(dataReport) {
   const teksStruk = susunTeksXReport(dataReport, ukuran);
 
   const modal = showModal({
-    title: isZReport ? 'Cetak Laporan Tutup Shift (Z-Report)' : 'Cetak Rekap Shift (X-Report)',
+    title: isZReport ? 'Cetak Laporan Tutup Shift Kasir' : 'Cetak Rekap Shift Sementara',
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <div class="alert ${isZReport ? 'alert-success' : 'alert-info'}">
           ${ICONS.printer}
           <div>
-            <strong>${isZReport ? 'Laporan Tutup Shift (Z-Report) Siap Dicetak' : 'Rekap Shift Kasir Siap Dicetak'}</strong><br>
+            <strong>${isZReport ? 'Laporan Tutup Shift Kasir Siap Dicetak' : 'Rekap Shift Sementara Siap Dicetak'}</strong><br>
             Pilih jalur pencetakan thermal (${ukuran}mm) atau kirim rekap ke WhatsApp.
           </div>
         </div>
 
         <div>
           <div class="row-between" style="margin-bottom: var(--sp-1);">
-            <label class="form-label text-xs fw-semibold" style="margin: 0;">Pratinjau Struk ${isZReport ? 'Z-Report' : 'X-Report'} (${ukuran}mm)</label>
+            <label class="form-label text-xs fw-semibold" style="margin: 0;">Pratinjau Struk ${isZReport ? 'Tutup Shift' : 'Rekap Shift'} (${ukuran}mm)</label>
             <span class="badge badge-neutral">${LEBAR_KERTAS[ukuran] || 32} kolom</span>
           </div>
           <div class="thermal-preview-stage">
@@ -3354,7 +3398,7 @@ function ambilInfoTokoDokumen(data) {
     hp: base.hp || cfg.toko_hp || tokoStore.hp || '',
     logo: cal.cetakLogoDokumen ? logoRaw : '',
     logoRaw,
-    nota_footer: base.nota_footer || cfg.nota_footer || tokoStore.nota_footer || ''
+    nota_footer: bersihkanFooterWhiteLabel(base.nota_footer || cfg.nota_footer || tokoStore.nota_footer || '', '')
   };
 }
 
@@ -3966,7 +4010,8 @@ function buatHtmlFakturA5(data) {
             <div class="ttd-ln">( ${escapeHtml(toko.nama || 'Toko')} )</div>
           </div>
         </div>
-        ${toko.nota_footer ? `<div class="foot-note">${escapeHtml(toko.nota_footer)}</div>` : ''}
+        ${toko.nota_footer ? `<div class="foot-note">${escapeHtml(bersihkanFooterWhiteLabel(toko.nota_footer, ''))}</div>` : ''}
+        ${ambilWatermarkBasicDokumen() ? `<div class="foot-note" style="font-size: 8px; opacity: 0.72; margin-top: 4px;">${escapeHtml(ambilWatermarkBasicDokumen())}</div>` : ''}
       </div>
 
       <div class="right-block">
@@ -4147,9 +4192,14 @@ export function susunTeksFakturDotMatrix(data, lebar = 80) {
   lines.push('');
   lines.push('');
   lines.push(formatDuaKolom(' ( ...................... )', `( ${String(toko.nama || 'Toko').substring(0, 22)} )`, lebar));
-  if (toko.nota_footer) {
+  const footerDot = bersihkanFooterWhiteLabel(toko.nota_footer, '');
+  if (footerDot) {
     lines.push(buatGaris(lebar, '-'));
-    String(toko.nota_footer).split('\n').forEach((f) => lines.push(f.substring(0, lebar)));
+    String(footerDot).split('\n').forEach((f) => lines.push(f.substring(0, lebar)));
+  }
+  const wmDot = ambilWatermarkBasicDokumen();
+  if (wmDot) {
+    lines.push(wmDot.substring(0, lebar));
   }
   return lines.join('\n');
 }

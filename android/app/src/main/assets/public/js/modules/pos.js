@@ -30,7 +30,7 @@ import {
 } from '../api.js';
 import { store } from '../state.js';
 import { getTenantStorage } from '../config.js';
-import { formatRupiah, parseRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
+import { formatRupiah, parseRupiah, formatInputRupiah, formatQty, parseQty, formatTanggal, escapeHtml, formatSkuLabel, optimalkanUrlFoto } from '../utils/format.js';
 import { showToast, showModal, showConfirm, ICONS } from '../utils/ui.js';
 import { tampilkanModalKoneksiPrinter, bukaModalPilihanCetakPenjualan, bukaModalPilihanCetakShift, cetakPenawaranA5, buatTautanWhatsAppPenawaran, bukaModalHasilPenawaran } from '../utils/printer.js';
 import { bunyikanBeep, bukaKameraScanner, pasangScannerFisik } from '../utils/barcode.js';
@@ -49,7 +49,7 @@ export function renderPosModule(container) {
     kategori: [],
     kategoriAktif: 'semua',
     kataKunci: '',
-    viewMode: localStorage.getItem('pos_view_mode') || 'grid', // 'grid' | 'list'
+    viewMode: (() => { try { return localStorage.getItem('pos_view_mode') || 'grid'; } catch (_) { return 'grid'; } })(), // 'grid' | 'list'
     mobileView: 'catalog', // 'catalog' | 'cart'
     keranjang: [],
     pelanggan: null, // null = Pelanggan Umum
@@ -109,6 +109,9 @@ export function renderPosModule(container) {
             </div>
             <button type="button" id="btn-scan-camera" class="btn btn-secondary btn-icon" style="border-radius: var(--radius-full); width: var(--control-h); height: var(--control-h); flex-shrink: 0;" title="Scan Barcode Kamera">
               ${ICONS.scan}
+            </button>
+            <button type="button" id="btn-pos-shortcuts" class="btn btn-secondary btn-icon d-none-mobile" style="border-radius: var(--radius-full); width: var(--control-h); height: var(--control-h); flex-shrink: 0;" title="Panduan Pintasan Keyboard Kasir (?)" aria-label="Panduan Pintasan Keyboard Kasir">
+              ${ICONS.helpCircle}
             </button>
           </div>
 
@@ -172,30 +175,42 @@ export function renderPosModule(container) {
             </button>
           </div>
 
-          <!-- Quick Actions Toolbar: 5 Tombol Operasional POS (Shift, Biaya, Struk, Printer, Pending) -->
+          <!-- Quick Actions Toolbar: 3 Tombol Sejajar Presisi (Shift, Tahan/RAB, Lainnya ⋮) -->
           <div class="pos-cart-quickbar">
-            <button type="button" id="btn-pos-shift" class="pos-quick-btn" title="Buka / Tutup Shift & Rekap Kas Kasir (F3)">
+            <button type="button" id="btn-pos-shift" class="pos-quick-btn" title="Buka / Tutup Shift &amp; Rekap Kas Kasir (F3)">
               ${ICONS.wallet}
               <span id="label-pos-shift-btn">Shift <span class="pos-kbd-hint">(F3)</span></span>
               <span id="dot-pos-shift-aktif" style="display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex-shrink: 0;"></span>
             </button>
-            <button type="button" id="btn-pos-kas-keluar" class="pos-quick-btn" title="Catat Pengeluaran Kasir / Petty Cash">
-              ${ICONS.tag}
-              <span>Biaya</span>
-            </button>
-            <button type="button" id="btn-pos-reprint" class="pos-quick-btn" title="Cetak Ulang Transaksi Terakhir (F9)">
-              ${ICONS.printer}
-              <span>Struk <span class="pos-kbd-hint">(F9)</span></span>
-            </button>
-            <button type="button" id="btn-pos-panduan-printer" class="pos-quick-btn" title="Atur Printer Bluetooth">
-              ${ICONS.settings}
-              <span>Printer</span>
-            </button>
-            <button type="button" id="btn-pending-list" class="pos-quick-btn position-relative" title="Daftar Transaksi Ditahan & Penawaran Harga RAB (F8)">
+            <button type="button" id="btn-pending-list" class="pos-quick-btn position-relative" title="Daftar Transaksi Ditahan &amp; Penawaran Harga RAB (F8)">
               ${ICONS.clipboard}
-              <span>Pending/RAB <span class="pos-kbd-hint">(F8)</span></span>
+              <span>Tahan/RAB <span class="pos-kbd-hint">(F8)</span></span>
               <span class="badge badge-warning badge-sm" id="pending-badge" style="display: none;">0</span>
             </button>
+            <div class="pos-quick-menu-wrap" id="pos-cart-more-wrap">
+              <button type="button" id="btn-pos-lainnya-toggle" class="pos-quick-btn" aria-expanded="false" aria-haspopup="menu" title="Biaya Kasir, Cetak Ulang Struk (F9), &amp; Atur Printer">
+                ${ICONS.moreVertical}
+                <span>Lainnya</span>
+              </button>
+              <div class="action-menu-pop" id="pos-cart-more-pop" role="menu">
+                <button type="button" id="btn-pos-kas-keluar" class="action-menu-item" role="menuitem" title="Catat Pengeluaran Kasir / Kas Kecil">
+                  ${ICONS.tag}
+                  <span>Catat Biaya Kasir</span>
+                </button>
+                <button type="button" id="btn-pos-reprint" class="action-menu-item" role="menuitem" title="Cetak Ulang Transaksi Terakhir (F9)">
+                  ${ICONS.printer}
+                  <span>Cetak Ulang Struk (F9)</span>
+                </button>
+                <button type="button" id="btn-pos-panduan-printer" class="action-menu-item" role="menuitem" title="Atur Printer Bluetooth / USB">
+                  ${ICONS.settings}
+                  <span>Atur Printer Kasir</span>
+                </button>
+                <button type="button" id="btn-pos-shortcuts-menu" class="action-menu-item" role="menuitem" title="Panduan Pintasan Keyboard Kasir (?)">
+                  ${ICONS.helpCircle}
+                  <span>Pintasan Keyboard</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- Pelanggan / Member Card -->
@@ -518,6 +533,29 @@ export function renderPosModule(container) {
     haptic.light();
     setMobileView('catalog');
   });
+
+  // Popover "Lainnya ⋮" pada Quickbar Keranjang POS (rapi 1 baris 3 kolom)
+  const btnPosLainnya = container.querySelector('#btn-pos-lainnya-toggle');
+  const popPosLainnya = container.querySelector('#pos-cart-more-pop');
+  const tutupPopPosLainnya = () => {
+    popPosLainnya?.classList.remove('is-open');
+    btnPosLainnya?.setAttribute('aria-expanded', 'false');
+  };
+  btnPosLainnya?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const buka = !popPosLainnya?.classList.contains('is-open');
+    popPosLainnya?.classList.toggle('is-open', buka);
+    btnPosLainnya.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  });
+  popPosLainnya?.addEventListener('click', () => tutupPopPosLainnya());
+  const onDocClickPosLainnya = (ev) => {
+    if (!container.isConnected) {
+      document.removeEventListener('click', onDocClickPosLainnya);
+      return;
+    }
+    if (!ev.target.closest('#pos-cart-more-wrap')) tutupPopPosLainnya();
+  };
+  document.addEventListener('click', onDocClickPosLainnya);
 
   // ---------- Inisialisasi Data & Load More ----------
   let katalogReqSeq = 0;
@@ -973,7 +1011,8 @@ export function renderPosModule(container) {
       const rawKode = p.sku || p.barcode || '';
       const skuLabel = formatSkuLabel(rawKode);
       const isMultiSelected = state.multiSelectMode && state.multiSelectedMap.has(p.id);
-      const fotoCard = p.foto_url ? optimalkanUrlFoto(p.foto_url, 240) : '';
+      const fotoCardRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+      const fotoCard = fotoCardRaw ? optimalkanUrlFoto(fotoCardRaw, 240) : '';
       const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
       html += `
@@ -1092,7 +1131,8 @@ export function renderPosModule(container) {
       const rawKode = p.sku || p.barcode || '';
       const skuLabel = formatSkuLabel(rawKode);
       const isMultiSelected = state.multiSelectMode && state.multiSelectedMap.has(p.id);
-      const fotoList = p.foto_url ? optimalkanUrlFoto(p.foto_url, 120) : '';
+      const fotoListRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+      const fotoList = fotoListRaw ? optimalkanUrlFoto(fotoListRaw, 120) : '';
       const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
       html += `
@@ -1327,60 +1367,82 @@ export function renderPosModule(container) {
     let selectedVarian = varTersediaAwal || (varianList.length > 0 ? varianList[0] : null);
     let selectedSatuan = satuanList[0];
 
+    const ambilFotoAktif = () => (selectedVarian?.foto_url || p.foto_url || '').trim();
+
     const modal = showModal({
       title: `Pilih Varian & Satuan: ${p.nama}`,
       size: 'md',
       body: `
-        <div class="stack" style="gap: var(--sp-4);">
-          ${punyaVarian ? `
-            <div>
-              <label class="form-label fw-bold">Pilih Varian:</label>
-              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-varian-container">
-                ${varianList.map((v) => {
+        <div class="pos-var-modal-layout">
+          <div class="pos-var-preview-card">
+            <div class="pos-var-preview-img-wrap" id="modal-var-preview-wrap"></div>
+            <div class="pos-var-preview-meta">
+              <div class="pos-var-preview-title" id="modal-var-preview-name">${escapeHtml(p.nama)}</div>
+              <div class="pos-var-preview-price mono" id="modal-var-preview-price">Rp 0</div>
+              <div class="pos-var-preview-stock text-2xs text-muted" id="modal-var-preview-stock"></div>
+            </div>
+          </div>
+
+          <div class="stack grow" style="gap: var(--sp-4); min-width: 0;">
+            ${punyaVarian ? `
+              <div>
+                <label class="form-label fw-bold">Pilih Varian (${varianList.length}):</label>
+                <div class="pos-var-grid" id="opt-varian-container">
+                  ${varianList.map((v) => {
         const vt = v.stok_toko !== undefined ? Number(v.stok_toko) : Number(v.stok || 0);
         const vg = Number(v.stok_gudang || 0);
-        const stokInfo = vg > 0 ? ` • T:${formatQty(vt)}/G:${formatQty(vg)}` : ` • Stok:${formatQty(v.stok || 0)}`;
+        const stokInfo = vg > 0 ? `T:${formatQty(vt)} • G:${formatQty(vg)}` : `Stok: ${formatQty(v.stok || 0)}`;
         const isDipilih = selectedVarian && selectedVarian.id === v.id;
+        const vFotoOpt = v.foto_url ? optimalkanUrlFoto(v.foto_url, 120) : '';
         return `
-                    <button type="button" class="btn btn-sm ${isDipilih ? 'btn-primary' : 'btn-secondary'} btn-opt-var" data-vid="${v.id}">
-                      ${escapeHtml(v.nama_varian)} (${formatRupiah(v.harga_ritel)}${stokInfo})
-                    </button>
-                  `;
+                      <button type="button" class="pos-var-option ${isDipilih ? 'is-active' : ''} btn-opt-var" data-vid="${v.id}">
+                        <span class="pos-var-opt-thumb">
+                          ${vFotoOpt
+            ? `<img src="${escapeHtml(vFotoOpt)}" alt="${escapeHtml(v.nama_varian)}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span class="pos-var-opt-ph" style="display:none;">${ICONS.box}</span>`
+            : `<span class="pos-var-opt-ph">${ICONS.box}</span>`}
+                        </span>
+                        <span class="pos-var-opt-info">
+                          <span class="pos-var-opt-name">${escapeHtml(v.nama_varian)}</span>
+                          <span class="pos-var-opt-sub mono">${formatRupiah(v.harga_ritel)} • ${stokInfo}</span>
+                        </span>
+                      </button>
+                    `;
       }).join('')}
+                </div>
               </div>
-            </div>
-          ` : ''}
+            ` : ''}
 
-          <div>
-            <label class="form-label fw-bold">Pilih Satuan:</label>
-            <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
-              ${satuanList.map((s, i) => `
-                <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
-                  ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
-                </button>
-              `).join('')}
+            <div>
+              <label class="form-label fw-bold">Pilih Satuan:</label>
+              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;" id="opt-satuan-container">
+                ${satuanList.map((s, i) => `
+                  <button type="button" class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-secondary'} btn-opt-sat" data-sat="${escapeHtml(s.satuan)}">
+                    ${escapeHtml(s.satuan)} (Isi ${s.faktor} ${escapeHtml(p.satuan_dasar)})
+                  </button>
+                `).join('')}
+              </div>
             </div>
-          </div>
 
-          <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap;">
-            <div style="flex: 0 0 auto;">
-              <label class="form-label" for="input-modal-qty">Jumlah Beli (Qty):</label>
-              <div class="row-nowrap" style="gap: var(--sp-1); align-items: center;">
-                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-min" aria-label="Kurangi jumlah" style="flex-shrink: 0;">-</button>
-                <input type="number" id="input-modal-qty" class="input text-center fw-bold mono" value="1" min="0.001" step="any" inputmode="decimal" style="width: 72px; min-width: 60px; min-height: var(--control-h-sm); height: var(--control-h-sm); padding: 0 6px; flex-shrink: 0;" />
-                <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-plus" aria-label="Tambah jumlah" style="flex-shrink: 0;">+</button>
+            <div class="row" style="gap: var(--sp-3); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding-top: var(--sp-2); border-top: 1px solid var(--border);">
+              <div style="flex: 0 0 auto;">
+                <label class="form-label" for="input-modal-qty">Jumlah Beli (Qty):</label>
+                <div class="row-nowrap" style="gap: var(--sp-1); align-items: center;">
+                  <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-min" aria-label="Kurangi jumlah" style="flex-shrink: 0;">-</button>
+                  <input type="number" id="input-modal-qty" class="input text-center fw-bold mono" value="1" min="0.001" step="any" inputmode="decimal" style="width: 72px; min-width: 60px; min-height: var(--control-h-sm); height: var(--control-h-sm); padding: 0 6px; flex-shrink: 0;" />
+                  <button type="button" class="btn btn-secondary btn-icon btn-sm" id="btn-modal-plus" aria-label="Tambah jumlah" style="flex-shrink: 0;">+</button>
+                </div>
+              </div>
+              <div style="flex: 1 1 130px; min-width: 0; text-align: right;">
+                <div class="text-xs text-muted">Subtotal Estimasi:</div>
+                <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
+                  Rp 0
+                </div>
+                <div class="text-2xs text-muted mono" id="modal-varian-meta" style="margin-top: 2px;"></div>
               </div>
             </div>
-            <div style="flex: 1 1 130px; min-width: 0; text-align: right;">
-              <div class="text-xs text-muted">Subtotal Estimasi:</div>
-              <div class="fw-bold mono" id="modal-subtotal-est" style="font-size: var(--fs-lg); color: var(--primary);">
-                Rp 0
-              </div>
-              <div class="text-2xs text-muted mono" id="modal-varian-meta" style="margin-top: 2px;"></div>
+            <div id="modal-stok-habis-warn" class="text-xs fw-semibold" style="display: none; color: var(--danger); background: var(--danger-soft); padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--danger);">
+              Stok varian/produk terpilih saat ini 0 (Habis). Pastikan stok fisik tersedia atau lakukan pembelian/opname terlebih dahulu.
             </div>
-          </div>
-          <div id="modal-stok-habis-warn" class="text-xs fw-semibold" style="display: none; color: var(--danger); background: var(--danger-soft); padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--danger);">
-            Stok varian/produk terpilih saat ini 0 (Habis). Pastikan stok fisik tersedia atau lakukan pembelian/opname terlebih dahulu.
           </div>
         </div>
       `,
@@ -1398,6 +1460,10 @@ export function renderPosModule(container) {
     const elSubtotalEst = modal.el.querySelector('#modal-subtotal-est');
     const elVarianMeta = modal.el.querySelector('#modal-varian-meta');
     const elStokWarn = modal.el.querySelector('#modal-stok-habis-warn');
+    const elPreviewWrap = modal.el.querySelector('#modal-var-preview-wrap');
+    const elPreviewName = modal.el.querySelector('#modal-var-preview-name');
+    const elPreviewPrice = modal.el.querySelector('#modal-var-preview-price');
+    const elPreviewStock = modal.el.querySelector('#modal-var-preview-stock');
 
     const updateModalEst = () => {
       const q = parseQty(elInputQty.value) || 1;
@@ -1408,6 +1474,30 @@ export function renderPosModule(container) {
       }
       const total = Math.round(hSat * q);
       elSubtotalEst.textContent = formatRupiah(total);
+
+      if (elPreviewWrap) {
+        const fotoRaw = ambilFotoAktif();
+        const fotoUrl = fotoRaw ? optimalkanUrlFoto(fotoRaw, 420) : '';
+        if (fotoUrl) {
+          elPreviewWrap.innerHTML = `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(selectedVarian?.nama_varian || p.nama)}" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="pos-var-preview-ph" style="display:none;">${ICONS.box}<span>Belum ada foto</span></div>`;
+        } else {
+          elPreviewWrap.innerHTML = `<div class="pos-var-preview-ph">${ICONS.box}<span>Belum ada foto</span></div>`;
+        }
+      }
+      if (elPreviewName) {
+        elPreviewName.textContent = selectedVarian ? `${p.nama} — ${selectedVarian.nama_varian}` : p.nama;
+      }
+      if (elPreviewPrice) {
+        elPreviewPrice.textContent = `${formatRupiah(Math.round(hSat))} / ${selectedSatuan.satuan}`;
+      }
+      if (elPreviewStock) {
+        const objSt = selectedVarian || p;
+        const vt = objSt.stok_toko !== undefined ? Number(objSt.stok_toko) : Number(objSt.stok || 0);
+        const vg = Number(objSt.stok_gudang || 0);
+        elPreviewStock.textContent = vg > 0
+          ? `Stok Toko: ${formatQty(vt)} • Gudang: ${formatQty(vg)} ${p.satuan_dasar}`
+          : `Stok Tersedia: ${formatQty(objSt.stok || 0)} ${p.satuan_dasar}`;
+      }
 
       if (elVarianMeta) {
         const baseHpp = selectedVarian ? Number(selectedVarian.hpp || 0) : Number(p.hpp || 0);
@@ -1426,8 +1516,8 @@ export function renderPosModule(container) {
     // Varian Click
     modal.el.querySelectorAll('.btn-opt-var').forEach((btn) => {
       btn.addEventListener('click', () => {
-        modal.el.querySelectorAll('.btn-opt-var').forEach((b) => b.className = 'btn btn-sm btn-secondary btn-opt-var');
-        btn.className = 'btn btn-sm btn-primary btn-opt-var';
+        modal.el.querySelectorAll('.btn-opt-var').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
         const vid = btn.getAttribute('data-vid');
         selectedVarian = varianList.find((v) => v.id === vid);
         updateModalEst();
@@ -1651,7 +1741,7 @@ export function renderPosModule(container) {
                 ${it.diskon > 0 ? `<span class="badge badge-danger badge-sm">Hemat ${formatRupiah(it.diskon)}</span>` : ''}
               </div>
             </div>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger btn-hapus-item" data-idx="${idx}" title="Hapus Item" style="width: 26px; height: 26px;">
+            <button type="button" class="btn btn-ghost btn-icon btn-xs text-danger btn-hapus-item" data-idx="${idx}" title="Hapus Item">
               ${ICONS.x}
             </button>
           </div>
@@ -1837,8 +1927,11 @@ export function renderPosModule(container) {
             ${isOwnerAtauAdmin ? `<br>HPP Satuan: <b class="text-danger">${formatRupiah(hpp)}</b>` : ''}
           </div>
           <div>
-            <label class="form-label fw-bold">Harga Satuan Baru (Rp):</label>
-            <input type="number" id="input-edit-harga" class="input fw-bold mono" value="${it.harga}" min="${hpp}" step="100" />
+            <label class="form-label fw-bold" for="input-edit-harga">Harga Satuan Baru (Rp):</label>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" id="input-edit-harga" class="input fw-bold mono" value="${formatInputRupiah(it.harga)}" autocomplete="off" />
+            </div>
             <div class="form-hint text-xs">Harga jual tidak boleh di bawah HPP barang.</div>
           </div>
         </div>
@@ -1901,7 +1994,10 @@ export function renderPosModule(container) {
 
           <div>
             <label class="form-label" id="label-disc-val">Nilai Diskon:</label>
-            <input type="number" id="input-disc-val" class="input fw-bold mono" value="${it.diskon_nilai || 0}" min="0" />
+            <div class="input-prefix">
+              <span id="prefix-disc-val">${it.diskon_tipe === 'nominal' ? 'Rp' : '%'}</span>
+              <input type="text" inputmode="${it.diskon_tipe === 'nominal' ? 'numeric' : 'decimal'}" ${it.diskon_tipe === 'nominal' ? 'data-rupiah="true"' : ''} id="input-disc-val" class="input fw-bold mono" value="${it.diskon_tipe === 'nominal' ? formatInputRupiah(it.diskon_nilai || 0) : (it.diskon_nilai || 0)}" autocomplete="off" />
+            </div>
             ${isKasir ? `<div class="form-hint text-xs text-warning">Batas maksimal diskon kasir: ${maksDiskonKasir}%.</div>` : ''}
           </div>
         </div>
@@ -1919,13 +2015,25 @@ export function renderPosModule(container) {
 
     let currentType = it.diskon_tipe === 'nominal' ? 'nominal' : 'persen';
     const inputVal = modal.el.querySelector('#input-disc-val');
+    const prefixDisc = modal.el.querySelector('#prefix-disc-val');
 
     modal.el.querySelectorAll('.btn-disc-type').forEach((b) => {
       b.addEventListener('click', () => {
         modal.el.querySelectorAll('.btn-disc-type').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-disc-type');
         b.className = 'btn btn-sm btn-primary btn-disc-type';
         currentType = b.getAttribute('data-type');
-        inputVal.placeholder = currentType === 'persen' ? 'Contoh: 5' : 'Contoh: 10000';
+        if (prefixDisc) prefixDisc.textContent = currentType === 'nominal' ? 'Rp' : '%';
+        if (currentType === 'nominal') {
+          inputVal.setAttribute('data-rupiah', 'true');
+          inputVal.setAttribute('inputmode', 'numeric');
+          inputVal.value = formatInputRupiah(parseRupiah(inputVal.value));
+          inputVal.placeholder = 'Contoh: 10.000';
+        } else {
+          inputVal.removeAttribute('data-rupiah');
+          inputVal.setAttribute('inputmode', 'decimal');
+          inputVal.value = String(parseFloat(String(inputVal.value).replace(/\./g, '').replace(',', '.')) || 0);
+          inputVal.placeholder = 'Contoh: 5';
+        }
       });
     });
 
@@ -1940,7 +2048,9 @@ export function renderPosModule(container) {
     modal.el.querySelector('#btn-batal-disc')?.addEventListener('click', () => modal.close());
 
     modal.el.querySelector('#btn-simpan-disc')?.addEventListener('click', () => {
-      const val = Number(inputVal.value) || 0;
+      const val = currentType === 'nominal'
+        ? parseRupiah(inputVal.value)
+        : (parseFloat(String(inputVal.value || '').replace(',', '.')) || 0);
       if (val < 0) {
         showToast('Nilai diskon tidak valid.', 'warning');
         return;
@@ -2207,8 +2317,11 @@ export function renderPosModule(container) {
           </div>
 
           <div>
-            <label class="form-label">Nilai Diskon Transaksi:</label>
-            <input type="number" id="input-gdisc-val" class="input fw-bold mono" value="${state.diskonTransaksi.nilai || 0}" min="0" />
+            <label class="form-label" for="input-gdisc-val">Nilai Diskon Transaksi:</label>
+            <div class="input-prefix">
+              <span id="prefix-gdisc-val">${state.diskonTransaksi.tipe === 'nominal' ? 'Rp' : '%'}</span>
+              <input type="text" inputmode="${state.diskonTransaksi.tipe === 'nominal' ? 'numeric' : 'decimal'}" ${state.diskonTransaksi.tipe === 'nominal' ? 'data-rupiah="true"' : ''} id="input-gdisc-val" class="input fw-bold mono" value="${state.diskonTransaksi.tipe === 'nominal' ? formatInputRupiah(state.diskonTransaksi.nilai || 0) : (state.diskonTransaksi.nilai || 0)}" autocomplete="off" />
+            </div>
             ${isKasir ? `<div class="form-hint text-xs text-warning">Batas diskon kasir: ${maksDiskonKasir}%.</div>` : ''}
           </div>
         </div>
@@ -2226,12 +2339,25 @@ export function renderPosModule(container) {
 
     let gType = state.diskonTransaksi.tipe === 'nominal' ? 'nominal' : 'persen';
     const inputGVal = modal.el.querySelector('#input-gdisc-val');
+    const prefixGDisc = modal.el.querySelector('#prefix-gdisc-val');
 
     modal.el.querySelectorAll('.btn-gdisc-type').forEach((b) => {
       b.addEventListener('click', () => {
         modal.el.querySelectorAll('.btn-gdisc-type').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-gdisc-type');
         b.className = 'btn btn-sm btn-primary btn-gdisc-type';
         gType = b.getAttribute('data-type');
+        if (prefixGDisc) prefixGDisc.textContent = gType === 'nominal' ? 'Rp' : '%';
+        if (gType === 'nominal') {
+          inputGVal.setAttribute('data-rupiah', 'true');
+          inputGVal.setAttribute('inputmode', 'numeric');
+          inputGVal.value = formatInputRupiah(parseRupiah(inputGVal.value));
+          inputGVal.placeholder = 'Contoh: 25.000';
+        } else {
+          inputGVal.removeAttribute('data-rupiah');
+          inputGVal.setAttribute('inputmode', 'decimal');
+          inputGVal.value = String(parseFloat(String(inputGVal.value).replace(/\./g, '').replace(',', '.')) || 0);
+          inputGVal.placeholder = 'Contoh: 5';
+        }
       });
     });
 
@@ -2244,7 +2370,9 @@ export function renderPosModule(container) {
     modal.el.querySelector('#btn-batal-gdisc')?.addEventListener('click', () => modal.close());
 
     modal.el.querySelector('#btn-simpan-gdisc')?.addEventListener('click', () => {
-      const val = Number(inputGVal.value) || 0;
+      const val = gType === 'nominal'
+        ? parseRupiah(inputGVal.value)
+        : (parseFloat(String(inputGVal.value || '').replace(',', '.')) || 0);
       if (val < 0) return;
 
       const cur = hitungDanTampilkanTotal();
@@ -2356,7 +2484,10 @@ export function renderPosModule(container) {
             <div class="form-grid cols-2" id="pos-pel-member-extra" style="display: none;">
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="pos-pel-limit">Limit Kredit Tempo (Rp)</label>
-                <input type="text" class="input mono" id="pos-pel-limit" value="0" inputmode="numeric" placeholder="0">
+                <div class="input-prefix">
+                  <span>Rp</span>
+                  <input type="text" class="input mono" id="pos-pel-limit" value="0" inputmode="numeric" data-rupiah="true" placeholder="0" autocomplete="off">
+                </div>
               </div>
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="pos-pel-tempo">Jatuh Tempo (Hari)</label>
@@ -2673,6 +2804,16 @@ export function renderPosModule(container) {
     let grandTotal = getGrandTotalAktif();
     const isMember = state.pelanggan && state.pelanggan.tipe === 'member';
     const saldoDeposit = state.pelanggan ? Math.max(0, Number(state.pelanggan.saldo_deposit) || 0) : 0;
+    const itemKurangTokoAdaGudang = state.keranjang.filter((it) => {
+      const src = it._var || it._pr;
+      if (!src) return false;
+      const butuh = (Number(it.qty) || 0) * (Number(it.faktor) || 1);
+      const stT = src.stok_toko !== undefined ? Number(src.stok_toko) : Number(src.stok || 0);
+      const stG = Number(src.stok_gudang || 0);
+      return stT < butuh && stG >= butuh;
+    });
+    const perluKirimAwal = state.pengiriman === 'dikirim';
+    const opsiLanjutTerbukaAwal = state.lokasiStokDefault === 'gudang' || Boolean(String(state.catatan || '').trim()) || itemKurangTokoAdaGudang.length > 0;
 
     const modal = showModal({
       title: 'Pembayaran & Pengiriman',
@@ -2695,52 +2836,29 @@ export function renderPosModule(container) {
               ${isMember ? `<div id="checkout-poin-preview" class="text-xs" style="margin-top: 8px; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); color: var(--text);"></div>` : ''}
             </div>
 
-            <!-- Pilihan Pengiriman -->
-            <div>
-              <label class="field-label" style="margin-bottom: 6px;">Opsi Pengiriman</label>
-              <div class="row" style="gap: var(--sp-2);">
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'ambil' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="ambil" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${ICONS.store}
-                  <span>Ambil di Toko</span>
-                </button>
-                <button type="button" class="btn btn-sm ${state.pengiriman === 'dikirim' ? 'btn-primary' : 'btn-secondary'} btn-opt-kirim" data-kirim="dikirim" style="flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
-                  ${ICONS.truck}
-                  <span>Dikirim Toko</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Sumber Pengambilan Stok (Toko Default / Langsung Gudang untuk Kirim Proyek) -->
-            <div>
-              <label class="field-label" for="checkout-lokasi-stok" style="margin-bottom: 6px;">Sumber Pengambilan Stok</label>
-              <select id="checkout-lokasi-stok" class="select input-sm">
-                <option value="toko" ${state.lokasiStokDefault !== 'gudang' ? 'selected' : ''}>Potong Stok Toko / Etalase (Default)</option>
-                <option value="gudang" ${state.lokasiStokDefault === 'gudang' ? 'selected' : ''}>Ambil Langsung dari Stok Gudang (Proyek / Armada)</option>
-              </select>
-              ${(() => {
-          const itemKurangTokoAdaGudang = state.keranjang.filter((it) => {
-            const src = it._var || it._pr;
-            if (!src) return false;
-            const butuh = (Number(it.qty) || 0) * (Number(it.faktor) || 1);
-            const stT = src.stok_toko !== undefined ? Number(src.stok_toko) : Number(src.stok || 0);
-            const stG = Number(src.stok_gudang || 0);
-            return stT < butuh && stG >= butuh;
-          });
-          if (!itemKurangTokoAdaGudang.length) return '';
-          return `
-                  <div class="alert alert-warning text-xs" style="margin-top: 6px; padding: 6px 10px;">
-                    ${ICONS.alertTriangle}
-                    <div>Stok etalase Toko kurang untuk <strong>${itemKurangTokoAdaGudang.length} barang</strong>, namun tersedia di <strong>Gudang</strong>. Anda bisa pilih <em>Ambil Langsung dari Stok Gudang</em> di atas.</div>
+            <!-- Saklar Cepat Pengiriman / Surat Jalan (Default ringkas: Ambil di Toko) -->
+            <div class="pos-checkout-toggle-card">
+              <label class="switch" style="width: 100%; justify-content: space-between; align-items: center; gap: var(--sp-3);">
+                <div class="row" style="gap: var(--sp-2); align-items: center; min-width: 0;">
+                  <span style="color: var(--primary); display: inline-flex; flex-shrink: 0;">${ICONS.truck}</span>
+                  <div style="min-width: 0;">
+                    <div class="text-sm fw-semibold">Perlu Pengiriman / Surat Jalan</div>
+                    <div class="text-xs text-muted" id="lbl-status-kirim-ringkas">${perluKirimAwal ? 'Dikirim armada toko • Atur ongkir & barang dikirim di bawah' : 'Ambil langsung di toko (tanpa ongkir & surat jalan)'}</div>
                   </div>
-                `;
-        })()}
+                </div>
+                <input type="checkbox" id="chk-perlu-kirim" ${perluKirimAwal ? 'checked' : ''}>
+                <span class="switch-track"></span>
+              </label>
             </div>
 
-            <!-- Biaya Ongkir & Alamat Kirim (Muncul jika opsi 'dikirim') -->
-            <div id="box-detail-kirim" class="stack" style="display: ${state.pengiriman === 'dikirim' ? 'flex' : 'none'}; gap: var(--sp-2); background: var(--surface-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
+            <!-- Biaya Ongkir & Alamat Kirim (Muncul hanya jika saklar pengiriman aktif) -->
+            <div id="box-detail-kirim" class="stack" style="display: ${perluKirimAwal ? 'flex' : 'none'}; gap: var(--sp-2); background: var(--surface-2); padding: var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border);">
               <div>
                 <label class="form-label fw-bold" for="checkout-ongkir">Biaya Ongkos Kirim (Rp):</label>
-                <input type="number" id="checkout-ongkir" class="input fw-bold mono" value="${getOngkirAktif()}" min="0" step="5000" placeholder="0 (Gratis Ongkir)" />
+                <div class="input-prefix">
+                  <span>Rp</span>
+                  <input type="text" inputmode="numeric" data-rupiah="true" id="checkout-ongkir" class="input fw-bold mono" value="${formatInputRupiah(getOngkirAktif())}" placeholder="0 (Gratis Ongkir)" autocomplete="off" />
+                </div>
                 <div class="row" style="gap: 4px; margin-top: 6px; flex-wrap: wrap;">
                   <button type="button" class="btn btn-xs btn-outline-secondary btn-preset-ongkir" data-val="0">Gratis</button>
                   <button type="button" class="btn btn-xs btn-secondary btn-preset-ongkir" data-val="20000">20rb</button>
@@ -2769,9 +2887,31 @@ export function renderPosModule(container) {
               </div>
             </div>
 
+            <!-- Opsi Lanjutan Terlipat: Sumber Pengambilan Stok & Catatan Nota -->
             <div>
-              <label class="form-label">Catatan Nota (Opsional):</label>
-              <input type="text" id="checkout-catatan" class="input" placeholder="Catatan transaksi..." value="${escapeHtml(state.catatan)}" />
+              <button type="button" id="btn-toggle-opsi-lanjut-checkout" class="pos-checkout-collapse-btn" aria-expanded="${opsiLanjutTerbukaAwal ? 'true' : 'false'}">
+                <span class="text-xs fw-semibold" id="lbl-opsi-lanjut-ringkas">Sumber Stok (${state.lokasiStokDefault === 'gudang' ? 'Gudang' : 'Etalase Toko'}) &amp; Catatan Nota</span>
+                <span class="pos-collapse-chevron">${ICONS.chevronDown}</span>
+              </button>
+              <div id="box-opsi-lanjut-checkout" class="stack" style="display: ${opsiLanjutTerbukaAwal ? 'flex' : 'none'}; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); background: var(--surface-2); border-radius: var(--radius-md); border: 1px solid var(--border);">
+                <div>
+                  <label class="field-label" for="checkout-lokasi-stok" style="margin-bottom: 6px;">Sumber Pengambilan Stok</label>
+                  <select id="checkout-lokasi-stok" class="select input-sm">
+                    <option value="toko" ${state.lokasiStokDefault !== 'gudang' ? 'selected' : ''}>Potong Stok Toko / Etalase (Default)</option>
+                    <option value="gudang" ${state.lokasiStokDefault === 'gudang' ? 'selected' : ''}>Ambil Langsung dari Stok Gudang (Proyek / Armada)</option>
+                  </select>
+                  ${itemKurangTokoAdaGudang.length ? `
+                    <div class="alert alert-warning text-xs" style="margin-top: 6px; padding: 6px 10px;">
+                      ${ICONS.alertTriangle}
+                      <div>Stok etalase Toko kurang untuk <strong>${itemKurangTokoAdaGudang.length} barang</strong>, namun tersedia di <strong>Gudang</strong>. Anda bisa pilih <em>Ambil Langsung dari Stok Gudang</em> di atas.</div>
+                    </div>
+                  ` : ''}
+                </div>
+                <div>
+                  <label class="form-label" for="checkout-catatan">Catatan Nota (Opsional):</label>
+                  <input type="text" id="checkout-catatan" class="input" placeholder="Catatan transaksi..." value="${escapeHtml(state.catatan)}" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2798,7 +2938,10 @@ export function renderPosModule(container) {
               <!-- Default Tunai Input -->
               <div id="sec-tunai">
                 <label class="field-label" for="input-tunai-terima" style="margin-bottom: 6px;">Nominal Uang Diterima (Rp)</label>
-                <input type="number" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-xl); min-height: 48px;" value="${grandTotal}" min="${grandTotal}" />
+                <div class="input-prefix input-prefix-lg">
+                  <span>Rp</span>
+                  <input type="text" inputmode="numeric" data-rupiah="true" id="input-tunai-terima" class="input fw-bold mono" style="font-size: var(--fs-xl); min-height: 48px;" value="${formatInputRupiah(grandTotal)}" autocomplete="off" />
+                </div>
 
                 <!-- Tombol Cepat Pecahan Uang -->
                 <div class="pos-quick-cash-grid" id="quick-cash-btns">
@@ -2861,21 +3004,33 @@ export function renderPosModule(container) {
                 <div class="stack" style="gap: var(--sp-2);">
                   ${saldoDeposit > 0 ? `
                     <div class="row" style="gap: var(--sp-2); align-items: center;">
-                      <span class="text-xs text-success fw-semibold" style="width: 70px;">Titipan:</span>
-                      <input type="number" id="komb-deposit" class="input mono" value="0" min="0" max="${saldoDeposit}" style="flex: 1;" placeholder="Maks ${formatRupiah(saldoDeposit)}" />
+                      <span class="text-xs text-success fw-semibold" style="width: 70px; flex-shrink: 0;">Titipan:</span>
+                      <div class="input-prefix" style="flex: 1;">
+                        <span>Rp</span>
+                        <input type="text" inputmode="numeric" data-rupiah="true" id="komb-deposit" class="input mono" value="0" placeholder="Maks ${formatInputRupiah(saldoDeposit)}" autocomplete="off" />
+                      </div>
                     </div>
                   ` : ''}
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Tunai:</span>
-                    <input type="number" id="komb-tunai" class="input mono" value="0" min="0" style="flex: 1;" />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Tunai:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-tunai" class="input mono" value="0" autocomplete="off" />
+                    </div>
                   </div>
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Transfer:</span>
-                    <input type="number" id="komb-transfer" class="input mono" value="0" min="0" style="flex: 1;" />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Transfer:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-transfer" class="input mono" value="0" autocomplete="off" />
+                    </div>
                   </div>
                   <div class="row" style="gap: var(--sp-2); align-items: center;">
-                    <span class="text-xs" style="width: 70px;">Tempo:</span>
-                    <input type="number" id="komb-tempo" class="input mono" value="0" min="0" style="flex: 1;" ${!isMember ? 'disabled' : ''} />
+                    <span class="text-xs" style="width: 70px; flex-shrink: 0;">Tempo:</span>
+                    <div class="input-prefix" style="flex: 1;">
+                      <span>Rp</span>
+                      <input type="text" inputmode="numeric" data-rupiah="true" id="komb-tempo" class="input mono" value="0" ${!isMember ? 'disabled' : ''} autocomplete="off" />
+                    </div>
                   </div>
                   <div class="text-xs text-muted text-right" id="komb-sisa-label">Sisa Kurang: Rp 0</div>
                 </div>
@@ -3001,9 +3156,8 @@ export function renderPosModule(container) {
       }
       if (btnQuickPas) btnQuickPas.setAttribute('data-val', String(grandTotal));
       if (inputTunai) {
-        inputTunai.min = String(grandTotal);
         if (syncInputTunai && parseRupiah(inputTunai.value) === oldGrand) {
-          inputTunai.value = String(grandTotal);
+          inputTunai.value = formatInputRupiah(grandTotal);
         }
       }
       updateKembalian();
@@ -3142,24 +3296,42 @@ export function renderPosModule(container) {
       renderCeklistKirimItem();
     }
 
-    // Pengiriman toggle (Ambil di Toko otomatis nolkan ongkir & semua dibawa)
-    modal.el.querySelectorAll('.btn-opt-kirim').forEach((b) => {
-      b.addEventListener('click', () => {
-        modal.el.querySelectorAll('.btn-opt-kirim').forEach((x) => x.className = 'btn btn-sm btn-secondary btn-opt-kirim');
-        b.className = 'btn btn-sm btn-primary btn-opt-kirim';
-        state.pengiriman = b.getAttribute('data-kirim');
-        if (state.pengiriman === 'dikirim') {
-          boxKirim.style.display = 'flex';
-          inisialisasiStatusKirimItem('dikirim');
-          renderCeklistKirimItem();
-        } else {
-          boxKirim.style.display = 'none';
-          state.ongkir = 0;
-          if (inputOngkir) inputOngkir.value = '0';
-          inisialisasiStatusKirimItem('ambil');
-        }
-        perbaruiTotalCheckout(true);
-      });
+    // Saklar Pengiriman (Ambil di Toko otomatis nolkan ongkir & semua dibawa)
+    const chkPerluKirim = modal.el.querySelector('#chk-perlu-kirim');
+    const lblStatusKirimRingkas = modal.el.querySelector('#lbl-status-kirim-ringkas');
+    chkPerluKirim?.addEventListener('change', () => {
+      const kirim = Boolean(chkPerluKirim.checked);
+      state.pengiriman = kirim ? 'dikirim' : 'ambil';
+      if (kirim) {
+        boxKirim.style.display = 'flex';
+        if (lblStatusKirimRingkas) lblStatusKirimRingkas.textContent = 'Dikirim armada toko • Atur ongkir & barang dikirim di bawah';
+        inisialisasiStatusKirimItem('dikirim');
+        renderCeklistKirimItem();
+      } else {
+        boxKirim.style.display = 'none';
+        if (lblStatusKirimRingkas) lblStatusKirimRingkas.textContent = 'Ambil langsung di toko (tanpa ongkir & surat jalan)';
+        state.ongkir = 0;
+        if (inputOngkir) inputOngkir.value = '0';
+        inisialisasiStatusKirimItem('ambil');
+      }
+      perbaruiTotalCheckout(true);
+    });
+
+    // Toggle lipat Sumber Stok & Catatan Nota
+    const btnOpsiLanjut = modal.el.querySelector('#btn-toggle-opsi-lanjut-checkout');
+    const boxOpsiLanjut = modal.el.querySelector('#box-opsi-lanjut-checkout');
+    const lblOpsiLanjutRingkas = modal.el.querySelector('#lbl-opsi-lanjut-ringkas');
+    const selLokasiStokCheckout = modal.el.querySelector('#checkout-lokasi-stok');
+    btnOpsiLanjut?.addEventListener('click', () => {
+      const buka = boxOpsiLanjut.style.display === 'none';
+      boxOpsiLanjut.style.display = buka ? 'flex' : 'none';
+      btnOpsiLanjut.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    });
+    selLokasiStokCheckout?.addEventListener('change', () => {
+      if (lblOpsiLanjutRingkas) {
+        const lbl = selLokasiStokCheckout.value === 'gudang' ? 'Gudang' : 'Etalase Toko';
+        lblOpsiLanjutRingkas.textContent = `Sumber Stok (${lbl}) & Catatan Nota`;
+      }
     });
 
     // Input manual ongkir + tombol preset cepat
@@ -3172,17 +3344,23 @@ export function renderPosModule(container) {
       btn.addEventListener('click', () => {
         const val = Math.max(0, Number(btn.getAttribute('data-val') || 0));
         state.ongkir = val;
-        if (inputOngkir) inputOngkir.value = String(val);
+        if (inputOngkir) inputOngkir.value = formatInputRupiah(val);
         perbaruiTotalCheckout(true);
       });
     });
 
     inputTunai?.addEventListener('input', updateKembalian);
+    inputTunai?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        modal.el.querySelector('#btn-proses-transaksi')?.click();
+      }
+    });
 
     // Tombol Cepat Uang Pas
     modal.el.querySelectorAll('.btn-quick-cash').forEach((b) => {
       b.addEventListener('click', () => {
-        inputTunai.value = b.getAttribute('data-val');
+        inputTunai.value = formatInputRupiah(Number(b.getAttribute('data-val') || 0));
         updateKembalian();
       });
     });
@@ -3212,8 +3390,8 @@ export function renderPosModule(container) {
           const inpKombDep = modal.el.querySelector('#komb-deposit');
           const inpKombTunai = modal.el.querySelector('#komb-tunai');
           const sisaKurang = Math.max(0, grandTotal - saldoDeposit);
-          if (inpKombDep) inpKombDep.value = String(saldoDeposit);
-          if (inpKombTunai) inpKombTunai.value = String(sisaKurang);
+          if (inpKombDep) inpKombDep.value = formatInputRupiah(saldoDeposit);
+          if (inpKombTunai) inpKombTunai.value = formatInputRupiah(sisaKurang);
           aktifkanTabMetode('kombinasi');
           updateKombSisa();
           showToast(`Saldo titipan ${formatRupiah(saldoDeposit)} dipasang otomatis. Silakan lunasi sisa ${formatRupiah(sisaKurang)}.`, 'info', 3500);
@@ -3865,7 +4043,7 @@ export function renderPosModule(container) {
           <div class="segmented segmented-equal">
             <button type="button" class="btn btn-sm ${tabAktif === 'utama' ? 'btn-primary' : 'btn-ghost'}" data-shift-tab="utama">
               ${ICONS.chart}
-              <span>X-Report</span>
+              <span>Rekap Shift</span>
             </button>
             <button type="button" class="btn btn-sm ${tabAktif === 'tutup' ? 'btn-primary' : 'btn-ghost'}" data-shift-tab="tutup">
               ${ICONS.checkCircle}
@@ -3961,7 +4139,7 @@ export function renderPosModule(container) {
                       <span>Modal: <strong class="mono">${formatRupiah(sh.modal_awal || 0)}</strong> | Omset: <strong class="mono">${formatRupiah(sh.total_penjualan || 0)}</strong></span>
                       <button type="button" class="btn btn-secondary btn-xs btn-cetak-riwayat-shift" data-id="${escapeHtml(sh.id)}" style="display: inline-flex; align-items: center; gap: 4px;">
                         ${ICONS.printer}
-                        <span>${isAktif ? 'X-Report' : 'Z-Report'}</span>
+                        <span>${isAktif ? 'Rekap Sementara' : 'Laporan Tutup Shift'}</span>
                       </button>
                     </div>
                   </div>
@@ -4051,11 +4229,17 @@ export function renderPosModule(container) {
           <div class="form-grid cols-2">
             <div class="field">
               <label class="field-label text-xs" for="inp-eod-setoran">Setoran Kas ke Owner / Brankas (Rp)</label>
-              <input type="text" inputmode="numeric" id="inp-eod-setoran" class="input fw-bold mono" value="${setoranDefault > 0 ? formatRupiah(setoranDefault, false) : '0'}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" id="inp-eod-setoran" class="input fw-bold mono" value="${setoranDefault > 0 ? formatRupiah(setoranDefault, false) : '0'}" autocomplete="off">
+              </div>
             </div>
             <div class="field">
               <label class="field-label text-xs" for="inp-eod-modal-besok">Sisa Modal Laci untuk Besok Pagi (Rp)</label>
-              <input type="text" inputmode="numeric" id="inp-eod-modal-besok" class="input fw-bold mono" value="${modalBesokDefault > 0 ? formatRupiah(modalBesokDefault, false) : '0'}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" id="inp-eod-modal-besok" class="input fw-bold mono" value="${modalBesokDefault > 0 ? formatRupiah(modalBesokDefault, false) : '0'}" autocomplete="off">
+              </div>
             </div>
           </div>
           <div class="field">
@@ -4166,7 +4350,7 @@ export function renderPosModule(container) {
         elFooterActions.innerHTML = `
           <button type="button" class="btn btn-secondary btn-sm" id="btn-cetak-xreport-harian" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.printer}
-            <span>Cetak X-Report</span>
+            <span>Cetak Rekap Shift</span>
           </button>
         `;
         elFooterActions.querySelector('#btn-cetak-xreport-harian')?.addEventListener('click', () => {
@@ -4197,7 +4381,10 @@ export function renderPosModule(container) {
 
           <div class="stack" style="gap: var(--sp-2);">
             <label class="form-label fw-bold text-xs" for="inp-buka-modal-awal" style="margin: 0;">Modal Awal Laci / Float Kasir (Rp)</label>
-            <input type="text" inputmode="numeric" id="inp-buka-modal-awal" class="input fw-bold mono" value="${modalInputVal > 0 ? formatRupiah(modalInputVal, false) : '0'}" placeholder="Rp 0" autocomplete="off" />
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" id="inp-buka-modal-awal" class="input fw-bold mono" value="${modalInputVal > 0 ? formatRupiah(modalInputVal, false) : '0'}" placeholder="0" autocomplete="off" />
+            </div>
             <div class="row" style="gap: 6px; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-xs btn-preset-buka" data-val="100000">+100rb</button>
               <button type="button" class="btn btn-secondary btn-xs btn-preset-buka" data-val="200000">+200rb</button>
@@ -4298,7 +4485,7 @@ export function renderPosModule(container) {
         elFooterActions.innerHTML = `
           <button type="button" class="btn btn-secondary btn-sm" id="btn-cetak-xreport" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.printer}
-            <span>Cetak X-Report</span>
+            <span>Cetak Rekap Shift</span>
           </button>
           <button type="button" class="btn btn-primary btn-sm" id="btn-ke-tutup-shift" style="flex: 1; justify-content: center; gap: 6px;">
             ${ICONS.checkCircle}
@@ -4351,7 +4538,10 @@ export function renderPosModule(container) {
               <span>Hitung Pecahan</span>
             </button>
           </div>
-          <input type="text" inputmode="numeric" id="inp-tutup-kas-fisik" class="input fw-bold mono" placeholder="Masukkan total uang fisik yang dihitung..." autocomplete="off" style="font-size: var(--fs-md);" />
+          <div class="input-prefix">
+            <span>Rp</span>
+            <input type="text" inputmode="numeric" data-rupiah="true" id="inp-tutup-kas-fisik" class="input fw-bold mono" placeholder="Masukkan total uang fisik yang dihitung..." autocomplete="off" style="font-size: var(--fs-md);" />
+          </div>
           <div class="row" style="gap: 6px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary btn-xs" id="btn-isi-sama-sistem">Sama Dengan Sistem (${formatRupiah(kasSistem)})</button>
           </div>
@@ -4400,7 +4590,7 @@ export function renderPosModule(container) {
       elFooterActions.innerHTML = `
         <button type="button" class="btn btn-primary btn-sm" id="btn-konfirmasi-tutup-shift" style="flex: 1; justify-content: center; gap: 6px;">
           ${ICONS.checkCircle}
-          <span>Konfirmasi Tutup Shift (Z-Report)</span>
+          <span>Konfirmasi Tutup Shift Kasir</span>
         </button>
       `;
 
@@ -4530,7 +4720,7 @@ export function renderPosModule(container) {
         } catch (err) {
           showToast(err.message || 'Gagal menutup shift kasir', 'error');
           btnKonfirmasiTutup.disabled = false;
-          btnKonfirmasiTutup.innerHTML = `${ICONS.checkCircle}<span>Konfirmasi Tutup Shift (Z-Report)</span>`;
+          btnKonfirmasiTutup.innerHTML = `${ICONS.checkCircle}<span>Konfirmasi Tutup Shift Kasir</span>`;
         }
       });
     };
@@ -4569,7 +4759,10 @@ export function renderPosModule(container) {
           </div>
           <div>
             <label class="form-label required text-xs">Nominal (Rp)</label>
-            <input type="text" inputmode="numeric" name="nominal" id="input-kk-nominal" class="input w-full fw-bold mono" placeholder="Contoh: 25.000" required autocomplete="off" />
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input type="text" inputmode="numeric" data-rupiah="true" name="nominal" id="input-kk-nominal" class="input w-full fw-bold mono" placeholder="Contoh: 25.000" required autocomplete="off" />
+            </div>
           </div>
           <div>
             <label class="form-label required text-xs">Keterangan / Keperluan</label>
@@ -4663,6 +4856,42 @@ export function renderPosModule(container) {
   container.querySelector('#btn-pos-panduan-printer')?.addEventListener('click', () => {
     tampilkanModalKoneksiPrinter();
   });
+
+  // ---------- Panduan Pintasan Keyboard Kasir (Desktop / PC) ----------
+  function bukaModalPintasanKasir() {
+    const daftar = [
+      { key: 'F2', desc: 'Fokus kolom cari produk atau pindai barcode' },
+      { key: 'F3', desc: 'Buka / Tutup Shift & Rekap Laci Uang Kasir' },
+      { key: 'F4', desc: 'Buka Layar Pembayaran (Bayar Transaksi)' },
+      { key: 'F6', desc: 'Pilih Pelanggan / Member Proyek' },
+      { key: 'F7', desc: 'Tahan Transaksi Sementara' },
+      { key: 'F8', desc: 'Daftar Transaksi Ditahan & Penawaran RAB' },
+      { key: 'F9', desc: 'Cetak Ulang Struk Transaksi Terakhir' },
+      { key: 'Enter', desc: 'Simpan transaksi langsung saat di kolom Uang Tunai' },
+      { key: 'Esc', desc: 'Tutup jendela dialog yang sedang terbuka' }
+    ];
+    showModal({
+      title: 'Pintasan Keyboard Kasir (PC / Laptop)',
+      size: 'sm',
+      body: `
+        <div class="stack" style="gap: var(--sp-3);">
+          <div class="text-xs text-muted">Gunakan tombol cepat di bawah ini agar kasir dapat melayani antrean lebih cepat tanpa sering menyentuh mouse.</div>
+          <div class="pos-kbd-list">
+            ${daftar.map((item) => `
+              <div class="pos-kbd-row">
+                <span class="text-sm">${escapeHtml(item.desc)}</span>
+                <kbd class="pos-kbd-chip">${escapeHtml(item.key)}</kbd>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `,
+      footer: `<button type="button" class="btn btn-primary btn-sm" data-close>Tutup</button>`
+    });
+  }
+
+  container.querySelector('#btn-pos-shortcuts')?.addEventListener('click', bukaModalPintasanKasir);
+  container.querySelector('#btn-pos-shortcuts-menu')?.addEventListener('click', bukaModalPintasanKasir);
 
   // ---------- Buat Penawaran Harga / Estimasi RAB (Tanpa Potong Stok) ----------
   container.querySelector('#btn-buat-rab')?.addEventListener('click', bukaModalBuatPenawaran);
@@ -4828,7 +5057,9 @@ export function renderPosModule(container) {
     try {
       const [resPending, resRab] = await Promise.all([
         api.post('penjualan.pending.list').catch(() => ({ ok: false })),
-        apiCall('penawaran.list', { limit: 50 }).catch(() => ({ items: [] }))
+        (store.isPro && store.isPro())
+          ? apiCall('penawaran.list', { limit: 50 }, { silentPlanGate: true }).catch(() => ({ items: [] }))
+          : Promise.resolve({ items: [] })
       ]);
       if (resPending && resPending.ok) pendingItems = resPending.data.items || [];
       rabItems = (resRab && Array.isArray(resRab.items)) ? resRab.items : [];
@@ -5275,7 +5506,7 @@ export function renderPosModule(container) {
 
   elBtnGrid?.addEventListener('click', () => {
     state.viewMode = 'grid';
-    localStorage.setItem('pos_view_mode', 'grid');
+    try { localStorage.setItem('pos_view_mode', 'grid'); } catch (_) { }
     elBtnGrid.classList.add('active');
     elBtnList.classList.remove('active');
     renderKatalog();
@@ -5283,7 +5514,7 @@ export function renderPosModule(container) {
 
   elBtnList?.addEventListener('click', () => {
     state.viewMode = 'list';
-    localStorage.setItem('pos_view_mode', 'list');
+    try { localStorage.setItem('pos_view_mode', 'list'); } catch (_) { }
     elBtnList.classList.add('active');
     elBtnGrid.classList.remove('active');
     renderKatalog();
@@ -5303,6 +5534,9 @@ export function renderPosModule(container) {
     } else if (e.key === 'F4') {
       e.preventDefault();
       bukaModalPembayaran();
+    } else if (e.key === 'F6') {
+      e.preventDefault();
+      elBtnCustomer?.click();
     } else if (e.key === 'F7') {
       e.preventDefault();
       tahanTransaksi();
@@ -5312,6 +5546,9 @@ export function renderPosModule(container) {
     } else if (e.key === 'F9') {
       e.preventDefault();
       container.querySelector('#btn-pos-reprint')?.click();
+    } else if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) {
+      e.preventDefault();
+      bukaModalPintasanKasir();
     }
   };
 

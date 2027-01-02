@@ -7,7 +7,8 @@
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100dvh;
+  overflow-x: clip;
 }
 
 .promo-boot {
@@ -142,9 +143,12 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
   padding: 0;
+  flex-shrink: 0;
 }
 
 .promo-nav-drawer {
@@ -282,6 +286,12 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+.promo-hero-cta .btn {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: var(--fs-sm);
 }
 
 .promo-hero-sub-cta {
@@ -543,8 +553,9 @@
 .promo-phone-notch {
   position: absolute;
   top: 17px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   width: 78px;
   height: 18px;
   border-radius: var(--radius-full);
@@ -623,9 +634,10 @@
 
 .promo-phone-homebar {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: 7px;
-  transform: translateX(-50%);
   width: 84px;
   height: 4px;
   border-radius: var(--radius-full);
@@ -1124,6 +1136,22 @@
   box-shadow: var(--shadow-sm);
 }
 
+.promo-price-strike-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+
+.promo-price-strike {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
 .promo-price-amount {
   font-size: clamp(var(--fs-2xl), 2.4vw, var(--fs-3xl));
   font-weight: var(--fw-bold);
@@ -1336,7 +1364,7 @@
 .promo-back-top.is-visible {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: none;
 }
 
 .promo-back-top:hover {
@@ -1531,4 +1559,60 @@
   .promo-footer {
     padding-bottom: calc(74px + var(--safe-bottom));
   }
+}
+
+/* Strip Segmen Usaha & Tautan Legal Footer Landing Page */
+.promo-segmen-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.promo-segmen-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+}
+
+.promo-segmen-chip.is-focus {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.promo-footer-legal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.promo-footer-legal button {
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.promo-footer-legal button:hover {
+  text-decoration: underline;
 }

@@ -109,7 +109,7 @@ export function renderAddonModule(container) {
     ).join('\n');
 
     const baris = [
-      `Halo Admin GAFFI POS Digital, saya ingin konfirmasi pesanan *Add-On Perlengkapan Kasir*:`,
+      `Halo Admin GAFFI DIGITAL POS, saya ingin konfirmasi pesanan *Add-On Perlengkapan Kasir*:`,
       ``,
       `No. Pesanan: *${order.no_pesanan}*`,
       order.kode_toko ? `Kode Toko: *${order.kode_toko}* (${order.nama_toko || '-'})` : `Nama Toko: *${order.nama_toko || '-'}*`,
@@ -146,7 +146,7 @@ export function renderAddonModule(container) {
     let bankAktif = REKENING_UPGRADE_PRO[0];
 
     const modal = showModal({
-      title: `Checkout Perlengkapan Kasir (${ring.totalQty} Item)`,
+      title: `Konfirmasi Pesanan Perlengkapan Kasir (${ring.totalQty} Item)`,
       size: 'md',
       body: `
         <form id="form-checkout-addon" class="stack" style="gap: var(--sp-3);">
@@ -305,7 +305,7 @@ export function renderAddonModule(container) {
     });
 
     container.innerHTML = `
-      <div class="stack" style="gap: var(--sp-4); padding-bottom: ${ring.totalQty > 0 ? '84px' : 'var(--sp-4)'};">
+      <div class="stack" style="gap: var(--sp-4); padding-bottom: ${ring.totalQty > 0 ? '96px' : 'var(--sp-4)'};">
         <div class="page-header">
           <div class="page-header-info">
             <h1 class="page-title">Perlengkapan &amp; Add-On Kasir</h1>
@@ -320,12 +320,12 @@ export function renderAddonModule(container) {
           </div>
         </div>
 
-        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: 1fr 1fr;">
-          <button type="button" class="btn btn-sm ${state.tab === 'etalase' ? 'btn-primary' : 'btn-ghost'}" data-addon-tab="etalase">
+        <div class="segmented" id="tabs-addon" role="tablist">
+          <button type="button" class="${state.tab === 'etalase' ? 'active' : ''}" aria-pressed="${state.tab === 'etalase'}" data-addon-tab="etalase">
             ${ICONS.shoppingBag}
             <span>Etalase Perlengkapan (${state.items.length})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'riwayat' ? 'btn-primary' : 'btn-ghost'}" data-addon-tab="riwayat">
+          <button type="button" class="${state.tab === 'riwayat' ? 'active' : ''}" aria-pressed="${state.tab === 'riwayat'}" data-addon-tab="riwayat">
             ${ICONS.clipboard}
             <span>Pesanan Saya (${state.riwayat.length})</span>
           </button>
@@ -500,7 +500,7 @@ export function renderAddonModule(container) {
             <div class="row" style="gap: 6px;">
               <button type="button" class="btn btn-secondary btn-xs" id="btn-addon-clear-cart">Kosongkan</button>
               <button type="button" class="btn btn-secondary btn-sm fw-bold" id="btn-addon-checkout" style="color: var(--primary); background: var(--surface);">
-                <span>Checkout Pesanan</span>
+                <span>Lanjut Pemesanan</span>
                 ${ICONS.arrowRight}
               </button>
             </div>

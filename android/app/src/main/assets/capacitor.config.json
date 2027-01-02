@@ -1,6 +1,6 @@
 {
 	"appId": "com.admgaffidigital.poskasirtoko",
-	"appName": "GAFFI DIGITAL",
+	"appName": "GAFFI DIGITAL POS",
 	"webDir": "frontend",
 	"server": {
 		"url": "https://www.gaffidigitalpos.com/app",
@@ -21,14 +21,14 @@
 		"SplashScreen": {
 			"launchShowDuration": 2000,
 			"launchAutoHide": true,
-			"backgroundColor": "#0f172a",
+			"backgroundColor": "#223446",
 			"androidSplashResourceName": "splash",
 			"androidScaleType": "CENTER_CROP",
 			"showSpinner": false
 		},
 		"StatusBar": {
 			"style": "DARK",
-			"backgroundColor": "#0f172a"
+			"backgroundColor": "#223446"
 		}
 	}
 }

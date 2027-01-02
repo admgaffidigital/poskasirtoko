@@ -130,6 +130,7 @@ async function fetchKatalogPublik() {
   try {
     const res = await fetch(KATALOG_ENDPOINT_URL, {
       method: 'POST',
+      cache: 'no-store',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'katalog.publik',
@@ -163,7 +164,18 @@ function terapkanDataKatalog(data) {
   state.kategori = Array.isArray(data.kategori) ? data.kategori : [];
   state.produk = Array.isArray(data.produk) ? data.produk : [];
   state.diperbarui = data.diperbarui || '';
-  document.title = `Katalog Online | ${state.toko.nama || 'Toko Bangunan'}`;
+  const namaToko = state.toko.nama || 'Toko Bangunan';
+  const judul = `Katalog Online | ${namaToko}`;
+  document.title = judul;
+  try {
+    const desk = `Etalase Katalog Harga & Pesanan WhatsApp ${namaToko}${state.toko.alamat ? ` — ${state.toko.alamat}` : ''}. Tersedia ${state.produk.length} produk lengkap dengan harga eceran & grosir.`;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', desk);
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', judul);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', desk);
+    if (KODE_TOKO_URL) {
+      document.getElementById('kp-canonical')?.setAttribute('href', `https://www.gaffidigitalpos.com/katalog?kode=${encodeURIComponent(KODE_TOKO_URL)}`);
+    }
+  } catch (_) { }
 }
 
 function getKatMap() {
@@ -271,17 +283,21 @@ function bukaModalPilihOpsiProduk(produk) {
   let selectedSat = daftarSatuan[0];
   let qtyVal = 1;
 
-  const fotoUrl = produk.foto_url ? optimalkanUrlFoto(produk.foto_url, 600) : '';
+  const ambilFotoOpsi = () => {
+    const raw = (selectedVar?.foto_url || produk.foto_url || '').trim();
+    return raw ? optimalkanUrlFoto(raw, 600) : '';
+  };
+  const fotoUrl = ambilFotoOpsi();
 
   const modal = showModal({
-    title: produk.nama || 'Detail Produk',
+    title: produk.nama || 'Rincian Produk',
     size: 'md',
     body: `
       <div class="stack" style="gap: var(--sp-3);">
         <div class="row" style="gap: var(--sp-3); align-items: center;">
-          <div style="width: 72px; height: 72px; border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
+          <div id="kp-opt-foto-box" style="width: 92px; height: 92px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; display: grid; place-items: center; flex-shrink: 0;">
             ${fotoUrl
-        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
+        ? `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(produk.nama)}" decoding="async" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
         : `<span style="color: var(--text-muted);">${ICONS.box}</span>`}
           </div>
           <div class="grow" style="min-width: 0;">
@@ -296,12 +312,16 @@ function bukaModalPilihOpsiProduk(produk) {
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label">Pilih Varian:</label>
             <div class="row" id="kp-opt-varian-list" style="gap: 6px; flex-wrap: wrap;">
-              ${produk.varian.map((v, idx) => `
+              ${produk.varian.map((v, idx) => {
+          const vThumb = v.foto_url ? optimalkanUrlFoto(v.foto_url, 100) : '';
+          return `
                 <button type="button" class="kp-chip ${selectedVar && selectedVar.id === v.id ? 'is-active' : ''}" data-var-idx="${idx}">
+                  ${vThumb ? `<img src="${escapeHtml(vThumb)}" alt="" class="kp-chip-thumb" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
                   <span>${escapeHtml(v.nama_varian)}</span>
                   <span class="mono" style="opacity: 0.85;">(${formatRupiah(v.harga_ritel)})</span>
                 </button>
-              `).join('')}
+              `;
+        }).join('')}
             </div>
           </div>
         ` : ''}
@@ -342,6 +362,7 @@ function bukaModalPilihOpsiProduk(produk) {
   const elHarga = modal.el.querySelector('#kp-opt-harga');
   const elGrosir = modal.el.querySelector('#kp-opt-grosir');
   const elQty = modal.el.querySelector('#kp-opt-qty');
+  const elFotoBox = modal.el.querySelector('#kp-opt-foto-box');
 
   const getCurrentPricing = () => {
     const isKonvNonDasar = Boolean(!hasVarian && selectedSat && Number(selectedSat.faktor || 1) > 1);
@@ -357,6 +378,12 @@ function bukaModalPilihOpsiProduk(produk) {
   const syncPreview = () => {
     const { hRitel, hGrosir, minG, unit } = getCurrentPricing();
     const pakaiGrosir = hGrosir > 0 && minG > 0 && qtyVal >= minG;
+    if (elFotoBox) {
+      const fUrl = ambilFotoOpsi();
+      elFotoBox.innerHTML = fUrl
+        ? `<img src="${escapeHtml(fUrl)}" alt="${escapeHtml(selectedVar?.nama_varian || produk.nama)}" decoding="async" referrerpolicy="no-referrer" style="width: 100%; height: 100%; object-fit: contain; padding: 4px;">`
+        : `<span style="color: var(--text-muted);">${ICONS.box}</span>`;
+    }
     if (elHarga) {
       elHarga.innerHTML = `${formatRupiah(pakaiGrosir ? hGrosir : hRitel)} <span class="kp-card-unit">/ ${escapeHtml(unit)}</span>`;
     }
@@ -725,8 +752,9 @@ function renderGridProduk() {
 
   gridEl.innerHTML = sliced.map((p) => {
     const katLabel = getNamaKategoriLengkap(p.kategori_id, katMap);
-    const foto = p.foto_url ? optimalkanUrlFoto(p.foto_url, 420) : '';
     const hasVar = p.punya_varian && Array.isArray(p.varian) && p.varian.length > 0;
+    const fotoRaw = p.foto_url || (hasVar ? (p.varian.find((v) => v.foto_url)?.foto_url || '') : '');
+    const foto = fotoRaw ? optimalkanUrlFoto(fotoRaw, 420) : '';
     const hasMultiSat = Array.isArray(p.satuan_konversi) && p.satuan_konversi.length > 0;
     let hargaUtama = Number(p.harga_ritel || 0);
     let labelMulai = '';
@@ -1025,15 +1053,56 @@ async function initKatalogPublik() {
   }
 
   const cached = ambilDataKatalogCache();
-  if (cached) {
-    terapkanDataKatalog(cached);
-    renderShellUtama();
-  }
+  let lastKatalogHash = '';
+  let lastKatalogFetchAt = 0;
+  let katalogFetchBusy = false;
 
-  try {
-    const fresh = await fetchKatalogPublik();
-    simpanDataKatalogCache(fresh);
-    terapkanDataKatalog(fresh);
+  const hitungFingerprintKatalog = (d) => {
+    try {
+      return JSON.stringify({
+        t: d?.toko || null,
+        k: d?.kategori || [],
+        p: d?.produk || []
+      });
+    } catch (_) {
+      return String(Date.now());
+    }
+  };
+
+  const sinkronkanHargaCartDariProduk = () => {
+    if (!Array.isArray(state.cart) || !state.cart.length) return;
+    let adaUbah = false;
+    const prodMap = new Map(state.produk.map((p) => [String(p.id), p]));
+    state.cart.forEach((it) => {
+      const pr = prodMap.get(String(it.produk_id));
+      if (!pr) return;
+      let ritelBaru = Number(pr.harga_ritel || 0);
+      let grosirBaru = Number(pr.harga_grosir || 0);
+      let minGrosirBaru = Number(pr.min_grosir_qty || 0);
+      if (it.varian_id && Array.isArray(pr.varian)) {
+        const vr = pr.varian.find((v) => String(v.id) === String(it.varian_id));
+        if (vr) {
+          ritelBaru = Number(vr.harga_ritel || ritelBaru);
+          grosirBaru = Number(vr.harga_grosir || grosirBaru);
+        }
+      } else if (it.satuan && it.satuan !== pr.satuan_dasar && Array.isArray(pr.satuan_konversi)) {
+        const sat = pr.satuan_konversi.find((s) => String(s.satuan) === String(it.satuan));
+        if (sat) {
+          ritelBaru = Number(sat.harga_ritel || ritelBaru);
+          grosirBaru = Number(sat.harga_grosir || grosirBaru);
+        }
+      }
+      if (ritelBaru > 0 && (it.harga_ritel !== ritelBaru || it.harga_grosir !== grosirBaru || it.min_grosir_qty !== minGrosirBaru)) {
+        it.harga_ritel = ritelBaru;
+        it.harga_grosir = grosirBaru;
+        it.min_grosir_qty = minGrosirBaru;
+        adaUbah = true;
+      }
+    });
+    if (adaUbah) simpanCartLokal();
+  };
+
+  const perbaruiDomKatalogHalus = () => {
     if (document.getElementById('kp-grid')) {
       const elNama = document.querySelector('.kp-store-name');
       const elAddr = document.querySelector('.kp-store-addr');
@@ -1062,7 +1131,7 @@ async function initKatalogPublik() {
         elFooter.innerHTML = `
           <div class="fw-semibold" style="color: var(--text);">${escapeHtml(state.toko.nama || 'Toko Bangunan')}</div>
           ${state.toko.alamat ? `<div style="margin-top: 2px;">${escapeHtml(state.toko.alamat)}</div>` : ''}
-          <div style="margin-top: 4px;">Harga dapat berubah sewaktu-waktu. Konfirmasi ketersediaan &amp; ongkir langsung melalui WhatsApp toko.</div>
+          <div style="margin-top: 4px;">Harga &amp; ketersediaan disinkronkan real-time dari sistem kasir. Konfirmasi ongkir langsung melalui WhatsApp toko.</div>
         `;
       }
       renderKategoriChips();
@@ -1071,29 +1140,116 @@ async function initKatalogPublik() {
     } else {
       renderShellUtama();
     }
-  } catch (err) {
-    const code = String(err?.code || '').toUpperCase();
-    const isHardStop = code === 'PLAN_REQUIRED' || code === 'TENANT_INACTIVE' || code === 'NOT_FOUND';
-    if (!cached || isHardStop) {
-      const root = document.getElementById('katalog-app');
-      if (root) {
-        const judul = code === 'PLAN_REQUIRED'
-          ? 'Katalog Online Belum Aktif'
-          : (code === 'NOT_FOUND' ? 'Kode Toko Tidak Ditemukan' : (code === 'TENANT_INACTIVE' ? 'Katalog Toko Sementara Tidak Aktif' : 'Gagal Memuat Katalog'));
-        root.innerHTML = `
-          <div class="kp-boot">
-            <div class="kp-boot-card">
-              <div style="color: ${code === 'PLAN_REQUIRED' ? 'var(--warning)' : 'var(--danger)'};">${ICONS.alertTriangle}</div>
-              <div class="fw-bold text-md" style="margin-top: 10px;">${escapeHtml(judul)}</div>
-              <div class="text-xs text-muted" style="margin-top: 6px; line-height: 1.5;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
-              ${!isHardStop ? '<button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>' : ''}
-            </div>
-          </div>
-        `;
-        document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
-      }
-    }
+  };
+
+  if (cached) {
+    lastKatalogHash = hitungFingerprintKatalog(cached);
+    terapkanDataKatalog(cached);
+    renderShellUtama();
   }
+
+  const segarkanKatalogRealtime = async ({ paksa = false, isInitial = false } = {}) => {
+    if (katalogFetchBusy) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (!paksa && now - lastKatalogFetchAt < 10000) return;
+    // Jangan ganggu user yang sedang membuka modal detail varian atau checkout WA
+    if (!isInitial && document.querySelector('.overlay:not(.keluar)')) return;
+
+    katalogFetchBusy = true;
+    lastKatalogFetchAt = now;
+    try {
+      const fresh = await fetchKatalogPublik();
+      const nextHash = hitungFingerprintKatalog(fresh);
+      const changed = isInitial || !lastKatalogHash || nextHash !== lastKatalogHash;
+      simpanDataKatalogCache(fresh);
+      if (changed) {
+        lastKatalogHash = nextHash;
+        terapkanDataKatalog(fresh);
+        sinkronkanHargaCartDariProduk();
+        perbaruiDomKatalogHalus();
+      }
+    } catch (err) {
+      if (!isInitial) return;
+      const code = String(err?.code || '').toUpperCase();
+      const isHardStop = code === 'PLAN_REQUIRED' || code === 'TENANT_INACTIVE' || code === 'NOT_FOUND';
+      if (!cached || isHardStop) {
+        const root = document.getElementById('katalog-app');
+        if (root) {
+          const judul = code === 'PLAN_REQUIRED'
+            ? 'Katalog Online Belum Aktif'
+            : (code === 'NOT_FOUND' ? 'Kode Toko Tidak Ditemukan' : (code === 'TENANT_INACTIVE' ? 'Katalog Toko Sementara Tidak Aktif' : 'Gagal Memuat Katalog'));
+          root.innerHTML = `
+            <div class="kp-boot">
+              <div class="kp-boot-card">
+                <div style="color: ${code === 'PLAN_REQUIRED' ? 'var(--warning)' : 'var(--danger)'};">${ICONS.alertTriangle}</div>
+                <div class="fw-bold text-md" style="margin-top: 10px;">${escapeHtml(judul)}</div>
+                <div class="text-xs text-muted" style="margin-top: 6px; line-height: 1.5;">${escapeHtml(err.message || 'Periksa koneksi internet Anda.')}</div>
+                ${!isHardStop ? '<button type="button" class="btn btn-primary btn-sm" id="kp-btn-retry" style="margin-top: 16px;">Coba Lagi</button>' : ''}
+              </div>
+            </div>
+          `;
+          document.getElementById('kp-btn-retry')?.addEventListener('click', () => window.location.reload());
+        }
+      }
+    } finally {
+      katalogFetchBusy = false;
+    }
+  };
+
+  await segarkanKatalogRealtime({ paksa: true, isInitial: true });
+
+  // Segarkan otomatis real-time saat kembali ke tab, online kembali, & berkala setiap 30 detik
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      segarkanKatalogRealtime({ paksa: false, isInitial: false });
+    }
+  });
+  window.addEventListener('focus', () => segarkanKatalogRealtime({ paksa: false, isInitial: false }));
+  window.addEventListener('online', () => segarkanKatalogRealtime({ paksa: true, isInitial: false }));
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      segarkanKatalogRealtime({ paksa: false, isInitial: false });
+    }
+  }, 30000);
 }
 
+/** Pastikan Katalog Publik (/katalog) selalu menerima pembaruan CSS/JS terbaru dari Service Worker di HP */
+function sinkronkanSwKatalog() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.location.protocol.startsWith('http')) return;
+  try {
+    let reloaded = false;
+    const hadCtrl = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadCtrl && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.getRegistration('/').then((reg) => {
+      if (!reg) return;
+      if (reg.waiting) {
+        reg.waiting.postMessage({ action: 'skipWaiting' });
+        return;
+      }
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            sw.postMessage({ action: 'skipWaiting' });
+          }
+        });
+      });
+      reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => { });
+        }
+      });
+    }).catch(() => { });
+  } catch (_) { }
+}
+
+sinkronkanSwKatalog();
 initKatalogPublik();

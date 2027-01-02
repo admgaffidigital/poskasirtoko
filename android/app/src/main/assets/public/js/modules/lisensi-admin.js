@@ -3,7 +3,7 @@
  * Terhubung langsung ke Supabase Edge Function (superAdmin.* via saasCall):
  * - Login Username + Password Super Admin (serta Setup Super Admin Pertama Kali)
  * - Dashboard KPI: Total Toko, Toko Aktif, Bisnis Pro & Estimasi MRR, Trial 3 Bln, Basic Gratis, Tidak Aktif >= 30 Hari
- * - Tab 1 (Daftar Toko): Filter status & tidak aktif >= 30 hari, Nonaktifkan Massal 30 Hari, Upgrade/Perpanjang Pro (Rp 100.000/bln), Beri Trial 3 Bln, Turunkan ke Basic, Aktifkan/Nonaktifkan Toko, Link Katalog & Chat WA
+ * - Tab 1 (Daftar Toko): Filter status & tidak aktif >= 30 hari, Nonaktifkan Massal 30 Hari, Upgrade/Perpanjang Pro (Rp 99.000/bln), Beri Trial 3 Bln, Turunkan ke Basic, Aktifkan/Nonaktifkan Toko, Link Katalog & Chat WA
  * - Tab 2 (Kode Promo Sales Offline): Kelola kode promo kunjungan toko (contoh: PRO3BLN) untuk Trial Bisnis Pro 3 Bulan
  */
 
@@ -11,7 +11,7 @@ import { CONFIG } from '../config.js';
 import { saasCall } from '../api.js';
 import { ICONS, showToast, showModal, showConfirm } from '../utils/ui.js';
 import { renderSkeleton } from '../utils/dom.js';
-import { escapeHtml, formatRupiah, formatTanggal } from '../utils/format.js';
+import { escapeHtml, formatRupiah, parseRupiah, formatInputRupiah, formatTanggal } from '../utils/format.js';
 import { bukaTautanEksternal } from '../utils/native.js';
 import { renderLandingCmsPanel } from './landing-cms-admin.js';
 
@@ -171,46 +171,30 @@ export function renderLisensiAdminModule(container) {
     if (code === 'AUTH_INVALID' || code === 'AUTH_REQUIRED' || code === 'UNAUTHORIZED') {
       setAdminSession('');
       showToast('Sesi Admin Developer berakhir. Silakan masuk kembali.', 'warning', 4000);
-      function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+      render();
       return;
     }
     showToast(err?.message || 'Terjadi kesalahan saat menghubungi server.', 'error', 4500);
   }
 
+  function bersihkanCacheLandingPublik() {
+    try {
+      localStorage.removeItem('gaffi_landing_cache_v1');
+      localStorage.removeItem('gaffi_landing_cache_v2');
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('gaffi_landing_sync');
+        ch.postMessage({ updatedAt: Date.now() });
+        ch.close();
+      }
+    } catch (_) { }
+  }
+
   async function callAdmin(action, payload = {}) {
-    return saasCall(action, payload, { token: getAdminToken(), timeoutMs: 25000 });
+    const res = await saasCall(action, payload, { token: getAdminToken(), timeoutMs: 25000 });
+    if (/^superAdmin\.(addon|landing)\.(save|delete)/i.test(String(action || ''))) {
+      bersihkanCacheLandingPublik();
+    }
+    return res;
   }
 
   function render() {
@@ -284,7 +268,7 @@ export function renderLisensiAdminModule(container) {
               </div>
               <div class="field" style="margin-bottom: 0;">
                 <label class="field-label" for="inp-bs-nama">Nama Developer <span class="wajib">*</span></label>
-                <input type="text" class="input" id="inp-bs-nama" value="Developer GAFFI POS" required>
+                <input type="text" class="input" id="inp-bs-nama" value="Developer GAFFI DIGITAL POS" required>
               </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
@@ -315,40 +299,9 @@ export function renderLisensiAdminModule(container) {
         const res = await saasCall('superAdmin.login', { username, password });
         setAdminSession(res.token, res.admin);
         showToast(`Selamat datang, ${res.admin?.nama || username}!`, 'success', 2500);
-        function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+        render();
         muatDaftarToko();
+        muatRingkasanAddonRingan();
       } catch (err) {
         showToast(err.message || 'Login Super Admin gagal.', 'error', 4500);
         btn.disabled = false;
@@ -383,7 +336,7 @@ export function renderLisensiAdminModule(container) {
   function renderDashboardAdmin() {
     const r = state.ringkasan;
     const adm = getAdminInfo();
-    const hargaPro = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 100000);
+    const hargaPro = formatRupiah(CONFIG.HARGA_PRO_BULANAN || 99000);
 
     container.innerHTML = `
       <div class="stack" style="gap: var(--sp-4);">
@@ -416,7 +369,7 @@ export function renderLisensiAdminModule(container) {
 
           <div class="stat-card-pro">
             <div class="stat-card-header">
-              <span class="stat-card-title">Bisnis Pro &amp; Estimasi MRR</span>
+              <span class="stat-card-title">Bisnis Pro &amp; Estimasi Bulanan</span>
               <span class="stat-card-icon">${ICONS.banknote}</span>
             </div>
             <div class="stat-card-value" style="font-size: var(--fs-lg); color: var(--success);">${formatRupiah(r.estimasi_mrr_rp || 0)}</div>
@@ -442,24 +395,24 @@ export function renderLisensiAdminModule(container) {
           </div>
         </div>
 
-        <div class="segmented" role="tablist" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px;">
-          <button type="button" class="btn btn-sm ${state.tab === 'toko' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="toko">
+        <div class="segmented" id="tabs-super-admin" role="tablist">
+          <button type="button" class="${state.tab === 'toko' ? 'active' : ''}" aria-pressed="${state.tab === 'toko'}" data-sa-tab="toko">
             ${ICONS.store}
             <span>Daftar Toko (${r.total_toko})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'promo' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="promo">
+          <button type="button" class="${state.tab === 'promo' ? 'active' : ''}" aria-pressed="${state.tab === 'promo'}" data-sa-tab="promo">
             ${ICONS.tag}
             <span>Kode Promo Sales</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'addon' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon">
+          <button type="button" class="${state.tab === 'addon' ? 'active' : ''}" aria-pressed="${state.tab === 'addon'}" data-sa-tab="addon">
             ${ICONS.shoppingBag}
             <span>Add-On &amp; Alat Kasir (${state.addonSummary.total_produk})</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'addon_orders' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="addon_orders">
+          <button type="button" class="${state.tab === 'addon_orders' ? 'active' : ''}" aria-pressed="${state.tab === 'addon_orders'}" data-sa-tab="addon_orders">
             ${ICONS.clipboard}
             <span>Pesanan Add-On${state.addonSummary.pesanan_menunggu > 0 ? ` (${state.addonSummary.pesanan_menunggu} Baru)` : ''}</span>
           </button>
-          <button type="button" class="btn btn-sm ${state.tab === 'landing' ? 'btn-primary' : 'btn-ghost'}" data-sa-tab="landing">
+          <button type="button" class="${state.tab === 'landing' ? 'active' : ''}" aria-pressed="${state.tab === 'landing'}" data-sa-tab="landing">
             ${ICONS.smartphone}
             <span>Kelola Landing Page</span>
           </button>
@@ -470,46 +423,14 @@ export function renderLisensiAdminModule(container) {
     `;
 
     container.querySelector('#btn-sa-open-promo')?.addEventListener('click', () => {
-      bukaTautanEksternal(`${ambilOriginPublik()}/`);
+      bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`);
     });
 
     container.querySelector('#btn-sa-logout')?.addEventListener('click', async () => {
       try { await callAdmin('superAdmin.logout', {}); } catch (_) { }
       setAdminSession('');
       showToast('Keluar dari Panel Admin Developer.', 'info');
-      function renderTabLandingCms() {
-    const body = container.querySelector('#sa-tab-body');
-    if (!body) return;
-    renderLandingCmsPanel(body, {
-      state,
-      callAdmin,
-      tanganiErrAdmin,
-      reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
-    });
-  }
-
-  async function muatLandingCms() {
-    const seq = ++state.reqSeq;
-    state.landingCms.loading = true;
-    renderTabLandingCms();
-    try {
-      const res = await callAdmin('superAdmin.landing.get', {});
-      if (seq !== state.reqSeq) return;
-      state.landingCms.config = res.config || {};
-      state.landingCms.guides = Array.isArray(res.guides) ? res.guides : [];
-      state.landingCms.customers = Array.isArray(res.customers) ? res.customers : [];
-      state.landingCms.loaded = true;
-      state.landingCms.loading = false;
-      renderTabLandingCms();
-    } catch (err) {
-      if (seq !== state.reqSeq) return;
-      state.landingCms.loading = false;
-      tanganiErrAdmin(err);
-    }
-  }
-
-  render();
+      render();
     });
 
     container.querySelectorAll('[data-sa-tab]').forEach((btn) => {
@@ -723,7 +644,7 @@ export function renderLisensiAdminModule(container) {
   }
 
   function bukaModalAturPaket(t) {
-    const hargaBulan = CONFIG.HARGA_PRO_BULANAN || 100000;
+    const hargaBulan = CONFIG.HARGA_PRO_BULANAN || 99000;
     const modal = showModal({
       title: `Atur Paket — ${t.nama_toko}`,
       size: 'md',
@@ -737,9 +658,9 @@ export function renderLisensiAdminModule(container) {
           <div class="field" style="margin-bottom: 0;">
             <label class="field-label">Preset Cepat</label>
             <div class="row" style="gap: 6px; flex-wrap: wrap;" id="sa-plan-presets">
-              <button type="button" class="btn btn-primary btn-xs" data-plan="pro" data-bulan="1" data-hari="30" data-nom="${hargaBulan}">Pro +1 Bln (Rp 100rb)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="3" data-hari="90" data-nom="${hargaBulan * 3}">Pro +3 Bln (Rp 300rb)</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="12" data-hari="365" data-nom="${hargaBulan * 12}">Pro +12 Bln (Rp 1,2jt)</button>
+              <button type="button" class="btn btn-primary btn-xs" data-plan="pro" data-bulan="1" data-hari="30" data-nom="${hargaBulan}">Pro +1 Bln (${formatRupiah(hargaBulan)})</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="3" data-hari="90" data-nom="${hargaBulan * 3}">Pro +3 Bln (${formatRupiah(hargaBulan * 3)})</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-plan="pro" data-bulan="12" data-hari="365" data-nom="${hargaBulan * 12}">Pro +12 Bln (${formatRupiah(hargaBulan * 12)})</button>
               <button type="button" class="btn btn-secondary btn-xs" data-plan="trial_pro" data-bulan="3" data-hari="90" data-nom="0">Trial 3 Bln (90h)</button>
               <button type="button" class="btn btn-secondary btn-xs" data-plan="basic" data-bulan="0" data-hari="0" data-nom="0">Turunkan ke Basic</button>
             </div>
@@ -763,7 +684,10 @@ export function renderLisensiAdminModule(container) {
           <div class="grid-2" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Nominal Pembayaran (Rp)</label>
-              <input type="number" min="0" class="input mono" name="nominal_rp" id="sa-inp-nom" value="${hargaBulan}">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="nominal_rp" id="sa-inp-nom" value="${formatInputRupiah(hargaBulan)}" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Metode Bayar</label>
@@ -817,7 +741,7 @@ export function renderLisensiAdminModule(container) {
         b.classList.add('btn-primary');
         if (selPlan) selPlan.value = b.dataset.plan;
         if (inpHari) inpHari.value = b.dataset.hari;
-        if (inpNom) inpNom.value = b.dataset.nom;
+        if (inpNom) inpNom.value = formatInputRupiah(b.dataset.nom);
         syncPlanInputs();
       });
     });
@@ -834,7 +758,7 @@ export function renderLisensiAdminModule(container) {
           tenant_id: t.id,
           plan,
           durasi_hari,
-          nominal_rp: Math.max(0, Number(fd.get('nominal_rp') || 0)),
+          nominal_rp: Math.max(0, parseRupiah(fd.get('nominal_rp') || 0)),
           metode_bayar: String(fd.get('metode_bayar') || 'transfer'),
           catatan: String(fd.get('catatan') || '').trim()
         });
@@ -855,7 +779,7 @@ export function renderLisensiAdminModule(container) {
     const waOwner = normalisasiWa(t.pemilik_hp);
 
     const teksWa = [
-      `Halo ${t.pemilik_nama || 'Bapak/Ibu'}, informasi akun *GAFFI POS Digital* untuk *${t.nama_toko}*:`,
+      `Halo ${t.pemilik_nama || 'Bapak/Ibu'}, informasi akun *GAFFI DIGITAL POS* untuk *${t.nama_toko}*:`,
       '',
       `• *Kode Toko:* ${t.kode_toko}`,
       `• *Paket:* ${t.label_paket}${t.plan_expires_at ? ` (s/d ${String(t.plan_expires_at).slice(0, 10)})` : ''}`,
@@ -866,7 +790,7 @@ export function renderLisensiAdminModule(container) {
       `*2. Link Katalog Online Publik (Fitur Bisnis Pro):*`,
       linkKatalog,
       '',
-      `Jika membutuhkan bantuan atau upgrade Bisnis Pro (Rp 100.000/bulan), silakan balas pesan ini. Terima kasih!`
+      `Jika membutuhkan bantuan atau upgrade Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan), silakan balas pesan ini. Terima kasih!`
     ].join('\n');
 
     const modal = showModal({
@@ -1234,7 +1158,7 @@ export function renderLisensiAdminModule(container) {
                         </td>
                         <td data-label="Aksi">
                           <div class="table-actions">
-                            <button type="button" class="btn btn-secondary btn-xs" data-addon-edit="${escapeHtml(p.id)}">${ICONS.edit}<span>Edit</span></button>
+                            <button type="button" class="btn btn-secondary btn-xs" data-addon-edit="${escapeHtml(p.id)}">${ICONS.edit}<span>Ubah</span></button>
                             <button type="button" class="btn btn-danger btn-xs" data-addon-del="${escapeHtml(p.id)}">${ICONS.trash}<span>Hapus</span></button>
                           </div>
                         </td>
@@ -1286,7 +1210,7 @@ export function renderLisensiAdminModule(container) {
     let currentFotoUrl = existing?.foto_url || '';
 
     const modal = showModal({
-      title: isEdit ? `Edit Add-On: ${existing.nama}` : 'Tambah Produk Add-On & Alat Kasir',
+      title: isEdit ? `Ubah Add-On: ${existing.nama}` : 'Tambah Produk Add-On & Alat Kasir',
       size: 'lg',
       body: `
         <form id="form-sa-addon" class="stack" style="gap: var(--sp-3);">
@@ -1327,15 +1251,24 @@ export function renderLisensiAdminModule(container) {
           <div class="grid-3" style="gap: var(--sp-2);">
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Jual Reguler (Rp) <span class="wajib">*</span></label>
-              <input type="number" min="1000" class="input mono" name="harga_rp" value="${existing?.harga_rp || ''}" placeholder="45000" required>
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_rp" value="${existing?.harga_rp ? formatInputRupiah(existing.harga_rp) : ''}" placeholder="45.000" autocomplete="off" required>
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Khusus Bisnis Pro (Rp)</label>
-              <input type="number" min="0" class="input mono" name="harga_pro_rp" value="${existing?.harga_pro_rp || 0}" placeholder="40000 (0 = sama)">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_pro_rp" value="${formatInputRupiah(existing?.harga_pro_rp || 0)}" placeholder="40.000 (0 = sama)" autocomplete="off">
+              </div>
             </div>
             <div class="field" style="margin-bottom: 0;">
               <label class="field-label">Harga Coret / Promo (Rp)</label>
-              <input type="number" min="0" class="input mono" name="harga_coret_rp" value="${existing?.harga_coret_rp || 0}" placeholder="55000 (opsional)">
+              <div class="input-prefix">
+                <span>Rp</span>
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input mono" name="harga_coret_rp" value="${formatInputRupiah(existing?.harga_coret_rp || 0)}" placeholder="55.000 (opsional)" autocomplete="off">
+              </div>
             </div>
           </div>
 
@@ -1454,9 +1387,9 @@ export function renderLisensiAdminModule(container) {
           deskripsi: String(fd.get('deskripsi') || '').trim(),
           spesifikasi: String(fd.get('spesifikasi') || '').trim(),
           satuan: String(fd.get('satuan') || 'Unit').trim(),
-          harga_rp: Number(fd.get('harga_rp') || 0),
-          harga_pro_rp: Number(fd.get('harga_pro_rp') || 0),
-          harga_coret_rp: Number(fd.get('harga_coret_rp') || 0),
+          harga_rp: parseRupiah(fd.get('harga_rp') || 0),
+          harga_pro_rp: parseRupiah(fd.get('harga_pro_rp') || 0),
+          harga_coret_rp: parseRupiah(fd.get('harga_coret_rp') || 0),
           status_stok: String(fd.get('status_stok') || 'tersedia'),
           stok_qty: Number(fd.get('stok_qty') || 0),
           badge: String(fd.get('badge') || '').trim(),
@@ -1559,7 +1492,7 @@ export function renderLisensiAdminModule(container) {
                     ${o.catatan_pemesan ? `<div class="text-xs text-muted"><strong>Catatan Pemesan:</strong> ${escapeHtml(o.catatan_pemesan)}</div>` : ''}
 
                     <div class="row" style="gap: 6px; flex-wrap: wrap;">
-                      <button type="button" class="btn btn-primary btn-xs" data-aor-edit="${escapeHtml(o.id)}">${ICONS.edit}<span>Update Status &amp; Resi</span></button>
+                      <button type="button" class="btn btn-primary btn-xs" data-aor-edit="${escapeHtml(o.id)}">${ICONS.edit}<span>Perbarui Status &amp; Resi</span></button>
                       <button type="button" class="btn btn-secondary btn-xs" data-aor-wa="${escapeHtml(o.id)}">${ICONS.messageCircle}<span>Chat WA Pemesan</span></button>
                     </div>
                   </div>
@@ -1602,7 +1535,7 @@ export function renderLisensiAdminModule(container) {
         if (!wa) { showToast('Nomor WA pemesan tidak valid.', 'warning'); return; }
         const sm = ADDON_ORDER_STATUS_META[ord.status] || ADDON_ORDER_STATUS_META.menunggu_bayar;
         const pesan = [
-          `Halo Kak *${ord.nama_pemesan}*, update pesanan Add-On GAFFI POS *${ord.no_pesanan}*:`,
+          `Halo Kak *${ord.nama_pemesan}*, pembaruan pesanan Add-On GAFFI DIGITAL POS *${ord.no_pesanan}*:`,
           `Status: *${sm.label}*`,
           ord.no_resi ? `Ekspedisi: ${ord.ekspedisi || '-'} | No. Resi: *${ord.no_resi}*` : '',
           ord.catatan_admin ? `Catatan: ${ord.catatan_admin}` : '',
@@ -1615,7 +1548,7 @@ export function renderLisensiAdminModule(container) {
 
   function bukaModalUpdateOrderAddon(ord) {
     const modal = showModal({
-      title: `Update Pesanan ${ord.no_pesanan}`,
+      title: `Perbarui Pesanan ${ord.no_pesanan}`,
       size: 'sm',
       body: `
         <form id="form-sa-aor-upd" class="stack" style="gap: var(--sp-3);">
@@ -1727,7 +1660,7 @@ export function renderLisensiAdminModule(container) {
       callAdmin,
       tanganiErrAdmin,
       reloadLandingCms: muatLandingCms,
-      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/`)
+      openPreviewBeranda: () => bukaTautanEksternal(`${ambilOriginPublik()}/?view=web`)
     });
   }
 

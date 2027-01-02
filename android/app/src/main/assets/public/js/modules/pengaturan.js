@@ -8,20 +8,11 @@ import { CONFIG, getTenantStorage } from '../config.js';
 import { store } from '../state.js';
 import { ICONS, showToast, showModal, bukaModalTemaWarna, THEME_MODES, ACCENT_PALETTES, FONT_FAMILIES } from '../utils/ui.js';
 import { syncStatusBarWithTheme, unduhFilePintar } from '../utils/native.js';
+import { eksporWorkbookXlsx } from '../utils/excel.js';
 import { $, renderSkeleton } from '../utils/dom.js';
-import { escapeHtml } from '../utils/format.js';
+import { escapeHtml, formatInputRupiah, parseRupiah } from '../utils/format.js';
 import { tampilkanModalKoneksiPrinter, bukaAplikasiRawBT, cetakUjiStruk, simpanKalibrasiThermal } from '../utils/printer.js';
 import { jumlahAntreanOffline, bukaModalAntreanOffline, kosongkanAntreanOffline } from '../utils/offline-queue.js';
-
-function escapeXmlExcel(val) {
-  const s = val === null || val === undefined ? '' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 function unduhBlobFile(namaFile, konten, mime) {
   unduhFilePintar(namaFile, konten, mime);
@@ -94,49 +85,35 @@ function kompresLogoToko(file) {
   });
 }
 
-/** Bangun Workbook Microsoft Excel Multi-Sheet (SpreadsheetML XML .xls) dari payload sistem.backup */
-function buatWorkbookExcelMultiSheet(backupData) {
+/** Bangun & unduh Workbook Microsoft Excel Asli Multi-Sheet (.xlsx) rapi dari payload sistem.backup */
+function eksporBackupWorkbookXlsx(backupData, namaFile) {
   const sheets = backupData?.sheets || {};
+  const namaToko = store.get('pengaturan')?.nama_toko || 'GAFFI DIGITAL POS';
   const daftarTab = [
     'Produk', 'Varian', 'Kategori', 'Pelanggan', 'Supplier',
     'Penjualan', 'Penjualan_Item', 'Pembelian', 'Piutang', 'Hutang',
     'Biaya', 'Shift_Kasir', 'Pengaturan'
   ];
 
-  const xmlSheets = daftarTab.map((namaTab) => {
-    const rows = Array.isArray(sheets[namaTab]) ? sheets[namaTab] : [];
-    const cols = rows.length > 0 ? Object.keys(rows[0]) : ['Info'];
-    const headerCells = cols.map((c) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${escapeXmlExcel(c)}</Data></Cell>`).join('');
-    const bodyRows = rows.length > 0
-      ? rows.map((r) => {
-        const cells = cols.map((c) => {
-          const v = r[c];
-          if (typeof v === 'number' && Number.isFinite(v)) {
-            return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
-          }
-          if (typeof v === 'boolean') {
-            return `<Cell><Data ss:Type="String">${v ? 'YA' : 'TIDAK'}</Data></Cell>`;
-          }
-          return `<Cell><Data ss:Type="String">${escapeXmlExcel(v)}</Data></Cell>`;
-        }).join('');
-        return `<Row>${cells}</Row>`;
-      }).join('')
-      : '<Row><Cell><Data ss:Type="String">(Belum ada data)</Data></Cell></Row>';
+  const sheetSpecs = daftarTab.map((namaTab) => {
+    const rawRows = Array.isArray(sheets[namaTab]) ? sheets[namaTab] : [];
+    const cols = rawRows.length > 0 ? Object.keys(rawRows[0]) : ['Info'];
+    const rows = rawRows.map((r) => cols.map((c) => {
+      const v = r[c];
+      if (typeof v === 'boolean') return v ? 'YA' : 'TIDAK';
+      if (v && typeof v === 'object') return JSON.stringify(v);
+      return v ?? '';
+    }));
+    return {
+      name: namaTab,
+      title: `BACKUP DATA ${namaTab.toUpperCase()} — ${namaToko}`,
+      subtitle: `Total ${rows.length} baris • Arsip Backup Cloud GAFFI DIGITAL POS`,
+      columns: cols.map((c) => ({ label: c })),
+      rows
+    };
+  });
 
-    return `<Worksheet ss:Name="${escapeXmlExcel(namaTab.slice(0, 31))}"><Table><Row>${headerCells}</Row>${bodyRows}</Table></Worksheet>`;
-  }).join('');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="hdr"><Font ss:Bold="1"/></Style>
- </Styles>
- ${xmlSheets}
-</Workbook>`;
+  eksporWorkbookXlsx(namaFile, sheetSpecs);
 }
 
 export async function renderPengaturanModule(container) {
@@ -202,16 +179,23 @@ async function muatPengaturan(container) {
       : 'Belum disinkronkan (masih lokal perangkat)';
 
     area.innerHTML = `
-      <form id="form-pengaturan" class="stack">
-        <!-- 1. Profil Toko -->
-        <div>
+      <div class="segmented" id="tabs-pengaturan" role="tablist" style="margin-bottom: var(--sp-4); width: 100%; overflow-x: auto;">
+        <button type="button" data-cfgtab="profil" aria-pressed="true">${ICONS.store} <span>Profil Toko</span></button>
+        <button type="button" data-cfgtab="printer" aria-pressed="false">${ICONS.printer} <span>Printer &amp; Struk</span></button>
+        <button type="button" data-cfgtab="kasir" aria-pressed="false">${ICONS.calculator} <span>Kasir &amp; Member</span></button>
+        <button type="button" data-cfgtab="data" aria-pressed="false">${ICONS.database} <span>Data &amp; Keamanan</span></button>
+      </div>
+
+      <form id="form-pengaturan" class="stack" novalidate>
+        <!-- TAB 1: Profil Toko -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="profil">
           <div class="section-title">Profil & Identitas Toko</div>
           <div class="card card-body" style="margin-top: var(--sp-2); background: var(--surface-2); border: 1px solid var(--border); padding: var(--sp-3);">
             <div class="row" style="gap: var(--sp-3); align-items: center; flex-wrap: wrap;">
               <div id="preview-cfg-logo" style="width: 64px; height: 64px; border-radius: var(--radius-lg); background: var(--surface); border: 1.5px solid var(--border); display: grid; place-items: center; overflow: hidden; padding: 6px; flex-shrink: 0; color: var(--primary);">
                 ${logoDraft
-                  ? `<img src="${escapeHtml(logoDraft)}" alt="Logo Toko" style="width: 100%; height: 100%; object-fit: contain; display: block;">`
-                  : ICONS.store}
+        ? `<img src="${escapeHtml(logoDraft)}" alt="Logo Toko" style="width: 100%; height: 100%; object-fit: contain; display: block;">`
+        : ICONS.store}
               </div>
               <div class="grow" style="min-width: 190px;">
                 <div class="fw-bold text-sm">Logo Toko Kustom</div>
@@ -264,10 +248,8 @@ async function muatPengaturan(container) {
           `}
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 2. Printer & Format Nota -->
-        <div>
+        <!-- TAB 2: Printer & Format Nota -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="printer" style="display: none;">
           <div class="section-title">Format Nota & Printer Thermal</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="field">
@@ -289,14 +271,6 @@ async function muatPengaturan(container) {
                 <option value="browser" ${cfg.printer_jalur === 'browser' ? 'selected' : ''}>Cetak / Pratinjau Browser (Semua Perangkat / PDF)</option>
               </select>
               <span class="field-hint">Metode cetak default yang aktif otomatis saat transaksi kasir selesai.</span>
-            </div>
-          </div>
-
-          <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
-            <div class="field">
-              <label class="field-label" for="cfg-diskon-kasir">Batas Diskon Maksimal Kasir (%)</label>
-              <input type="number" class="input input-num" id="cfg-diskon-kasir" value="${cfg.diskon_maks_kasir_persen ?? 10}" min="0" max="100">
-              <span class="field-hint">Diskon di atas persentase ini memerlukan persetujuan Owner/Admin.</span>
             </div>
           </div>
 
@@ -374,14 +348,21 @@ async function muatPengaturan(container) {
           <div class="field" style="margin-top: var(--sp-3);">
             <label class="field-label" for="cfg-nota-footer">Pesan Kaki Nota (Footer)</label>
             <textarea class="textarea" id="cfg-nota-footer" rows="2">${escapeHtml(cfg.nota_footer || '')}</textarea>
+            <span class="field-hint">${store.isPro && store.isPro() ? '<strong>Tanpa Watermark 100% Aktif (Bisnis Pro):</strong> Seluruh hasil cetak faktur, dokumen A4/A5, &amp; struk thermal bersih hanya atas nama &amp; logo toko Anda (identitas toko sendiri).' : 'Paket Basic menampilkan keterangan aplikasi di kaki struk. Upgrade ke <strong>Bisnis Pro</strong> agar seluruh faktur &amp; struk <strong>100% Tanpa Watermark</strong> atas nama toko Anda.'}</span>
           </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 3. Aturan Transaksi & Pajak -->
-        <div>
-          <div class="section-title">Aturan Transaksi, Pajak, & Pembulatan</div>
+        <!-- TAB 3: Aturan Transaksi, Pajak, & Poin Member -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="kasir" style="display: none;">
+          <div>
+            <div class="section-title">Aturan Transaksi, Pajak, &amp; Pembulatan</div>
+            <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
+              <div class="field">
+                <label class="field-label" for="cfg-diskon-kasir">Batas Diskon Maksimal Kasir (%)</label>
+                <input type="number" class="input input-num" id="cfg-diskon-kasir" value="${cfg.diskon_maks_kasir_persen ?? 10}" min="0" max="100">
+                <span class="field-hint">Diskon di atas persentase ini memerlukan persetujuan Pemilik Toko/Admin.</span>
+              </div>
+            </div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="card card-body stack-sm">
               <label class="switch">
@@ -428,19 +409,19 @@ async function muatPengaturan(container) {
               </label>
             </div>
           </div>
-        </div>
+          </div>
 
-        <div class="divider"></div>
+          <div class="divider"></div>
 
-        <!-- 4. Loyalitas & Poin Member -->
-        <div>
+          <!-- 4. Loyalitas & Poin Member -->
+          <div>
           <div class="section-title">Aturan Poin &amp; Tingkatan Level Member</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2);">
             <div class="field">
               <label class="field-label" for="cfg-poin-rupiah">Belanja untuk Mendapat 1 Poin (Rp)</label>
               <div class="input-prefix">
                 <span>Rp</span>
-                <input type="number" class="input input-num" id="cfg-poin-rupiah" value="${cfg.poin_per_rupiah || 10000}" min="100" step="100">
+                <input type="text" inputmode="numeric" data-rupiah="true" class="input input-num" id="cfg-poin-rupiah" value="${formatInputRupiah(cfg.poin_per_rupiah || 10000)}" autocomplete="off">
               </div>
               <span class="field-hint">Standar: 1 poin tiap kelipatan Rp 10.000 belanja barang lunas (ongkir tidak dihitung poin). Transaksi Piutang/Tempo mendapat poin otomatis saat berstatus <strong>Lunas</strong>.</span>
             </div>
@@ -460,15 +441,18 @@ async function muatPengaturan(container) {
                 </thead>
                 <tbody id="cfg-level-member-rows">
                   ${(Array.isArray(cfg.level_member) && cfg.level_member.length ? cfg.level_member : [
-                    { nama: 'Reguler', min_belanja: 0, pengali: 1 },
-                    { nama: 'Silver', min_belanja: 10000000, pengali: 1.2 },
-                    { nama: 'Gold', min_belanja: 50000000, pengali: 1.5 },
-                    { nama: 'Platinum', min_belanja: 100000000, pengali: 2 }
-                  ]).map((lv, idx) => `
+        { nama: 'Reguler', min_belanja: 0, pengali: 1 },
+        { nama: 'Silver', min_belanja: 10000000, pengali: 1.2 },
+        { nama: 'Gold', min_belanja: 50000000, pengali: 1.5 },
+        { nama: 'Platinum', min_belanja: 100000000, pengali: 2 }
+      ]).map((lv, idx) => `
                     <tr class="cfg-lvl-row" data-nama="${escapeHtml(lv.nama || `Level ${idx + 1}`)}">
                       <td class="fw-bold"><span class="badge ${idx === 0 ? 'badge-neutral' : (idx === 1 ? 'badge-info' : (idx === 2 ? 'badge-warning' : 'badge-primary'))} text-xs">${escapeHtml(lv.nama || `Level ${idx + 1}`)}</span></td>
                       <td>
-                        <input type="number" class="input input-sm mono cfg-lvl-min" value="${Number(lv.min_belanja) || 0}" min="0" step="100000" ${idx === 0 ? 'readonly' : ''}>
+                        <div class="input-prefix">
+                          <span>Rp</span>
+                          <input type="text" inputmode="numeric" data-rupiah="true" class="input input-sm mono cfg-lvl-min" value="${formatInputRupiah(Number(lv.min_belanja) || 0)}" ${idx === 0 ? 'readonly' : ''} autocomplete="off">
+                        </div>
                       </td>
                       <td>
                         <input type="number" class="input input-sm mono cfg-lvl-pengali" value="${Number(lv.pengali) || 1}" min="0.1" max="10" step="0.1">
@@ -479,13 +463,13 @@ async function muatPengaturan(container) {
               </table>
             </div>
           </div>
+          </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- 5. Backup Data 1-Klik, Ekspor Excel Lengkap, & Antrean Offline -->
-        <div>
-          <div class="section-title">Backup Data 1-Klik, Ekspor Excel, &amp; Sinkronisasi Cloud</div>
+        <!-- TAB 4: Cadangan Data, Sinkronisasi, & Go-Live -->
+        <div class="cfg-tab-panel stack" data-cfgpanel="data" style="display: none;">
+          <div>
+            <div class="section-title">Cadangan Data (Backup), Ekspor Excel, &amp; Sinkronisasi Cloud</div>
           <div class="form-grid cols-2" style="margin-top: var(--sp-2); align-items: stretch;">
             <div class="card card-body stack-sm" style="background: var(--surface-2); border: 1.5px solid var(--border); justify-content: space-between; gap: var(--sp-3);">
               <div class="stack-sm">
@@ -504,7 +488,7 @@ async function muatPengaturan(container) {
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-cfg-backup-excel" style="display: inline-flex; align-items: center; gap: 6px;">
                   ${ICONS.fileSpreadsheet}
-                  <span>Export Excel Multi-Sheet</span>
+                  <span>Ekspor Excel Multi-Sheet</span>
                 </button>
               </div>
             </div>
@@ -557,11 +541,23 @@ async function muatPengaturan(container) {
               </button>
             </div>
           </div>
+          </div>
         </div>
       </form>
     `;
 
     const form = $('#form-pengaturan', container);
+    const gantiTabPengaturan = (tabId) => {
+      area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-cfgtab') === tabId ? 'true' : 'false');
+      });
+      area.querySelectorAll('.cfg-tab-panel').forEach((p) => {
+        p.style.display = p.getAttribute('data-cfgpanel') === tabId ? 'flex' : 'none';
+      });
+    };
+    area.querySelectorAll('#tabs-pengaturan button').forEach((b) => {
+      b.addEventListener('click', () => gantiTabPengaturan(b.getAttribute('data-cfgtab')));
+    });
     const btnSimpan = $('#btn-simpan-pengaturan', container);
     const inputLogoFile = $('#input-cfg-logo-file', container);
     const previewLogoEl = $('#preview-cfg-logo', container);
@@ -605,6 +601,13 @@ async function muatPengaturan(container) {
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const namaTokoVal = ($('#cfg-toko-nama', form)?.value || '').trim();
+      if (!namaTokoVal) {
+        gantiTabPengaturan('profil');
+        $('#cfg-toko-nama', form)?.focus();
+        showToast('Nama Toko wajib diisi.', 'warning');
+        return;
+      }
       btnSimpan.setAttribute('aria-busy', 'true');
       btnSimpan.disabled = true;
 
@@ -612,7 +615,7 @@ async function muatPengaturan(container) {
       const parsedPajakPersen = parseFloat($('#cfg-pajak-persen', form).value);
       const levelMemberList = Array.from(form.querySelectorAll('.cfg-lvl-row')).map((tr) => ({
         nama: tr.getAttribute('data-nama') || 'Reguler',
-        min_belanja: Math.max(0, Math.round(Number(tr.querySelector('.cfg-lvl-min')?.value) || 0)),
+        min_belanja: Math.max(0, parseRupiah(tr.querySelector('.cfg-lvl-min')?.value || 0)),
         pengali: Math.max(0.1, Math.min(10, Math.round((Number(tr.querySelector('.cfg-lvl-pengali')?.value) || 1) * 100) / 100))
       }));
 
@@ -635,7 +638,7 @@ async function muatPengaturan(container) {
         pembulatan_aktif: $('#cfg-pembulatan-aktif', form).checked,
         stok_minus: $('#cfg-stok-minus', form).checked,
         wajib_buka_shift: $('#cfg-wajib-buka-shift', form).checked,
-        poin_per_rupiah: parseInt($('#cfg-poin-rupiah', form).value, 10) || 10000,
+        poin_per_rupiah: Math.max(100, parseRupiah($('#cfg-poin-rupiah', form).value) || 10000),
         level_member: levelMemberList.length ? levelMemberList : undefined
       };
 
@@ -711,9 +714,8 @@ async function muatPengaturan(container) {
         const pad2 = (n) => String(n).padStart(2, '0');
         const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}${pad2(now.getHours())}${pad2(now.getMinutes())}`;
         if (mode === 'excel') {
-          const xml = buatWorkbookExcelMultiSheet(res);
-          unduhBlobFile(`backup-excel-pos-kasir-${stamp}.xls`, '\uFEFF' + xml, 'application/vnd.ms-excel;charset=utf-8');
-          showToast(`Workbook Excel Multi-Sheet (${res.total_baris || 0} baris data) berhasil diunduh!`, 'success', 4000);
+          eksporBackupWorkbookXlsx(res, `backup-excel-pos-kasir-${stamp}.xlsx`);
+          showToast(`Workbook Excel Multi-Sheet (.xlsx, ${res.total_baris || 0} baris data) berhasil diunduh!`, 'success', 4000);
         } else {
           const jsonStr = JSON.stringify(res, null, 2);
           unduhBlobFile(`backup-lengkap-pos-kasir-${stamp}.json`, jsonStr, 'application/json;charset=utf-8');
@@ -885,7 +887,7 @@ function bukaModalResetGoLive() {
           st.removeItem('pos_terakhir');
         }
         kosongkanAntreanOffline();
-      } catch (_) {}
+      } catch (_) { }
 
       modal.close();
       showToast(res.pesan || 'Reset Go-Live berhasil! Sistem siap untuk operasional nyata.', 'success', 6000);

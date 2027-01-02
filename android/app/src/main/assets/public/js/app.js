@@ -5,7 +5,7 @@
 
 import { CONFIG, setApiUrl } from './config.js';
 import { ROUTES, cariRute } from './routes.js';
-import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, getBootstrapKnownSync, hydrateApiCacheFromIdb, markOperationalCacheSoftStale, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats } from './api.js';
+import { apiCall, invalidateApiCache, seedApiCache, seedBootstrapBundle, getBootstrapKnownSync, hydrateApiCacheFromIdb, markOperationalCacheSoftStale, forceNextApiCallsFresh, hasFreshApiCache, getApiCacheStats, ambilSemuaProdukLokalAktif } from './api.js';
 import { store } from './state.js';
 import {
   ICONS,
@@ -25,10 +25,11 @@ import {
   setAccentColor,
   setFontSizePreset,
   getDensityMode,
+  setDensityMode,
   toggleDensityMode
 } from './utils/ui.js';
 import { $, $$, renderSkeleton, renderEmpty, renderError } from './utils/dom.js';
-import { escapeHtml } from './utils/format.js';
+import { escapeHtml, aktifkanAutoFormatRupiahGlobal } from './utils/format.js';
 
 // Core Auth & Native Utilities (dibutuhkan segera saat boot)
 import { pastikanLogin, konfirmasiLogout, tampilkanModalLogin, tampilkanDialogWajibGantiPin, tutupModalAuth } from './modules/auth.js';
@@ -45,7 +46,6 @@ import {
   renderBannerLisensi,
   hapusBannerLisensi,
   tampilkanLayarKunciLisensi,
-  bukaModalAktivasiKodeToko,
   cekUlangLisensiLatarBelakang
 } from './utils/lisensi.js';
 
@@ -70,6 +70,7 @@ const ROUTE_MODULE_LOADERS = {
   users: () => import('./modules/users.js').then((m) => m.renderUsersModule),
   pegawai: () => import('./modules/pegawai.js').then((m) => m.renderPegawaiModule),
   addon: () => import('./modules/addon.js').then((m) => m.renderAddonModule),
+  tentang: () => import('./modules/tentang.js').then((m) => m.renderTentangModule),
   'lisensi-admin': () => import('./modules/lisensi-admin.js').then((m) => m.renderLisensiAdminModule)
 };
 
@@ -148,6 +149,7 @@ class App {
       }
     } catch (_) { }
     initTheme();
+    aktifkanAutoFormatRupiahGlobal();
     syncStatusBarWithTheme();
     setCloudThemeSyncHandler(async (temaPayload) => {
       if (!store.get('token')) return { synced: false };
@@ -237,7 +239,7 @@ class App {
     // Tangani penolakan fitur Paket Pro & penonaktifan toko dari backend SaaS (tidak spam popup)
     this._lastAutoPlanPromptAt = 0;
     window.addEventListener('pos-plan-required', (ev) => {
-      const msg = ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro (Rp 100.000/bulan).';
+      const msg = ev?.detail?.message || 'Fitur ini termasuk dalam Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan).';
       const now = Date.now();
       const cooldownMs = 5 * 60 * 1000; // Maksimal 1x auto-popup per 5 menit agar tidak mengganggu
       if (ev?.detail?.code === 'PLAN_LIMIT_REACHED' && (now - this._lastAutoPlanPromptAt) >= cooldownMs) {
@@ -574,7 +576,7 @@ class App {
       elSub.title = sub;
     }
 
-    // Sinkronkan Logo Toko Kustom pada Sidebar & Topbar
+    // Sinkronkan Logo Toko Kustom (atau Logo Wajib Aplikasi GAFFI DIGITAL POS) pada Sidebar & Topbar
     const renderLogoInto = (el) => {
       if (!el) return;
       if (logoUrl) {
@@ -583,10 +585,10 @@ class App {
         el.style.padding = '3px';
         el.style.border = '1px solid var(--border)';
       } else {
-        el.innerHTML = ICONS.store;
-        el.style.background = '';
-        el.style.padding = '';
-        el.style.border = '';
+        el.innerHTML = `<img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`;
+        el.style.background = 'transparent';
+        el.style.padding = '0';
+        el.style.border = 'none';
       }
     };
     renderLogoInto($('#brand-logo-sidebar'));
@@ -1123,10 +1125,10 @@ class App {
             </div>
             <div>
               <div class="row" style="gap: 6px; align-items: center;">
-                <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL (Aplikasi Terpasang)</span>
+                <span class="fw-bold" style="font-size: var(--fs-md);">GAFFI DIGITAL POS (Aplikasi Terpasang)</span>
                 <span class="badge badge-success badge-sm badge-dot">Aktif</span>
               </div>
-              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.6'} • Auto-Update OTA & Mode Offline Aktif</div>
+              <div class="text-xs text-muted" style="margin-top: 2px;">Versi v${CONFIG.VERSION || '2.4.56'} • Auto-Update OTA & Mode Offline Aktif</div>
             </div>
           </div>
           <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
@@ -1199,7 +1201,7 @@ class App {
         <!-- Sidebar Desktop / Tablet Rail -->
         <aside class="sidebar" id="sidebar">
           <div class="sidebar-brand">
-            <div class="brand-logo" id="brand-logo-sidebar" style="cursor: pointer;" title="Perkecil / Perluas Menu (Mode Accurate POS)">${ICONS.store}</div>
+            <div class="brand-logo" id="brand-logo-sidebar" style="cursor: pointer; background: transparent; padding: 0; border: none;" title="Perkecil / Perluas Menu (Mode Accurate POS)"><img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;"></div>
             <div class="brand-text">
               <span id="brand-nama-toko" title="${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}">${escapeHtml(store.getNamaToko ? store.getNamaToko() : 'POS Toko')}</span>
               <small id="brand-sub-toko">GAFFI DIGITAL</small>
@@ -1231,9 +1233,13 @@ class App {
               ${ICONS.menu}
             </button>
             <div class="topbar-logo">
-              <div class="brand-logo">${ICONS.store}</div>
+              <div class="brand-logo" style="background: transparent; padding: 0; border: none;"><img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;"></div>
             </div>
-            <h1 class="topbar-title" id="topbar-title">POS Kasir</h1>
+            <div class="topbar-title-wrap">
+              <span class="topbar-crumb" id="topbar-crumb"></span>
+              <span class="topbar-crumb-sep" aria-hidden="true">/</span>
+              <h1 class="topbar-title" id="topbar-title">POS Kasir</h1>
+            </div>
 
             <div class="topbar-actions">
               <span class="badge badge-warning net-pill ${typeof navigator !== 'undefined' && navigator.onLine ? '' : 'is-offline'}" id="net-pill">Offline</span>
@@ -1257,11 +1263,19 @@ class App {
                 <kbd class="btn-cmd-kbd">Ctrl+K</kbd>
               </button>
 
-              <!-- Toggle Kerapatan Tampilan Desktop (Mode Nyaman / Rapat ERP) -->
-              <button type="button" class="btn-density-toggle d-none-mobile ${getDensityMode() === 'compact' ? 'is-compact' : ''}" id="btn-density-top" title="Ubah Kerapatan Tampilan Desktop (Nyaman / Rapat ERP)" aria-pressed="${getDensityMode() === 'compact' ? 'true' : 'false'}">
-                ${ICONS.density}
-                <span id="lbl-density-top">${getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman'}</span>
+              <!-- Pusat Notifikasi Pintar (Stok Kritis, Piutang/Hutang Tempo, Offline) -->
+              <button type="button" class="btn-notif-trigger" id="btn-notif-top" title="Notifikasi & Peringatan Operasional" aria-label="Notifikasi Operasional" aria-haspopup="true" aria-expanded="false" aria-controls="notif-popover">
+                ${ICONS.bell}
+                <span class="notif-count-badge" id="notif-count-badge">0</span>
               </button>
+
+              <!-- Quick Appearance Popover (1-Klik: Tema, Kerapatan, & Ukuran Huruf) -->
+              <div class="appearance-popover-wrap">
+                <button type="button" class="btn-appearance-trigger" id="btn-appearance-top" title="Tampilan Cepat: Tema, Kerapatan & Ukuran Huruf" aria-haspopup="true" aria-expanded="false" aria-controls="appearance-popover">
+                  ${ICONS.density}
+                  <span class="btn-appearance-label" id="lbl-density-top">${getDensityMode() === 'compact' ? 'Rapat' : 'Nyaman'}</span>
+                </button>
+              </div>
 
               <!-- Tombol Sinkronisasi Data Cepat di Topbar -->
               <button type="button" class="btn btn-ghost btn-icon btn-sm btn-sync" id="btn-sync-top" title="Sinkronisasi Data Global (F5)" aria-label="Sinkronisasi Data">
@@ -1276,6 +1290,15 @@ class App {
             </div>
           </header>
 
+          <!-- Workspace Multi-Tab Bar ala Accurate POS (Tablet & Desktop >= 768px) -->
+          <div class="workspace-tabbar" id="workspace-tabbar" role="tablist" aria-label="Tab Halaman Terbuka">
+            <div class="workspace-tab-list" id="workspace-tab-list"></div>
+            <button type="button" class="workspace-tab-more" id="btn-workspace-tab-more" title="Daftar Tab Terbuka & Tutup Tab" aria-haspopup="true" aria-expanded="false" aria-controls="workspace-tab-menu">
+              <span id="lbl-workspace-tab-count">1</span>
+              ${ICONS.chevronDown}
+            </button>
+          </div>
+
           <!-- Banner Status Koneksi Realtime (Online/Offline Native Strip) -->
           <div class="net-status-bar" id="net-status-bar" role="status" aria-live="polite"></div>
 
@@ -1284,6 +1307,9 @@ class App {
             ${ICONS.refresh}
             <span id="ptr-label">Tarik untuk segarkan</span>
           </div>
+
+          <!-- Checklist Mulai Cepat Toko Baru (otomatis hilang untuk toko operasional) -->
+          <div class="onboarding-bar" id="onboarding-bar" aria-live="polite"></div>
 
           <!-- Konten Halaman -->
           <main class="content masuk" id="page-content" role="main">
@@ -1295,6 +1321,81 @@ class App {
         <button type="button" class="scroll-top-fab" id="btn-scroll-top" title="Kembali ke Atas" aria-label="Kembali ke Atas">
           ${ICONS.arrowUp}
         </button>
+
+        <!-- Popover Submenu Kategori Rail (Accurate Online Style >= 768px) -->
+        <div class="rail-popout" id="rail-popout" role="dialog" aria-label="Menu Kategori">
+          <div class="rail-popout-head">
+            <span id="rail-popout-title">Menu</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-close-rail-popout" aria-label="Tutup">${ICONS.x}</button>
+          </div>
+          <div class="rail-popout-list" id="rail-popout-list"></div>
+        </div>
+
+        <!-- Popover Daftar Tab Terbuka (Accurate Workspace Tab Switcher) -->
+        <div class="workspace-tab-menu" id="workspace-tab-menu" role="dialog" aria-label="Daftar Tab Terbuka">
+          <div class="workspace-tab-menu-head">
+            <span>Tab Terbuka</span>
+            <span class="mono" id="lbl-workspace-tab-head-count">1</span>
+          </div>
+          <div class="workspace-tab-menu-list" id="workspace-tab-menu-list"></div>
+          <div class="workspace-tab-menu-foot">
+            <button type="button" class="btn btn-secondary btn-xs grow" id="btn-tabs-close-others">Tutup Lainnya</button>
+            <button type="button" class="btn btn-ghost btn-xs text-danger" id="btn-tabs-close-all">Tutup Semua</button>
+          </div>
+        </div>
+
+        <!-- Popover Pusat Notifikasi Pintar (Topbar) -->
+        <div class="notif-popover" id="notif-popover" role="dialog" aria-label="Pusat Notifikasi Operasional">
+          <div class="notif-popover-head">
+            <span class="notif-popover-title">Notifikasi Operasional</span>
+            <div class="row" style="gap: 4px;">
+              <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-refresh-notif" title="Segarkan Peringatan" aria-label="Segarkan">${ICONS.refresh}</button>
+              <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-close-notif" aria-label="Tutup">${ICONS.x}</button>
+            </div>
+          </div>
+          <div class="notif-popover-body" id="notif-popover-body"></div>
+          <div class="notif-popover-foot">
+            <span id="notif-popover-summary">Memantau stok &amp; tagihan</span>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-notif-goto-dashboard">Buka Laporan</button>
+          </div>
+        </div>
+
+        <!-- Quick Appearance Popover (1-Klik dari Topbar) -->
+        <div class="appearance-popover" id="appearance-popover" role="dialog" aria-label="Pengaturan Tampilan Cepat">
+          <div class="appearance-popover-head">
+            <span class="appearance-popover-title">Tampilan Cepat</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-close-appearance" aria-label="Tutup">${ICONS.x}</button>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Suasana Layar</span>
+            <div class="appearance-seg" id="quick-theme-seg">
+              <button type="button" data-q-theme="light">Terang</button>
+              <button type="button" data-q-theme="warm">Hangat</button>
+              <button type="button" data-q-theme="dark">Gelap</button>
+            </div>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Kerapatan Tata Letak</span>
+            <div class="appearance-seg" id="quick-density-seg">
+              <button type="button" data-q-density="comfortable">Nyaman</button>
+              <button type="button" data-q-density="compact">Rapat ERP</button>
+            </div>
+          </div>
+          <div class="appearance-group">
+            <span class="appearance-group-label">Ukuran Huruf</span>
+            <div class="appearance-seg" id="quick-font-seg">
+              <button type="button" data-q-font="kecil">Kecil</button>
+              <button type="button" data-q-font="normal">Standar</button>
+              <button type="button" data-q-font="besar">Besar</button>
+            </div>
+          </div>
+          <div class="appearance-popover-foot">
+            <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-open-full-theme">
+              ${ICONS.palette}
+              <span>Warna Aksen &amp; Font Lengkap</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Bottom Navigation Mobile -->
         <nav class="bottomnav" id="bottomnav" aria-label="Navigasi Bawah">
@@ -1345,13 +1446,39 @@ class App {
       groups[r.group].push(r);
     });
 
-    let html = '';
+    const GROUP_META = {
+      Transaksi: { short: 'Kasir', icon: ICONS.cashier },
+      'Katalog & Stok': { short: 'Stok', icon: ICONS.box },
+      'Mitra & Loyalitas': { short: 'Mitra', icon: ICONS.users },
+      Keuangan: { short: 'Keuangan', icon: ICONS.wallet },
+      Sistem: { short: 'Sistem', icon: ICONS.settings }
+    };
+
+    this._sidebarGroups = groups;
+
+    // 1. Rail Ikon Kategori ringkas untuk Desktop & Tablet (ala Accurate Online — tanpa scroll/slide panjang)
+    const activeGroup = this.currentRoute?.group || 'Transaksi';
+    let railHtml = '<div class="sidebar-rail-cats" role="navigation" aria-label="Kategori Menu">';
     Object.entries(groups).forEach(([groupName, items]) => {
-      html += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
+      const meta = GROUP_META[groupName] || { short: groupName, icon: items[0]?.icon || ICONS.grid };
+      const isAktif = groupName === activeGroup;
+      railHtml += `
+        <button type="button" class="rail-cat-btn ${isAktif ? 'is-active' : ''}" data-rail-group="${escapeHtml(groupName)}" title="${escapeHtml(groupName)}" aria-haspopup="true" aria-expanded="false">
+          ${meta.icon}
+          <span class="rail-cat-label">${escapeHtml(meta.short)}</span>
+        </button>
+      `;
+    });
+    railHtml += '</div>';
+
+    // 2. Daftar lengkap untuk Mobile Drawer (< 768px)
+    let mobileHtml = '<div class="sidebar-mobile-list">';
+    Object.entries(groups).forEach(([groupName, items]) => {
+      mobileHtml += `<div class="nav-group-title">${escapeHtml(groupName)}</div>`;
       items.forEach((r) => {
         const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
         const labelTooltip = isLockedPro ? `${r.shortTitle || r.title} (PRO)` : (r.shortTitle || r.title);
-        html += `
+        mobileHtml += `
           <a href="${r.path}" class="nav-link" data-path="${r.path}" id="nav-side-${r.id}" title="${escapeHtml(labelTooltip)}" data-tooltip="${escapeHtml(labelTooltip)}">
             ${r.icon}
             <span class="nav-label">${escapeHtml(r.shortTitle || r.title)}</span>
@@ -1360,8 +1487,102 @@ class App {
         `;
       });
     });
+    mobileHtml += '</div>';
 
-    navEl.innerHTML = html;
+    navEl.innerHTML = railHtml + mobileHtml;
+    this.ikatEventRailPopout();
+  }
+
+  ikatEventRailPopout() {
+    const popEl = $('#rail-popout');
+    const titleEl = $('#rail-popout-title');
+    const listEl = $('#rail-popout-list');
+    if (!popEl || !listEl) return;
+
+    const tutupPopout = () => {
+      popEl.classList.remove('is-open');
+      $$('.rail-cat-btn').forEach((b) => {
+        b.classList.remove('is-open');
+        b.setAttribute('aria-expanded', 'false');
+      });
+    };
+    this._tutupRailPopout = tutupPopout;
+
+    const bukaPopout = (btn, groupName) => {
+      const items = (this._sidebarGroups && this._sidebarGroups[groupName]) || [];
+      if (!items.length) return;
+      if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+      if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+      if (typeof this._tutupTabMenu === 'function') this._tutupTabMenu();
+
+      const sudahTerbuka = btn.classList.contains('is-open') && popEl.classList.contains('is-open');
+      if (sudahTerbuka) {
+        tutupPopout();
+        return;
+      }
+
+      const showProBadges = Boolean(store.get('token') && store.getTenant() && !store.isPro());
+      const aktifPath = this.currentRoute?.path || '';
+      if (titleEl) titleEl.textContent = groupName;
+
+      listEl.innerHTML = items.map((r) => {
+        const isLockedPro = showProBadges && PRO_ONLY_ROUTES.includes(r.id);
+        const isCurr = r.path === aktifPath;
+        return `
+          <a href="${r.path}" class="rail-popout-item" data-pop-path="${r.path}" ${isCurr ? 'aria-current="page"' : ''}>
+            ${r.icon}
+            <span class="grow">${escapeHtml(r.shortTitle || r.title)}</span>
+            ${isLockedPro ? '<span class="badge badge-warning badge-sm" style="font-size: var(--fs-2xs);">PRO</span>' : ''}
+          </a>
+        `;
+      }).join('');
+
+      $$('.rail-cat-btn').forEach((b) => {
+        const match = b === btn;
+        b.classList.toggle('is-open', match);
+        b.setAttribute('aria-expanded', match ? 'true' : 'false');
+      });
+
+      // Posisikan vertikal sejajar tombol kategori tanpa keluar viewport bawah
+      const rect = btn.getBoundingClientRect();
+      const topSafe = Math.max(58, Math.min(rect.top, window.innerHeight - Math.min(items.length * 42 + 64, 380)));
+      popEl.style.top = `${Math.round(topSafe)}px`;
+      popEl.classList.add('is-open');
+
+      listEl.querySelectorAll('.rail-popout-item').forEach((a) => {
+        a.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          haptic.light();
+          const p = a.getAttribute('data-pop-path');
+          tutupPopout();
+          if (p) this.goTo(p);
+        });
+      });
+    };
+
+    $$('.rail-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        haptic.light();
+        const grp = btn.getAttribute('data-rail-group') || '';
+        bukaPopout(btn, grp);
+      });
+    });
+
+    if (!this._railPopoutGlobalBound) {
+      this._railPopoutGlobalBound = true;
+      $('#btn-close-rail-popout')?.addEventListener('click', () => this._tutupRailPopout && this._tutupRailPopout());
+      document.addEventListener('click', (e) => {
+        if (!popEl.classList.contains('is-open')) return;
+        if (popEl.contains(e.target) || e.target.closest('.rail-cat-btn')) return;
+        if (this._tutupRailPopout) this._tutupRailPopout();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && popEl.classList.contains('is-open') && this._tutupRailPopout) {
+          this._tutupRailPopout();
+        }
+      });
+    }
   }
 
   renderBottomNav() {
@@ -1406,36 +1627,101 @@ class App {
 
     $('#btn-sync-top')?.addEventListener('click', triggerSyncHandler);
 
-    const syncDensityBtnUi = (mode) => {
-      const btnD = $('#btn-density-top');
-      const lblD = $('#lbl-density-top');
-      const isCompact = mode === 'compact';
-      if (btnD) {
-        btnD.classList.toggle('is-compact', isCompact);
-        btnD.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
-        btnD.title = isCompact
-          ? 'Mode Rapat (Compact ERP) aktif — klik untuk kembali ke Nyaman'
-          : 'Mode Nyaman (Standar) aktif — klik untuk beralih ke Rapat (Compact ERP)';
-      }
-      if (lblD) lblD.textContent = isCompact ? 'Rapat' : 'Nyaman';
-    };
-    syncDensityBtnUi(getDensityMode());
+    const btnAppearance = $('#btn-appearance-top');
+    const popAppearance = $('#appearance-popover');
 
-    $('#btn-density-top')?.addEventListener('click', () => {
+    const syncQuickAppearanceUi = () => {
+      const cfg = getThemeConfig();
+      const density = getDensityMode();
+      const lblD = $('#lbl-density-top');
+      if (lblD) lblD.textContent = density === 'compact' ? 'Rapat' : 'Nyaman';
+
+      popAppearance?.querySelectorAll('[data-q-theme]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-q-theme') === cfg.theme ? 'true' : 'false');
+      });
+      popAppearance?.querySelectorAll('[data-q-density]').forEach((b) => {
+        b.setAttribute('aria-pressed', b.getAttribute('data-q-density') === density ? 'true' : 'false');
+      });
+      popAppearance?.querySelectorAll('[data-q-font]').forEach((b) => {
+        const fid = b.getAttribute('data-q-font');
+        const curFont = cfg.font || 'normal';
+        const aktif = curFont === fid
+          || (fid === 'kecil' && curFont === 'ringkas')
+          || (fid === 'besar' && curFont === 'ekstra');
+        b.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+      });
+    };
+
+    const tutupAppearancePopover = () => {
+      popAppearance?.classList.remove('is-open');
+      btnAppearance?.setAttribute('aria-expanded', 'false');
+    };
+    this._tutupAppearancePopover = tutupAppearancePopover;
+
+    syncQuickAppearanceUi();
+
+    btnAppearance?.addEventListener('click', (e) => {
+      e.stopPropagation();
       haptic.light();
-      const next = toggleDensityMode();
-      syncDensityBtnUi(next);
-      showToast(
-        next === 'compact'
-          ? 'Mode Rapat (Compact ERP) diaktifkan — baris tabel & form lebih padat.'
-          : 'Mode Nyaman (Standar) diaktifkan.',
-        'info',
-        2000
-      );
+      if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+      const willOpen = !popAppearance?.classList.contains('is-open');
+      if (willOpen) {
+        syncQuickAppearanceUi();
+        popAppearance?.classList.add('is-open');
+        btnAppearance.setAttribute('aria-expanded', 'true');
+      } else {
+        tutupAppearancePopover();
+      }
     });
 
-    window.addEventListener('pos-density-change', (ev) => {
-      syncDensityBtnUi(ev?.detail?.density || getDensityMode());
+    $('#btn-close-appearance')?.addEventListener('click', () => tutupAppearancePopover());
+
+    popAppearance?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btnT = e.target.closest('[data-q-theme]');
+      if (btnT) {
+        haptic.light();
+        const mode = btnT.getAttribute('data-q-theme');
+        setThemeMode(mode);
+        syncStatusBarWithTheme(mode);
+        syncQuickAppearanceUi();
+        return;
+      }
+      const btnD = e.target.closest('[data-q-density]');
+      if (btnD) {
+        haptic.light();
+        const next = setDensityMode(btnD.getAttribute('data-q-density'));
+        syncQuickAppearanceUi();
+        showToast(next === 'compact' ? 'Mode Rapat (Compact ERP) aktif.' : 'Mode Nyaman (Standar) aktif.', 'info', 1800);
+        return;
+      }
+      const btnF = e.target.closest('[data-q-font]');
+      if (btnF) {
+        haptic.light();
+        setFontSizePreset(btnF.getAttribute('data-q-font'));
+        syncQuickAppearanceUi();
+      }
+    });
+
+    $('#btn-open-full-theme')?.addEventListener('click', () => {
+      tutupAppearancePopover();
+      bukaDialogTemaHandler();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popAppearance?.classList.contains('is-open')) return;
+      if (popAppearance.contains(e.target) || btnAppearance?.contains(e.target)) return;
+      tutupAppearancePopover();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popAppearance?.classList.contains('is-open')) {
+        tutupAppearancePopover();
+      }
+    });
+
+    window.addEventListener('pos-density-change', () => {
+      syncQuickAppearanceUi();
     });
 
     $('#btn-offline-queue-top')?.addEventListener('click', () => {
@@ -1651,9 +1937,10 @@ class App {
       }
 
       const curCfg = getThemeConfig();
+      const quickFontOpts = FONT_SIZE_PRESETS.filter((f) => ['kecil', 'normal', 'besar'].includes(f.id));
       const modalUser = showModal({
         title: 'Akun Pengguna & Preferensi',
-        isSheet: true,
+        size: 'sm',
         body: `
           <div class="stack">
             <div class="row" style="gap: var(--sp-3);">
@@ -1689,12 +1976,17 @@ class App {
                   </button>
                 `).join('')}
               </div>
-              <div class="row" style="gap: 4px; margin-top: 4px;" id="quick-user-fonts">
-                ${FONT_SIZE_PRESETS.map((f) => `
-                  <button type="button" class="btn btn-xs grow ${curCfg.font === f.id ? 'btn-primary' : 'btn-secondary'}" data-quick-font="${f.id}" title="Ukuran Huruf ${escapeHtml(f.nama)} (${f.pct}%)">
-                    <span>${escapeHtml(f.nama)} (${f.pct}%)</span>
-                  </button>
-                `).join('')}
+              <div class="row" style="gap: 6px; margin-top: 4px;" id="quick-user-fonts">
+                ${quickFontOpts.map((f) => {
+          const isAktif = curCfg.font === f.id
+            || (f.id === 'kecil' && curCfg.font === 'ringkas')
+            || (f.id === 'besar' && curCfg.font === 'ekstra');
+          return `
+                    <button type="button" class="btn btn-xs grow ${isAktif ? 'btn-primary' : 'btn-secondary'}" data-quick-font="${f.id}" title="Ukuran Huruf ${escapeHtml(f.nama)} (${f.pct}%)">
+                      <span>${escapeHtml(f.nama)} (${f.pct}%)</span>
+                    </button>
+                  `;
+        }).join('')}
               </div>
             </div>
 
@@ -1716,7 +2008,7 @@ class App {
               <button type="button" class="list-item" id="btn-menu-shift">
                 <div class="list-item-icon" style="background: var(--primary-soft); color: var(--primary-soft-text);">${ICONS.banknote}</div>
                 <div class="grow">
-                  <div class="list-item-title">Kas &amp; Shift Kasir (X-Report)</div>
+                  <div class="list-item-title">Kas &amp; Shift Kasir</div>
                   <div class="list-item-sub">Hitung saldo laci &amp; cetak laporan kasir (F3)</div>
                 </div>
               </button>
@@ -1725,6 +2017,13 @@ class App {
                 <div class="grow">
                   <div class="list-item-title">Ganti PIN Keamanan</div>
                   <div class="list-item-sub">Ubah 6 angka PIN masuk akun Anda</div>
+                </div>
+              </button>
+              <button type="button" class="list-item" id="btn-menu-tentang">
+                <div class="list-item-icon">${ICONS.info}</div>
+                <div class="grow">
+                  <div class="list-item-title">Tentang Aplikasi &amp; Legal</div>
+                  <div class="list-item-sub">Profil pengembang, Syarat &amp; Ketentuan, &amp; Kebijakan Privasi</div>
                 </div>
               </button>
               <button type="button" class="list-item text-danger" id="btn-menu-logout">
@@ -1819,6 +2118,11 @@ class App {
         tampilkanDialogWajibGantiPin(store.get('token'));
       });
 
+      document.getElementById('btn-menu-tentang')?.addEventListener('click', () => {
+        modalUser.close();
+        this.goTo('#/tentang');
+      });
+
       document.getElementById('btn-menu-logout')?.addEventListener('click', () => {
         modalUser.close();
         konfirmasiLogout();
@@ -1853,6 +2157,767 @@ class App {
     this.updateNetStatusBar(typeof navigator === 'undefined' ? true : navigator.onLine, true);
     this.setupScrollEnhancements();
     this.setupPullToRefresh();
+    this.setupGlobalUxEnhancements();
+    this.setupSmartNotificationsAndOnboarding();
+    this.setupWorkspaceTabs();
+  }
+
+  /**
+   * Multi-Tab Workspace Bar ala Accurate Online / Accurate POS (v2.4.23)
+   * Membuka beberapa menu sekaligus sebagai tab dengan tombol tutup (x) & counter dropdown (N v).
+   */
+  setupWorkspaceTabs() {
+    const MAX_TABS = 10;
+    const STORAGE_KEY = 'pos_workspace_open_tabs_v1';
+    const RUTE_DIKECUALIKAN = new Set(['lainnya', 'desainsistem', 'lisensi-admin']);
+
+    const bacaTabsLokal = () => {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((id) => ROUTES.find((r) => r.id === id))
+          .filter((r) => r && !RUTE_DIKECUALIKAN.has(r.id))
+          .slice(0, MAX_TABS);
+      } catch (_) {
+        return [];
+      }
+    };
+
+    const simpanTabsLokal = (tabs) => {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tabs.map((t) => t.id)));
+      } catch (_) { }
+    };
+
+    this._openTabs = bacaTabsLokal();
+
+    const menuEl = $('#workspace-tab-menu');
+    const btnMore = $('#btn-workspace-tab-more');
+
+    const tutupTabMenu = () => {
+      menuEl?.classList.remove('is-open');
+      btnMore?.setAttribute('aria-expanded', 'false');
+    };
+    this._tutupTabMenu = tutupTabMenu;
+
+    const renderTabs = () => {
+      const appEl = $('.app');
+      const listEl = $('#workspace-tab-list');
+      const menuListEl = $('#workspace-tab-menu-list');
+      const lblCount = $('#lbl-workspace-tab-count');
+      const lblHeadCount = $('#lbl-workspace-tab-head-count');
+      const user = store.get('user');
+      const token = store.get('token');
+
+      if (!user || !token || this._openTabs.length === 0) {
+        appEl?.classList.remove('has-workspace-tabs');
+        if (listEl) listEl.innerHTML = '';
+        tutupTabMenu();
+        return;
+      }
+
+      // Filter hanya rute yang diizinkan untuk peran aktif
+      this._openTabs = this._openTabs.filter((r) => !r.roles || r.roles.includes(user.role));
+      if (this._openTabs.length === 0) {
+        const defRute = ROUTES.find((r) => r.id === 'pos');
+        if (defRute) this._openTabs.push(defRute);
+      }
+      simpanTabsLokal(this._openTabs);
+
+      const aktifId = this.currentRoute?.id || '';
+      appEl?.classList.add('has-workspace-tabs');
+
+      if (lblCount) lblCount.textContent = String(this._openTabs.length);
+      if (lblHeadCount) lblHeadCount.textContent = `${this._openTabs.length} tab`;
+
+      if (listEl) {
+        listEl.innerHTML = this._openTabs.map((t) => {
+          const isAktif = t.id === aktifId;
+          const bolehTutup = this._openTabs.length > 1;
+          return `
+            <div class="workspace-tab ${isAktif ? 'is-active' : ''}" role="tab" aria-selected="${isAktif}" data-wtab-id="${t.id}" data-wtab-path="${t.path}" title="${escapeHtml(t.title)}">
+              <span class="workspace-tab-icon" aria-hidden="true">${t.icon}</span>
+              <span class="workspace-tab-label">${escapeHtml(t.shortTitle || t.title)}</span>
+              ${bolehTutup ? `
+                <button type="button" class="workspace-tab-close" data-wtab-close="${t.id}" title="Tutup tab ${escapeHtml(t.shortTitle || t.title)}" aria-label="Tutup tab ${escapeHtml(t.shortTitle || t.title)}">
+                  ${ICONS.x}
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Scroll tab aktif agar selalu terlihat di strip horizontal
+        const activeTabEl = listEl.querySelector('.workspace-tab.is-active');
+        if (activeTabEl) {
+          try { activeTabEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) { }
+        }
+      }
+
+      if (menuListEl) {
+        menuListEl.innerHTML = this._openTabs.map((t) => {
+          const isAktif = t.id === aktifId;
+          return `
+            <button type="button" class="workspace-tab-menu-item ${isAktif ? 'is-active' : ''}" data-wmenu-path="${t.path}">
+              ${t.icon}
+              <span class="grow" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(t.title)}</span>
+              ${isAktif ? '<span class="badge badge-primary" style="font-size: var(--fs-2xs);">Aktif</span>' : ''}
+            </button>
+          `;
+        }).join('');
+      }
+    };
+
+    const tutupSatuTab = (tabId) => {
+      if (this._openTabs.length <= 1) return;
+      const idx = this._openTabs.findIndex((t) => t.id === tabId);
+      if (idx === -1) return;
+      const menutupAktif = this.currentRoute?.id === tabId;
+      this._openTabs.splice(idx, 1);
+      simpanTabsLokal(this._openTabs);
+      if (menutupAktif) {
+        const nextTab = this._openTabs[Math.max(0, idx - 1)] || this._openTabs[0];
+        if (nextTab) this.goTo(nextTab.path);
+      } else {
+        renderTabs();
+      }
+    };
+
+    this.daftarkanTabWorkspace = (rute) => {
+      if (!rute || RUTE_DIKECUALIKAN.has(rute.id) || !store.get('token') || !store.get('user')) {
+        renderTabs();
+        return;
+      }
+      if (!this._openTabs.some((t) => t.id === rute.id)) {
+        // Pastikan POS Kasir ada di awal bila daftar masih kosong
+        if (this._openTabs.length === 0 && rute.id !== 'pos') {
+          const posRute = ROUTES.find((r) => r.id === 'pos');
+          if (posRute) this._openTabs.push(posRute);
+        }
+        this._openTabs.push(rute);
+        if (this._openTabs.length > MAX_TABS) {
+          // Buang tab paling lama yang bukan tab aktif dan bukan tab POS Kasir
+          const idxBuang = this._openTabs.findIndex((t) => t.id !== rute.id && t.id !== 'pos');
+          if (idxBuang !== -1) this._openTabs.splice(idxBuang, 1);
+          else this._openTabs.shift();
+        }
+        simpanTabsLokal(this._openTabs);
+      }
+      renderTabs();
+    };
+
+    $('#workspace-tab-list')?.addEventListener('click', (e) => {
+      const btnClose = e.target.closest('[data-wtab-close]');
+      if (btnClose) {
+        e.stopPropagation();
+        haptic.light();
+        tutupSatuTab(btnClose.getAttribute('data-wtab-close'));
+        return;
+      }
+      const tabEl = e.target.closest('[data-wtab-path]');
+      if (tabEl) {
+        haptic.light();
+        const path = tabEl.getAttribute('data-wtab-path');
+        if (path && path !== this.currentRoute?.path) this.goTo(path);
+      }
+    });
+
+    // Middle-click mouse pada tab untuk tutup cepat seperti browser/Accurate desktop
+    $('#workspace-tab-list')?.addEventListener('auxclick', (e) => {
+      if (e.button !== 1) return;
+      const tabEl = e.target.closest('[data-wtab-id]');
+      if (tabEl) {
+        e.preventDefault();
+        tutupSatuTab(tabEl.getAttribute('data-wtab-id'));
+      }
+    });
+
+    btnMore?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      haptic.light();
+      if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+      if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+      const willOpen = !menuEl?.classList.contains('is-open');
+      if (willOpen) {
+        renderTabs();
+        menuEl?.classList.add('is-open');
+        btnMore.setAttribute('aria-expanded', 'true');
+      } else {
+        tutupTabMenu();
+      }
+    });
+
+    $('#workspace-tab-menu-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-wmenu-path]');
+      if (!btn) return;
+      tutupTabMenu();
+      const path = btn.getAttribute('data-wmenu-path');
+      if (path && path !== this.currentRoute?.path) this.goTo(path);
+    });
+
+    $('#btn-tabs-close-others')?.addEventListener('click', () => {
+      tutupTabMenu();
+      if (!this.currentRoute) return;
+      this._openTabs = [this.currentRoute];
+      simpanTabsLokal(this._openTabs);
+      renderTabs();
+      showToast('Tab lainnya ditutup.', 'info', 1600);
+    });
+
+    $('#btn-tabs-close-all')?.addEventListener('click', () => {
+      tutupTabMenu();
+      const posRute = ROUTES.find((r) => r.id === 'pos');
+      this._openTabs = posRute ? [posRute] : [];
+      simpanTabsLokal(this._openTabs);
+      if (posRute && this.currentRoute?.id !== 'pos') {
+        this.goTo(posRute.path);
+      } else {
+        renderTabs();
+      }
+      showToast('Semua tab ditutup — kembali ke POS Kasir.', 'info', 1800);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menuEl?.classList.contains('is-open')) return;
+      if (menuEl.contains(e.target) || btnMore?.contains(e.target)) return;
+      tutupTabMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuEl?.classList.contains('is-open')) tutupTabMenu();
+    });
+
+    store.subscribe('user', (u) => {
+      if (!u) {
+        this._openTabs = [];
+        simpanTabsLokal([]);
+      }
+      renderTabs();
+    });
+  }
+
+  /**
+   * Pusat Notifikasi Pintar (Topbar) + Checklist Mulai Cepat Toko Baru (v2.4.16)
+   */
+  setupSmartNotificationsAndOnboarding() {
+    const btnNotif = $('#btn-notif-top');
+    const popNotif = $('#notif-popover');
+    const bodyNotif = $('#notif-popover-body');
+    const badgeNotif = $('#notif-count-badge');
+    const summaryNotif = $('#notif-popover-summary');
+
+    this._tagihanNotifCache = { fetchedAt: 0, piutangJatuh: 0, hutangJatuh: 0, totalPiutangNominal: 0, totalHutangNominal: 0 };
+
+    const safeGetLS = (k) => {
+      try { return localStorage.getItem(k); } catch (_) { return null; }
+    };
+    const safeSetLS = (k, v) => {
+      try { localStorage.setItem(k, v); } catch (_) { }
+    };
+
+    const tutupNotifPopover = () => {
+      popNotif?.classList.remove('is-open');
+      btnNotif?.setAttribute('aria-expanded', 'false');
+    };
+    this._tutupNotifPopover = tutupNotifPopover;
+
+    const kumpulkanItemNotifikasi = () => {
+      const items = [];
+      const user = store.get('user');
+      if (!user || !store.get('token')) return items;
+
+      const isAdminOrOwner = user.role === 'owner' || user.role === 'admin';
+
+      // 1. Antrean Transaksi Offline
+      const cntOffline = jumlahAntreanOffline();
+      if (cntOffline > 0) {
+        items.push({
+          level: 'warning',
+          icon: ICONS.cloud,
+          title: `${cntOffline} Transaksi Offline Menunggu Sinkron`,
+          desc: 'Ketuk untuk mengirim transaksi yang tertunda ke server cloud.',
+          aksi: () => bukaModalAntreanOffline({ onSelesai: () => this.perbaruiBadgeAntreanOffline() })
+        });
+      }
+
+      // 2. Stok Habis & Stok Kritis (0ms dari katalog lokal)
+      const produkAktif = ambilSemuaProdukLokalAktif();
+      if (Array.isArray(produkAktif) && produkAktif.length > 0) {
+        const habis = [];
+        const kritis = [];
+        for (let i = 0; i < produkAktif.length; i++) {
+          const p = produkAktif[i];
+          if (!p || p.aktif === false) continue;
+          const stok = Number(p.stok_total ?? ((Number(p.stok_toko || 0) + Number(p.stok_gudang || 0))));
+          const minStok = Number(p.stok_min || 0);
+          if (stok <= 0) {
+            habis.push(p.nama || 'Produk');
+          } else if (minStok > 0 && stok <= minStok) {
+            kritis.push(p.nama || 'Produk');
+          }
+        }
+
+        if (habis.length > 0) {
+          const contoh = habis.slice(0, 2).join(', ') + (habis.length > 2 ? `, +${habis.length - 2} lainnya` : '');
+          items.push({
+            level: 'danger',
+            icon: ICONS.alertTriangle,
+            title: `${habis.length} Barang Stok Habis`,
+            desc: contoh,
+            aksi: () => this.goTo('#/produk')
+          });
+        }
+
+        if (kritis.length > 0) {
+          const contoh = kritis.slice(0, 2).join(', ') + (kritis.length > 2 ? `, +${kritis.length - 2} lainnya` : '');
+          items.push({
+            level: 'warning',
+            icon: ICONS.box,
+            title: `${kritis.length} Barang Mendekati Stok Minimum`,
+            desc: contoh,
+            aksi: () => this.goTo('#/produk')
+          });
+        }
+      }
+
+      // 3. Piutang & Hutang Jatuh Tempo (Owner/Admin Pro, diisi saat lazy-check)
+      if (isAdminOrOwner && store.isPro()) {
+        const tc = this._tagihanNotifCache;
+        if (tc.piutangJatuh > 0) {
+          items.push({
+            level: 'danger',
+            icon: ICONS.wallet,
+            title: `${tc.piutangJatuh} Piutang Pelanggan Jatuh Tempo`,
+            desc: 'Segera tagih via WhatsApp agar arus kas toko tetap sehat.',
+            aksi: () => this.goTo('#/hutang-piutang')
+          });
+        }
+        if (tc.hutangJatuh > 0) {
+          items.push({
+            level: 'warning',
+            icon: ICONS.truck,
+            title: `${tc.hutangJatuh} Hutang Supplier Jatuh Tempo`,
+            desc: 'Cek daftar faktur supplier yang sudah melewati jatuh tempo.',
+            aksi: () => this.goTo('#/hutang-piutang')
+          });
+        }
+      }
+
+      // 4. Masa Aktif Paket Trial / Bisnis Pro mendekati habis (<= 7 hari)
+      const stLis = ambilStatusLisensiAktif();
+      if (user.role === 'owner' && stLis && stLis.berakhir_pada && Number.isFinite(stLis.sisa_hari) && stLis.sisa_hari >= 0 && stLis.sisa_hari <= 7) {
+        items.push({
+          level: 'info',
+          icon: ICONS.sparkles,
+          title: `Masa Aktif ${stLis.label_paket || 'Paket'} Sisa ${stLis.sisa_hari} Hari`,
+          desc: `Berakhir pada ${stLis.berakhir_pada}. Perpanjang agar fitur Bisnis Pro tetap aktif.`,
+          aksi: () => bukaModalUpgradePro()
+        });
+      }
+
+      return items;
+    };
+
+    const renderNotifPopover = () => {
+      const items = kumpulkanItemNotifikasi();
+      const total = items.length;
+      const adaUrgent = items.some((it) => it.level === 'danger');
+
+      if (badgeNotif) {
+        badgeNotif.textContent = total > 9 ? '9+' : String(total);
+        badgeNotif.classList.toggle('is-visible', total > 0);
+        badgeNotif.classList.toggle('is-info', total > 0 && !adaUrgent);
+      }
+
+      if (summaryNotif) {
+        summaryNotif.textContent = total > 0
+          ? `${total} hal perlu perhatian`
+          : 'Semua operasional aman terkendali';
+      }
+
+      if (!bodyNotif) return;
+      if (total === 0) {
+        bodyNotif.innerHTML = `
+          <div class="notif-empty">
+            <div class="notif-empty-icon">${ICONS.checkCircle}</div>
+            <div class="fw-semibold text-sm" style="color: var(--text);">Semua Terkendali</div>
+            <div class="text-xs">Tidak ada stok habis, stok menipis, tagihan jatuh tempo, atau antrean tertunda.</div>
+          </div>
+        `;
+        return;
+      }
+
+      bodyNotif.innerHTML = items.map((it, idx) => `
+        <button type="button" class="notif-item" data-notif-idx="${idx}">
+          <span class="notif-icon is-${it.level}">${it.icon}</span>
+          <span class="notif-meta">
+            <span class="notif-item-title">${escapeHtml(it.title)}</span>
+            <span class="notif-item-desc">${escapeHtml(it.desc)}</span>
+          </span>
+        </button>
+      `).join('');
+
+      bodyNotif.querySelectorAll('.notif-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-notif-idx'));
+          const target = items[i];
+          tutupNotifPopover();
+          if (target && typeof target.aksi === 'function') target.aksi();
+        });
+      });
+    };
+
+    const segarkanTagihanJatuhTempo = async (paksa = false) => {
+      const user = store.get('user');
+      if (!user || !store.get('token') || !store.isPro()) return;
+      if (user.role !== 'owner' && user.role !== 'admin') return;
+      const now = Date.now();
+      if (!paksa && now - (this._tagihanNotifCache.fetchedAt || 0) < 300000) return;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      try {
+        const [resPiu, resHut] = await Promise.all([
+          apiCall('piutang.list', { status: 'belum_lunas', limit: 100 }, { skipCache: paksa }).catch(() => null),
+          apiCall('hutang.list', { status: 'belum_lunas', limit: 100 }, { skipCache: paksa }).catch(() => null)
+        ]);
+        const listPiu = Array.isArray(resPiu?.items) ? resPiu.items : [];
+        const listHut = Array.isArray(resHut?.items) ? resHut.items : [];
+        const piutangJatuh = listPiu.filter((x) => {
+          const jt = String(x.jatuh_tempo || '').slice(0, 10);
+          return jt && jt <= todayStr && Number(x.sisa || 0) > 0;
+        }).length;
+        const hutangJatuh = listHut.filter((x) => {
+          const jt = String(x.jatuh_tempo || '').slice(0, 10);
+          return jt && jt <= todayStr && Number(x.sisa || 0) > 0;
+        }).length;
+        this._tagihanNotifCache = { fetchedAt: Date.now(), piutangJatuh, hutangJatuh };
+        renderNotifPopover();
+      } catch (_) { }
+    };
+
+    this.perbaruiNotifikasiPintar = (opts = {}) => {
+      renderNotifPopover();
+      if (opts.cekTagihan) segarkanTagihanJatuhTempo(Boolean(opts.paksa));
+    };
+
+    btnNotif?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      haptic.light();
+      if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+      const willOpen = !popNotif?.classList.contains('is-open');
+      if (willOpen) {
+        renderNotifPopover();
+        popNotif?.classList.add('is-open');
+        btnNotif.setAttribute('aria-expanded', 'true');
+        segarkanTagihanJatuhTempo(false);
+      } else {
+        tutupNotifPopover();
+      }
+    });
+
+    $('#btn-close-notif')?.addEventListener('click', () => tutupNotifPopover());
+    $('#btn-refresh-notif')?.addEventListener('click', () => {
+      haptic.light();
+      renderNotifPopover();
+      segarkanTagihanJatuhTempo(true);
+      showToast('Peringatan operasional diperbarui.', 'info', 1600);
+    });
+    $('#btn-notif-goto-dashboard')?.addEventListener('click', () => {
+      tutupNotifPopover();
+      this.goTo('#/dashboard');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popNotif?.classList.contains('is-open')) return;
+      if (popNotif.contains(e.target) || btnNotif?.contains(e.target)) return;
+      tutupNotifPopover();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popNotif?.classList.contains('is-open')) tutupNotifPopover();
+    });
+
+    // ---- Checklist Mulai Cepat Toko Baru (Smart Onboarding) ----
+    const renderOnboardingChecklist = () => {
+      const bar = $('#onboarding-bar');
+      if (!bar) return;
+
+      const user = store.get('user');
+      const token = store.get('token');
+      const routeId = this.currentRoute?.id || '';
+      const ruteDikecualikan = ['sistem', 'desainsistem', 'lisensi-admin', 'lainnya'];
+
+      if (!user || !token || user.role !== 'owner' || ruteDikecualikan.includes(routeId)) {
+        bar.classList.remove('is-visible');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const kodeToko = ambilKodeTokoAktif() || 'DEFAULT';
+      const dismissKey = `pos_onb_dismiss_${kodeToko}`;
+      const collapseKey = `pos_onb_collapse_${kodeToko}`;
+      const printerKey = `pos_onb_printer_${kodeToko}`;
+      const saleKey = `pos_onb_sale_${kodeToko}`;
+
+      if (safeGetLS(dismissKey) === '1') {
+        bar.classList.remove('is-visible');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const produkAktif = ambilSemuaProdukLokalAktif();
+      // Tunggu sampai katalog awal selesai dimuat agar tidak muncul sekilas lalu hilang pada toko lama
+      if (!Array.isArray(produkAktif)) {
+        bar.classList.remove('is-visible');
+        return;
+      }
+
+      const toko = store.get('toko') || {};
+      const peng = store.get('pengaturan') || {};
+      const punyaIdentitas = Boolean((toko.alamat || peng.toko_alamat) && (toko.hp || peng.toko_hp));
+      const jumlahProduk = produkAktif.length;
+
+      // Toko lama / akun demo yang sudah mapan (>= 5 produk & identitas terisi) tidak perlu diganggu onboarding
+      if (jumlahProduk >= 5 && punyaIdentitas) {
+        safeSetLS(dismissKey, '1');
+        bar.classList.remove('is-visible');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const step1Done = punyaIdentitas || Boolean(store.getLogoToko());
+      const step2Done = jumlahProduk > 0;
+      const step3Done = safeGetLS(printerKey) === '1' || Boolean(safeGetLS('pos_printer_paper_width'));
+      const step4Done = safeGetLS(saleKey) === '1';
+
+      const steps = [
+        {
+          id: 'profil',
+          done: step1Done,
+          title: 'Lengkapi Profil & Logo Toko',
+          sub: 'Nama, alamat, WA & logo untuk struk',
+          aksi: () => this.goTo('#/pengaturan')
+        },
+        {
+          id: 'produk',
+          done: step2Done,
+          title: 'Tambah Produk Pertama',
+          sub: 'Input manual atau import dari Excel',
+          aksi: () => this.goTo('#/produk')
+        },
+        {
+          id: 'printer',
+          done: step3Done,
+          title: 'Atur & Uji Printer Struk',
+          sub: 'USB PC, Bluetooth HP, atau Cetak A5',
+          aksi: () => {
+            safeSetLS(printerKey, '1');
+            bukaKoneksiPrinterLazy();
+            renderOnboardingChecklist();
+          }
+        },
+        {
+          id: 'transaksi',
+          done: step4Done,
+          title: 'Coba Transaksi Pertama',
+          sub: 'Buka kasir & cetak nota uji coba',
+          aksi: () => this.goTo('#/pos')
+        }
+      ];
+
+      const selesaiCount = steps.filter((s) => s.done).length;
+      if (selesaiCount >= steps.length) {
+        safeSetLS(dismissKey, '1');
+        bar.classList.remove('is-visible');
+        bar.innerHTML = '';
+        return;
+      }
+
+      const pct = Math.round((selesaiCount / steps.length) * 100);
+      const isCollapsed = safeGetLS(collapseKey) === '1';
+
+      bar.innerHTML = `
+        <div class="onboarding-card ${isCollapsed ? 'is-collapsed' : ''}" id="onboarding-card-inner">
+          <div class="onboarding-head">
+            <div class="onboarding-head-left">
+              <span class="onboarding-badge">Mulai Cepat • ${selesaiCount}/${steps.length}</span>
+              <span class="onboarding-title">Siapkan Toko Anda dalam 4 Langkah</span>
+            </div>
+            <div class="row" style="gap: 4px;">
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-onb-toggle">${isCollapsed ? 'Tampilkan' : 'Ringkas'}</button>
+              <button type="button" class="btn btn-ghost btn-icon btn-xs" id="btn-onb-dismiss" title="Sembunyikan Panduan Mulai Cepat" aria-label="Tutup Panduan">${ICONS.x}</button>
+            </div>
+          </div>
+          <div class="onboarding-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="onboarding-progress-fill" style="width: ${pct}%;"></div>
+          </div>
+          <div class="onboarding-steps">
+            ${steps.map((s) => `
+              <button type="button" class="onboarding-step ${s.done ? 'is-done' : ''}" data-onb-step="${s.id}">
+                <span class="onboarding-step-check">${ICONS.check}</span>
+                <span class="onboarding-step-text">
+                  <span class="onboarding-step-title">${escapeHtml(s.title)}</span>
+                  <span class="onboarding-step-sub">${escapeHtml(s.sub)}</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      bar.classList.add('is-visible');
+
+      bar.querySelector('#btn-onb-toggle')?.addEventListener('click', () => {
+        haptic.light();
+        const nextCol = safeGetLS(collapseKey) !== '1';
+        safeSetLS(collapseKey, nextCol ? '1' : '0');
+        renderOnboardingChecklist();
+      });
+
+      bar.querySelector('#btn-onb-dismiss')?.addEventListener('click', () => {
+        haptic.light();
+        safeSetLS(dismissKey, '1');
+        bar.classList.remove('is-visible');
+        bar.innerHTML = '';
+        showToast('Panduan Mulai Cepat disembunyikan.', 'info', 2000);
+      });
+
+      bar.querySelectorAll('[data-onb-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          haptic.light();
+          const sid = btn.getAttribute('data-onb-step');
+          const found = steps.find((x) => x.id === sid);
+          if (found && typeof found.aksi === 'function') found.aksi();
+        });
+      });
+    };
+
+    this.renderOnboardingChecklist = renderOnboardingChecklist;
+
+    window.addEventListener('pos-bootstrap-ready', () => {
+      renderNotifPopover();
+      renderOnboardingChecklist();
+    });
+
+    window.addEventListener('pos-sale-completed', () => {
+      const kodeToko = ambilKodeTokoAktif() || 'DEFAULT';
+      safeSetLS(`pos_onb_sale_${kodeToko}`, '1');
+      renderNotifPopover();
+      renderOnboardingChecklist();
+    });
+
+    store.subscribe('toko', () => renderOnboardingChecklist());
+    store.subscribe('pengaturan', () => renderOnboardingChecklist());
+    let _notifUserKey = '';
+    store.subscribe('user', (u) => {
+      // Reset cache tagihan & tutup semua popover saat logout / ganti akun / ganti toko
+      // agar data jatuh tempo toko sebelumnya tidak bocor ke sesi berikutnya.
+      const key = u ? `${ambilKodeTokoAktif() || ''}::${u.id || u.username || ''}` : '';
+      if (key !== _notifUserKey) {
+        _notifUserKey = key;
+        this._tagihanNotifCache = { fetchedAt: 0, piutangJatuh: 0, hutangJatuh: 0 };
+      }
+      if (!u) {
+        [this._tutupNotifPopover, this._tutupAppearancePopover, this._tutupTabMenu, this._tutupRailPopout]
+          .forEach((fn) => { try { if (typeof fn === 'function') fn(); } catch (_) { } });
+      }
+      renderNotifPopover();
+      renderOnboardingChecklist();
+    });
+
+    // Jalankan evaluasi awal setelah boot selesai ringan
+    window.setTimeout(() => {
+      renderNotifPopover();
+      renderOnboardingChecklist();
+    }, 600);
+  }
+
+  /**
+   * Enhancement Kenyamanan Global (v2.4.15):
+   * 1. Tombol hapus cepat (x) otomatis di seluruh kotak pencarian (.input-group)
+   * 2. Auto-center tab & solid scroll-edge cue untuk tab horizontal HP/Tablet
+   */
+  setupGlobalUxEnhancements() {
+    const isSearchInput = (el) => {
+      if (!el || el.tagName !== 'INPUT') return false;
+      if (el.readOnly || el.disabled) return false;
+      if (el.type === 'search') return true;
+      if (el.type !== 'text') return false;
+      const group = el.closest('.input-group');
+      if (!group) return false;
+      const ph = String(el.getAttribute('placeholder') || '').toLowerCase();
+      const id = String(el.id || '').toLowerCase();
+      return ph.includes('cari') || ph.includes('search') || ph.includes('filter') || id.includes('cari') || id.includes('search');
+    };
+
+    const ensureClearBtn = (inp) => {
+      if (!isSearchInput(inp)) return;
+      const group = inp.closest('.input-group');
+      if (!group) return;
+      let btn = group.querySelector(':scope > .input-clear-btn');
+      if (!btn) {
+        group.classList.add('has-clear-btn');
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'input-clear-btn';
+        btn.setAttribute('aria-label', 'Kosongkan pencarian');
+        btn.title = 'Kosongkan pencarian';
+        btn.innerHTML = ICONS.x;
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          haptic.light();
+          inp.value = '';
+          btn.classList.remove('is-visible');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          inp.focus();
+        });
+        group.appendChild(btn);
+      }
+      btn.classList.toggle('is-visible', Boolean(inp.value && inp.value.length > 0));
+    };
+
+    document.addEventListener('input', (e) => ensureClearBtn(e.target), true);
+    document.addEventListener('focusin', (e) => ensureClearBtn(e.target), true);
+
+    const updateEdgeCue = (strip) => {
+      if (!strip) return;
+      const maxScroll = strip.scrollWidth - strip.clientWidth;
+      if (maxScroll <= 4) {
+        strip.removeAttribute('data-can-scroll-left');
+        strip.removeAttribute('data-can-scroll-right');
+        return;
+      }
+      strip.setAttribute('data-can-scroll-left', strip.scrollLeft > 4 ? 'true' : 'false');
+      strip.setAttribute('data-can-scroll-right', strip.scrollLeft < maxScroll - 4 ? 'true' : 'false');
+    };
+
+    this.refreshScrollEdgeCues = () => {
+      $$('#tabs-laporan, .segmented').forEach((strip) => {
+        updateEdgeCue(strip);
+        if (!strip.dataset.edgeCueBound) {
+          strip.dataset.edgeCueBound = '1';
+          strip.addEventListener('scroll', () => updateEdgeCue(strip), { passive: true });
+        }
+      });
+    };
+
+    document.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('#tabs-laporan > button, .segmented > button, .pos-category-chips > button');
+      if (!tabBtn) return;
+      const strip = tabBtn.parentElement;
+      if (strip && strip.scrollWidth > strip.clientWidth + 4) {
+        try {
+          tabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (_) { }
+        window.setTimeout(() => updateEdgeCue(strip), 240);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      this.refreshScrollEdgeCues();
+    }, { passive: true });
   }
 
   perbaruiBadgeAntreanOffline() {
@@ -2029,6 +3094,8 @@ class App {
     const stLis = ambilStatusLisensiAktif();
     if (stLis && !stLis.diizinkan) return;
     if (!store.get('token') || document.getElementById('cmd-palette-input')) return;
+    [this._tutupNotifPopover, this._tutupAppearancePopover, this._tutupTabMenu, this._tutupRailPopout]
+      .forEach((fn) => { try { if (typeof fn === 'function') fn(); } catch (_) { } });
 
     const user = store.get('user');
     const userRole = user ? user.role : 'kasir';
@@ -2051,6 +3118,18 @@ class App {
     }));
 
     const aksiCepat = [
+      {
+        grup: 'Aksi Cepat',
+        id: 'act-notif',
+        judul: 'Buka Notifikasi & Peringatan Toko',
+        sub: 'Cek stok habis, stok menipis, piutang/hutang jatuh tempo & antrean offline',
+        kataKunci: 'notifikasi lonceng peringatan stok habis kritis jatuh tempo piutang hutang',
+        ikon: ICONS.bell,
+        hint: 'Notif',
+        aksi: () => {
+          $('#btn-notif-top')?.click();
+        }
+      },
       {
         grup: 'Aksi Cepat',
         id: 'act-sync',
@@ -2081,6 +3160,21 @@ class App {
         hint: 'Tampilan',
         aksi: () => {
           bukaModalTemaWarna((cfg) => syncStatusBarWithTheme(cfg.theme));
+        }
+      },
+      {
+        grup: 'Aksi Cepat',
+        id: 'act-toggle-dark',
+        judul: getThemeConfig().theme === 'dark' ? 'Beralih ke Tema Terang Sejuk' : 'Beralih ke Tema Gelap Malam',
+        sub: 'Ganti suasana layar terang/gelap seketika tanpa menutup pekerjaan',
+        kataKunci: 'gelap terang dark light malam siang tema suasana',
+        ikon: getThemeConfig().theme === 'dark' ? ICONS.sun : ICONS.moon,
+        hint: 'Tema',
+        aksi: () => {
+          const next = getThemeConfig().theme === 'dark' ? 'light' : 'dark';
+          setThemeMode(next);
+          syncStatusBarWithTheme(next);
+          showToast(next === 'dark' ? 'Tema Gelap Malam aktif.' : 'Tema Terang Sejuk aktif.', 'info', 1800);
         }
       },
       {
@@ -2293,11 +3387,32 @@ class App {
     }
 
     this.currentRoute = rute;
+    if (typeof this._tutupAppearancePopover === 'function') this._tutupAppearancePopover();
+    if (typeof this._tutupNotifPopover === 'function') this._tutupNotifPopover();
+    if (typeof this._tutupTabMenu === 'function') this._tutupTabMenu();
+    if (typeof this._tutupRailPopout === 'function') this._tutupRailPopout();
     $('#btn-scroll-top')?.classList.remove('is-visible');
     $('.topbar')?.classList.remove('is-scrolled');
 
+    $$('.rail-cat-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-rail-group') === rute.group);
+    });
+
+    const crumbEl = $('#topbar-crumb');
+    if (crumbEl) {
+      crumbEl.textContent = (rute.group && rute.group !== 'Navigasi') ? rute.group : '';
+    }
+
     const titleEl = $('#topbar-title');
     if (titleEl) titleEl.textContent = rute.title;
+
+    if (typeof this.daftarkanTabWorkspace === 'function') this.daftarkanTabWorkspace(rute);
+
+    window.setTimeout(() => {
+      if (typeof this.refreshScrollEdgeCues === 'function') this.refreshScrollEdgeCues();
+      if (typeof this.renderOnboardingChecklist === 'function') this.renderOnboardingChecklist();
+      if (typeof this.perbaruiNotifikasiPintar === 'function') this.perbaruiNotifikasiPintar();
+    }, 180);
 
     // Perbarui judul tab/browser secara dinamis sesuai identitas toko
     const namaToko = store.getNamaToko ? store.getNamaToko() : 'POS Toko';
@@ -2353,17 +3468,17 @@ class App {
               ${ICONS.sparkles}
             </div>
             <div>
-              <span class="badge badge-warning">FITUR PAKET BISNIS PRO</span>
+              <span class="badge badge-warning">FITUR PAKET BISNIS PRO / TOKO PRIORITAS</span>
               <h2 style="margin-top: var(--sp-2);">${escapeHtml(rute.title)}</h2>
               <p class="text-sm text-muted" style="margin-top: 6px; line-height: 1.6;">
-                Modul <strong>${escapeHtml(rute.title)}</strong> tersedia khusus pada <strong>Paket Bisnis Pro (Rp 100.000/bulan)</strong>.
+                Modul <strong>${escapeHtml(rute.title)}</strong> tersedia khusus pada <strong>Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan)</strong>.
                 Seluruh data lama Anda tetap tersimpan 100% aman di database cloud PostgreSQL dan langsung aktif kembali setelah berlangganan.
               </p>
             </div>
             <div class="row" style="justify-content: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-2);">
               <button type="button" class="btn btn-primary" id="btn-gate-upgrade-pro">
                 ${ICONS.award}
-                <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+                <span>Upgrade ke Bisnis Pro (Rp 99.000/bln)</span>
               </button>
               <a href="#/pos" class="btn btn-secondary" style="text-decoration: none;">
                 ${ICONS.cashier}
@@ -2374,7 +3489,7 @@ class App {
         </div>
       `;
       content.querySelector('#btn-gate-upgrade-pro')?.addEventListener('click', () => {
-        bukaModalUpgradePro(`Modul "${rute.title}" membutuhkan Paket Bisnis Pro (Rp 100.000/bulan).`);
+        bukaModalUpgradePro(`Modul "${rute.title}" membutuhkan Paket Bisnis Pro / Toko Prioritas (Promo Rp 99.000/bulan).`);
       });
       return;
     }
@@ -2397,6 +3512,11 @@ class App {
     }
 
     const renderToken = ++this._renderSeq;
+
+    // Pastikan kunci scroll modal tidak pernah tertinggal saat berpindah halaman di perangkat HP
+    if (!document.querySelector('.overlay:not(.keluar)')) {
+      document.documentElement.classList.remove('pos-modal-open');
+    }
 
     window.scrollTo(0, 0);
     if (document.documentElement) document.documentElement.scrollTop = 0;
@@ -2526,18 +3646,14 @@ class App {
                   ${escapeHtml(stLis?.label_paket || 'Paket Basic (Gratis)')}
                 </span>
               </div>
-              <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
-                ${!isPro || isTrial ? `
+              ${!isPro || isTrial ? `
+                <div class="row" style="gap: var(--sp-2); flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary btn-sm" id="btn-sistem-upgrade-pro">
                     ${ICONS.sparkles}
-                    <span>Upgrade ke Bisnis Pro (Rp 100.000/bln)</span>
+                    <span>Upgrade ke Bisnis Pro (Rp 99.000/bln)</span>
                   </button>
-                ` : ''}
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-sistem-aktivasi-kode">
-                  ${ICONS.store}
-                  <span>Ganti Kode Toko</span>
-                </button>
-              </div>
+                </div>
+              ` : ''}
             </div>
           `;
       })()}
@@ -2591,12 +3707,6 @@ class App {
 
     $('#btn-sistem-upgrade-pro', container)?.addEventListener('click', () => {
       bukaModalUpgradePro();
-    });
-
-    $('#btn-sistem-aktivasi-kode', container)?.addEventListener('click', () => {
-      bukaModalAktivasiKodeToko(() => {
-        window.location.reload();
-      });
     });
 
     const statsPerawatanEl = $('#stats-perawatan-lokal', container);
@@ -2803,7 +3913,7 @@ class App {
     btnSimpan?.addEventListener('click', () => {
       const urlBaru = inputUrl.value.trim();
       if (!urlBaru || !/^https:\/\/.+/i.test(urlBaru)) {
-        showToast('URL Backend harus diawali https:// (mis. https://script.google.com/macros/s/.../exec).', 'warning', 4500);
+        showToast('URL Backend harus diawali https:// (mis. https://dibvlnoutezzusdjspxx.supabase.co/functions/v1/api).', 'warning', 4500);
         inputUrl.focus();
         return;
       }
@@ -2847,12 +3957,12 @@ class App {
 
             <dl class="kv">
               <dt>Nama Sistem</dt>
-              <dd>${escapeHtml(res.nama || 'GAFFI POS Digital SaaS')}</dd>
+              <dd>${escapeHtml(res.nama || 'GAFFI DIGITAL POS SaaS')}</dd>
 
               <dt>Status Database</dt>
               <dd>${isSupabase
-                ? '<span class="text-success fw-bold">Aktif (Supabase PostgreSQL 17 + 7 Edge Functions)</span>'
-                : (res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>')}</dd>
+            ? '<span class="text-success fw-bold">Aktif (Supabase PostgreSQL 17 + 7 Edge Functions)</span>'
+            : (res.db_siap ? `<span class="text-success fw-bold">Siap (${res.total_sheet || 38} Sheet Lengkap)</span>` : '<span class="text-danger fw-bold">Belum Siap</span>')}</dd>
 
               <dt>Waktu Server</dt>
               <dd class="num">${escapeHtml(res.waktu || res.waktu_server || '-')}</dd>
@@ -2962,7 +4072,8 @@ class App {
       addon: 'Pesan kertas struk thermal, printer Bluetooth, scanner & perangkat kasir',
       pengaturan: 'Profil toko, struk nota, printer & preferensi sistem',
       users: 'Manajemen pengguna, peran kasir/admin & ganti PIN',
-      sistem: 'Status server backend Apps Script, memori & diagnosis',
+      sistem: 'Status server cloud PostgreSQL, cache perangkat & diagnosis',
+      tentang: 'Identitas GAFFI DIGITAL POS, CEO/Founder, Syarat & Ketentuan, & Kebijakan Privasi',
       desainsistem: 'Pratinjau galeri komponen UI & dokumentasi visual'
     };
 
@@ -2987,10 +4098,10 @@ class App {
     const logoToko = String((store.get('toko') || {}).logo || (store.get('pengaturan') || {}).toko_logo_url || '').trim();
     const logoStyle = logoToko
       ? 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0; background: var(--surface); padding: 3px; border: 1px solid var(--border);'
-      : 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0;';
+      : 'width: 44px; height: 44px; font-size: var(--fs-lg); border-radius: var(--radius-xl); flex-shrink: 0; background: transparent; padding: 0; border: none;';
     const logoInner = logoToko
       ? `<img src="${escapeHtml(logoToko)}" alt="${escapeHtml(namaToko)}" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`
-      : ICONS.store;
+      : `<img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; border-radius: inherit; display: block;">`;
 
     let html = `
       <div class="menu-list-container">

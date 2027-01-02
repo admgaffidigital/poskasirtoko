@@ -663,6 +663,7 @@ export const THEME_MODES = [
 ];
 
 export const ACCENT_PALETTES = [
+  { id: 'slate', nama: 'Gaffi Navy', sub: 'Resmi serasi logo', hex: '#37506a' },
   { id: 'orange', nama: 'Oranye Bata', sub: 'Khas Toko Bangunan', hex: '#e8590c' },
   { id: 'blue', nama: 'Biru Samudra', sub: 'Korporat & Tenang', hex: '#2563eb' },
   { id: 'emerald', nama: 'Hijau Zamrud', sub: 'Segar & Finansial', hex: '#059669' },
@@ -758,10 +759,19 @@ export function initTheme() {
     }
   };
 
+  // Migrasi sekali jalan dari aksen bawaan lama ('orange') ke palet resmi logo baru ('slate')
+  try {
+    if (typeof localStorage !== 'undefined' && !localStorage.getItem('pos_brand_slate_v1')) {
+      if (localStorage.getItem('pos_accent') === 'orange') localStorage.setItem('pos_accent', 'slate');
+      if (st?.getItem('pos_accent') === 'orange') st.setItem('pos_accent', 'slate');
+      localStorage.setItem('pos_brand_slate_v1', '1');
+    }
+  } catch (_) { }
+
   const savedTheme = readKey('pos_theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
 
-  const savedAccent = readKey('pos_accent') || 'orange';
+  const savedAccent = readKey('pos_accent') || 'slate';
   document.documentElement.setAttribute('data-accent', savedAccent);
 
   const savedFont = readKey('pos_font') || 'normal';
@@ -835,7 +845,7 @@ export function getThemeConfig() {
 
   return {
     theme: document.documentElement.getAttribute('data-theme') || readKey('pos_theme') || 'light',
-    accent: document.documentElement.getAttribute('data-accent') || readKey('pos_accent') || 'orange',
+    accent: document.documentElement.getAttribute('data-accent') || readKey('pos_accent') || 'slate',
     font: fontId,
     fontScale: activeScale,
     fontPct: activePct,
@@ -853,7 +863,7 @@ export function setThemeMode(mode) {
 }
 
 export function setAccentColor(accent) {
-  const valid = ACCENT_PALETTES.some((a) => a.id === accent) ? accent : 'orange';
+  const valid = ACCENT_PALETTES.some((a) => a.id === accent) ? accent : 'slate';
   document.documentElement.setAttribute('data-accent', valid);
   getThemeStorage()?.setItem('pos_accent', valid);
   return valid;
@@ -1009,7 +1019,7 @@ export function bukaModalTemaWarna(onChanged = null) {
           </div>
         </div>
 
-        <!-- 2. Warna Aksen Utama (6 Pilihan Warna Solid) -->
+        <!-- 2. Warna Aksen Utama (7 Pilihan Warna Solid) -->
         <div class="theme-picker-section">
           <div class="theme-picker-label">2. Warna Aksen Utama (Solid)</div>
           <div class="theme-accent-grid" id="picker-accent-colors">
@@ -1240,14 +1250,14 @@ export function bukaModalTemaWarna(onChanged = null) {
 
   modal.el.querySelector('#btn-reset-tema-default')?.addEventListener('click', () => {
     setThemeMode('light');
-    setAccentColor('orange');
+    setAccentColor('slate');
     const defFamily = setFontFamily('system');
     setFontSizePreset('normal');
     setFontStyleMode('standar');
     setDensityMode('comfortable');
 
     modal.el.querySelectorAll('[data-theme-mode]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-theme-mode') === 'light'));
-    modal.el.querySelectorAll('[data-accent-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-accent-id') === 'orange'));
+    modal.el.querySelectorAll('[data-accent-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-accent-id') === 'slate'));
     modal.el.querySelectorAll('[data-font-family-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-family-id') === 'system'));
     modal.el.querySelectorAll('[data-font-style-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-font-style-id') === 'standar'));
     modal.el.querySelectorAll('[data-density-id]').forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-density-id') === 'comfortable'));

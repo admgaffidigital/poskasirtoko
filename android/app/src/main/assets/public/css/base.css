@@ -8,10 +8,50 @@
   box-sizing: border-box;
 }
 
-html.pos-modal-open {
+html.pos-modal-open,
+html.pos-modal-open body {
   overflow: hidden !important;
 }
 
+/* Saat modal Full-Page atau Halaman Auth aktif, isolasi penuh kerangka .app di belakangnya
+   agar halaman belakang (mis. tabel panjang) tidak pernah bocor/muncul di bawah footer modal
+   pada layar tinggi, mode desktop HP, Android WebView, maupun scroll-capture. */
+html.pos-fullpage-open,
+html.pos-fullpage-open body {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+html.pos-fullpage-open .app {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media print {
+  html.pos-fullpage-open,
+  html.pos-fullpage-open body,
+  html.pos-fullpage-open .app {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    visibility: visible !important;
+  }
+}
+
+/* Jangan pernah set overflow-y: auto / overflow-x: hidden / touch-action: pan-y pada html & body:
+   di Chrome Android & Safari iOS, kombinasi tersebut menciptakan scroll container bersarang
+   yang memblokir sentuhan gulir halaman di perangkat HP. Gunakan overflow-x: clip saja. */
 html {
   font-size: calc(16px * var(--font-scale));
   -webkit-text-size-adjust: 100%;
@@ -19,20 +59,13 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
   overflow-x: clip;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  overscroll-behavior-y: none;
 }
 
 body {
   margin: 0;
   width: 100%;
-  max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   font-family: var(--font-sans);
@@ -43,13 +76,7 @@ body {
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
   overflow-x: clip;
-  overflow-y: visible;
-  overscroll-behavior-y: contain;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
 }

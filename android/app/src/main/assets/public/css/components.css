@@ -10,26 +10,29 @@
   --btn-text: var(--text);
   --btn-border: var(--border-strong);
   --btn-bg-hover: var(--surface-2);
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-2);
+  gap: 6px;
   min-height: var(--control-h);
-  min-width: var(--touch);
-  padding: 0 var(--sp-4);
-  border: 1.5px solid var(--btn-border);
+  min-width: var(--control-h);
+  padding: 0 14px;
+  border: 1px solid var(--btn-border);
   border-radius: var(--radius-md);
   background: var(--btn-bg);
   color: var(--btn-text);
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
-  line-height: 1.25;
+  line-height: 1.2;
   white-space: nowrap;
+  vertical-align: middle;
+  flex-shrink: 0;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
-    transform 0.08s var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast);
+    color var(--dur-fast) var(--ease), transform 0.08s var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast);
 }
 
 .btn:hover:not(:disabled) {
@@ -101,24 +104,39 @@
   --btn-text: var(--text-on-primary);
   --btn-border: var(--primary);
   --btn-bg-hover: var(--primary-hover);
-  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.16);
-}
-
-[data-theme="dark"] .btn-primary {
-  box-shadow: var(--shadow-sm), inset 0 -1.5px 0 rgba(0, 0, 0, 0.3);
-}
-
-.btn-secondary {
-  --btn-bg: var(--primary-soft);
-  --btn-text: var(--primary-soft-text);
-  --btn-border: rgba(var(--primary-rgb), 0.36);
-  --btn-bg-hover: rgba(var(--primary-rgb), 0.16);
   box-shadow: var(--shadow-xs);
 }
 
+[data-theme="dark"] .btn-primary {
+  box-shadow: var(--shadow-xs);
+}
+
+/* Tombol Sekunder Netral Crisp ala Accurate POS (agar CTA Utama menonjol tenang & bersih) */
+.btn-secondary {
+  --btn-bg: var(--surface);
+  --btn-text: var(--text);
+  --btn-border: var(--border-strong);
+  --btn-bg-hover: var(--surface-2);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
 [data-theme="dark"] .btn-secondary {
-  --btn-border: rgba(var(--primary-rgb), 0.36);
-  --btn-bg-hover: rgba(var(--primary-rgb), 0.24);
+  --btn-bg: var(--surface-2);
+  --btn-text: var(--text);
+  --btn-border: var(--border-strong);
+  --btn-bg-hover: var(--surface-3);
+}
+
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .btn-ghost {
@@ -201,23 +219,29 @@
 
 .btn-xs {
   min-height: 28px;
-  padding: 0 10px;
+  min-width: 28px;
+  padding: 0 9px;
+  gap: 4px;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  line-height: 1.15;
   border-radius: var(--radius-sm);
 }
 
 .btn-sm {
   min-height: var(--control-h-sm);
-  padding: 0 var(--sp-3);
-  font-size: var(--fs-sm);
+  min-width: var(--control-h-sm);
+  padding: 0 11px;
+  gap: 5px;
+  font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
+  line-height: 1.2;
   border-radius: var(--radius-sm);
 }
 
 .btn-lg {
   min-height: var(--control-h-lg);
-  padding: 0 var(--sp-6);
+  padding: 0 var(--sp-5);
   font-size: var(--fs-md);
   border-radius: var(--radius-md);
 }
@@ -225,6 +249,7 @@
 .btn-block {
   display: flex;
   width: 100%;
+  flex-shrink: 1;
 }
 
 .btn-icon {
@@ -232,6 +257,7 @@
   width: var(--control-h);
   min-width: var(--control-h);
   height: var(--control-h);
+  min-height: var(--control-h);
   flex-shrink: 0;
 }
 
@@ -240,6 +266,15 @@
   min-width: var(--control-h-sm);
   height: var(--control-h-sm);
   min-height: var(--control-h-sm);
+  flex-shrink: 0;
+}
+
+.btn-icon.btn-xs {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
   flex-shrink: 0;
 }
 
@@ -310,16 +345,34 @@
   min-width: 0;
   box-sizing: border-box;
   min-height: var(--control-h);
-  padding: 0 14px;
-  border: 1.5px solid var(--border);
+  height: var(--control-h);
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
   color: var(--text);
   font-size: var(--fs-md);
-  /* ≥16px mencegah zoom otomatis di iOS */
-  line-height: var(--lh-normal);
+  /* ≥16px mencegah zoom otomatis di iOS mobile; disetarakan ke --fs-sm di desktop >=768px */
+  line-height: 1.35;
+  vertical-align: middle;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast), background var(--dur-fast);
+}
+
+@media (min-width: 768px) {
+  .input,
+  .select,
+  .textarea,
+  .form-input {
+    font-size: var(--fs-sm);
+  }
+
+  .field-label,
+  .form-label {
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    margin-bottom: 3px;
+  }
 }
 
 .input:hover:not(:disabled):not(:focus),
@@ -350,27 +403,28 @@ select.form-input {
 
 .input-sm,
 .select-sm {
-  min-height: 36px;
-  height: 36px;
-  padding: 0 11px;
-  font-size: var(--fs-sm);
-  border-radius: var(--radius-md);
+  min-height: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-sm);
 }
 
 .select.input-sm,
 select.input.input-sm,
 select.form-input.input-sm,
 .select-sm {
-  padding-right: 32px;
-  background-position: right 10px center;
+  padding-right: 30px;
+  background-position: right 9px center;
   background-size: 14px 14px;
 }
 
 .textarea,
 textarea.input,
 textarea.form-input {
-  padding: var(--sp-3) 14px;
-  min-height: 96px;
+  padding: var(--sp-2) 12px;
+  height: auto;
+  min-height: 88px;
   resize: vertical;
   line-height: var(--lh-normal);
 }
@@ -431,34 +485,54 @@ input[type="password"] {
 }
 
 .input-group>.input {
-  padding-left: 40px;
+  padding-left: 36px;
 }
 
 .input-group>.input-icon {
   position: absolute;
-  left: 12px;
-  width: 18px;
-  height: 18px;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text-muted);
   pointer-events: none;
 }
 
 .input-prefix {
   position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
 }
 
 .input-prefix>span {
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
   pointer-events: none;
+  user-select: none;
 }
 
 .input-prefix>.input {
-  padding-left: 40px;
+  width: 100%;
+  padding-left: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-prefix.input-prefix-lg>span {
+  left: 13px;
+  font-size: var(--fs-sm);
+}
+
+.input-prefix.input-prefix-lg>.input {
+  padding-left: 42px;
 }
 
 input[type="file"].input {
@@ -756,7 +830,7 @@ input[type="file"].input {
 /* Pratinjau Struk Thermal (58mm / 80mm) center presisi & aman scroll di layar sempit */
 .thermal-preview-stage {
   background: var(--surface-2);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--sp-4);
   max-height: min(48dvh, 400px);
@@ -851,12 +925,21 @@ input[type="file"].input {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 360px;
+  max-height: min(56dvh, 520px);
   overflow-y: auto;
   padding: var(--sp-2);
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+}
+
+@media (min-width: 820px) {
+  .katalog-picker-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-content: start;
+  }
 }
 
 .katalog-picker-item {
@@ -897,11 +980,11 @@ input[type="file"].input {
 }
 
 .katalog-a4-stage {
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   padding: var(--sp-3);
-  height: min(56dvh, 460px);
+  height: min(64dvh, 620px);
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
@@ -946,7 +1029,7 @@ input[type="file"].input {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: box-shadow var(--dur-fast), border-color var(--dur-fast);
   overflow: hidden;
@@ -971,7 +1054,8 @@ input[type="file"].input {
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
@@ -979,7 +1063,7 @@ input[type="file"].input {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-size: clamp(var(--fs-md), 1.5vw, var(--fs-lg));
+  font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
 }
@@ -1121,7 +1205,7 @@ input[type="file"].input {
   padding: var(--sp-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   overflow: hidden;
@@ -1273,8 +1357,8 @@ input[type="file"].input {
   gap: 5px;
   min-height: 22px;
   height: auto;
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   background: var(--surface-3);
@@ -1282,7 +1366,7 @@ input[type="file"].input {
   white-space: nowrap;
   letter-spacing: 0.01em;
   line-height: 1.25;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
 }
 
 .badge-sm {
@@ -1411,7 +1495,7 @@ input[type="file"].input {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
@@ -1421,8 +1505,15 @@ input[type="file"].input {
   contain-intrinsic-size: 0 44px;
 }
 
+@media (min-width: 768px) {
+  .table tbody tr:nth-child(even) {
+    background: var(--surface-2);
+  }
+}
+
 .table tbody tr:hover {
-  background: var(--surface-2);
+  background: var(--surface-3);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
 }
 
 .table .num,
@@ -2374,23 +2465,24 @@ a.list-item:hover {
 /* ---------- Alert & Kotak Panduan ---------- */
 .alert {
   display: flex;
+  align-items: flex-start;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   font-size: var(--fs-sm);
   line-height: 1.55;
   text-align: left;
   background: var(--info-soft);
   color: var(--info-text);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--info);
+  border-left: 3.5px solid var(--info);
 }
 
 .alert-info {
   background: var(--info-soft);
   color: var(--info-text);
   border-color: var(--border);
-  border-left: 3px solid var(--info);
+  border-left: 3.5px solid var(--info);
 }
 
 .alert.alert-block {
@@ -2642,77 +2734,154 @@ a.list-item:hover {
   margin: 0 auto;
 }
 
-/* ---------- Toast ---------- */
+/* ---------- Toast (Clean Accurate POS Surface Notification — Bebas Tabrak Bottom Nav/Cart) ---------- */
 .toast-area {
   position: fixed;
-  z-index: var(--z-toast);
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + var(--sp-3));
+  z-index: calc(var(--z-toast) + 20);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: none;
+  top: calc(var(--topbar-h) + var(--safe-top) + 8px);
+  bottom: auto;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: min(92vw, 420px);
+  width: min(94vw, 400px);
   pointer-events: none;
 }
 
 @media (min-width: 768px) {
   .toast-area {
     left: auto;
-    right: var(--sp-6);
-    bottom: var(--sp-6);
+    right: var(--sp-5);
+    margin-inline: 0;
+    top: calc(var(--topbar-h) + var(--tabbar-h) + 12px);
+    bottom: auto;
     transform: none;
+    width: min(92vw, 390px);
   }
 }
 
 .toast {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-md);
-  background: var(--slate-900);
-  color: #fff;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--info);
   font-size: var(--fs-sm);
+  line-height: 1.4;
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
-  animation: toast-masuk var(--dur-normal) var(--ease);
+  animation: toast-masuk 160ms var(--ease) backwards;
 }
 
 [data-theme="dark"] .toast {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.toast-success {
+  border-left-color: var(--success);
+}
+
+.toast-error {
+  border-left-color: var(--danger);
+}
+
+.toast-warning {
+  border-left-color: var(--warning);
+}
+
+.toast-info {
+  border-left-color: var(--info);
+}
+
+.toast-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.toast-icon-badge svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.toast-success .toast-icon-badge {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast-error .toast-icon-badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toast-warning .toast-icon-badge {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.toast-info .toast-icon-badge {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.toast-body {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+  word-break: break-word;
+}
+
+.toast-close-btn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.toast-close-btn:hover {
   background: var(--surface-3);
-  border: 1px solid var(--border-strong);
+  color: var(--text);
 }
 
-.toast svg {
-  width: 20px;
-  height: 20px;
-}
-
-.toast-success svg {
-  color: #4ade80;
-}
-
-.toast-error svg {
-  color: #f87171;
-}
-
-.toast-warning svg {
-  color: #fbbf24;
-}
-
-.toast-info svg {
-  color: #60a5fa;
+.toast-close-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
 }
 
 .toast.keluar {
-  animation: toast-keluar var(--dur-normal) var(--ease) forwards;
+  animation: toast-keluar 160ms var(--ease) forwards;
 }
 
 @keyframes toast-masuk {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, -8px, 0);
   }
 
   to {
@@ -2748,16 +2917,16 @@ a.list-item:hover {
   align-items: flex-end;
   justify-content: center;
   background: var(--overlay);
-  will-change: opacity;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  animation: pudar-masuk 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pudar-masuk 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @media (min-width: 768px) {
-  .overlay.is-modal {
+  .overlay.is-modal,
+  .overlay.is-sheet {
     align-items: center;
-    padding: var(--sp-6);
+    padding: var(--sp-4);
     transform: none;
     will-change: auto;
     -webkit-backface-visibility: visible;
@@ -2791,8 +2960,10 @@ a.list-item:hover {
 }
 
 @media (min-width: 768px) {
-  .is-modal .dialog {
-    max-width: 520px;
+  .is-modal .dialog,
+  .is-sheet .dialog {
+    max-width: min(580px, calc(100vw - 32px));
+    max-height: min(92dvh, calc(100dvh - 32px));
     border-radius: var(--radius-xl);
     border-bottom: 1.5px solid var(--border-strong);
     padding-bottom: 0;
@@ -2800,27 +2971,31 @@ a.list-item:hover {
     backface-visibility: visible;
     transform: none;
     will-change: auto;
-    animation: muncul 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: muncul 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
-  .is-modal .dialog.dialog-sm {
-    max-width: 440px;
+  .is-modal .dialog.dialog-sm,
+  .is-sheet .dialog.dialog-sm {
+    max-width: min(480px, calc(100vw - 32px));
   }
 
-  .is-modal .dialog.dialog-md {
-    max-width: 620px;
+  .is-modal .dialog.dialog-md,
+  .is-sheet .dialog.dialog-md {
+    max-width: min(740px, calc(100vw - 32px));
   }
 
-  .is-modal .dialog.dialog-lg {
-    max-width: 800px;
+  .is-modal .dialog.dialog-lg,
+  .is-sheet .dialog.dialog-lg {
+    max-width: min(960px, calc(100vw - 32px));
   }
 
-  .is-modal .dialog.dialog-xl {
-    max-width: min(960px, calc(100vw - 48px));
+  .is-modal .dialog.dialog-xl,
+  .is-sheet .dialog.dialog-xl {
+    max-width: min(1180px, calc(100vw - 32px));
   }
 
   .is-sheet .dialog {
-    max-width: 560px;
+    max-width: min(520px, calc(100vw - 32px));
   }
 }
 
@@ -2853,7 +3028,7 @@ a.list-item:hover {
 }
 
 @media (min-width: 768px) {
-  .is-modal .dialog-handle {
+  .dialog-handle {
     display: none;
   }
 }
@@ -3208,7 +3383,15 @@ a.list-item:hover {
 }
 
 [data-theme="dark"] .prod-picker-toolbar {
-  background: #111a2e;
+  background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .prod-picker-toolbar {
+    top: calc(-1 * var(--sp-5));
+    padding-top: var(--sp-4);
+    margin-top: calc(-1 * var(--sp-4));
+  }
 }
 
 .prod-picker-search-row {
@@ -3861,7 +4044,7 @@ a.list-item:hover {
   }
 
   to {
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -3884,6 +4067,54 @@ a.list-item:hover {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes dialog-pop-masuk {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.965);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dialog-pop-keluar {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+}
+
+@keyframes page-dialog-masuk {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-dialog-keluar {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
   }
 }
 
@@ -4122,8 +4353,6 @@ a.list-item:hover {
     padding: 8px 14px;
     justify-content: space-between;
     align-items: center;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     touch-action: manipulation;
     cursor: pointer;
     transition: box-shadow var(--dur-fast);
@@ -4206,10 +4435,10 @@ a.list-item:hover {
   padding: 6px 13px;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   cursor: pointer;
   touch-action: manipulation;
   transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
@@ -4243,35 +4472,29 @@ a.list-item:hover {
 .pos-grid-container {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
+  gap: 10px;
   padding-bottom: var(--sp-6);
+  align-items: stretch;
 }
 
 @media (min-width: 640px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-    gap: var(--sp-3);
-  }
-}
-
-@media (min-width: 768px) {
-  .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+    gap: 14px;
   }
 }
 
 @media (min-width: 1024px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+    gap: 14px;
   }
 }
 
 @media (min-width: 1366px) {
   .pos-grid-container {
-    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+    gap: 16px;
   }
 }
 
@@ -4281,7 +4504,7 @@ a.list-item:hover {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   cursor: pointer;
@@ -4408,20 +4631,20 @@ a.list-item:hover {
 
 /* Konten Bawah Kartu Grid */
 .pos-card-content {
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   flex: 1;
-  gap: 4px;
+  gap: 6px;
 }
 
 .pos-card-meta-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  min-height: 16px;
+  gap: 6px;
+  min-height: 18px;
 }
 
 .pos-card-sku {
@@ -4435,25 +4658,25 @@ a.list-item:hover {
 
 .pos-card-title {
   font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   color: var(--text);
-  line-height: 1.35;
+  line-height: 1.38;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 2.7em;
+  min-height: 2.76em;
 }
 
 .pos-card-bottom {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .pos-card-pricing {
@@ -4521,26 +4744,32 @@ a.list-item:hover {
   background: var(--primary-active);
 }
 
-/* ---------- Container List Catalog ---------- */
+/* ---------- Container List Catalog (1 Wadah Bersih Native App Tanpa Tumpukan Kotak) ---------- */
 .pos-list-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: var(--sp-6);
-}
-
-/* ---------- Product Row (List View ala Native App) ---------- */
-.pos-list-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--sp-6);
+}
+
+/* ---------- Product Row (List View Presisi 1-Garis ala Native App) ---------- */
+.pos-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease);
   user-select: none;
   touch-action: manipulation;
   contain: layout style paint;
@@ -4548,15 +4777,16 @@ a.list-item:hover {
   contain-intrinsic-size: 72px;
 }
 
+.pos-list-item:last-child {
+  border-bottom: 0;
+}
+
 .pos-list-item:hover {
-  transform: translateY(-1.5px);
-  border-color: var(--primary);
-  box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.1), 0 2px 6px rgba(15, 23, 42, 0.04);
+  background: var(--surface-2);
 }
 
 .pos-list-item:active {
-  transform: scale(0.985);
-  background: var(--surface-2);
+  background: var(--surface-3);
 }
 
 .pos-list-avatar {
@@ -4725,31 +4955,42 @@ a.list-item:hover {
 
 /* Quickbar Tombol Operasional POS (Shift, Kas Keluar, Struk, Printer, Pending) */
 .pos-cart-quickbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 
 .pos-quick-btn {
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  height: 32px;
-  min-height: 32px;
-  padding: 0 7px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
   font-size: var(--fs-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
   white-space: nowrap;
   font-weight: var(--fw-medium);
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   cursor: pointer;
+}
+
+.pos-quick-menu-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.pos-quick-menu-wrap .action-menu-pop {
+  right: 0;
+  left: auto;
+  min-width: 224px;
 }
 
 @media (max-width: 1520px) {
@@ -4759,13 +5000,8 @@ a.list-item:hover {
 }
 
 @media (max-width: 480px) {
-  .pos-cart-quickbar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .pos-quick-btn {
-    padding: 0 4px;
+    padding: 0 5px;
   }
 }
 
@@ -4773,7 +5009,6 @@ a.list-item:hover {
   border-color: var(--primary);
   background: var(--surface);
   color: var(--primary);
-  transform: translateY(-1px);
 }
 
 .pos-quick-btn svg {
@@ -4868,11 +5103,11 @@ a.list-item:hover {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-height: 0;
 }
 
@@ -4917,8 +5152,8 @@ a.list-item:hover {
 .pos-cart-item {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   box-shadow: var(--shadow-xs);
 }
@@ -4932,7 +5167,7 @@ a.list-item:hover {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pos-item-info {
@@ -4944,7 +5179,7 @@ a.list-item:hover {
   font-weight: var(--fw-semibold);
   font-size: var(--fs-sm);
   color: var(--text);
-  line-height: 1.35;
+  line-height: 1.3;
   word-break: break-word;
 }
 
@@ -4952,7 +5187,7 @@ a.list-item:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 2px;
   flex-wrap: wrap;
 }
 
@@ -4960,9 +5195,9 @@ a.list-item:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
 }
 
 .pos-item-stepper {
@@ -4976,9 +5211,9 @@ a.list-item:hover {
 }
 
 .pos-item-stepper button {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -4989,7 +5224,7 @@ a.list-item:hover {
   cursor: pointer;
   font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
-  transition: all var(--dur-fast);
+  transition: background var(--dur-fast), color var(--dur-fast);
 }
 
 .pos-item-stepper button:hover {
@@ -6253,7 +6488,7 @@ a.list-item:hover {
 @media (min-width: 768px) {
   .ptag-preview-sticky {
     position: sticky;
-    top: calc(var(--topbar-h) + var(--sp-4));
+    top: calc(var(--topbar-h) + var(--tabbar-h) + var(--sp-4));
     display: flex;
     flex-direction: column;
   }
@@ -6261,9 +6496,10 @@ a.list-item:hover {
 
 /* ---------- Modul Biaya Operasional Toko (Mobile Native App Layout) ---------- */
 .biaya-preset-group {
-  display: flex;
-  gap: 4px;
-  width: 100%;
+  display: inline-flex;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
   box-sizing: border-box;
   background: var(--surface-3);
   padding: 3px;
@@ -6271,11 +6507,11 @@ a.list-item:hover {
 }
 
 .biaya-preset-group button {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: calc(var(--control-h) - 8px);
-  padding: 0 var(--sp-2);
+  padding: 0 14px;
   border: 0;
-  border-radius: calc(var(--radius-md) - 3px);
+  border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
   color: var(--text-muted);
   font-weight: var(--fw-semibold);
@@ -6284,15 +6520,33 @@ a.list-item:hover {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
+  cursor: pointer;
   touch-action: manipulation;
-  transition: all var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.biaya-preset-group button:hover {
+  color: var(--text);
 }
 
 .biaya-preset-group button.active {
   background: var(--surface);
   color: var(--primary);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
   box-shadow: var(--shadow-xs);
+}
+
+@media (min-width: 768px) {
+  #seg-periode {
+    display: inline-flex !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+  }
+
+  #seg-periode button {
+    padding: 0 14px;
+    font-size: var(--fs-xs);
+  }
 }
 
 @media (max-width: 767px) {
@@ -6881,7 +7135,7 @@ a.list-item:hover {
   text-align: center;
   border-bottom: 1px solid var(--border);
   position: sticky;
-  top: calc(var(--topbar-h) + var(--safe-top));
+  top: calc(var(--topbar-h) + var(--tabbar-h) + var(--safe-top));
   z-index: calc(var(--z-sticky) - 1);
   transition: background var(--dur-normal), color var(--dur-normal);
 }
@@ -6926,7 +7180,6 @@ a.list-item:hover {
   color: var(--text-muted);
   opacity: 0;
   pointer-events: none;
-  will-change: transform, opacity;
   transition: opacity var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
@@ -7126,13 +7379,15 @@ a.list-item:hover {
    ========================================================================== */
 .bulk-action-bar {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 12px);
-  transform: translate3d(-50%, 0, 0);
+  transform: none;
   z-index: calc(var(--z-nav) + 15);
   width: min(760px, calc(100vw - 24px));
-  background: var(--nav-bg);
-  color: #ffffff;
+  background: var(--surface);
+  color: var(--text);
   border: 1.5px solid var(--primary);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
@@ -7142,7 +7397,7 @@ a.list-item:hover {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  animation: muncul var(--dur-fast) var(--ease);
+  animation: muncul var(--dur-fast) var(--ease) backwards;
 }
 
 @media (min-width: 768px) {
@@ -7157,7 +7412,7 @@ a.list-item:hover {
   gap: 8px;
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
-  color: #ffffff;
+  color: var(--text);
 }
 
 .bulk-action-count {
@@ -7182,14 +7437,15 @@ a.list-item:hover {
 }
 
 .bulk-action-bar .btn-bulk-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
 }
 
-.bulk-action-bar .btn-bulk-ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.bulk-action-bar .btn-bulk-ghost:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--primary);
+  border-color: var(--primary);
 }
 
 .bulk-checkbox {
@@ -7566,8 +7822,8 @@ tr.is-bulk-selected td {
   }
 
   .produk-filter-selects {
-    flex: 0 0 360px;
-    width: 360px;
+    flex: 0 0 396px;
+    width: 396px;
   }
 
   .produk-chips-strip {
@@ -8614,7 +8870,11 @@ tr.lap-page-hidden,
     border-bottom: 0;
     border-left: 1px solid var(--border);
     box-shadow: var(--shadow-xl);
-    animation: geser-dari-kanan 0.22s var(--ease) both;
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+    transform: none;
+    will-change: auto;
+    animation: geser-dari-kanan 0.22s var(--ease) backwards;
   }
 
   .overlay.is-drawer .dialog.dialog-sm {
@@ -8736,10 +8996,9 @@ tr.lap-page-hidden,
   }
 
   [data-density="compact"] .btn-sm {
-    min-height: 30px;
+    min-height: var(--control-h-sm);
     font-size: var(--fs-xs);
-    padding: 0 var(--sp-2);
-    font-size: var(--fs-xs);
+    padding: 0 9px;
   }
 
   [data-density="compact"] .table-actions {
@@ -8961,7 +9220,7 @@ tr.lap-page-hidden,
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
   transition: border-color var(--dur-fast) var(--ease), transform 0.12s var(--ease);
@@ -9068,8 +9327,8 @@ tr.lap-page-hidden,
 .addon-floating-cart {
   position: fixed;
   right: 20px;
-  bottom: max(18px, calc(var(--bottomnav-h) + 12px));
-  z-index: var(--z-nav);
+  bottom: max(18px, calc(var(--bottomnav-h) + var(--safe-bottom) + 12px));
+  z-index: calc(var(--z-nav) + 10);
   background: var(--primary);
   color: var(--text-on-primary);
   border: 1.5px solid var(--primary);
@@ -9097,5 +9356,2162 @@ tr.lap-page-hidden,
     min-width: 0;
   }
 }
+
+/* ========================================================================== */
+/* ENHANCEMENT KENYAMANAN ANTARMUKA ALA ACCURATE POS (v2.4.15)                */
+/* 100% Solid Flat, Token-Driven, Adaptif Light / Warm / Dark                 */
+/* ========================================================================== */
+
+/* 1. Auto-Clear (x) Universal untuk seluruh kotak pencarian */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input-group.has-clear-btn > .input,
+.input-group.has-clear-btn > input {
+  padding-right: 36px;
+}
+
+.input-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.input-clear-btn.is-visible {
+  display: inline-flex;
+}
+
+.input-clear-btn:hover {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+.input-clear-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+/* 2. Quick Appearance Popover 1-Klik di Topbar */
+.appearance-popover-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-appearance-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+
+.btn-appearance-trigger:hover,
+.btn-appearance-trigger[aria-expanded="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.btn-appearance-trigger svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .btn-appearance-trigger {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .btn-appearance-trigger .btn-appearance-label {
+    display: none;
+  }
+}
+
+.appearance-popover {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--safe-top) + 6px);
+  right: 12px;
+  width: 284px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--sp-3);
+  z-index: var(--z-modal);
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.appearance-popover.is-open {
+  display: flex;
+  animation: fadeSlideDown 140ms var(--ease) backwards;
+}
+
+@keyframes fadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.appearance-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.appearance-popover-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.appearance-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.appearance-group-label {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.appearance-seg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+}
+
+.appearance-seg button {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+  white-space: nowrap;
+}
+
+.appearance-seg button:hover {
+  color: var(--text);
+}
+
+.appearance-seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-xs);
+}
+
+.appearance-popover-foot {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  display: flex;
+}
+
+/* 3. Indikator Scroll Horizontal (Solid Edge Cue) pada Tab/Chip HP & Tablet */
+.segmented,
+#tabs-laporan,
+.pos-category-chips {
+  scroll-snap-type: x proximity;
+}
+
+.segmented > button,
+#tabs-laporan > button,
+.pos-category-chips > button {
+  scroll-snap-align: center;
+}
+
+.segmented[data-can-scroll-right="true"],
+#tabs-laporan[data-can-scroll-right="true"] {
+  box-shadow: inset -14px 0 10px -10px var(--border-strong);
+}
+
+.segmented[data-can-scroll-left="true"],
+#tabs-laporan[data-can-scroll-left="true"] {
+  box-shadow: inset 14px 0 10px -10px var(--border-strong);
+}
+
+.segmented[data-can-scroll-left="true"][data-can-scroll-right="true"],
+#tabs-laporan[data-can-scroll-left="true"][data-can-scroll-right="true"] {
+  box-shadow: inset 14px 0 10px -10px var(--border-strong), inset -14px 0 10px -10px var(--border-strong);
+}
+
+/* 4. Hover halus pada kartu statistik (Accurate POS flat precision) */
+.stat-card-pro {
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.stat-card-pro:hover {
+  border-color: var(--border-strong);
+}
+
+/* 5. Konsistensi pembungkus tabel di dalam card */
+.card > .table-wrap:last-child {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.card > .table-wrap:last-child .table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ========================================================================== */
+/* PUSAT NOTIFIKASI PINTAR TOPBAR & CHECKLIST MULAI CEPAT TOKO BARU (v2.4.16) */
+/* ========================================================================== */
+
+.btn-notif-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+
+.btn-notif-trigger:hover,
+.btn-notif-trigger[aria-expanded="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.btn-notif-trigger svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .btn-notif-trigger {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+.notif-count-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  color: #ffffff;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  line-height: 17px;
+  text-align: center;
+  border: 1.5px solid var(--surface);
+  font-variant-numeric: tabular-nums;
+  display: none;
+}
+
+.notif-count-badge.is-visible {
+  display: inline-block;
+}
+
+.notif-count-badge.is-info {
+  background: var(--warning);
+}
+
+.notif-popover {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--safe-top) + 6px);
+  right: 12px;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  max-height: min(74vh, 520px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-modal);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.notif-popover.is-open {
+  display: flex;
+  animation: fadeSlideDown 140ms var(--ease);
+}
+
+.notif-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.notif-popover-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.notif-popover-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notif-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.notif-item:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.notif-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.notif-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.notif-icon.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.notif-icon.is-warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.notif-icon.is-info {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+
+.notif-icon.is-success {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.notif-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notif-item-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.notif-item-desc {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.notif-empty {
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.notif-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--success-soft);
+  color: var(--success-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.notif-empty-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.notif-popover-foot {
+  padding: 8px var(--sp-3);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* Kartu Checklist Mulai Cepat Toko Baru (Smart Onboarding Accurate POS) */
+.onboarding-bar {
+  margin: var(--sp-3) auto 0;
+  padding: 0 var(--sp-4);
+  max-width: var(--content-max);
+  width: 100%;
+  box-sizing: border-box;
+  display: none;
+}
+
+.onboarding-bar.is-visible {
+  display: block;
+}
+
+.onboarding-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-3) var(--sp-4);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.onboarding-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.onboarding-head-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.onboarding-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.onboarding-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+
+.onboarding-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.onboarding-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  transition: width 220ms var(--ease);
+}
+
+.onboarding-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--sp-2);
+}
+
+.onboarding-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.onboarding-step:hover {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.onboarding-step.is-done {
+  border-color: var(--border);
+  background: var(--surface);
+  opacity: 0.78;
+}
+
+.onboarding-step-check {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-step.is-done .onboarding-step-check {
+  border-color: var(--success);
+  background: var(--success);
+  color: #ffffff;
+}
+
+.onboarding-step-check svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.onboarding-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.onboarding-step-title {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.onboarding-step.is-done .onboarding-step-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.onboarding-step-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.onboarding-card.is-collapsed .onboarding-steps {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .onboarding-bar {
+    padding: 0 var(--sp-3);
+  }
+
+  .onboarding-card {
+    padding: var(--sp-3);
+  }
+}
+
+/* ========================================================================== */
+/* ARSITEKTUR MODAL FULL-PAGE, COMPACT DIALOG, & AUTH PAGE (v2.4.19)          */
+/* Bebas space hitam & bebas lag bottom-sheet — 100% Solid Flat Accurate POS  */
+/* ========================================================================== */
+
+/* 1. Full-Page Workspace Modal (Form, Katalog, Detail, Bayar POS, Printer) */
+.overlay.is-fullpage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0 !important;
+  background: var(--surface);
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.overlay.is-fullpage.keluar {
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.overlay.is-fullpage .dialog {
+  width: 100%;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--surface);
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: page-dialog-masuk 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+}
+
+.overlay.is-fullpage.keluar .dialog {
+  animation: page-dialog-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+.overlay.is-fullpage .dialog-handle {
+  display: none !important;
+}
+
+.overlay.is-fullpage .dialog-header {
+  min-height: calc(var(--topbar-h) + var(--safe-top));
+  padding: var(--safe-top) var(--sp-4) 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  position: relative;
+  z-index: 4;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-header {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+}
+
+.overlay.is-fullpage .dialog-header .btn-close-modal {
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-fullpage .dialog-header .btn-close-modal:active {
+  transform: scale(0.92);
+}
+
+.overlay.is-fullpage .btn-back-modal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px 0 8px;
+  min-height: 34px;
+  border-radius: var(--radius-full);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  flex-shrink: 0;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-fullpage .btn-back-modal:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  color: var(--primary);
+}
+
+.overlay.is-fullpage .btn-back-modal:active {
+  transform: scale(0.96);
+}
+
+.overlay.is-fullpage .btn-back-modal svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .overlay.is-fullpage .btn-back-label {
+    display: none;
+  }
+
+  .overlay.is-fullpage .btn-back-modal {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.overlay.is-fullpage .dialog-body {
+  padding: var(--sp-4);
+  background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-body {
+    padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  }
+}
+
+.overlay.is-fullpage .dialog-body > * {
+  width: 100%;
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.overlay.is-fullpage .dialog.dialog-md .dialog-body > * {
+  max-width: 860px;
+}
+
+.overlay.is-fullpage .dialog.dialog-lg .dialog-body > * {
+  max-width: 1120px;
+}
+
+.overlay.is-fullpage .dialog.dialog-xl .dialog-body > * {
+  max-width: 1360px;
+}
+
+.overlay.is-fullpage .dialog-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px -4px rgba(15, 23, 42, 0.06);
+  position: relative;
+  z-index: 4;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+  justify-content: flex-end;
+}
+
+[data-theme="dark"] .overlay.is-fullpage .dialog-footer {
+  box-shadow: 0 -4px 18px -4px rgba(0, 0, 0, 0.36);
+}
+
+.overlay.is-fullpage .dialog-body .dialog-footer,
+.overlay.is-fullpage .dialog-body .modal-footer {
+  margin: var(--sp-4) 0 0 !important;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + var(--safe-bottom)) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-footer {
+    padding: var(--sp-3) var(--sp-6);
+  }
+}
+
+/* Ruang ekstra lega untuk Generator Katalog PDF A4 di mode Full-Page */
+.overlay.is-fullpage .katalog-picker-list {
+  max-height: min(64dvh, 640px);
+}
+
+.overlay.is-fullpage .katalog-a4-stage {
+  height: min(72dvh, 760px);
+}
+
+/* 2. Fast Compact Dialog (Konfirmasi Hapus, Ctrl+K, Akun, Aksi Mikro — Luwes & Anti-Lag) */
+.overlay.is-compact {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: var(--sp-4) !important;
+  background: var(--overlay);
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.overlay.is-compact.keluar {
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.overlay.is-compact .dialog {
+  width: 100%;
+  max-width: min(460px, calc(100vw - 24px)) !important;
+  max-height: calc(88dvh - var(--safe-top));
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+}
+
+[data-theme="dark"] .overlay.is-compact .dialog {
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 28px 56px -12px rgba(0, 0, 0, 0.58), 0 8px 20px -6px rgba(0, 0, 0, 0.35);
+}
+
+.overlay.is-compact.keluar .dialog {
+  animation: dialog-pop-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+.overlay.is-compact .dialog-handle {
+  display: none !important;
+}
+
+.overlay.is-compact .dialog-header {
+  background: var(--surface);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.overlay.is-compact .dialog-header .btn-close-modal {
+  border-radius: var(--radius-full);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-compact .dialog-header .btn-close-modal:active {
+  transform: scale(0.92);
+}
+
+.overlay.is-compact .dialog-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+}
+
+/* 2b. Confirm Alert Dialog (Luwes, Bersih, Modern Solid-Flat) */
+.overlay.is-confirm .dialog {
+  max-width: min(430px, calc(100vw - 28px)) !important;
+}
+
+.overlay.is-confirm .dialog-header {
+  display: none !important;
+}
+
+.overlay.is-confirm .dialog-body {
+  padding: var(--sp-6) var(--sp-6) var(--sp-5) !important;
+}
+
+.confirm-body-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.confirm-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.confirm-icon-badge svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+
+.confirm-icon-badge.is-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: 0 0 0 5px var(--primary-soft);
+}
+
+.confirm-icon-badge.is-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: 0 0 0 5px var(--danger-soft);
+}
+
+.confirm-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.confirm-title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.confirm-close-x {
+  margin: -6px -8px 0 0;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.confirm-message {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.overlay.is-confirm .dialog-footer {
+  padding: var(--sp-3) var(--sp-6) var(--sp-5);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  gap: var(--sp-2);
+}
+
+.overlay.is-confirm .dialog-footer > .btn {
+  min-height: 40px;
+  min-width: 96px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+
+.overlay.is-confirm .dialog-footer > .btn:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 520px) {
+  .overlay.is-confirm .dialog-body {
+    padding: var(--sp-5) var(--sp-5) var(--sp-4) !important;
+  }
+
+  .overlay.is-confirm .dialog-footer {
+    padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  }
+
+  .overlay.is-confirm .dialog-footer > .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* 3. Full-Page Auth (Halaman Masuk / Daftar Usaha Gratis / Sambutan / Wajib Ganti PIN) */
+.overlay.is-auth-page {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  z-index: calc(var(--z-modal) + 5);
+  align-items: center !important;
+  justify-content: center !important;
+  overflow-y: auto;
+  background: var(--bg) !important;
+  padding: max(var(--sp-5), var(--safe-top)) var(--sp-4) max(var(--sp-6), var(--safe-bottom)) !important;
+  animation: pudar-masuk 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.overlay.is-auth-page.keluar {
+  animation: pudar-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.overlay.is-auth-page .dialog {
+  width: 100%;
+  max-width: 460px !important;
+  max-height: none !important;
+  margin: auto;
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface);
+  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  overflow: visible;
+  -webkit-backface-visibility: visible;
+  backface-visibility: visible;
+  transform: none;
+  will-change: auto;
+  animation: dialog-pop-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+}
+
+.overlay.is-auth-page.keluar .dialog {
+  animation: dialog-pop-keluar 150ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay .dialog {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.overlay.is-auth-page .dialog-handle {
+  display: none !important;
+}
+
+.overlay.is-auth-page.is-auth-clean .dialog-header {
+  display: none !important;
+}
+
+.overlay.is-auth-page .dialog-header {
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+}
+
+.overlay.is-auth-page .dialog-body {
+  overflow: visible;
+  padding: var(--sp-6) var(--sp-6) var(--sp-5);
+}
+
+@media (max-width: 520px) {
+  .overlay.is-auth-page {
+    align-items: flex-start !important;
+    padding: max(var(--sp-4), var(--safe-top)) var(--sp-3) max(var(--sp-6), var(--safe-bottom)) !important;
+  }
+
+  .overlay.is-auth-page .dialog-body {
+    padding: var(--sp-5) var(--sp-4);
+  }
+}
+
+/* ========================================================================== */
+/* FOLDER TAB ACCURATE UNTUK SELURUH SUB-MENU MODUL (v2.4.24 → v2.4.31)       */
+/* Whitelist eksplisit agar toggle inline (List/Grid, Filter Kategori, HPP)   */
+/* tidak pernah terkena aturan lebar 100% milik Folder Tab halaman.           */
+/* ========================================================================== */
+#tabs-laporan,
+#gudang-tabs,
+#tabs-hp,
+#tabs-loyalti,
+#pgw-tabs,
+#tabs-pembelian,
+#tabs-retur,
+#tab-form-produk,
+#tabs-import-produk,
+#tabs-super-admin,
+#tabs-addon,
+#tabs-tentang,
+#tabs-legal-modal {
+  background: transparent;
+  padding: 0 2px;
+  gap: 4px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border-strong);
+  align-items: flex-end;
+}
+
+@media (min-width: 768px) {
+  #tabs-laporan,
+  #gudang-tabs,
+  #tabs-hp,
+  #tabs-loyalti,
+  #pgw-tabs,
+  #tabs-pembelian,
+  #tabs-retur,
+  #tab-form-produk,
+  #tabs-import-produk,
+  #tabs-super-admin,
+  #tabs-addon,
+  #tabs-tentang,
+  #tabs-legal-modal {
+    flex-wrap: wrap;
+    overflow: visible;
+    width: 100%;
+  }
+}
+
+#tabs-laporan > button,
+#gudang-tabs > button,
+#tabs-hp > button,
+#tabs-loyalti > button,
+#pgw-tabs > button,
+#tabs-pembelian > button,
+#tabs-retur > button,
+#tab-form-produk > button,
+#tabs-import-produk > button,
+#tabs-super-admin > button,
+#tabs-addon > button,
+#tabs-tentang > button,
+#tabs-legal-modal > button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  position: relative;
+  margin-bottom: -1px;
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+
+#tabs-laporan > button:hover,
+#gudang-tabs > button:hover,
+#tabs-hp > button:hover,
+#tabs-loyalti > button:hover,
+#pgw-tabs > button:hover,
+#tabs-pembelian > button:hover,
+#tabs-retur > button:hover,
+#tab-form-produk > button:hover,
+#tabs-import-produk > button:hover,
+#tabs-super-admin > button:hover,
+#tabs-addon > button:hover,
+#tabs-tentang > button:hover,
+#tabs-legal-modal > button:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+#tabs-laporan > button[aria-pressed="true"],
+#tabs-laporan > button.active,
+#tabs-laporan > button.btn-primary,
+#gudang-tabs > button[aria-pressed="true"],
+#gudang-tabs > button.active,
+#gudang-tabs > button.btn-primary,
+#tabs-hp > button[aria-pressed="true"],
+#tabs-hp > button.active,
+#tabs-hp > button.btn-primary,
+#tabs-loyalti > button[aria-pressed="true"],
+#tabs-loyalti > button.active,
+#tabs-loyalti > button.btn-primary,
+#pgw-tabs > button[aria-pressed="true"],
+#pgw-tabs > button.active,
+#pgw-tabs > button.btn-primary,
+#tabs-pembelian > button[aria-pressed="true"],
+#tabs-pembelian > button.active,
+#tabs-pembelian > button.btn-primary,
+#tabs-retur > button[aria-pressed="true"],
+#tabs-retur > button.active,
+#tabs-retur > button.btn-primary,
+#tab-form-produk > button[aria-pressed="true"],
+#tab-form-produk > button.active,
+#tab-form-produk > button.btn-primary,
+#tabs-import-produk > button[aria-pressed="true"],
+#tabs-import-produk > button.active,
+#tabs-import-produk > button.btn-primary,
+#tabs-super-admin > button[aria-pressed="true"],
+#tabs-super-admin > button.active,
+#tabs-super-admin > button.btn-primary,
+#tabs-addon > button[aria-pressed="true"],
+#tabs-addon > button.active,
+#tabs-addon > button.btn-primary,
+#tabs-tentang > button[aria-pressed="true"],
+#tabs-tentang > button.active,
+#tabs-tentang > button.btn-primary,
+#tabs-legal-modal > button[aria-pressed="true"],
+#tabs-legal-modal > button.active,
+#tabs-legal-modal > button.btn-primary {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: var(--fw-semibold);
+  border-color: var(--border-strong);
+  border-top: 2.5px solid var(--primary);
+  border-bottom: 1px solid var(--surface);
+  box-shadow: none;
+  z-index: 1;
+}
+
+/* ========================================================================== */
+/* FOOTER MODAL FULL-PAGE SEJAJAR LEBAR KONTEN (v2.4.29)                       */
+/* Tombol aksi (Batal / Simpan / Bayar) sejajar tepi konten terpusat, bukan    */
+/* menempel di ujung layar lebar — konsisten dengan lebar isi form.            */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .overlay.is-fullpage .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1080px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1080px) / 2));
+  }
+
+  .overlay.is-fullpage .dialog.dialog-md > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 860px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 860px) / 2));
+  }
+
+  .overlay.is-fullpage .dialog.dialog-lg > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1120px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1120px) / 2));
+  }
+
+  .overlay.is-fullpage .dialog.dialog-xl > .dialog-footer {
+    padding-left: max(var(--sp-6), calc((100% - 1360px) / 2));
+    padding-right: max(var(--sp-6), calc((100% - 1360px) / 2));
+  }
+}
+
+/* ========================================================================== */
+/* FOTO PRODUK PER VARIAN — FORM PRODUK, MODAL PILIH VARIAN POS, & KATALOG    */
+/* ========================================================================== */
+.var-photo-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  border-bottom: 1px dashed var(--border);
+}
+
+.var-photo-thumb {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.var-foto-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.var-foto-ph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.var-foto-ph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.var-foto-loading {
+  position: absolute;
+  inset: 0;
+  background: var(--overlay);
+  display: grid;
+  place-items: center;
+}
+
+.var-photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Modal Pilih Varian & Satuan di POS Kasir (Layout 2 Kolom Visual + Thumbnail) */
+.pos-var-modal-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .pos-var-modal-layout {
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: var(--sp-5);
+  }
+}
+
+.pos-var-preview-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+}
+
+@media (min-width: 768px) {
+  .pos-var-preview-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+  }
+}
+
+.pos-var-preview-img-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .pos-var-preview-img-wrap {
+    width: 100%;
+    height: 196px;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.pos-var-preview-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  display: block;
+}
+
+.pos-var-preview-ph {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--fs-2xs);
+}
+
+.pos-var-preview-ph svg {
+  width: 28px;
+  height: 28px;
+  opacity: 0.65;
+}
+
+.pos-var-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .pos-var-preview-meta {
+    padding: var(--sp-3);
+  }
+}
+
+.pos-var-preview-title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.pos-var-preview-price {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+}
+
+.pos-var-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sp-2);
+}
+
+.pos-var-option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  min-height: 52px;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+
+.pos-var-option:hover {
+  border-color: var(--primary);
+  background: var(--surface-2);
+}
+
+.pos-var-option.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.pos-var-opt-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pos-var-opt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pos-var-opt-ph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.pos-var-opt-ph svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pos-var-opt-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.pos-var-opt-name {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pos-var-opt-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pos-var-option.is-active .pos-var-opt-sub {
+  color: var(--primary);
+  opacity: 0.9;
+}
+
+/* Thumbnail mini varian di chip Katalog Online Publik */
+.kp-chip-thumb {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--surface);
+}
+
+/* ========================================================================== */
+/* STANDARISASI PRESISI KOLOM AKSI TABEL, BUTTON, INPUT & TIPOGRAFI (v2.4.32) */
+/* Anti-gepeng, anti-membesar, 100% sejajar vertikal & konsisten lintas modul */
+/* ========================================================================== */
+@media (min-width: 768px) {
+  .table td[data-label="Aksi"] {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .table td[data-label="Aksi"] > .row,
+  .table td[data-label="Aksi"] > .table-actions,
+  .table td[data-label="Aksi"] > .pel-actions-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .table td[data-label="Aksi"] .btn {
+    height: 28px;
+    min-height: 28px;
+    min-width: 28px;
+    padding: 0 9px;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    gap: 4px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .table td[data-label="Aksi"] .btn.btn-icon,
+  .table td[data-label="Aksi"] .btn.btn-del-prd {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+  }
+
+  .table td[data-label="Aksi"] .btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Pastikan tombol dalam baris filter / form sejajar rata dengan tinggi input */
+  .produk-filter-controls .segmented,
+  .simple-filter-bar .btn:not(.btn-xs),
+  .date-range-bar .btn:not(.btn-xs),
+  .filter-bar-responsive .btn:not(.btn-xs) {
+    height: var(--control-h);
+    min-height: var(--control-h);
+  }
+
+  .produk-filter-controls .segmented button {
+    min-height: calc(var(--control-h) - 8px);
+    height: calc(var(--control-h) - 8px);
+  }
+
+  /* Selaraskan tipografi isi tabel, subteks, dan badge */
+  .table td {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+
+  .table .badge {
+    font-size: var(--fs-2xs);
+    min-height: 22px;
+    padding: 2px 7px;
+  }
+}
+
+/* ========================================================================== */
+/* HALAMAN & MODAL TENTANG APLIKASI, SYARAT & KETENTUAN, & KEBIJAKAN PRIVASI  */
+/* ========================================================================== */
+.legal-hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+}
+
+.legal-hero-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.legal-app-logo {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 6px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.legal-app-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.legal-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legal-section-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.legal-section-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.legal-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.legal-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.legal-info-full {
+  grid-column: 1 / -1;
+}
+
+.legal-info-label {
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
+
+.legal-info-value {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.legal-info-link {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.legal-info-link:hover {
+  text-decoration: underline;
+}
+
+.legal-segment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.legal-segment-card {
+  padding: var(--sp-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.legal-segment-card.is-primary {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.legal-banner {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+}
+
+.legal-prose .legal-section h4 {
+  margin: 0 0 6px;
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+
+.legal-prose .legal-section p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.legal-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.legal-list strong {
+  color: var(--text);
+}
+
+.legal-contact-box {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.auth-legal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+}
+
+.legal-inline-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--primary);
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.legal-inline-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .legal-hero-head {
+    align-items: flex-start;
+  }
+
+  .legal-info-grid,
+  .legal-segment-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================================================== */
+/* SISTEM RITME SPASIAL & KESEJAJARAN NATIVE APP (v2.4.48)                    */
+/* Card Box lega, KPI sejajar presisi, List View bersih, & Menu Aksi ringkas  */
+/* ========================================================================== */
+
+/* 1. Proporsi Card Box & Header/Body yang Bernapas Lega */
+.card {
+  border-radius: var(--radius-xl);
+}
+
+.card-header {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.card-body {
+  padding: var(--sp-4);
+}
+
+@media (min-width: 1024px) {
+  .card-header {
+    padding: 14px 20px;
+  }
+
+  .card-body {
+    padding: 18px 20px;
+  }
+
+  .table th,
+  .table td {
+    padding: 11px 14px;
+  }
+
+  [data-density="compact"] .table th,
+  [data-density="compact"] .table td {
+    padding: 7px 11px;
+  }
+}
+
+/* 2. Kesejajaran Presisi Kartu KPI (.stat-card-pro) di Desktop, Tablet, & HP */
+.card-grid:has(.stat-card-pro),
+.stat-grid:has(.stat-card-pro),
+.stat-grid-3:has(.stat-card-pro) {
+  gap: 14px;
+  align-items: stretch;
+}
+
+.stat-card-pro {
+  border-radius: var(--radius-xl);
+  padding: 16px 18px;
+  min-height: 106px;
+  justify-content: space-between;
+}
+
+.stat-card-pro .stat-card-value {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@media (max-width: 639px) {
+  .card-grid:has(.stat-card-pro),
+  .stat-grid:has(.stat-card-pro),
+  .stat-grid-3:has(.stat-card-pro) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .stat-card-pro {
+    padding: 12px 13px;
+    min-height: 92px;
+  }
+
+  .stat-card-pro .stat-card-header {
+    margin-bottom: 6px;
+  }
+
+  .stat-card-pro .stat-card-value {
+    font-size: var(--fs-md);
+  }
+
+  .stat-card-pro .stat-card-desc {
+    font-size: var(--fs-2xs);
+  }
+
+  /* Kartu hero/terakhir yang sendirian di baris ganjil otomatis selebar penuh */
+  .card-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd),
+  .stat-grid:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd),
+  .stat-grid-3:has(.stat-card-pro) > .stat-card-pro:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 3. List Ringkasan / Peringkat (.dash-row) Sejajar Bersih */
+.dash-row {
+  padding: 12px 16px;
+}
+
+/* 4. Menu Dropdown Aksi Header (Ringkaskan Tombol Sekunder agar Header 1 Baris Lega) */
+.action-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.action-menu-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 230px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  padding: 6px;
+  z-index: calc(var(--z-sticky) + 25);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="dark"] .action-menu-pop {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 42px -10px rgba(0, 0, 0, 0.55);
+}
+
+.action-menu-pop.is-open {
+  display: flex;
+  animation: fadeSlideDown 140ms var(--ease) backwards;
+}
+
+.action-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.action-menu-item:hover {
+  background: var(--surface-2);
+  color: var(--primary);
+}
+
+.action-menu-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.action-menu-item:hover svg {
+  color: var(--primary);
+}
+
+@media (max-width: 639px) {
+  .action-menu-pop {
+    left: 0;
+    right: auto;
+    min-width: 240px;
+  }
+}
+
+/* 5. Grid Kartu Produk & List Mobile Lebih Ringkas & Lega */
+@media (min-width: 768px) {
+  .card-grid:not(:has(.stat-card-pro)) {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .table-wrap:not(.keep-table) .table tbody {
+    gap: 10px;
+  }
+
+  .table-wrap:not(.keep-table) .table tbody tr {
+    border-radius: var(--radius-xl);
+    padding: 12px 14px;
+  }
+
+  .table-wrap:not(.keep-table) .table td {
+    padding: 5px 0;
+  }
+}
+
+/* 6. Menu Overflow Baris Produk (⋮) Fixed-Anchored Anti-Terpotong Tabel */
+.row-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.row-menu-pop {
+  position: fixed;
+  min-width: 176px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  padding: 5px;
+  z-index: calc(var(--z-modal) + 10);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-theme="dark"] .row-menu-pop {
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 42px -10px rgba(0, 0, 0, 0.58);
+}
+
+.row-menu-pop.is-open {
+  display: flex;
+  animation: fadeSlideDown 120ms var(--ease) backwards;
+}
+
+.action-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.action-menu-item.is-danger svg {
+  color: var(--danger);
+}
+
+.action-menu-item.is-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 7. Sambungan Filter ke Tabel Lebih Mulus (Kurangi Kesan Kotak Bertumpuk) */
+.card.card-body > .filter-bar-responsive,
+.card.card-body > .simple-filter-bar {
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.card.card-body .table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  .card.card-body > .filter-bar-responsive,
+  .card.card-body > .simple-filter-bar {
+    padding-bottom: var(--sp-2);
+  }
+}
+
+/* 8. Checkout Ringkas Bawa Pulang & Panduan Pintasan Keyboard Kasir */
+.pos-checkout-toggle-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3);
+}
+
+.pos-checkout-collapse-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+
+.pos-checkout-collapse-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.pos-collapse-chevron {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.pos-checkout-collapse-btn[aria-expanded="true"] .pos-collapse-chevron {
+  transform: rotate(180deg);
+}
+
+.pos-kbd-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.pos-kbd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pos-kbd-row:last-child {
+  border-bottom: 0;
+}
+
+.pos-kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
 
 

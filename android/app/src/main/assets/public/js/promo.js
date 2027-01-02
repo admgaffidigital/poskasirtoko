@@ -9,25 +9,27 @@ import { saasCall } from './api.js';
 import { ICONS, showToast, showModal } from './utils/ui.js';
 import { escapeHtml, formatRupiah } from './utils/format.js';
 import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
+import { LEGAL_INFO, bukaModalLegal } from './utils/legal.js';
 
 const THEME_STORAGE_KEY = 'promo_theme_v2';
-const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
+const LANDING_CACHE_KEY = 'gaffi_landing_cache_v2';
+const LEGACY_LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 
 const DEFAULT_CONFIG = {
-  hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bangunan (TB. PUTRI UTAMA TEKNIK)',
-  hero_title: 'Kelola Toko Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
-  hero_lead: 'Satu ekosistem kasir modern lengkap — dari Aplikasi POS Cloud PostgreSQL (kiloan/meteran desimal, multi-satuan, stok Toko & Gudang, HPP, piutang proyek, kasbon & slip gaji, Katalog WA) hingga Add-On Perlengkapan Kasir (kertas struk thermal, printer Bluetooth, barcode scanner, laci uang & tablet siap pakai).',
+  hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bahan Bangunan (PUTRI UTAMA TEKNIK)',
+  hero_title: 'Kelola Toko Bahan Bangunan Tanpa Pusing Stok Bocor, Salah Modal HPP, & Piutang Proyek',
+  hero_lead: 'Satu ekosistem kasir cloud PostgreSQL lengkap — mulai dari jual desimal kiloan/meteran, multi-satuan, foto per varian, stok Toko & Gudang, HPP, piutang proyek, hingga Add-On perlengkapan kasir siap pakai.',
   wa_admin: String(CONFIG.SUPPORT_WA || '6285733242474').replace(/\D/g, ''),
   demo_kode: 'TB-AKUNDEMO',
   demo_nama_toko: 'TB. DEMO POS KASIR',
   demo_username: 'demo',
   demo_pin: '123456',
   founder_nama: 'Novan Restu Utomo',
-  founder_toko: 'TB. PUTRI UTAMA TEKNIK',
-  founder_alamat: 'Jl. Pakem RT 005 / RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri',
-  founder_pesan: 'Aplikasi ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola TB. PUTRI UTAMA TEKNIK setiap hari — menghadapi pembeli kiloan, harga kulakan yang naik-turun, stok gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bangunan bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit.',
+  founder_toko: 'PUTRI UTAMA TEKNIK',
+  founder_alamat: 'Jl. Pakem RT 005 RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri, Jawa Timur, Indonesia',
+  founder_pesan: 'Aplikasi GAFFI DIGITAL POS ini saya bangun bukan dari teori kantor, melainkan dari pengalaman nyata mengelola PUTRI UTAMA TEKNIK setiap hari — menghadapi pembeli kiloan/meteran, harga kulakan yang naik-turun, stok toko & gudang, piutang proyek, hingga kasbon karyawan. Tujuannya satu: agar sesama pemilik toko bahan bangunan maupun usaha teknik, listrik, gerabah, grosir, dan eceran bisa punya pembukuan yang rapi, jujur, dan menenangkan hati tanpa biaya selangit.',
   cta_badge: 'Daftar Mandiri 30 Detik • Gratis Selamanya',
-  cta_title: 'Siap Bikin Toko Bangunan Anda Jauh Lebih Rapi & Terkendali?',
+  cta_title: 'Siap Bikin Toko Bahan Bangunan Anda Jauh Lebih Rapi & Terkendali?',
   cta_desc: 'Mulai gratis dengan Paket Basic (Rp 0), nikmati Trial Bisnis Pro 3 Bulan saat kunjungan sales, atau konsultasikan paket aplikasi + perangkat kasir langsung via WhatsApp.',
   sections: {
     demo: true,
@@ -60,7 +62,7 @@ const DEFAULT_CONFIG = {
     },
     {
       tanya: 'Apakah ada potongan biaya per transaksi atau biaya tambahan per kasir?',
-      jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro flat Rp 100.000/bulan untuk multi-kasir tanpa batas.'
+      jawab: 'Tidak ada potongan per transaksi dan tidak ada biaya tersembunyi. Paket Basic Gratis selamanya (Rp 0), atau Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000) untuk multi-kasir tanpa batas.'
     },
     {
       tanya: 'Berapa lama proses pendaftaran sampai toko saya siap dipakai jualan?',
@@ -74,9 +76,9 @@ const DEFAULT_GUIDES = [
     id: 'gd_default_1',
     kategori: 'Mulai Cepat',
     judul: 'Cara Daftar Usaha & Login ke Panel Kasir',
-    ringkasan: 'Mulai pakai GAFFI POS Digital dalam 30 detik langsung dari HP Android maupun browser PC tanpa perlu instal server sendiri.',
+    ringkasan: 'Mulai pakai GAFFI DIGITAL POS dalam 30 detik langsung dari HP Android maupun browser PC tanpa perlu instal server sendiri.',
     langkah: [
-      'Buka aplikasi GAFFI POS Digital atau klik tombol Masuk Kasir di pojok kanan atas.',
+      'Buka aplikasi GAFFI DIGITAL POS atau klik tombol Masuk Kasir di pojok kanan atas.',
       'Jika baru pertama kali, pilih tab Daftar Usaha Gratis lalu isi Nama Toko, Username, & PIN 6 digit.',
       'Setelah Kode Toko aktif, masukkan Kode Toko, Username, dan PIN untuk langsung masuk ke layar kasir.'
     ],
@@ -90,10 +92,10 @@ const DEFAULT_GUIDES = [
     ringkasan: 'Layani pembeli material eceran, kiloan (2,5 kg), meteran (12,75 m), hingga grosir sak/dus dalam hitungan detik.',
     langkah: [
       'Ketik nama barang atau scan barcode produk memakai kamera HP / scanner USB.',
-      'Pilih satuan (pcs, kg, meter, sak, dus) dan ubah jumlah termasuk angka desimal bila perlu.',
-      'Klik Bayar, pilih Tunai/QRIS/Transfer/Tempo, lalu cetak struk thermal 58mm atau kirim ke WhatsApp.'
+      'Pilih varian bergambar (warna/ukuran/motif) atau satuan (pcs, kg, meter, sak, dus) dan ubah jumlah termasuk angka desimal bila perlu.',
+      'Klik Bayar, pilih Tunai/QRIS/Transfer/Tempo, lalu cetak struk thermal 58mm berlogo toko atau kirim ke WhatsApp.'
     ],
-    tips: 'Gunakan fitur Hold Cart / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
+    tips: 'Gunakan fitur Tahan Transaksi / RAB saat pembeli masih menunggu konfirmasi mandor agar antrean kasir tidak terhambat.',
     foto_url: ''
   }
 ];
@@ -117,7 +119,7 @@ const KPI_PROMO = [
   { judul: 'Pilar Operasional', nilai: '8 Pilar', ikon: 'grid', ket: 'Kasir, Gudang, Kulakan, Piutang, Loyalitas, SDM, Laporan & Katalog' },
   { judul: 'Database Cloud SQL', nilai: 'PostgreSQL', ikon: 'database', ket: 'Supabase PostgreSQL cepat, terisolasi aman per Kode Toko' },
   { judul: 'Jalur Cetak & WA', nilai: '5 Mode', ikon: 'printer', ket: 'Direct USB PC (tanpa dialog), RawBT, BLE, PDF A4/A5 & WA' },
-  { judul: 'Mulai Gratis', nilai: 'Rp 0', ikon: 'zap', ket: 'Daftar mandiri Paket Basic Gratis, atau Trial Pro 3 Bulan via Sales' }
+  { judul: 'Operasional Offline', nilai: 'Anti Mati', ikon: 'zap', ket: 'Tetap jualan & cetak struk saat WiFi padam — otomatis sync saat online' }
 ];
 
 const LANGKAH_AKTIVASI = [
@@ -137,7 +139,7 @@ const LANGKAH_AKTIVASI = [
     no: '03',
     ikon: 'store',
     judul: 'Langsung Jualan di PC & HP Android',
-    deskripsi: 'Masuk memakai Kode Toko Anda di komputer kasir, tablet, & APK Android. Paket Basic gratis selamanya, atau upgrade Bisnis Pro Rp 100.000/bulan kapan saja.'
+    deskripsi: 'Masuk memakai Kode Toko Anda di komputer kasir, tablet, & APK Android. Paket Basic gratis selamanya, atau upgrade Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000) kapan saja.'
   }
 ];
 
@@ -151,11 +153,11 @@ const MASALAH_UMUM = [
 ];
 
 const SOLUSI_KAMI = [
-  'Qty desimal 3 angka di belakang koma, multi-satuan konversi (sak/dus/roll), multi-varian, & harga grosir otomatis.',
-  'Stok terpisah rapi antara Toko & Gudang lengkap dengan Transfer Stok, Opname per lokasi, & Kartu Stok.',
-  'HPP Moving Average otomatis membagi proporsional Landed Cost (ongkir & bongkar) + pelindung jual di bawah modal.',
+  'Qty desimal 3 angka di belakang koma, multi-satuan konversi (sak/dus/roll), multi-varian berfoto, & harga grosir otomatis.',
+  'Stok terpisah rapi antara Toko & Gudang lengkap dengan Transfer Stok, Opname + Cetak Form Manual A4, & Kartu Stok.',
+  'HPP rata-rata otomatis membagi proporsional biaya ongkir & bongkar ke harga modal + pelindung jual di bawah modal.',
   'Kontrol limit kredit, jatuh tempo, Deposit Kontraktor, & tombol Tagih Piutang WhatsApp 1-klik siap kirim.',
-  'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas double-count di Arus Kas & Laba Rugi).',
+  'Absensi harian, Kasbon Pegawai, & Slip Gaji potong bon otomatis (bebas pencatatan ganda di Arus Kas & Laba Rugi).',
   'Database Cloud PostgreSQL (Supabase) terisolasi aman per Kode Toko — cepat, stabil, & data tetap aman meski kembali ke Paket Basic.'
 ];
 
@@ -165,15 +167,15 @@ const PILAR_RINGKAS = [
     poin: [
       'Scan barcode kamera HP & scanner USB/Bluetooth, pencarian lokal 0 ms, & shortcut F2–F9.',
       'Pembayaran Tunai, QRIS, Transfer, Tempo Member, Saldo Deposit, hingga Bayar Kombinasi.',
-      'Hold Cart, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
+      'Tahan Transaksi, Penawaran Harga / RAB A5, Pengiriman + Surat Jalan tanpa harga, & Antrean Offline.'
     ]
   },
   {
     no: '02', ikon: 'package', judul: 'Produk, Multi-Gudang & Price Tag A4',
     poin: [
-      'Foto produk tersimpan ringan (WebP) di Cloud Storage, multi-varian, & multi-satuan konversi.',
-      'Stok terpisah Toko & Gudang, Transfer Stok double-entry, Opname, & klaim Barang Rusak.',
-      'Cetak Price Tag rak A4 ber-barcode SVG, Katalog PDF A4, & Import/Export Excel massal.'
+      'Foto produk utama & foto khusus per varian (WebP ~30 KB di Cloud Storage) + multi-satuan konversi.',
+      'Stok terpisah Toko & Gudang, Transfer Stok double-entry, Opname + Cetak Form Hitung Fisik A4, & Barang Rusak.',
+      'Cetak Label Harga rak A4 ber-barcode SVG, Katalog PDF A4 (dengan foto varian), & Impor/Ekspor Excel (.xlsx) massal.'
     ]
   },
   {
@@ -197,31 +199,31 @@ const PILAR_RINGKAS = [
     poin: [
       'Absensi masuk/pulang real-time, deteksi terlambat & lembur otomatis, serta rekap bulanan.',
       'Catat pencairan & cicilan Kasbon Pegawai terhubung ke laci Shift Kasir + bukti thermal/WA.',
-      'Slip Gaji otomatis memotong kasbon aktif & masuk Biaya/Laba Rugi tanpa double-count.'
+      'Slip Gaji otomatis memotong kasbon aktif & masuk Biaya/Laba Rugi tanpa pencatatan ganda.'
     ]
   },
   {
-    no: '06', ikon: 'chart', judul: 'Shift Kasir, Biaya & 9 Tab Laporan Grafik',
+    no: '06', ikon: 'chart', judul: 'Shift Kasir, Notifikasi & 9 Tab Laporan',
     poin: [
-      'Wajib Buka & Tutup Shift (X/Z-Report), hitung fisik laci kasir, deteksi selisih, & kirim WA Owner.',
-      'Pencatatan Biaya Operasional & Tutup Buku Bulanan dengan Kunci Periode (Period Lock).',
+      'Notifikasi Pintar di bagian atas (stok habis/menipis & tagihan jatuh tempo), Laporan Shift Kasir, & kirim WA Pemilik Toko.',
+      'Pencatatan Biaya Operasional & Tutup Buku Bulanan dengan Kunci Periode agar transaksi lama tetap aman.',
       '9 Tab Laporan Grafik Pure SVG: Ringkasan, Jual, Beli, Arus Kas, Laba Rugi, Aset Stok, Shift, Kirim, Tutup Buku.'
     ]
   },
   {
     no: '07', ikon: 'printer', judul: 'Etalase Katalog Online (/katalog) & 5 Jalur Cetak',
     poin: [
-      'Link Katalog Online tanpa login untuk Bio WA & Google Maps dengan keranjang order langsung ke WA toko.',
+      'Link Katalog Online tanpa login untuk Bio WA & Google Maps — foto otomatis berganti sesuai varian + order WA.',
       'Privasi aman: HPP & jumlah stok rahasia tidak pernah tampil di halaman katalog publik.',
-      'Direct POS USB PC (1 klik tanpa dialog Chrome), RawBT Android, Web Bluetooth, PDF A5/A4, & WA.'
+      'Cetak USB Langsung di PC (1 klik tanpa dialog Chrome), RawBT Android, Bluetooth, PDF A5/A4 + Logo Toko Tanpa Watermark.'
     ]
   },
   {
-    no: '08', ikon: 'database', judul: 'Multi-Perangkat, 3 Peran PIN & APK Android',
+    no: '08', ikon: 'database', judul: 'Workspace Multi-Tab ERP, 3 Peran & APK Android',
     poin: [
-      'Jalan serentak di banyak PC Kasir, HP Owner, & Tablet — auto-sync otomatis & anti bentrok stok.',
-      '3 Peran (Owner, Admin, Kasir) ber-PIN terenkripsi, batas diskon kasir, & Log Audit lengkap.',
-      'Web PWA + APK Android Hybrid OTA, 3 Mode Tema, 6 Warna Aksen, 6 Pilihan Font, & Mode Rapat (Compact ERP).'
+      'Antarmuka modern ala software akuntansi (Multi-Tab Workspace, Menu Rail cepat, & Modal Layar Penuh bebas lag).',
+      'Jalan serentak di banyak PC Kasir, HP Owner, & Tablet — 3 Peran ber-PIN, auto-sync, & Log Audit lengkap.',
+      'Web PWA + APK Android Hybrid Auto-Update OTA, 3 Tema, 6 Warna Aksen, 6 Pilihan Font, & Mode Rapat ERP.'
     ]
   }
 ];
@@ -262,24 +264,28 @@ const PAKET_HARGA = [
   },
   {
     id: 'pro',
-    nama: 'Paket Bisnis Pro',
+    nama: 'Paket Bisnis Pro / Toko Prioritas',
     badge: 'Paling Lengkap • Tanpa Batas',
-    harga: 'Rp 100.000',
+    hargaNormal: 'Rp 150.000',
+    badgePromo: 'Promo Hemat 34%',
+    harga: 'Rp 99.000',
     periode: '/ bulan • tanpa potongan transaksi',
     featured: true,
     cta: 'Berlangganan Bisnis Pro via WA',
     poin: [
       'Produk, transaksi & riwayat laporan tanpa batas',
       'Multi-User (Owner, Admin, Kasir) & Multi-Perangkat serentak',
-      'Multi-Varian, Multi-Satuan, Upload Foto Cloud, & Price Tag A4',
-      'Pembelian Kulakan, HPP Landed Cost, Multi-Gudang, Opname & Retur',
-      'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online'
+      'Multi-Varian berfoto (gambar khusus per warna/ukuran), Multi-Satuan, Cloud Storage, & Price Tag A4',
+      'Pembelian Kulakan, HPP Otomatis (+ Ongkir & Bongkar), Multi-Gudang, Opname + Cetak Form Manual A4, & Retur',
+      'Piutang Tempo, Hutang, Deposit, Loyalti, Absensi/Kasbon/Gaji & Katalog Online',
+      'Faktur A5, Katalog PDF & Struk Thermal 100% Tanpa Watermark + Logo Toko Sendiri'
     ]
   }
 ];
 
 function bacaCacheLanding() {
   try {
+    try { localStorage.removeItem(LEGACY_LANDING_CACHE_KEY); } catch (_) { }
     const raw = localStorage.getItem(LANDING_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
@@ -313,7 +319,7 @@ function gabungConfig(rawCfg) {
       ...DEFAULT_CONFIG.sections,
       ...secRaw
     },
-    faqs: Array.isArray(c.faqs) && c.faqs.length ? c.faqs : DEFAULT_CONFIG.faqs
+    faqs: (rawCfg && Array.isArray(c.faqs)) ? c.faqs : DEFAULT_CONFIG.faqs
   };
 }
 
@@ -363,11 +369,11 @@ function initPromoPage() {
   const cached = bacaCacheLanding();
   const cmsState = {
     config: gabungConfig(cached?.config),
-    guides: Array.isArray(cached?.guides) && cached.guides.length ? cached.guides : DEFAULT_GUIDES,
-    customers: Array.isArray(cached?.customers) && cached.customers.length ? cached.customers : DEFAULT_CUSTOMERS,
+    guides: (cached && Array.isArray(cached.guides)) ? cached.guides : DEFAULT_GUIDES,
+    customers: (cached && Array.isArray(cached.customers)) ? cached.customers : DEFAULT_CUSTOMERS,
     stats: cached?.stats || {},
     activeGuideIdx: 0,
-    addonLoaded: Array.isArray(cached?.addons) && cached.addons.length > 0
+    addonLoaded: Boolean(cached && Array.isArray(cached.addons))
   };
 
   const addonState = {
@@ -391,7 +397,7 @@ function initPromoPage() {
 
   function getWaTanyaUmum() {
     return buatLinkWa(
-      `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *GAFFI POS Digital* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro Rp 100.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
+      `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *GAFFI DIGITAL POS* (lihat dari halaman ${urlPromo}). Boleh minta info Paket Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan atau kode Trial 3 Bulan kunjungan toko?`
     );
   }
 
@@ -402,16 +408,16 @@ function initPromoPage() {
       <div class="promo-nav-inner">
         <a href="#top" class="promo-brand">
           <span class="promo-brand-logo">
-            <img src="/assets/icon-192.png" alt="GAFFI POS Digital">
+            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS">
           </span>
           <div class="promo-brand-text">
             <div class="promo-brand-title">
-              <span class="promo-brand-desktop">GAFFI POS Digital</span>
-              <span class="promo-brand-mobile">GAFFI POS</span>
+              <span class="promo-brand-desktop">GAFFI DIGITAL POS</span>
+              <span class="promo-brand-mobile">GAFFI DIGITAL POS</span>
             </div>
             <div class="promo-brand-sub">
-              <span class="promo-brand-desktop">Kasir Cloud Toko Bangunan • v${versi}</span>
-              <span class="promo-brand-mobile">Toko Bangunan</span>
+              <span class="promo-brand-desktop">Kasir Cloud Toko Bahan Bangunan • v${versi}</span>
+              <span class="promo-brand-mobile">Toko Bangunan &amp; Ritel</span>
             </div>
           </div>
         </a>
@@ -473,12 +479,11 @@ function initPromoPage() {
       <!-- 1. HERO 2-KOLOM SEIMBANG -->
       <section class="promo-hero" id="promo-hero-section">
         <div class="promo-hero-left">
-          <div class="row-between items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
+          <div class="row items-center" style="flex-wrap: wrap; gap: var(--sp-2);">
             <span class="badge badge-primary" style="display: inline-flex; align-items: center; gap: 6px; white-space: normal; height: auto; padding: 5px 12px;">
               ${ICONS.sparkles}
               <span id="cms-hero-badge"></span>
             </span>
-            <span class="badge badge-neutral mono text-xs">v${versi}</span>
           </div>
 
           <h1 class="promo-hero-title" id="cms-hero-title"></h1>
@@ -515,6 +520,16 @@ function initPromoPage() {
             <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>0% Potongan Transaksi</span>
             <span class="promo-trust-item"><span class="promo-trust-dot">${ICONS.check}</span>Web PC, Tablet &amp; APK</span>
           </div>
+
+          <div class="promo-segmen-strip" aria-label="Jenis usaha yang didukung">
+            <span class="fw-semibold" style="color: var(--text);">Cocok untuk:</span>
+            <span class="promo-segmen-chip is-focus">Toko Bahan Bangunan (Fokus Utama)</span>
+            <span class="promo-segmen-chip">Toko Alat Listrik</span>
+            <span class="promo-segmen-chip">Perkakas &amp; Permesinan</span>
+            <span class="promo-segmen-chip">Toko Gerabah</span>
+            <span class="promo-segmen-chip">Toko Grosir</span>
+            <span class="promo-segmen-chip">Toko Eceran</span>
+          </div>
         </div>
 
         <aside class="promo-hero-aside" aria-label="Ringkasan Cepat Ekosistem">
@@ -540,8 +555,8 @@ function initPromoPage() {
             <div class="promo-hero-aside-item">
               <span class="promo-hero-aside-ico">${ICONS.award}</span>
               <div style="min-width: 0;">
-                <div class="text-xs fw-bold">Bisnis Pro Tanpa Batas</div>
-                <div class="text-2xs text-muted">Flat Rp 100.000/bulan • multi-kasir</div>
+                <div class="text-xs fw-bold">Bisnis Pro / Toko Prioritas</div>
+                <div class="text-2xs text-muted"><s style="opacity: 0.65;">Rp 150.000</s> <strong style="color: var(--primary);">Rp 99.000</strong>/bln • multi-kasir</div>
               </div>
             </div>
             <div class="promo-hero-aside-item">
@@ -590,7 +605,7 @@ function initPromoPage() {
       </section>
 
       <!-- 2D. APA KATA MEREKA — SHOWCASE PELANGGAN (DINAMIS DARI CMS) -->
-      <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI POS Digital">
+      <section id="pelanggan" data-sec="pelanggan" aria-label="Apa Kata Mereka — Pengguna GAFFI DIGITAL POS">
         <div class="promo-section-head">
           <div class="row items-center" style="gap: 8px; flex-wrap: wrap;">
             <span class="badge badge-primary text-2xs" style="display: inline-flex; align-items: center; gap: 5px;">
@@ -599,8 +614,8 @@ function initPromoPage() {
             </span>
             <span class="badge badge-success text-2xs" id="cms-toko-count-badge" style="display: none;"></span>
           </div>
-          <h2>Dipercaya Pemilik Toko Bangunan &amp; Usaha Ritel</h2>
-          <p>Cerita nyata dan pengalaman para pemilik toko yang sudah merapikan stok, kasir, dan laporan keuangannya bersama GAFFI POS Digital.</p>
+          <h2>Dipercaya Pemilik Toko Bahan Bangunan &amp; Usaha Ritel</h2>
+          <p>Cerita nyata dan pengalaman para pemilik toko yang sudah merapikan stok, kasir, dan laporan keuangannya bersama GAFFI DIGITAL POS.</p>
         </div>
         <div id="promo-pelanggan-wrap"></div>
       </section>
@@ -612,7 +627,7 @@ function initPromoPage() {
             ${ICONS.checkCircle}
             <span>Kenapa Berbeda</span>
           </span>
-          <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bangunan?</h2>
+          <h2>Kenapa Aplikasi Kasir Biasa Tidak Cocok untuk Toko Bahan Bangunan?</h2>
           <p>Lihat perbedaan nyata antara pembukuan manual / POS kafe biasa dengan sistem yang lahir langsung dari meja kasir toko material.</p>
         </div>
         <div class="promo-compare-grid">
@@ -633,7 +648,7 @@ function initPromoPage() {
 
           <article class="promo-compare-card is-good">
             <div class="row-between items-center">
-              <h3 class="text-md fw-bold" style="margin: 0;">GAFFI DIGITAL</h3>
+              <h3 class="text-md fw-bold" style="margin: 0;">GAFFI DIGITAL POS</h3>
               <span class="badge badge-success text-2xs">Terkendali &amp; Rapi</span>
             </div>
             <ul class="promo-list">
@@ -713,7 +728,7 @@ function initPromoPage() {
             <span>One-Stop Ekosistem Kasir</span>
           </span>
           <h2>Add-On Perlengkapan, Perangkat Kasir &amp; ATK Operasional</h2>
-          <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, barcode scanner, cash drawer, hingga paket tablet kasir dengan harga spesial bagi member Bisnis Pro.</p>
+          <p>Tidak cuma aplikasinya — lengkapi langsung kebutuhan kertas struk thermal, printer Bluetooth/USB siap cetak, pemindai barcode, laci uang kasir, hingga paket tablet kasir dengan harga spesial bagi pelanggan Bisnis Pro.</p>
         </div>
 
         <div class="stack" style="gap: var(--sp-3);" id="promo-addon-wrap">
@@ -732,7 +747,7 @@ function initPromoPage() {
             <span>Transparan &amp; Fleksibel</span>
           </span>
           <h2>Pilihan Paket SaaS Transparan — Mulai Gratis, Upgrade Kapan Saja</h2>
-          <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro hanya Rp 100.000/bulan.</p>
+          <p>Semua toko bisa mendaftar mandiri gratis di Paket Basic, coba Trial Bisnis Pro 3 Bulan lewat kunjungan sales offline, atau berlangganan Bisnis Pro / Toko Prioritas promo Rp 99.000/bulan (normal Rp 150.000).</p>
         </div>
         <div class="promo-pricing-grid" id="promo-pricing-grid"></div>
       </section>
@@ -934,7 +949,7 @@ function initPromoPage() {
     if (elPriceGrid) {
       elPriceGrid.innerHTML = PAKET_HARGA.map((pk) => {
         const linkWaPaket = buatLinkWa(
-          `Halo Mas ${cfg.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI POS Digital. Mohon infonya!`
+          `Halo Mas ${cfg.founder_nama || 'Novan Restu Utomo'}, saya tertarik dengan *${pk.nama}* (${pk.harga} ${pk.periode}) di GAFFI DIGITAL POS. Mohon infonya!`
         );
         const hrefTarget = pk.directApp ? urlDaftarApp : linkWaPaket;
         const targetAttr = pk.directApp ? '' : 'target="_blank" rel="noopener"';
@@ -945,6 +960,12 @@ function initPromoPage() {
               <h3 class="text-md fw-bold" style="margin: 0;">${escapeHtml(pk.nama)}</h3>
             </div>
             <div>
+              ${pk.hargaNormal ? `
+                <div class="promo-price-strike-row">
+                  <s class="promo-price-strike mono">${escapeHtml(pk.hargaNormal)}</s>
+                  ${pk.badgePromo ? `<span class="badge badge-danger text-2xs">${escapeHtml(pk.badgePromo)}</span>` : ''}
+                </div>
+              ` : ''}
               <div class="promo-price-amount mono">${escapeHtml(pk.harga)}</div>
               <div class="text-xs text-muted">${escapeHtml(pk.periode)}</div>
             </div>
@@ -971,13 +992,14 @@ function initPromoPage() {
       elFounder.innerHTML = `
         <div class="about-founder-head">
           <div class="about-founder-avatar has-img">
-            <img src="/assets/icon-192.png" alt="${escapeHtml(cfg.founder_toko)}">
+            <img src="/assets/logo-perusahaan-192.png" alt="${escapeHtml(cfg.founder_toko)} — GAFFI DIGITAL POS">
           </div>
           <div class="grow" style="min-width: 0;">
-            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Dari Sesama Pemilik Toko Bangunan</span>
+            <span class="badge badge-primary text-2xs" style="margin-bottom: 4px;">Profil Pengembang Resmi</span>
             <h2 style="font-size: var(--fs-lg); line-height: 1.25;">${escapeHtml(cfg.founder_nama)}</h2>
-            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">Owner ${escapeHtml(cfg.founder_toko)} &amp; Pengembang Sistem</div>
-            <div class="text-xs text-muted" style="margin-top: 2px;">${escapeHtml(cfg.founder_alamat)}</div>
+            <div class="text-xs fw-semibold" style="color: var(--primary); margin-top: 2px;">${escapeHtml(LEGAL_INFO.founderRole)} • ${escapeHtml(cfg.founder_toko)}</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">Kantor Resmi: ${escapeHtml(cfg.founder_alamat)}</div>
+            <div class="text-xs text-muted" style="margin-top: 2px;">Website Resmi: <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" target="_blank" rel="noopener" class="mono fw-semibold" style="color: var(--primary); text-decoration: none;">${escapeHtml(LEGAL_INFO.websiteDomain)}</a></div>
           </div>
         </div>
         <div class="about-founder-message">
@@ -1038,8 +1060,23 @@ function initPromoPage() {
     const elFooter = document.getElementById('promo-footer');
     if (elFooter) {
       elFooter.innerHTML = `
-        <strong>GAFFI POS Digital</strong> • Versi <span class="mono">v${versi}</span> • Dikembangkan oleh <strong>${escapeHtml(cfg.founder_nama)} (${escapeHtml(cfg.founder_toko)})</strong>
+        <div><strong>GAFFI DIGITAL POS</strong> • Versi <span class="mono">v${versi}</span> • <a href="${escapeHtml(LEGAL_INFO.websiteUrl)}" class="fw-semibold" style="color: var(--primary); text-decoration: none;">${escapeHtml(LEGAL_INFO.websiteDomain)}</a></div>
+        <div class="text-xs text-muted" style="margin-top: 4px;">
+          CEO / Founder: <strong>${escapeHtml(cfg.founder_nama)}</strong> • Kantor Resmi: <strong>${escapeHtml(cfg.founder_toko)}</strong>, ${escapeHtml(cfg.founder_alamat)}
+        </div>
+        <div class="promo-footer-legal">
+          <button type="button" data-promo-legal="tentang">Tentang Aplikasi</button>
+          <span aria-hidden="true">•</span>
+          <button type="button" data-promo-legal="syarat">Syarat &amp; Ketentuan</button>
+          <span aria-hidden="true">•</span>
+          <button type="button" data-promo-legal="privasi">Kebijakan Privasi</button>
+        </div>
       `;
+      elFooter.querySelectorAll('[data-promo-legal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bukaModalLegal(btn.getAttribute('data-promo-legal') || 'tentang');
+        });
+      });
     }
   }
 
@@ -1097,7 +1134,7 @@ function initPromoPage() {
       const lbStage = lb.querySelector('.promo-lightbox-stage');
       if (lbImg) {
         lbImg.src = item.foto_url;
-        lbImg.alt = item.judul || 'Panduan GAFFI POS Digital';
+        lbImg.alt = item.judul || 'Panduan GAFFI DIGITAL POS';
       }
       if (lbStage) lbStage.scrollTop = 0;
       const bEl = lb.querySelector('#lb-badge');
@@ -1192,7 +1229,7 @@ function initPromoPage() {
                   class="promo-phone-img"
                   id="btn-guide-zoom-img"
                   src="${escapeHtml(cur.foto_url)}"
-                  alt="${escapeHtml(cur.judul)} — Tampilan Layar HP GAFFI POS"
+                  alt="${escapeHtml(cur.judul)} — Tampilan Layar HP GAFFI DIGITAL POS"
                   loading="eager"
                   decoding="async"
                 >
@@ -1225,17 +1262,13 @@ function initPromoPage() {
                       <span class="promo-phone-ph-bar w-95"></span>
                     </div>
                   </div>
-                  <a href="${urlDemoPos}" target="_blank" rel="noopener" class="btn btn-primary btn-xs btn-block" style="text-decoration: none;">
-                    ${ICONS.eye}
-                    <span>Coba Layar di Demo</span>
-                  </a>
                 </div>
               `}
               <div class="promo-phone-homebar" aria-hidden="true"></div>
             </div>
           </div>
           <div class="promo-phone-caption">
-            ${cur.foto_url ? 'Klik layar HP untuk memperbesar tampilan asli' : 'Pratinjau tampilan layar HP GAFFI POS Digital'}
+            ${cur.foto_url ? 'Klik layar HP untuk memperbesar tampilan asli' : 'Pratinjau tampilan layar HP GAFFI DIGITAL POS'}
           </div>
         </div>
 
@@ -1474,7 +1507,7 @@ function initPromoPage() {
               <input type="text" class="input" name="nama_toko" placeholder="Contoh: TB. Berkah Jaya">
             </div>
             <div class="field" style="margin-bottom: 0;">
-              <label class="field-label">Kode Toko GAFFI POS (Jika Sudah Daftar)</label>
+              <label class="field-label">Kode Toko GAFFI DIGITAL POS (Jika Sudah Daftar)</label>
               <input type="text" class="input mono uppercase" name="kode_toko" placeholder="Contoh: TB-XXXXXX">
             </div>
           </div>
@@ -1581,7 +1614,7 @@ function initPromoPage() {
           .map((it, i) => `${i + 1}. ${it.nama} (${it.qty} ${it.satuan || 'Unit'}) = ${formatRupiah(it.subtotal_rp)}`)
           .join('\n');
         const pesanWa = [
-          `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI POS Digital:`,
+          `Halo Mas ${cmsState.config.founder_nama || 'Novan Restu Utomo'}, saya baru memesan *Perlengkapan Add-On Kasir* dari Beranda GAFFI DIGITAL POS:`,
           ``,
           `No. Pesanan: *${order.no_pesanan || '-'}*`,
           `Nama: ${payload.nama_pemesan}`,
@@ -1655,7 +1688,7 @@ function initPromoPage() {
               <div class="addon-card-media">
                 ${p.foto_url
                   ? `<img src="${escapeHtml(p.foto_url)}" alt="${escapeHtml(p.nama)}" loading="lazy" decoding="async">`
-                  : `<div class="addon-card-placeholder">${ICONS.shoppingBag}<span>${escapeHtml(p.kategori || 'Perlengkapan')}</span></div>`
+                  : `<div class="addon-card-placeholder" aria-hidden="true">${ICONS.shoppingBag}</div>`
                 }
                 <div class="addon-card-badges">
                   ${p.badge ? `<span class="badge badge-primary badge-xs">${escapeHtml(p.badge)}</span>` : '<span></span>'}
@@ -1735,7 +1768,7 @@ function initPromoPage() {
   renderDynamicConfig();
   renderPanduanSection();
   renderCustomersSection();
-  if (addonState.items.length) renderPromoAddons();
+  if (cmsState.addonLoaded) renderPromoAddons();
   applySectionVisibility();
 
   // Sync tombol tema & event global
@@ -1752,7 +1785,7 @@ function initPromoPage() {
   document.getElementById('btn-promo-copy-url')?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(urlPromo);
-      showToast('Link beranda GAFFI POS Digital berhasil disalin!', 'success');
+      showToast('Link beranda GAFFI DIGITAL POS berhasil disalin!', 'success');
     } catch (_) {
       showToast(`Link: ${urlPromo}`, 'info', 4000);
     }
@@ -1770,16 +1803,58 @@ function initPromoPage() {
     });
   });
 
-  // Fetch 1-shot live CMS bundle dari Supabase (config + guides + customers + addons + stats)
-  saasCall('landing.publikData', {}, { timeoutMs: 15000 })
-    .then((res) => {
+  // Real-time Sync Engine untuk Beranda Landing Page (CMS, Testimoni, Panduan, Add-On & Jumlah Toko)
+  let lastLandingHash = '';
+  let lastLandingFetchAt = 0;
+  let landingFetchBusy = false;
+
+  const hitungFingerprintLanding = (res) => {
+    try {
+      return JSON.stringify({
+        c: res?.config || null,
+        g: res?.guides || [],
+        u: res?.customers || [],
+        a: res?.addons || [],
+        s: res?.stats || {}
+      });
+    } catch (_) {
+      return String(Date.now());
+    }
+  };
+
+  if (cached) {
+    lastLandingHash = hitungFingerprintLanding(cached);
+  }
+
+  const segarkanLandingRealtime = async (paksa = false) => {
+    if (landingFetchBusy) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (!paksa && now - lastLandingFetchAt < 12000) return;
+    // Jangan ganggu DOM jika user sedang membuka lightbox atau modal checkout/legal
+    if (!paksa && document.querySelector('.overlay:not(.keluar), .promo-lightbox')) return;
+
+    landingFetchBusy = true;
+    lastLandingFetchAt = now;
+    try {
+      const res = await saasCall('landing.publikData', {}, { timeoutMs: 15000 });
       if (!res || typeof res !== 'object') return;
+      const nextHash = hitungFingerprintLanding(res);
+      const changed = !lastLandingHash || nextHash !== lastLandingHash || !cmsState.addonLoaded;
+      cmsState.addonLoaded = true;
+      if (!changed) return;
+
+      lastLandingHash = nextHash;
       cmsState.config = gabungConfig(res.config);
       cmsState.guides = Array.isArray(res.guides) ? res.guides : [];
       cmsState.customers = Array.isArray(res.customers) ? res.customers : [];
       cmsState.stats = res.stats || {};
-      cmsState.addonLoaded = true;
       addonState.items = Array.isArray(res.addons) ? res.addons : [];
+      // Bersihkan item keranjang bila ada produk Add-On yang baru dihapus Super Admin
+      const validIds = new Set(addonState.items.map((x) => x.id));
+      for (const id of Array.from(addonState.cart.keys())) {
+        if (!validIds.has(id)) addonState.cart.delete(id);
+      }
       simpanCacheLanding(res);
 
       renderDynamicConfig();
@@ -1787,11 +1862,93 @@ function initPromoPage() {
       renderCustomersSection();
       renderPromoAddons();
       applySectionVisibility();
-    })
-    .catch(() => {
-      cmsState.addonLoaded = true;
-      renderPromoAddons();
-    });
+    } catch (_) {
+      if (!cmsState.addonLoaded) {
+        cmsState.addonLoaded = true;
+        renderPromoAddons();
+      }
+    } finally {
+      landingFetchBusy = false;
+    }
+  };
+
+  segarkanLandingRealtime(true);
+
+  // Terima sinyal instan dari tab Panel Super Admin bila admin mengubah/menghapus Add-On atau CMS
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('gaffi_landing_sync');
+      ch.addEventListener('message', () => {
+        lastLandingHash = '';
+        segarkanLandingRealtime(true);
+      });
+    }
+  } catch (_) { }
+
+  // Segarkan diam-diam saat pengunjung kembali ke tab, online kembali, & berkala setiap 45 detik
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      segarkanLandingRealtime(false);
+    }
+  });
+  window.addEventListener('focus', () => segarkanLandingRealtime(false));
+  window.addEventListener('online', () => segarkanLandingRealtime(true));
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      segarkanLandingRealtime(false);
+    }
+  }, 45000);
+
+  // Dukung tautan langsung ?legal=privasi | ?legal=syarat | ?legal=tentang (siap untuk Google Play Store & share WA)
+  try {
+    const spLegal = new URLSearchParams(window.location.search || '');
+    const legalParam = String(spLegal.get('legal') || '').trim().toLowerCase();
+    if (legalParam === 'privasi' || legalParam === 'privacy') {
+      setTimeout(() => bukaModalLegal('privasi'), 120);
+    } else if (legalParam === 'syarat' || legalParam === 'terms') {
+      setTimeout(() => bukaModalLegal('syarat'), 120);
+    } else if (legalParam === 'tentang' || legalParam === 'about') {
+      setTimeout(() => bukaModalLegal('tentang'), 120);
+    }
+  } catch (_) { }
 }
 
+/** Pastikan halaman publik (/) tidak tertahan cache Service Worker lama di browser HP */
+function sinkronkanSwPublik() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.location.protocol.startsWith('http')) return;
+  try {
+    let reloaded = false;
+    const hadCtrl = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadCtrl && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.getRegistration('/').then((reg) => {
+      if (!reg) return;
+      if (reg.waiting) {
+        reg.waiting.postMessage({ action: 'skipWaiting' });
+        return;
+      }
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            sw.postMessage({ action: 'skipWaiting' });
+          }
+        });
+      });
+      reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => { });
+        }
+      });
+    }).catch(() => { });
+  } catch (_) { }
+}
+
+sinkronkanSwPublik();
 initPromoPage();

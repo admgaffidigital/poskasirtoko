@@ -21,7 +21,7 @@ export async function renderReturModule(container) {
       <div class="page-header">
         <div>
           <h2>Retur Penjualan & Pembelian</h2>
-          <p>Pengembalian barang pelanggan, retur cacat pabrik ke supplier, dan penyesuaian Moving Average HPP</p>
+          <p>Pengembalian barang pelanggan, retur cacat pabrik ke supplier, dan penyesuaian HPP rata-rata otomatis</p>
         </div>
         <div class="row" style="gap: var(--sp-2);">
           <div class="segmented" id="tabs-retur" role="tablist">
@@ -313,7 +313,7 @@ async function muatDataReturJual(container) {
         const id = btn.getAttribute('data-id');
         const setuju = await showConfirm(
           'Setujui Dokumen Retur Ini?',
-          'Menyetujui retur akan mengembalikan kuantitas stok ke gudang, menghitung ulang Moving Average HPP memakai harga snapshot asal, serta menyesuaikan poin member/piutang.'
+          'Menyetujui retur akan mengembalikan kuantitas stok ke gudang, menghitung ulang HPP rata-rata memakai harga modal saat transaksi, serta menyesuaikan poin member/piutang.'
         );
         if (setuju) {
           btn.disabled = true;
@@ -677,7 +677,7 @@ function renderFormPilihItemReturJual(container, modalInstance, modalBody, pj, i
             <strong>Permohonan Kasir:</strong> Retur ini akan diajukan ke sistem dengan status <strong>Diajukan</strong>
             dan menunggu persetujuan (approval) Pemilik Toko sebelum stok dan kas disesuaikan.
           ` : `
-            <strong>Aturan Bisnis #12:</strong> Moving Average HPP produk akan dihitung ulang secara otomatis menggunakan
+            <strong>Aturan Akuntansi Persediaan:</strong> HPP rata-rata produk akan dihitung ulang secara otomatis menggunakan
             HPP snapshot barang pada saat transaksi penjualan berlangsung.
           `}
         </div>
@@ -1030,7 +1030,7 @@ function renderFormPilihItemReturBeli(container, modalInstance, modalBody, pb, i
         ${ICONS.info}
         <div>
           <strong>Aturan Bisnis #12:</strong> Retur pembelian mengurangi stok fisik pada gudang dengan HPP berjalan.
-          Sesuai standar akuntansi moving average, HPP barang di sistem <strong>tidak berubah</strong> saat retur pembelian.
+          Sesuai standar akuntansi persediaan rata-rata, HPP barang di sistem <strong>tidak berubah</strong> saat retur pembelian.
         </div>
       </div>
 
@@ -1193,10 +1193,10 @@ async function bukaModalDetailRetur(container, returId, onRefresh) {
           <div class="pel-modal-stat-item">
             <span class="text-2xs text-muted uppercase fw-semibold">Metode Refund</span>
             <div style="margin-top: 2px;"><span class="badge badge-info">${escapeHtml(
-              rt.metode_refund === 'potong_piutang' ? 'Potong Piutang'
-                : (rt.metode_refund === 'potong_hutang' ? 'Potong Hutang'
-                  : (rt.metode_refund === 'deposit' ? 'Saldo Titipan' : 'Kas Toko'))
-            )}</span></div>
+      rt.metode_refund === 'potong_piutang' ? 'Potong Piutang'
+        : (rt.metode_refund === 'potong_hutang' ? 'Potong Hutang'
+          : (rt.metode_refund === 'deposit' ? 'Saldo Titipan' : 'Kas Toko'))
+    )}</span></div>
           </div>
           <div class="pel-modal-stat-divider"></div>
           <div class="pel-modal-stat-item" style="text-align: right;">
@@ -1265,7 +1265,7 @@ async function bukaModalDetailRetur(container, returId, onRefresh) {
       if (btnModalSetujui.disabled) return;
       const setuju = await showConfirm(
         'Setujui Permohonan Retur Ini?',
-        'Stok akan disesuaikan, Moving Average HPP dihitung ulang, dan penyesuaian dana/piutang akan langsung dieksekusi.'
+        'Stok akan disesuaikan, HPP rata-rata dihitung ulang, dan penyesuaian dana/piutang akan langsung dijalankan.'
       );
       if (setuju) {
         btnModalSetujui.disabled = true;

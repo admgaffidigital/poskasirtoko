@@ -298,7 +298,8 @@ export function formatBadgeMarginMeta(info, opsi = {}) {
     };
   }
 
-  const pctStr = `${info.marginPct >= 0 ? '+' : ''}${info.marginPct.toFixed(1)}%`;
+  const marginNum = Number(info.marginPct || 0);
+  const pctStr = `${marginNum >= 0 ? '+' : ''}${marginNum.toFixed(1)}%`;
   const awalan = ikutRitel ? 'Ikut Ritel | ' : '';
 
   if (info.status === 'loss') {
@@ -359,7 +360,7 @@ export function renderKalkulatorHppPanel(prefix, satuanLabel = 'PCS') {
           <label class="field-label text-xs" for="${prefix}-calc-harga">Total Harga Beli (Nota / Kemasan)</label>
           <div class="input-prefix">
             <span>Rp</span>
-            <input type="text" class="input input-sm input-num fw-semibold" id="${prefix}-calc-harga" inputmode="numeric" placeholder="Cth: 100.000">
+            <input type="text" class="input input-sm input-num fw-semibold" id="${prefix}-calc-harga" inputmode="numeric" data-rupiah="true" placeholder="Cth: 100.000" autocomplete="off">
           </div>
         </div>
         <div class="field">
@@ -411,7 +412,7 @@ export function renderKalkulatorHppPanel(prefix, satuanLabel = 'PCS') {
             <label class="field-label text-xs" for="${prefix}-calc-ongkir">Ongkir / Biaya Bongkar</label>
             <div class="input-prefix">
               <span>Rp</span>
-              <input type="text" class="input input-sm input-num" id="${prefix}-calc-ongkir" inputmode="numeric" placeholder="0">
+              <input type="text" class="input input-sm input-num" id="${prefix}-calc-ongkir" inputmode="numeric" data-rupiah="true" placeholder="0" autocomplete="off">
             </div>
           </div>
           <div class="field">
@@ -542,7 +543,7 @@ export function ikatKalkulatorHpp({ root, prefix, inputHppEl, getSatuan, onApply
     const langkah = [`Harga ${formatRupiah(hasil.hargaAwal)}`];
     if (hasil.totalDiskonRp > 0) {
       const labelDisk = hasil.daftarDiskon.join('+');
-      langkah.push(`Diskon (${labelDisk}% / efek ${hasil.diskonEfektifPersen.toFixed(1)}%): -${formatRupiahEksak(hasil.totalDiskonRp)}`);
+      langkah.push(`Diskon (${labelDisk}% / efek ${Number(hasil.diskonEfektifPersen || 0).toFixed(1)}%): -${formatRupiahEksak(hasil.totalDiskonRp)}`);
     }
     if (hasil.ppnRp > 0) {
       langkah.push(`PPN ${hasil.ppnPersen}%: +${formatRupiahEksak(hasil.ppnRp)}`);

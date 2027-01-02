@@ -4,7 +4,7 @@
  * Request API (POST / script.google.com) TIDAK PERNAH di-cache!
  */
 
-const CACHE_NAME = 'pos-kasir-static-v2.4.6';
+const CACHE_NAME = 'pos-kasir-static-v2.4.56';
 const IMAGE_CACHE_NAME = 'pos-kasir-images-v1';
 const MAX_CACHED_IMAGES = 350;
 
@@ -46,6 +46,7 @@ const ASSETS = [
   './js/modules/biaya.js',
   './js/modules/pegawai.js',
   './js/modules/addon.js',
+  './js/modules/tentang.js',
   './js/modules/landing-cms-admin.js',
   './js/modules/lisensi-admin.js',
   './js/utils/format.js',
@@ -57,17 +58,22 @@ const ASSETS = [
   './js/utils/hpp-calculator.js',
   './js/utils/produk-picker.js',
   './js/utils/katalog-pdf.js',
+  './js/utils/excel.js',
   './js/utils/produk-import.js',
   './js/utils/offline-queue.js',
   './js/utils/idb-cache.js',
   './js/utils/lisensi.js',
+  './js/utils/legal.js',
   './js/utils/evaluasi-pdf.js',
   './js/utils/opname-pdf.js',
   './js/utils/charts.js',
   './js/utils/restock-assistant.js',
-  './assets/icon.svg',
+  './assets/favicon-32.png',
   './assets/icon-192.png',
-  './assets/icon-512.png'
+  './assets/icon-512.png',
+  './assets/logo-aplikasi.png',
+  './assets/logo-perusahaan-192.png',
+  './assets/logo-perusahaan.png'
 ];
 
 /**
@@ -194,25 +200,19 @@ self.addEventListener('fetch', (event) => {
       const targetHtml = isPromoPublik ? './promo.html' : './katalog.html';
       event.respondWith(
         (async () => {
-          const cached = await caches.match(targetHtml);
-          // Stale-While-Revalidate 0ms untuk Beranda & Katalog Publik (langsung tampil instan, lalu perbarui diam-diam)
-          const networkFetch = fetch(targetHtml, { credentials: 'same-origin', redirect: 'follow', cache: 'no-cache' })
-            .then(async (netRes) => {
-              const cleanRes = await bersihkanRedirect(netRes);
-              if (cleanRes && cleanRes.status === 200) {
-                const cache = await caches.open(CACHE_NAME);
-                await cache.put(targetHtml, cleanRes.clone());
-              }
+          // Network-First untuk Landing Page & Web Katalog agar setiap update langsung tampil real-time saat online,
+          // dengan fallback cache instan apabila perangkat sedang offline.
+          try {
+            const netRes = await fetch(targetHtml, { credentials: 'same-origin', redirect: 'follow', cache: 'no-cache' });
+            const cleanRes = await bersihkanRedirect(netRes);
+            if (cleanRes && cleanRes.status === 200) {
+              const cache = await caches.open(CACHE_NAME);
+              await cache.put(targetHtml, cleanRes.clone());
               return cleanRes;
-            })
-            .catch(() => null);
-
-          if (cached) {
-            event.waitUntil(networkFetch);
-            return await bersihkanRedirect(cached);
-          }
-          const fresh = await networkFetch;
-          return fresh || Response.error();
+            }
+          } catch (_) { }
+          const cached = await caches.match(targetHtml);
+          return cached ? await bersihkanRedirect(cached) : Response.error();
         })()
       );
       return;

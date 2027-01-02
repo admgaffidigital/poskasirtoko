@@ -84,7 +84,7 @@ let filterState = {
   status: '', // '', 'aktif', 'nonaktif'
   sort: 'terbaru', // 'terbaru', 'terlama', 'nama_asc', 'nama_desc', 'stok_asc', 'stok_desc', 'harga_desc', 'harga_asc'
   aktif_saja: false,
-  view: localStorage.getItem('produk_view_mode') || (typeof window !== 'undefined' && window.innerWidth < 768 ? 'grid' : 'table'),
+  view: (() => { try { return localStorage.getItem('produk_view_mode'); } catch (_) { return null; } })() || (typeof window !== 'undefined' && window.innerWidth < 768 ? 'grid' : 'table'),
   page: 1,
   limit: 20
 };
@@ -98,7 +98,7 @@ function syncProdukBulkBar(container, canEdit) {
   const bar = $('#produk-bulk-bar', container);
   const btnToggle = $('#btn-toggle-select-produk', container);
   if (btnToggle) {
-    btnToggle.className = `btn btn-sm ${produkSelectMode ? 'btn-primary' : 'btn-secondary'}`;
+    btnToggle.className = `btn ${produkSelectMode ? 'btn-primary' : 'btn-secondary'}`;
     btnToggle.innerHTML = `${ICONS.check}<span>${produkSelectMode ? 'Selesai Pilih' : 'Pilih'}</span>`;
   }
   if (!bar) return;
@@ -132,26 +132,37 @@ export async function renderProdukModule(container) {
           <p>Kelola daftar barang, varian, satuan konversi, harga eceran & grosir</p>
         </div>
         <div class="row" style="gap: var(--sp-2); align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-link-katalog-online" title="Bagikan Link Etalase Katalog Online Publik + Order WhatsApp">
-            ${ICONS.store}
-            <span>Katalog Online</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="btn-buat-katalog-pdf" title="Buat & Simpan Katalog Produk PDF A4 untuk Pelanggan / Proyek">
-            ${ICONS.clipboard}
-            <span>Katalog PDF</span>
-          </button>
+          <div class="action-menu-wrap" id="prd-alat-menu-wrap">
+            <button type="button" class="btn btn-secondary" id="btn-prd-alat-toggle" aria-expanded="false" aria-haspopup="menu" title="Katalog Online, Katalog PDF, Belanja Stok &amp; Panduan">
+              ${ICONS.grid}
+              <span>Alat &amp; Katalog</span>
+              ${ICONS.chevronDown}
+            </button>
+            <div class="action-menu-pop" id="prd-alat-menu-pop" role="menu">
+              <button type="button" class="action-menu-item" id="btn-link-katalog-online" role="menuitem">
+                ${ICONS.store}
+                <span>Katalog Online Publik</span>
+              </button>
+              <button type="button" class="action-menu-item" id="btn-buat-katalog-pdf" role="menuitem">
+                ${ICONS.clipboard}
+                <span>Cetak Katalog PDF A4</span>
+              </button>
+              ${canEdit ? `
+                <button type="button" class="action-menu-item" id="btn-asisten-restock-prd" role="menuitem">
+                  ${ICONS.truck}
+                  <span>Daftar Belanja Stok</span>
+                </button>
+                <button type="button" class="action-menu-item" id="btn-panduan-varian-header" role="menuitem">
+                  ${ICONS.helpCircle}
+                  <span>Panduan Varian &amp; Satuan</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
           ${canEdit ? `
-            <button type="button" class="btn btn-secondary" id="btn-asisten-restock-prd" title="Buat Daftar Belanja Restock (PO WhatsApp Supplier) dari Barang Stok Habis & Menipis">
-              ${ICONS.truck}
-              <span>Daftar Restock</span>
-            </button>
-            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Import / Update Massal Produk & Harga via Excel / CSV">
+            <button type="button" class="btn btn-secondary" id="btn-import-export-produk" title="Impor / Ekspor &amp; Pembaruan Massal Produk via Excel (.xlsx)">
               ${ICONS.fileSpreadsheet}
-              <span>Import / Export</span>
-            </button>
-            <button type="button" class="btn btn-secondary" id="btn-panduan-varian-header" title="Tata Cara & Panduan Penggunaan Varian dan Satuan">
-              ${ICONS.helpCircle}
-              <span>Panduan Varian &amp; Satuan</span>
+              <span>Impor / Ekspor</span>
             </button>
             <button type="button" class="btn btn-primary" id="btn-tambah-produk">
               ${ICONS.plus}
@@ -176,7 +187,7 @@ export async function renderProdukModule(container) {
               <button type="button" data-view="grid" aria-pressed="${filterState.view === 'grid'}" title="Tampilan Grid">${ICONS.grid}</button>
             </div>
 
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-select-produk" title="Mode Tandai & Pilih Banyak Produk" style="gap: 5px; height: var(--control-h); flex-shrink: 0;">
+            <button type="button" class="btn btn-secondary" id="btn-toggle-select-produk" title="Mode Tandai & Pilih Banyak Produk">
               ${ICONS.check}
               <span>Pilih</span>
             </button>
@@ -505,6 +516,25 @@ export async function renderProdukModule(container) {
       daftarKategori: cacheDaftarKategoriPrd,
       kategoriAwal: filterState.kategori_id || ''
     });
+  });
+
+  // 0a. Toggle Popover "Alat & Katalog" pada Header Produk (rapi 1 baris)
+  const btnAlatToggle = $('#btn-prd-alat-toggle', container);
+  const popAlatMenu = $('#prd-alat-menu-pop', container);
+  const tutupPopAlat = () => {
+    popAlatMenu?.classList.remove('is-open');
+    btnAlatToggle?.setAttribute('aria-expanded', 'false');
+  };
+  btnAlatToggle?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const buka = !popAlatMenu?.classList.contains('is-open');
+    popAlatMenu?.classList.toggle('is-open', buka);
+    btnAlatToggle.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  });
+  popAlatMenu?.addEventListener('click', () => tutupPopAlat());
+  document.addEventListener('click', (ev) => {
+    if (!container.isConnected) return;
+    if (!ev.target.closest('#prd-alat-menu-wrap')) tutupPopAlat();
   });
 
   // 0b. Import / Update Massal Produk & Harga via Excel / CSV (Owner & Admin)
@@ -907,7 +937,8 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
       items.forEach((p, idx) => {
         const stokBadge = dapatkanBadgeStok(p.stok, p.stok_min);
         const isChecked = produkSelectMode && produkSelectedMap.has(p.id);
-        const fotoThumb = p.foto_url ? optimalkanUrlFoto(p.foto_url, 140) : '';
+        const fotoThumbRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+        const fotoThumb = fotoThumbRaw ? optimalkanUrlFoto(fotoThumbRaw, 140) : '';
         const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
         html += `
           <tr class="prd-selectable-item ${isChecked ? 'is-bulk-selected' : ''}" data-prd-id="${escapeHtml(p.id)}">
@@ -954,24 +985,31 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
               </div>
             </td>
             ${canEdit ? `
-              <td style="text-align: right; width: 175px; min-width: 170px; white-space: nowrap;" data-label="Aksi">
-                <div class="table-actions" style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px;">
-                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs);">
+              <td style="text-align: right; white-space: nowrap;" data-label="Aksi">
+                <div class="table-actions">
+                  <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Ubah Cepat Harga &amp; Stok">
                     ${ICONS.zap}
                     <span>Cepat</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs); border: 1px solid var(--border-strong);">
+                  <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Ubah Data Lengkap">
                     ${ICONS.edit}
                     <span>Ubah</span>
                   </button>
-                  <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk" style="padding: 0 6px; height: 26px; min-height: 26px; font-size: var(--fs-2xs);">
-                    ${ICONS.copy}
-                    <span>Salin</span>
-                  </button>
-                  <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk" style="padding: 0 5px; height: 26px; min-height: 26px;">
-                    ${ICONS.trash}
-                    <span class="d-none-desktop">Hapus</span>
-                  </button>
+                  <div class="row-menu-wrap">
+                    <button type="button" class="btn btn-ghost btn-xs btn-icon btn-prd-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Salin / Hapus Produk" style="width: 32px; min-width: 32px; padding: 0; justify-content: center;">
+                      ${ICONS.moreVertical}
+                    </button>
+                    <div class="row-menu-pop" role="menu">
+                      <button type="button" class="action-menu-item btn-duplikat-prd" data-id="${p.id}" role="menuitem">
+                        ${ICONS.copy}
+                        <span>Salin Produk</span>
+                      </button>
+                      <button type="button" class="action-menu-item is-danger btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" role="menuitem">
+                        ${ICONS.trash}
+                        <span>Hapus Produk</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </td>
             ` : ''}
@@ -992,7 +1030,8 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
       items.forEach((p, idx) => {
         const stokBadge = dapatkanBadgeStok(p.stok, p.stok_min);
         const isChecked = produkSelectMode && produkSelectedMap.has(p.id);
-        const fotoGrid = p.foto_url ? optimalkanUrlFoto(p.foto_url, 260) : '';
+        const fotoGridRaw = p.foto_url || (p.punya_varian && Array.isArray(p.varian) ? (p.varian.find((v) => !v.deleted && v.aktif !== false && v.foto_url)?.foto_url || '') : '');
+        const fotoGrid = fotoGridRaw ? optimalkanUrlFoto(fotoGridRaw, 260) : '';
         const imgLoadAttr = idx < 12 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
         html += `
           <div class="card stack-sm prd-selectable-item ${isChecked ? 'is-bulk-selected' : ''}" data-prd-id="${escapeHtml(p.id)}" style="padding: var(--sp-4); position: relative;">
@@ -1044,22 +1083,30 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
             </div>
 
             ${canEdit ? `
-              <div class="table-actions" style="display: flex; align-items: center; width: 100%; gap: 4px; margin-top: var(--sp-2);">
-                <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Edit Cepat Harga & Stok" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px;">
+              <div class="table-actions" style="display: flex; align-items: center; width: 100%; gap: 6px; margin-top: var(--sp-2);">
+                <button type="button" class="btn btn-outline-primary btn-xs btn-quick-edit-prd" data-id="${p.id}" title="Ubah Cepat Harga &amp; Stok" style="flex: 1 1 0%; padding: 0 6px; height: 34px; font-size: var(--fs-xs); justify-content: center; gap: 4px;">
                   ${ICONS.zap}
                   <span>Cepat</span>
                 </button>
-                <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Edit Lengkap" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px; border: 1px solid var(--border-strong);">
+                <button type="button" class="btn btn-secondary btn-xs btn-edit-prd" data-id="${p.id}" title="Ubah Data Lengkap" style="flex: 1 1 0%; padding: 0 6px; height: 34px; font-size: var(--fs-xs); justify-content: center; gap: 4px;">
                   ${ICONS.edit}
                   <span>Ubah</span>
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-xs btn-duplikat-prd" data-id="${p.id}" title="Duplikat / Salin Produk" style="flex: 1 1 0%; padding: 0 4px; height: 32px; font-size: var(--fs-xs); justify-content: center; gap: 3px;">
-                  ${ICONS.copy}
-                  <span>Salin</span>
-                </button>
-                <button type="button" class="btn btn-outline-danger btn-xs btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" title="Hapus Produk" style="width: 32px; height: 32px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
-                  ${ICONS.trash}
-                </button>
+                <div class="row-menu-wrap">
+                  <button type="button" class="btn btn-ghost btn-xs btn-icon btn-prd-row-menu" aria-label="Aksi lainnya" aria-expanded="false" title="Salin / Hapus Produk" style="width: 34px; height: 34px; min-width: 34px; padding: 0; justify-content: center; border: 1px solid var(--border);">
+                    ${ICONS.moreVertical}
+                  </button>
+                  <div class="row-menu-pop" role="menu">
+                    <button type="button" class="action-menu-item btn-duplikat-prd" data-id="${p.id}" role="menuitem">
+                      ${ICONS.copy}
+                      <span>Salin Produk</span>
+                    </button>
+                    <button type="button" class="action-menu-item is-danger btn-del-prd" data-id="${p.id}" data-nama="${escapeHtml(p.nama)}" role="menuitem">
+                      ${ICONS.trash}
+                      <span>Hapus Produk</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             ` : ''}
           </div>
@@ -1133,10 +1180,49 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
     }
     syncProdukBulkBar(container, canEdit);
 
-    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat & Hapus
+    // Pasang tombol aksi Ubah, Duplikat, Edit Cepat, Hapus & Menu Overflow (⋮)
     if (canEdit) {
+      const tutupSemuaRowMenu = () => {
+        area.querySelectorAll('.row-menu-pop.is-open').forEach((p) => p.classList.remove('is-open'));
+        area.querySelectorAll('.btn-prd-row-menu[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      };
+
+      area.querySelectorAll('.btn-prd-row-menu').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const wrap = btn.closest('.row-menu-wrap');
+          const pop = wrap?.querySelector('.row-menu-pop');
+          if (!pop) return;
+          const sudahBuka = pop.classList.contains('is-open');
+          tutupSemuaRowMenu();
+          if (!sudahBuka) {
+            const rect = btn.getBoundingClientRect();
+            const popW = 180;
+            const popH = 92;
+            const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.right - popW));
+            const openUp = (window.innerHeight - rect.bottom) < (popH + 16);
+            pop.style.left = `${Math.round(left)}px`;
+            pop.style.top = `${Math.round(openUp ? Math.max(8, rect.top - popH - 4) : rect.bottom + 4)}px`;
+            pop.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      const onOutsideRowMenu = (ev) => {
+        if (!area.isConnected) {
+          document.removeEventListener('click', onOutsideRowMenu);
+          window.removeEventListener('scroll', tutupSemuaRowMenu, true);
+          return;
+        }
+        if (!ev.target.closest('.row-menu-wrap')) tutupSemuaRowMenu();
+      };
+      document.addEventListener('click', onOutsideRowMenu);
+      window.addEventListener('scroll', tutupSemuaRowMenu, true);
+
       area.querySelectorAll('.btn-quick-edit-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalEditCepat(container, p);
@@ -1145,6 +1231,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-duplikat-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalFormProduk(container, p, true);
@@ -1153,6 +1240,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-edit-prd').forEach((btn) => {
         btn.addEventListener('click', () => {
+          tutupSemuaRowMenu();
           const id = btn.getAttribute('data-id');
           const p = items.find((x) => x.id === id);
           if (p) bukaModalFormProduk(container, p, false);
@@ -1161,6 +1249,7 @@ async function muatProduk(container, canEdit, isKasir, isAppend = false) {
 
       area.querySelectorAll('.btn-del-prd').forEach((btn) => {
         btn.addEventListener('click', async () => {
+          tutupSemuaRowMenu();
           if (btn.disabled) return;
           const id = btn.getAttribute('data-id');
           const nama = btn.getAttribute('data-nama');
@@ -2220,9 +2309,9 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
 
       <!-- Tab 1: Dasar -->
       <div class="tab-pane stack" id="pane-dasar">
-        <!-- Foto Produk (Google Drive) -->
+        <!-- Foto Produk (Cloud Storage) -->
         <div class="field" style="margin-bottom: var(--sp-2);">
-          <label class="field-label">Foto Produk (Google Drive)</label>
+          <label class="field-label">Foto Produk (Cloud Storage)</label>
           <div class="row items-center" style="gap: var(--sp-3); flex-wrap: wrap;">
             <!-- Box Preview Foto (1:1 Square) -->
             <div id="prd-foto-preview-box" style="width: 90px; height: 90px; border-radius: var(--radius-lg); border: 2px dashed var(--border); display: grid; place-items: center; overflow: hidden; background: var(--surface-2); position: relative; flex-shrink: 0;">
@@ -2891,12 +2980,32 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
   const wadahVarian = $('#wadah-varian', form);
   const renderBarisVarian = (v = {}) => {
     const row = document.createElement('div');
+    const vFoto = String(v.foto_url || '').trim();
+    const vFotoPreview = vFoto ? optimalkanUrlFoto(vFoto, 240) : '';
     row.className = 'card card-body baris-varian';
     row.style.padding = 'var(--sp-3)';
     row.style.border = '1px solid var(--border)';
     row.style.background = 'var(--surface-1)';
     row.innerHTML = `
       <input type="hidden" class="var-id" value="${v.id || ''}">
+      <input type="hidden" class="var-foto-url" value="${escapeHtml(vFoto)}">
+      <div class="var-photo-bar">
+        <div class="var-photo-thumb">
+          <img src="${vFotoPreview ? escapeHtml(vFotoPreview) : ''}" alt="Foto Varian" class="var-foto-img" decoding="async" referrerpolicy="no-referrer" style="${vFoto ? '' : 'display: none;'}">
+          <span class="var-foto-ph" style="${vFoto ? 'display: none;' : ''}">${ICONS.image}</span>
+          <div class="var-foto-loading" style="display: none;"><div class="spinner-sm"></div></div>
+        </div>
+        <div class="var-photo-actions grow">
+          <div class="row" style="gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-xs btn-var-pilih-foto">${ICONS.image}<span>Foto Varian</span></button>
+            <button type="button" class="btn btn-secondary btn-xs btn-var-kamera-foto">${ICONS.camera}<span>Kamera</span></button>
+            <button type="button" class="btn btn-ghost btn-xs text-danger btn-var-hapus-foto" style="display: ${vFoto ? 'inline-flex' : 'none'};">${ICONS.trash}<span>Hapus</span></button>
+          </div>
+          <div class="text-2xs text-muted">Opsional — jika kosong, otomatis tampil foto produk utama.</div>
+          <input type="file" class="var-input-file" accept="image/*" style="display: none;">
+          <input type="file" class="var-input-cam" accept="image/*" capture="environment" style="display: none;">
+        </div>
+      </div>
       <div class="form-grid cols-3" style="gap: var(--sp-2);">
         <div>
           <label class="form-label text-2xs fw-semibold text-muted" style="margin-bottom: 2px;">Nama Varian *</label>
@@ -3005,6 +3114,63 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
     const elGrosirVar = row.querySelector('.var-grosir');
     const elMarginGrosirVar = row.querySelector('.var-margin-grosir');
     const elBadgeGrosirVar = row.querySelector('.var-badge-grosir');
+
+    // Upload & Manajemen Foto Varian (kompresi WebP ~30KB ke Cloud Storage)
+    const elVarFotoUrl = row.querySelector('.var-foto-url');
+    const elVarFotoImg = row.querySelector('.var-foto-img');
+    const elVarFotoPh = row.querySelector('.var-foto-ph');
+    const elVarFotoLoad = row.querySelector('.var-foto-loading');
+    const elVarBtnHapusFoto = row.querySelector('.btn-var-hapus-foto');
+    const elVarFile = row.querySelector('.var-input-file');
+    const elVarCam = row.querySelector('.var-input-cam');
+
+    const prosesUploadFotoVarian = async (file) => {
+      if (!file) return;
+      try {
+        if (elVarFotoLoad) elVarFotoLoad.style.display = 'grid';
+        showToast('Mengompresi & mengunggah foto varian...', 'info', 2200);
+        const kompresi = await kompresGambar(file, 640, 0.76);
+        const res = await apiCall('produk.uploadFoto', {
+          nama_file: `var_${kompresi.namaFile}`,
+          mime_type: kompresi.mimeType,
+          base64: kompresi.dataUrl,
+          old_foto_url: elVarFotoUrl?.value || ''
+        });
+        if (elVarFotoUrl) elVarFotoUrl.value = res.foto_url;
+        if (elVarFotoImg) {
+          elVarFotoImg.src = res.foto_url;
+          elVarFotoImg.style.display = 'block';
+        }
+        if (elVarFotoPh) elVarFotoPh.style.display = 'none';
+        if (elVarBtnHapusFoto) elVarBtnHapusFoto.style.display = 'inline-flex';
+        showToast('Foto varian berhasil diunggah!', 'success', 2200);
+      } catch (err) {
+        showToast('Gagal upload foto varian: ' + err.message, 'error', 4200);
+      } finally {
+        if (elVarFotoLoad) elVarFotoLoad.style.display = 'none';
+        if (elVarFile) elVarFile.value = '';
+        if (elVarCam) elVarCam.value = '';
+      }
+    };
+
+    row.querySelector('.btn-var-pilih-foto')?.addEventListener('click', () => elVarFile?.click());
+    row.querySelector('.btn-var-kamera-foto')?.addEventListener('click', () => elVarCam?.click());
+    elVarFile?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) prosesUploadFotoVarian(e.target.files[0]);
+    });
+    elVarCam?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) prosesUploadFotoVarian(e.target.files[0]);
+    });
+    elVarBtnHapusFoto?.addEventListener('click', () => {
+      if (elVarFotoUrl) elVarFotoUrl.value = '';
+      if (elVarFotoImg) {
+        elVarFotoImg.src = '';
+        elVarFotoImg.style.display = 'none';
+      }
+      if (elVarFotoPh) elVarFotoPh.style.display = 'inline-flex';
+      if (elVarBtnHapusFoto) elVarBtnHapusFoto.style.display = 'none';
+      showToast('Foto varian dihapus dari formulir.', 'info', 1800);
+    });
 
     formatInputRp(elHppVar, { allowEmpty: true });
     formatInputRp(elRitelVar, { allowEmpty: true });
@@ -3547,6 +3713,7 @@ async function bukaModalFormProduk(container, produk, isDuplikat = false) {
           harga_ritel: vRitel,
           harga_grosir: vGrosir,
           stok: parseQty(b.querySelector('.var-stok').value) || 0,
+          foto_url: (b.querySelector('.var-foto-url')?.value || '').trim(),
           ...(varLama && varLama.stok_min !== undefined ? { stok_min: Number(varLama.stok_min) } : {}),
           ...(varLama && varLama.aktif !== undefined ? { aktif: varLama.aktif !== false } : {})
         });

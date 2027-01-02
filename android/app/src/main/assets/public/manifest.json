@@ -1,13 +1,13 @@
 {
-  "name": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan",
-  "short_name": "Gaffi POS",
-  "description": "GAFFI DIGITAL — Mitra Kasir Toko Bangunan: aplikasi kasir (POS), stok, hutang-piutang & laporan khusus toko bangunan dan material.",
+  "name": "GAFFI DIGITAL POS — Kasir Toko Bahan Bangunan",
+  "short_name": "GAFFI DIGITAL POS",
+  "description": "GAFFI DIGITAL POS — Aplikasi kasir (POS), stok toko & gudang, HPP, hutang-piutang & laporan khusus toko bahan bangunan, alat listrik, perkakas & permesinan, gerabah, grosir & eceran.",
   "id": "/app",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#e8590c",
+  "background_color": "#223446",
+  "theme_color": "#37506a",
   "orientation": "any",
   "prefer_related_applications": false,
   "lang": "id",
@@ -66,12 +66,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "./assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

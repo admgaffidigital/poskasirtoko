@@ -36,6 +36,80 @@ export function parseRupiah(str) {
 }
 
 /**
+ * Format nilai angka menjadi teks input Rupiah bertitik ribuan Indonesia (cth: "1.500.000").
+ * Digunakan bersama awalan "Rp" (.input-prefix) agar kasir/owner langsung melihat nominal dengan jelas.
+ * @param {number|string} val
+ * @param {boolean} [kosongJikaNol=false]
+ * @returns {string}
+ */
+export function formatInputRupiah(val, kosongJikaNol = false) {
+  if (val === null || val === undefined || val === '') return '';
+  const digits = String(val).replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  const num = parseInt(digits, 10);
+  if (!Number.isFinite(num)) return '';
+  if (num === 0 && kosongJikaNol) return '';
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num);
+}
+
+let _autoRupiahAktif = false;
+
+/**
+ * Aktifkan pemformatan Rupiah otomatis (bertitik ribuan Indonesia) secara global pada semua
+ * <input data-rupiah="true"> dengan posisi kursor (caret) yang tetap presisi saat mengedit di tengah angka.
+ */
+export function aktifkanAutoFormatRupiahGlobal() {
+  if (_autoRupiahAktif || typeof document === 'undefined') return;
+  _autoRupiahAktif = true;
+
+  const formatEl = (el) => {
+    if (!el || el.tagName !== 'INPUT' || el.getAttribute('data-rupiah') !== 'true') return;
+    if (el.readOnly || el.disabled) return;
+    const raw = String(el.value || '');
+    const caret = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
+    const digitsBeforeCaret = raw.slice(0, caret).replace(/[^0-9]/g, '').length;
+    const onlyDigits = raw.replace(/[^0-9]/g, '');
+    if (!onlyDigits) {
+      if (raw !== '') el.value = '';
+      return;
+    }
+    const cleanNum = parseInt(onlyDigits, 10);
+    const formatted = Number.isFinite(cleanNum)
+      ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(cleanNum)
+      : '';
+    if (formatted !== raw) {
+      el.value = formatted;
+      if (typeof el.setSelectionRange === 'function') {
+        let newPos = 0;
+        let seen = 0;
+        while (newPos < formatted.length && seen < digitsBeforeCaret) {
+          if (/[0-9]/.test(formatted[newPos])) seen++;
+          newPos++;
+        }
+        try { el.setSelectionRange(newPos, newPos); } catch (_) { }
+      }
+    }
+  };
+
+  // Capture phase agar nilai sudah rapi bertitik sebelum handler modul membacanya dengan parseRupiah()
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'INPUT' && t.getAttribute('data-rupiah') === 'true') {
+      formatEl(t);
+    }
+  }, true);
+
+  document.addEventListener('focus', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'INPUT' && t.getAttribute('data-rupiah') === 'true' && !t.readOnly && !t.disabled) {
+      if (t.value === '0') {
+        setTimeout(() => { try { t.select(); } catch (_) { } }, 0);
+      }
+    }
+  }, true);
+}
+
+/**
  * Format kuantitas (desimal maksimal 3 digit, hilangkan nol buntut jika bulat)
  * @param {number|string} val
  * @returns {string}

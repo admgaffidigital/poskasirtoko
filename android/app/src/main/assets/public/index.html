@@ -1,26 +1,34 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light" data-font="normal">
+<html lang="id" data-theme="light" data-accent="slate" data-font="normal">
 
 <head>
   <meta charset="UTF-8">
+  <meta name="google-site-verification" content="jEayXSWPQruLI2_j7wzlyqvTh3pgfnGa6-zUM2d7bdc" />
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Novan Restu Utomo — PUTRI UTAMA TEKNIK">
+  <link rel="canonical" href="https://www.gaffidigitalpos.com/app">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#e8590c">
+  <meta name="theme-color" content="#37506a">
   <meta name="description"
-    content="GAFFI DIGITAL — Mitra Kasir Toko Bangunan: Penjualan, Pembelian, Stok, Member, dan Laporan.">
+    content="GAFFI DIGITAL POS — Aplikasi Kasir & Inventori Cloud untuk Toko Bahan Bangunan, Alat Listrik, Perkakas & Permesinan, Gerabah, Grosir & Eceran.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Gaffi POS">
+  <meta name="apple-mobile-web-app-title" content="GAFFI DIGITAL POS">
 
-  <title>GAFFI DIGITAL — Mitra Kasir Toko Bangunan</title>
+  <title>GAFFI DIGITAL POS — Kasir &amp; Inventori Toko Bahan Bangunan</title>
 
   <!-- Sinkronisasi tema, warna aksen, jenis font & skala huruf sebelum first paint (Zero-FOUC) -->
   <script>
     (function () {
       try {
         var r = document.documentElement;
+        if (!localStorage.getItem('pos_brand_slate_v1')) {
+          if (localStorage.getItem('pos_accent') === 'orange') localStorage.setItem('pos_accent', 'slate');
+          localStorage.setItem('pos_brand_slate_v1', '1');
+        }
         var t = localStorage.getItem('pos_theme') || 'light';
-        var a = localStorage.getItem('pos_accent') || 'orange';
+        var a = localStorage.getItem('pos_accent') || 'slate';
         var f = localStorage.getItem('pos_font') || 'normal';
         var s = parseFloat(localStorage.getItem('pos_font_scale') || '');
         var st = localStorage.getItem('pos_font_style') || 'standar';
@@ -45,7 +53,7 @@
           fl.href = gFonts[ff];
           document.head.appendChild(fl);
         }
-        var accentHex = { orange: '#e8590c', teal: '#0d9488', blue: '#2563eb', emerald: '#059669', indigo: '#4f46e5', rose: '#e11d48', slate: '#334155' };
+        var accentHex = { slate: '#37506a', orange: '#e8590c', teal: '#0d9488', blue: '#2563eb', emerald: '#059669', indigo: '#4f46e5', rose: '#e11d48' };
         var tc = document.querySelector('meta[name="theme-color"]');
         if (tc && accentHex[a]) tc.setAttribute('content', accentHex[a]);
       } catch (_) { }
@@ -73,7 +81,8 @@
 
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
 
   <!-- Design System CSS (tanpa dependensi luar) -->
@@ -83,20 +92,22 @@
   <link rel="stylesheet" href="/css/layout.css">
 
   <style>
-    /* Critical Splash Inline CSS agar langsung tampil sekejap tanpa FOUC */
+    /* Critical Splash Inline CSS agar langsung tampil sekejap tanpa FOUC — 100% Center Geometris */
     .splash-screen {
       position: fixed;
       inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: calc(32px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
-      background: #f5f7fa;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px 20px;
+      background: #f4f6f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       box-sizing: border-box;
       user-select: none;
       z-index: 9999;
+      overflow: hidden;
     }
 
     [data-theme="dark"] .splash-screen {
@@ -111,9 +122,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       text-align: center;
-      margin-top: auto;
-      margin-bottom: auto;
+      margin: 0 auto;
       max-width: 340px;
       width: 100%;
     }
@@ -122,37 +133,45 @@
       position: relative;
       width: 96px;
       height: 96px;
-      margin-bottom: 20px;
+      margin: 0 auto 20px;
       display: grid;
       place-items: center;
     }
 
     .splash-logo {
+      position: relative;
       width: 76px;
       height: 76px;
-      border-radius: 12px;
-      background: var(--primary, #e8590c);
+      border-radius: 14px;
+      background: var(--primary, #37506a);
       display: grid;
       place-items: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
       z-index: 2;
       animation: splash-pulse 2.6s ease-in-out infinite;
     }
 
     .splash-logo svg {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       color: #ffffff;
+      display: block;
     }
 
     .splash-logo-ring {
       position: absolute;
-      inset: 0;
-      border-radius: 12px;
-      border: 2px solid var(--primary, #e8590c);
+      inset: 10px;
+      border-radius: 14px;
+      border: 2px solid var(--primary, #37506a);
       opacity: 0.35;
       animation: splash-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
       z-index: 1;
+      pointer-events: none;
+    }
+
+    .splash-text {
+      width: 100%;
+      text-align: center;
     }
 
     @keyframes splash-pulse {
@@ -206,13 +225,13 @@
     }
 
     .splash-progress-track {
-      width: 180px;
+      width: 184px;
       height: 4px;
       background: rgba(148, 163, 184, 0.25);
       border-radius: 9999px;
       overflow: hidden;
       position: relative;
-      margin-bottom: 14px;
+      margin: 0 auto 14px;
     }
 
     .splash-progress-bar {
@@ -221,7 +240,7 @@
       bottom: 0;
       left: 0;
       width: 45%;
-      background: var(--primary, #e8590c);
+      background: var(--primary, #37506a);
       border-radius: 9999px;
       animation: splash-bar 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
@@ -245,9 +264,11 @@
     .splash-status {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       font-size: 12px;
       color: #64748b;
+      margin: 0 auto;
     }
 
     [data-theme="dark"] .splash-status {
@@ -258,8 +279,9 @@
       width: 7px;
       height: 7px;
       border-radius: 9999px;
-      background: var(--primary, #e8590c);
+      background: var(--primary, #37506a);
       animation: splash-dot 1.2s infinite ease-in-out;
+      flex-shrink: 0;
     }
 
     @keyframes splash-dot {
@@ -277,9 +299,15 @@
     }
 
     .splash-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
       font-size: 11.5px;
       color: #94a3b8;
       letter-spacing: 0.02em;
+      padding: 0 16px;
     }
   </style>
 </head>
@@ -289,26 +317,18 @@
     <!-- Initial Splash Loading Screen ala Native App Modern -->
     <div class="splash-screen">
       <div class="splash-content">
-        <!-- Logo Brand Resmi Toko dengan Animasi Glow & Napas -->
+        <!-- Logo Brand Resmi Aplikasi -->
         <div class="splash-logo-wrap">
-          <div class="splash-logo">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#ffffff" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7" />
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-              <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4" />
-              <path d="M2 7h20" />
-              <path
-                d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7" />
-            </svg>
+          <div class="splash-logo" style="background: transparent; padding: 0; border: none; box-shadow: none; overflow: hidden;">
+            <img src="/assets/icon-192.png" alt="GAFFI DIGITAL POS" style="width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 18px;">
           </div>
           <div class="splash-logo-ring"></div>
         </div>
 
         <!-- Judul & Tagline Toko -->
         <div class="splash-text">
-          <h1 class="splash-title" id="splash-store-title">GAFFI DIGITAL</h1>
-          <p class="splash-subtitle">Mitra Kasir Toko Bangunan</p>
+          <h1 class="splash-title" id="splash-store-title">GAFFI DIGITAL POS</h1>
+          <p class="splash-subtitle">GAFFI DIGITAL POS • Toko Bahan Bangunan &amp; Ritel</p>
         </div>
 
         <!-- Animated Modern Shimmer Progress Bar -->
@@ -325,7 +345,7 @@
 
       <!-- Versi di Bagian Bawah -->
       <div class="splash-footer">
-        <span>v2.4.6 • Terenkripsi &amp; Siap Offline</span>
+        <span>v2.4.56 • Terenkripsi &amp; Siap Offline</span>
       </div>
     </div>
   </div>
@@ -364,10 +384,11 @@
             var img = document.createElement('img');
             img.src = logo;
             img.alt = nama || 'Logo Toko';
-            img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:12px;display:block;';
+            img.style.cssText = 'width:100%;height:100%;object-fit:contain;padding:6px;box-sizing:border-box;border-radius:14px;display:block;';
             img.onerror = function () { img.remove(); };
             lWrap.innerHTML = '';
             lWrap.style.background = '#ffffff';
+            lWrap.style.border = '1px solid rgba(15, 23, 42, 0.08)';
             lWrap.style.overflow = 'hidden';
             lWrap.appendChild(img);
           }

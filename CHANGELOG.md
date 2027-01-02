@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.56] - 2027-01-02
+
+### Changed
+- **[UI][PWA][APK][DEPLOY] Penyelarasan Total Warna Default Tema (Gaffi Navy `#37506A`) & Pembaruan Build APK Android (`nativeBuild: 3`):**
+  - **Palet Warna Default Serasi Logo ([tokens.css](frontend/css/tokens.css), [ui.js](frontend/js/utils/ui.js), [index.html](frontend/index.html), [promo.html](frontend/promo.html), [katalog.html](frontend/katalog.html), [manifest.json](frontend/manifest.json)):** Menambahkan palet resmi **Gaffi Navy (`#37506A` / `#223446` / `#8AB0C1` / `#EDF3F8`)** sebagai warna aksen default sistem di seluruh aplikasi, Landing Page, Katalog Publik, Splash Screen, dan `theme-color` browser (sekaligus menjaga opsi 6 warna lain termasuk *Oranye Bata* di menu Tema & Warna).
+  - **Pembaruan APK Android Native (`frontend/download/poskasirtoko.apk`, `nativeBuild: 3`, `versionCode: 304`):** Memperbarui warna tema & splash screen native Android (`styles.xml`, `strings.xml`, `capacitor.config.json`), ikon launcher baru (logo G + centang), `MainActivity.java`, dan membangun ulang file APK siap unduh.
+
 ## [2.4.55] - 2027-01-02
 
 ### Changed

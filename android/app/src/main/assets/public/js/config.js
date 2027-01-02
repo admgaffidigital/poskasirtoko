@@ -79,16 +79,30 @@ export function getTenantStorage() {
   return null;
 }
 
+function safeStorageGet(storageObj, key) {
+  try {
+    return storageObj ? storageObj.getItem(key) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 const tenantStoreAwal = getTenantStorage();
-const LOCAL_OVERRIDE_URL = tenantStoreAwal ? tenantStoreAwal.getItem('pos_override_api_url') : null;
-const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_license_server_url') : null;
+const LOCAL_OVERRIDE_URL = safeStorageGet(tenantStoreAwal, 'pos_override_api_url');
+const LOCAL_LICENSE_URL = typeof localStorage !== 'undefined' ? safeStorageGet(localStorage, 'pos_license_server_url') : null;
 
 export const CONFIG = {
-  APP_NAME: 'GAFFI POS Digital',
-  APP_SHORT_NAME: 'Gaffi POS',
-  VERSION: '2.4.6',
+  APP_NAME: 'GAFFI DIGITAL POS',
+  APP_SHORT_NAME: 'GAFFI DIGITAL POS',
+  VERSION: '2.4.56',
   SAAS_MODE: true,
-  HARGA_PRO_BULANAN: 100000,
+  COMPANY_NAME: 'PUTRI UTAMA TEKNIK',
+  FOUNDER_NAME: 'Novan Restu Utomo',
+  FOUNDER_ROLE: 'CEO / Founder Aplikasi GAFFI DIGITAL POS',
+  OFFICE_ADDRESS: 'Jl. Pakem RT 005 RW 003, Ds. Banyuanyar, Kec. Gurah, Kab. Kediri, Jawa Timur, Indonesia',
+  WEBSITE_DOMAIN: 'www.gaffidigitalpos.com',
+  HARGA_PRO_NORMAL: 150000,
+  HARGA_PRO_BULANAN: 99000,
   TRIAL_OFFLINE_HARI: 90,
   SUPABASE_URL,
   SUPABASE_FUNCTIONS_URL,
@@ -119,21 +133,20 @@ export function setApiUrl(newUrl) {
 export function setLicenseServerUrl(newUrl) {
   const clean = String(newUrl || '').trim();
   if (typeof localStorage !== 'undefined') {
-    if (clean) {
-      localStorage.setItem('pos_license_server_url', clean);
-      CONFIG.LICENSE_SERVER_URL = clean;
-    } else {
-      localStorage.removeItem('pos_license_server_url');
-      CONFIG.LICENSE_SERVER_URL = DEFAULT_LICENSE_SERVER_URL;
-    }
-  } else {
-    CONFIG.LICENSE_SERVER_URL = clean || DEFAULT_LICENSE_SERVER_URL;
+    try {
+      if (clean) {
+        localStorage.setItem('pos_license_server_url', clean);
+      } else {
+        localStorage.removeItem('pos_license_server_url');
+      }
+    } catch (_) { }
   }
+  CONFIG.LICENSE_SERVER_URL = clean || DEFAULT_LICENSE_SERVER_URL;
 }
 
 export function getLicenseServerUrl() {
   if (typeof localStorage !== 'undefined') {
-    const saved = localStorage.getItem('pos_license_server_url');
+    const saved = safeStorageGet(localStorage, 'pos_license_server_url');
     if (saved && saved.trim()) return saved.trim();
   }
   return String(CONFIG.LICENSE_SERVER_URL || DEFAULT_LICENSE_SERVER_URL).trim();
