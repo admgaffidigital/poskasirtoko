@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.58] - 2027-01-03
+
+### Changed
+- **[UI][APK][POS-JUAL] Pemolesan Menyeluruh UI/UX Khusus Android Mobile (`360–430px`) & Tablet (`768–1023px`):**
+  - **Seluruh 13 Tab Sub-Menu Modul Bebas Slide di HP ([components.css](frontend/css/components.css)):** Mengubah seluruh tab modul (*Gudang, Hutang-Piutang, Loyalti, Pegawai, Pembelian, Retur, Form Produk, Impor Produk, Super Admin, Add-On, Tentang, Pengaturan, Legal*) menjadi grid 2 kolom presisi di layar HP (tab ganjil terakhir otomatis melebar penuh simetris).
+  - **Perampingan Ruang HP & Safe-Area Gestur Android ([layout.css](frontend/css/layout.css), [components.css](frontend/css/components.css)):** Memperramping padding `.content`, `.page-header`, `.card-body`, dan toolbar POS di HP agar lebih banyak konten langsung terlihat, menambah ruang aman bawah `.pos-product-area` agar tidak tertutup *floating cart*, serta melindungi header/footer dialog dengan `100dvh` dan `safe-area-inset`.
+  - **Optimalisasi POS Kasir Tablet 8–10 Inch ([components.css](frontend/css/components.css)):** Menyeimbangkan lebar `.pos-cart-panel` (`288px–340px`) dan kartu `.pos-grid-container` (`minmax(156px, 1fr)`) pada rentang `768px–1023px` agar katalog produk selalu muat 2–3 kolom lega di samping keranjang kasir.
+
 ## [2.4.57] - 2027-01-03
 
 ### Changed

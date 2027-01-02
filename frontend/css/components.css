@@ -4275,7 +4275,17 @@ a.list-item:hover {
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .pos-cart-panel {
-    width: clamp(304px, 38vw, 355px) !important;
+    width: clamp(288px, 36vw, 340px) !important;
+  }
+
+  .pos-grid-container {
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .pos-cart-quickbar .pos-quick-btn {
+    padding: 0 6px;
+    font-size: var(--fs-2xs);
   }
 }
 
@@ -10613,7 +10623,19 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 @media (max-width: 767px) {
-  #tabs-pengaturan {
+  #gudang-tabs,
+  #tabs-hp,
+  #tabs-loyalti,
+  #pgw-tabs,
+  #tabs-pembelian,
+  #tabs-retur,
+  #tab-form-produk,
+  #tabs-import-produk,
+  #tabs-super-admin,
+  #tabs-addon,
+  #tabs-tentang,
+  #tabs-pengaturan,
+  #tabs-legal-modal {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
@@ -10623,17 +10645,88 @@ input[type="search"]::-webkit-search-decoration {
     border-bottom: 0;
   }
 
-  #tabs-pengaturan > button {
+  #gudang-tabs > button,
+  #tabs-hp > button,
+  #tabs-loyalti > button,
+  #pgw-tabs > button,
+  #tabs-pembelian > button,
+  #tabs-retur > button,
+  #tab-form-produk > button,
+  #tabs-import-produk > button,
+  #tabs-super-admin > button,
+  #tabs-addon > button,
+  #tabs-tentang > button,
+  #tabs-pengaturan > button,
+  #tabs-legal-modal > button {
     width: 100%;
     margin-bottom: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 0 10px;
     min-height: 40px;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
+  /* Tab terakhir yang sendirian di baris ganjil otomatis melebar penuh simetris */
+  #gudang-tabs > button:last-child:nth-child(odd),
+  #tabs-hp > button:last-child:nth-child(odd),
+  #tabs-loyalti > button:last-child:nth-child(odd),
+  #pgw-tabs > button:last-child:nth-child(odd),
+  #tabs-pembelian > button:last-child:nth-child(odd),
+  #tabs-retur > button:last-child:nth-child(odd),
+  #tab-form-produk > button:last-child:nth-child(odd),
+  #tabs-import-produk > button:last-child:nth-child(odd),
+  #tabs-super-admin > button:last-child:nth-child(odd),
+  #tabs-addon > button:last-child:nth-child(odd),
+  #tabs-tentang > button:last-child:nth-child(odd),
+  #tabs-pengaturan > button:last-child:nth-child(odd),
+  #tabs-legal-modal > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  #gudang-tabs > button[aria-pressed="true"],
+  #gudang-tabs > button.active,
+  #gudang-tabs > button.btn-primary,
+  #tabs-hp > button[aria-pressed="true"],
+  #tabs-hp > button.active,
+  #tabs-hp > button.btn-primary,
+  #tabs-loyalti > button[aria-pressed="true"],
+  #tabs-loyalti > button.active,
+  #tabs-loyalti > button.btn-primary,
+  #pgw-tabs > button[aria-pressed="true"],
+  #pgw-tabs > button.active,
+  #pgw-tabs > button.btn-primary,
+  #tabs-pembelian > button[aria-pressed="true"],
+  #tabs-pembelian > button.active,
+  #tabs-pembelian > button.btn-primary,
+  #tabs-retur > button[aria-pressed="true"],
+  #tabs-retur > button.active,
+  #tabs-retur > button.btn-primary,
+  #tab-form-produk > button[aria-pressed="true"],
+  #tab-form-produk > button.active,
+  #tab-form-produk > button.btn-primary,
+  #tabs-import-produk > button[aria-pressed="true"],
+  #tabs-import-produk > button.active,
+  #tabs-import-produk > button.btn-primary,
+  #tabs-super-admin > button[aria-pressed="true"],
+  #tabs-super-admin > button.active,
+  #tabs-super-admin > button.btn-primary,
+  #tabs-addon > button[aria-pressed="true"],
+  #tabs-addon > button.active,
+  #tabs-addon > button.btn-primary,
+  #tabs-tentang > button[aria-pressed="true"],
+  #tabs-tentang > button.active,
+  #tabs-tentang > button.btn-primary,
   #tabs-pengaturan > button[aria-pressed="true"],
-  #tabs-pengaturan > button.active {
+  #tabs-pengaturan > button.active,
+  #tabs-pengaturan > button.btn-primary,
+  #tabs-legal-modal > button[aria-pressed="true"],
+  #tabs-legal-modal > button.active,
+  #tabs-legal-modal > button.btn-primary {
     border-color: var(--primary);
     border-top: 2.5px solid var(--primary);
     border-bottom: 1px solid var(--primary);
@@ -11547,6 +11640,83 @@ input[type="search"]::-webkit-search-decoration {
   font-weight: var(--fw-bold);
   flex-shrink: 0;
 }
+
+/* ========================================================================== */
+/* PEMOLESAN KHUSUS ANDROID MOBILE (< 768px) & GESTUR SAFE-AREA (v2.4.58)     */
+/* ========================================================================== */
+@media (max-width: 767px) {
+  /* Perampingan ruang header & kartu di HP 360-430px agar lebih banyak konten terlihat */
+  .page-header {
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+  }
+
+  .page-header h1,
+  .page-header h2,
+  .page-title {
+    font-size: var(--fs-lg);
+    line-height: 1.25;
+  }
+
+  .page-header p,
+  .page-subtitle {
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+  }
+
+  .card-header {
+    padding: 10px 12px;
+  }
+
+  .card-body {
+    padding: 12px;
+  }
+
+  /* POS Kasir HP: toolbar ringkas & ruang aman anti-tertutup floating cart bar */
+  .pos-mobile-nav {
+    margin-bottom: var(--sp-2);
+  }
+
+  .pos-toolbar {
+    padding: 8px 10px;
+    margin-bottom: var(--sp-2);
+    gap: 6px;
+    border-radius: var(--radius-lg);
+  }
+
+  .pos-product-area {
+    padding-bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + 84px);
+  }
+
+  .pos-grid-container {
+    gap: 8px;
+  }
+
+  /* Perlindungan Safe-Area Gestur Android pada Dialog Full-Page & Bottom Sheet */
+  .overlay.is-fullpage .dialog {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .overlay.is-fullpage .dialog-header {
+    padding-top: calc(var(--sp-3) + var(--safe-top));
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+  }
+
+  .overlay.is-fullpage .dialog-body {
+    padding: var(--sp-3);
+  }
+
+  .overlay.is-fullpage .dialog-footer,
+  .dialog-footer,
+  .modal-footer {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+    padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+  }
+}
+
 
 
 

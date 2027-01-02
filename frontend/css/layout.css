@@ -771,9 +771,10 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--sp-4);
-  padding-left: calc(var(--sp-4) + var(--safe-left));
-  padding-right: calc(var(--sp-4) + var(--safe-right));
+  padding: var(--sp-3);
+  padding-left: calc(var(--sp-3) + var(--safe-left));
+  padding-right: calc(var(--sp-3) + var(--safe-right));
+  padding-bottom: calc(var(--bottomnav-h) + var(--safe-bottom) + var(--sp-5));
   box-sizing: border-box;
 }
 
