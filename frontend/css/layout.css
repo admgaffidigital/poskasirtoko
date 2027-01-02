@@ -191,7 +191,7 @@
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--primary);
+  background: var(--nav-indicator, var(--primary));
 }
 
 .sidebar-footer {
@@ -371,7 +371,7 @@
     bottom: 10px;
     width: 3px;
     border-radius: 0 3px 3px 0;
-    background: var(--primary);
+    background: var(--nav-indicator, var(--primary));
   }
 
   .sidebar .sidebar-footer {
@@ -1155,14 +1155,15 @@
 .bottomnav-link .ikon-wrap {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 28px;
+  width: 56px;
+  height: 30px;
   border-radius: var(--radius-full);
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  border: 1px solid transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
 .bottomnav-link:active .ikon-wrap {
-  transform: scale(0.9);
+  transform: scale(0.92);
 }
 
 .bottomnav-link[aria-current="page"] {
@@ -1172,6 +1173,12 @@
 
 .bottomnav-link[aria-current="page"] .ikon-wrap {
   background: var(--primary-soft);
+  color: var(--primary);
+  border-color: rgba(var(--primary-rgb), 0.22);
+}
+
+.bottomnav-link[aria-current="page"] svg {
+  stroke-width: 2.25;
 }
 
 /* Menu "Lainnya" — ListView Elegan & Rapi */

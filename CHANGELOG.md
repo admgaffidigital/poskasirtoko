@@ -16,6 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.59] - 2027-01-03
+
+### Changed
+- **[UI][PWA][APK] Upgrade Visual Modern Kelas Enterprise (Sidebar Deep Gaffi Navy, KPI Soft-Tinted Pill, Material You Bottom Nav, & Crisp Tables):**
+  - **Sidebar *Deep Gaffi Navy* (`#223446`) ([tokens.css](frontend/css/tokens.css), [layout.css](frontend/css/layout.css)):** Memberi kontras hierarki profesional antara navigasi kiri berwarna Navy Gelap (serasi persis dengan Logo G) dan area kerja terang bersih di kanan, lengkap dengan indikator aktif adaptif untuk seluruh 7 palet warna aksen.
+  - **KPI *Soft-Tinted Icon Pill* & *Crisp Data Tables* ([components.css](frontend/css/components.css)):** Menambahkan kotak ikon berlatar lembut otomatis pada `.stat-card-pro`, efek hover halus, angka `tabular-nums`, dan pemolesan baris hover tabel data.
+  - **Bottom Nav Material You & Modern *Empty State* ([layout.css](frontend/css/layout.css), [components.css](frontend/css/components.css)):** Memperjelas indikator kapsul aktif (`56×30px`) pada bilah navigasi bawah Android dan menambahkan wadah ikon double-ring solid-flat pada seluruh *empty state*.
+
 ## [2.4.58] - 2027-01-03
 
 ### Changed
