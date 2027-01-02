@@ -16,6 +16,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 
 ## [Unreleased]
 
+## [2.4.53] - 2027-01-02
+
+### Fixed
+- **[DEPLOY][UI] Fix Sinkronisasi Realtime Landing Page & Penghapusan Produk Add-On:**
+  - **Perbaikan `ReferenceError: cachedLanding is not defined` ([promo.js](frontend/js/promo.js)):** Memperbaiki typo variabel cache (`cachedLanding` → `cached`) yang sebelumnya menghentikan `initPromoPage()` tepat sebelum pemanggilan `segarkanLandingRealtime(true)`, sehingga produk Add-On yang sudah dihapus di Panel Super Admin masih tampil dari cache `localStorage` lama.
+  - **Invalidasi Cache & Sinyal Instan Antar-Tab ([promo.js](frontend/js/promo.js), [lisensi-admin.js](frontend/js/modules/lisensi-admin.js)):** Menaikkan kunci cache beranda ke `gaffi_landing_cache_v2` (otomatis membersihkan `v1` lama), membersihkan item keranjang Add-On yang sudah dihapus dari server, serta mengirim sinyal `BroadcastChannel('gaffi_landing_sync')` setiap kali Super Admin menyimpan/menghapus produk Add-On atau konten CMS Beranda.
+
 ## [2.4.52] - 2027-01-02
 
 ### Changed

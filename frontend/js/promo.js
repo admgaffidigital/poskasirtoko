@@ -12,7 +12,8 @@ import { REKENING_UPGRADE_PRO } from './utils/lisensi.js';
 import { LEGAL_INFO, bukaModalLegal } from './utils/legal.js';
 
 const THEME_STORAGE_KEY = 'promo_theme_v2';
-const LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
+const LANDING_CACHE_KEY = 'gaffi_landing_cache_v2';
+const LEGACY_LANDING_CACHE_KEY = 'gaffi_landing_cache_v1';
 
 const DEFAULT_CONFIG = {
   hero_badge: 'Asli Dibangun & Dipakai Harian oleh Owner Toko Bahan Bangunan (PUTRI UTAMA TEKNIK)',
@@ -284,6 +285,7 @@ const PAKET_HARGA = [
 
 function bacaCacheLanding() {
   try {
+    try { localStorage.removeItem(LEGACY_LANDING_CACHE_KEY); } catch (_) { }
     const raw = localStorage.getItem(LANDING_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
@@ -1820,8 +1822,8 @@ function initPromoPage() {
     }
   };
 
-  if (cachedLanding) {
-    lastLandingHash = hitungFingerprintLanding(cachedLanding);
+  if (cached) {
+    lastLandingHash = hitungFingerprintLanding(cached);
   }
 
   const segarkanLandingRealtime = async (paksa = false) => {
@@ -1848,6 +1850,11 @@ function initPromoPage() {
       cmsState.customers = Array.isArray(res.customers) ? res.customers : [];
       cmsState.stats = res.stats || {};
       addonState.items = Array.isArray(res.addons) ? res.addons : [];
+      // Bersihkan item keranjang bila ada produk Add-On yang baru dihapus Super Admin
+      const validIds = new Set(addonState.items.map((x) => x.id));
+      for (const id of Array.from(addonState.cart.keys())) {
+        if (!validIds.has(id)) addonState.cart.delete(id);
+      }
       simpanCacheLanding(res);
 
       renderDynamicConfig();
@@ -1866,6 +1873,17 @@ function initPromoPage() {
   };
 
   segarkanLandingRealtime(true);
+
+  // Terima sinyal instan dari tab Panel Super Admin bila admin mengubah/menghapus Add-On atau CMS
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('gaffi_landing_sync');
+      ch.addEventListener('message', () => {
+        lastLandingHash = '';
+        segarkanLandingRealtime(true);
+      });
+    }
+  } catch (_) { }
 
   // Segarkan diam-diam saat pengunjung kembali ke tab, online kembali, & berkala setiap 45 detik
   document.addEventListener('visibilitychange', () => {

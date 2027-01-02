@@ -209,8 +209,24 @@ export function renderLisensiAdminModule(container) {
     showToast(err?.message || 'Terjadi kesalahan saat menghubungi server.', 'error', 4500);
   }
 
+  function bersihkanCacheLandingPublik() {
+    try {
+      localStorage.removeItem('gaffi_landing_cache_v1');
+      localStorage.removeItem('gaffi_landing_cache_v2');
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('gaffi_landing_sync');
+        ch.postMessage({ updatedAt: Date.now() });
+        ch.close();
+      }
+    } catch (_) { }
+  }
+
   async function callAdmin(action, payload = {}) {
-    return saasCall(action, payload, { token: getAdminToken(), timeoutMs: 25000 });
+    const res = await saasCall(action, payload, { token: getAdminToken(), timeoutMs: 25000 });
+    if (/^superAdmin\.(addon|landing)\.(save|delete)/i.test(String(action || ''))) {
+      bersihkanCacheLandingPublik();
+    }
+    return res;
   }
 
   function render() {
