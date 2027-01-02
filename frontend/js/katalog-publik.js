@@ -164,7 +164,18 @@ function terapkanDataKatalog(data) {
   state.kategori = Array.isArray(data.kategori) ? data.kategori : [];
   state.produk = Array.isArray(data.produk) ? data.produk : [];
   state.diperbarui = data.diperbarui || '';
-  document.title = `Katalog Online | ${state.toko.nama || 'Toko Bangunan'}`;
+  const namaToko = state.toko.nama || 'Toko Bangunan';
+  const judul = `Katalog Online | ${namaToko}`;
+  document.title = judul;
+  try {
+    const desk = `Etalase Katalog Harga & Pesanan WhatsApp ${namaToko}${state.toko.alamat ? ` — ${state.toko.alamat}` : ''}. Tersedia ${state.produk.length} produk lengkap dengan harga eceran & grosir.`;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', desk);
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', judul);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', desk);
+    if (KODE_TOKO_URL) {
+      document.getElementById('kp-canonical')?.setAttribute('href', `https://www.gaffidigitalpos.com/katalog?kode=${encodeURIComponent(KODE_TOKO_URL)}`);
+    }
+  } catch (_) { }
 }
 
 function getKatMap() {

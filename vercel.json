@@ -86,6 +86,22 @@
       "dest": "/katalog.html"
     },
     {
+      "src": "^/robots\\.txt$",
+      "headers": {
+        "Cache-Control": "public, max-age=3600",
+        "Content-Type": "text/plain; charset=utf-8"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/sitemap\\.xml$",
+      "headers": {
+        "Cache-Control": "public, max-age=3600",
+        "Content-Type": "application/xml; charset=utf-8"
+      },
+      "continue": true
+    },
+    {
       "src": "^/(?:index\\.html|katalog\\.html|promo\\.html|manifest\\.json)$",
       "headers": {
         "Cache-Control": "public, max-age=0, must-revalidate"

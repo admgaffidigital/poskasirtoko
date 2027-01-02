@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Allow: /app
+Allow: /katalog
+
+Sitemap: https://www.gaffidigitalpos.com/sitemap.xml
